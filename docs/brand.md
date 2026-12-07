@@ -1,6 +1,6 @@
 # 千里策 · 做自己的伯乐 | ApplyMentor
 
-Use ApplyMentor in English. Keep the original repository URL, local paths and credential identifiers for upgrades. Distribute source only. We do not endorse third-party installers.
+Use ApplyMentor in English. The repository is now applymentor. Keep local paths and credential identifiers for upgrades. Distribute source only. We do not endorse third-party installers.
 
 Neither name has trademark clearance. [Applymentor](https://applymentor.substack.com/) is already used in application writing. [Apply Coach](https://www.apply.coach/?lang=en) also serves applicants. Before paid promotion, check both names and similar marks in target markets, verify current domain ownership and seek professional review.
 

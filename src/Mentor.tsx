@@ -1,7 +1,7 @@
 import { Stories } from "./Stories";
 import React from "react";
 import { decisions, progressCounts } from "./application";
-const github = "https://github.com/fangnster/applytrellis";
+const github = "https://github.com/fangnster/applymentor";
 export const roadmap = github + "/discussions/2";
 export const story = github + "/issues/new?template=experience.md";
 const external = { target: "_blank", rel: "noopener noreferrer" };

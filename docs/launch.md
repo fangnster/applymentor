@@ -4,9 +4,9 @@ This is a proposed campaign. No publication or outreach is implied.
 
 ## 0.3 preview announcement · draft
 
-[Try the fictional case](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
+[Try the fictional case](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
 
-[试试开发者案例](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover)。同样是 Go 后端，人在深圳能投哪一个？筛完岗位，用英语回答一次请求重试题。欢迎指出误匹配，或分享一种能测出重复预订的测试。
+[试试开发者案例](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)。同样是 Go 后端，人在深圳能投哪一个？筛完岗位，用英语回答一次请求重试题。欢迎指出误匹配，或分享一种能测出重复预订的测试。
 
 ## First developer cohort
 
@@ -53,7 +53,7 @@ Suggested topics
 
 `job-search` `job-tracker` `resume` `interview-preparation` `local-first` `career` `ai-agent`
 
-Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English player](https://fangnster.github.io/applytrellis/tours/en.html) and [Chinese player](https://fangnster.github.io/applytrellis/tours/zh.html). Make platform limitations, manual steps and optional network services visible.
+Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English player](https://fangnster.github.io/applymentor/tours/en.html) and [Chinese player](https://fangnster.github.io/applymentor/tours/zh.html). Make platform limitations, manual steps and optional network services visible.
 
 ### Show HN draft
 
@@ -61,13 +61,13 @@ Place a live demo link above the README screenshot once Pages is verified in a s
 
 I built this to answer two questions before spending time on an application. Can I actually work from my location? Which projects can I use to back up the claims on my résumé?
 
-Try the fictional search at [demo](https://fangnster.github.io/applytrellis/#/demo). Compare a restricted remote role with a worldwide opening, edit a draft, record the exact version and prepare for an interview. No signup or key is needed for the tour. The downloadable workspace stores records locally. Matching starts with simple rules. A compatible model and Google integrations are optional.
+Try the fictional search at [demo](https://fangnster.github.io/applymentor/#/demo). Compare a restricted remote role with a worldwide opening, edit a draft, record the exact version and prepare for an interview. No signup or key is needed for the tour. The downloadable workspace stores records locally. Matching starts with simple rules. A compatible model and Google integrations are optional.
 
-Source and limitations are at [repo](https://github.com/fangnster/applytrellis). Where does the workflow break down for your kind of job search?
+Source and limitations are at [repo](https://github.com/fangnster/applymentor). Where does the workflow break down for your kind of job search?
 
 ### Short English post
 
-A job says “remote.” Can you actually apply from where you live? Try that question in ApplyMentor, an open-source job search workspace I built. Trace skills to project evidence, review a tailored draft and prepare from the version you sent. Try the fictional demo [demo](https://fangnster.github.io/applytrellis/#/demo). Code [repo](https://github.com/fangnster/applytrellis).
+A job says “remote.” Can you actually apply from where you live? Try that question in ApplyMentor, an open-source job search workspace I built. Trace skills to project evidence, review a tailored draft and prepare from the version you sent. Try the fictional demo [demo](https://fangnster.github.io/applymentor/#/demo). Code [repo](https://github.com/fangnster/applymentor).
 
 ### 中文发布草稿
 
@@ -77,7 +77,7 @@ A job says “remote.” Can you actually apply from where you live? Try that qu
 
 在线演示免注册、免密钥，请勿上传真实资料。正式使用可以在本机运行。岗位规则初筛、简历整理和申请记录可以离线使用。在线搜索、模型和 Google 服务按需连接。欢迎反馈最耗时的一步，提交问题时请删去简历和私人信息。
 
-体验 [demo](https://fangnster.github.io/applytrellis/#/demo) · 源码 [repo](https://github.com/fangnster/applytrellis)
+体验 [demo](https://fangnster.github.io/applymentor/#/demo) · 源码 [repo](https://github.com/fangnster/applymentor)
 
 ### Measurement
 

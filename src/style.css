@@ -1223,3 +1223,17 @@ dialog.support-dialog {
   width: auto;
   flex: none;
 }
+.starter-check select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+}
+.starter-check {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.starter-check summary {
+  cursor: pointer;
+}

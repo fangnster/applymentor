@@ -15,6 +15,7 @@ docs/ai.md
 docs/benchmark.md
 docs/brand.md
 docs/commercial.md
+docs/community-pilot.zh-CN.md
 docs/community.md
 docs/demo-zh.mp4
 docs/demo.mp4
@@ -77,6 +78,7 @@ server/integrations.py
 server/main.py
 src/AI.tsx
 src/Capabilities.tsx
+src/Checks.tsx
 src/Connections.tsx
 src/Craft.tsx
 src/Discover.tsx

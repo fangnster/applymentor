@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview.7
+
+- Move repository, demo, installation and community links to applymentor. Upgrade older clients for community search. Local data paths and credential names are unchanged.
+- Try seven bilingual recruiter questions offline. Save one for practice or share only its fixed wording and public link. Public GitHub submissions still show your account.
+
 ## 0.3.0-preview.6
 
 - Search ten more boards, filter analytics, applied AI and model infrastructure, and rehearse technical trade-offs.

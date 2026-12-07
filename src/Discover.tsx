@@ -807,7 +807,7 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
               "标题命中和已确认的证据会提高排序，明确冲突的职位靠后。申请前仍需核实资格。",
             )}{" "}
             <a
-              href="https://github.com/fangnster/applytrellis/issues/new?template=search.md"
+              href="https://github.com/fangnster/applymentor/issues/new?template=search.md"
               target="_blank"
               rel="noreferrer"
             >

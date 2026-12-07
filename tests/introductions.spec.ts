@@ -105,7 +105,7 @@ test("play, seek and finish both captioned videos when the browser supports H.26
 test("brand, optional model comparison and voluntary support work on desktop and mobile", async ({
   page: p,
 }) => {
-  const repo = "https://github.com/fangnster/applytrellis";
+  const repo = "https://github.com/fangnster/applymentor";
   const sent: string[] = [];
   p.on("request", (r) => {
     if (r.url().startsWith("https://github.com/")) sent.push(r.url());
@@ -159,7 +159,7 @@ test("one decision survives reload, filters Today and stays out of public links"
   await p.goto(base + "community");
   await expect(
     p.locator(
-      'a[href="https://github.com/fangnster/applytrellis/discussions/2"]',
+      'a[href="https://github.com/fangnster/applymentor/discussions/2"]',
     ),
   ).toBeVisible();
   await expect(p.locator('a[href*="private-test-note"]')).toHaveCount(0);
@@ -178,7 +178,7 @@ test("opt-in story feed, private practice, return to original and offline fallba
           {
             number: 42,
             title: "[Experience] 面试复盘",
-            html_url: "https://github.com/fangnster/applytrellis/issues/42",
+            html_url: "https://github.com/fangnster/applymentor/issues/42",
             body: "<img src=x> 练习案例",
             comments: 2,
             reactions: { "+1": 3 },
@@ -210,7 +210,7 @@ test("opt-in story feed, private practice, return to original and offline fallba
     p.getByRole("link", { name: "回 GitHub 原帖说说效果" }),
   ).toHaveAttribute(
     "href",
-    "https://github.com/fangnster/applytrellis/issues/42",
+    "https://github.com/fangnster/applymentor/issues/42",
   );
 });
 test("developer path checks country, rehearses in English and shares only an isolated example", async ({
@@ -243,9 +243,9 @@ test("developer path checks country, rehearses in English and shares only an iso
     .first()
     .getAttribute("href");
   expect(link).toBe(
-    "https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
+    "https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
   );
-  await p.goto("/" + link!.split("applytrellis/")[1]);
+  await p.goto("/" + link!.split("applymentor/")[1]);
   await expect(p.getByLabel("你的回答", { exact: true })).toHaveValue("");
   await expect(p.getByText(/如何重试/)).toBeVisible();
   await p.goto("/?lang=en&case=tech&exercise=retry#/demo/job/demo0");
@@ -304,4 +304,46 @@ test("opted-in observations become reusable checks without account identifiers",
   await p.reload();
   await expect(p.getByRole("checkbox", { name: /先约定时长/ })).toBeVisible();
   expect(n).toBe(1);
+});
+test("editor questions work offline and share only fixed text across both languages", async ({
+  page: p,
+}) => {
+  const requests: string[] = [];
+  await p.route("https://**", (r) => {
+    requests.push(r.request().url());
+    return r.abort();
+  });
+  await p.setViewportSize({ width: 360, height: 800 });
+  for (const lang of ["zh", "en"]) {
+    await p.goto(
+      "/?lang=" + lang + "&check=headcount&private=canary#/community",
+    );
+    const card = p.locator(".starter-check"),
+      pick = card.locator("select");
+    await expect(pick).toHaveValue("headcount");
+    await expect(pick.locator("option")).toHaveCount(7);
+    await pick.selectOption("rag");
+    await card.locator("summary").click();
+    const value = await card.locator("textarea").inputValue();
+    expect(value).toContain(
+      "https://fangnster.github.io/applymentor/?lang=" +
+        lang +
+        "&check=rag#/community",
+    );
+    expect(value).not.toContain("canary");
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: (v: string) => (document.body.dataset.copy = v) },
+      }),
+    );
+    await card.locator("button").click();
+    expect(await p.locator("body").getAttribute("data-copy")).toBe(value);
+    expect(
+      await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBe(0);
+  }
+  expect(requests).toEqual([]);
+  await p.goto("/?lang=zh&check=data#/demo/growth");
+  await p.getByText("改成我的练习任务").click();
+  await expect(p.locator("#story-plan")).toHaveValue(/业务决策/);
 });

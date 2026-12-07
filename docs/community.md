@@ -2,6 +2,8 @@
 
 [English below](#how-observations-work)
 
+[四周冷启动试验与免登录反馈设计（规划中）](community-pilot.zh-CN.md)
+
 ## 先帮自己，再决定是否公开
 
 例如，JD 写着“做大模型应用”，面试才发现主要做标注。可以只在职位详情记一句感受。选择「AI 应用 → 实际工作与 JD 不符 → 亲身参与」，马上得到一个核实问题。下次可以问团队，入职首月要交付什么、由谁验收。即使没有人发帖，这一步也有用。
@@ -40,6 +42,8 @@
 参考[中国就业网的求职提醒](https://chinajob.mohrss.gov.cn/c/2026-05-18/543038.shtml)和[美国 FTC 的任务骗局说明](https://consumer.ftc.gov/consumer-alerts/2025/08/how-spot-avoid-task-scams)。
 
 ## How observations work
+
+Seven editorial examples work without a GitHub login. Share a fixed question and link, or keep your experience private. Sharing a question sends no feedback to the project. There is no anonymous submission service.
 
 A posting promised model development but the interview focused on labeling. Keep a private note or select AI applications, work differs and first-hand experience. Ask what you would deliver in the first month. This works offline without a model. Local backups include notes. Use fictional details in the demo.
 

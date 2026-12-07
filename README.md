@@ -1,16 +1,20 @@
 # ApplyMentor · 千里策
 
-[简体中文](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover) · [Download source](https://github.com/fangnster/applytrellis/releases) · [Local setup](#start-a-private-workspace)
+[简体中文](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace)
 
 **A local job search workspace for software, data and AI professionals applying locally or across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
 
-[Data analytics](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=data#/demo/discover) · [AI apps and safety drill](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=apps#/demo/discover) · [Training and inference](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=core#/demo/discover)
+For existing clones, run `git remote set-url origin https://github.com/fangnster/applymentor.git`. Upgrade older clients for community search.
+
+**[Is this opening active?](https://fangnster.github.io/applymentor/?lang=en&check=headcount#/community)** Try seven editorial scenarios. Get a question to ask a recruiter, or share the question alone without publishing your story. No login needed.
+
+[Data analytics](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=data#/demo/discover) · [AI apps and safety drill](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=apps#/demo/discover) · [Training and inference](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=core#/demo/discover)
 
 Save a fictional opening and rehearse one requirement. Install locally and select AI and data teams for live search. Check the actual responsibilities when only the description matches.
 
 **Something off about a posting?** Keep a private note or share three tags. GitHub shows your account publicly. Counts require separate consent. Pause sending and filling while you verify unusual requests. No model key needed. [Sharing, withdrawal and safety](docs/community.md#how-observations-work)
 
-**[Try a backend search](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applytrellis/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
+**[Try a backend search](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applymentor/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
 
 The browser demo uses fictional records. Install locally for live searches. Keep personal details out of the demo.
 
@@ -36,13 +40,13 @@ Source shortcuts replace your selection. Run the search after choosing sources. 
 
 ## Practice with a peer
 
-Copy the fixed exercise link in Rehearse. It opens a fictional project without your answer or profile. Compare failure cases in [community stories](https://fangnster.github.io/applytrellis/?lang=en#/community). A counterexample, a failed test or a reproducible search miss is useful.
+Copy the fixed exercise link in Rehearse. It opens a fictional project without your answer or profile. Compare failure cases in [community stories](https://fangnster.github.io/applymentor/?lang=en#/community). A counterexample, a failed test or a reproducible search miss is useful.
 
-[⭐ Star the repository](https://github.com/fangnster/applytrellis)　[👍 Like the project](https://github.com/fangnster/applytrellis/discussions/1#discussion-11494747)　[💬 Leave feedback](https://github.com/fangnster/applytrellis/discussions/1#issue-comment-box)
+[⭐ Star the repository](https://github.com/fangnster/applymentor)　[👍 Like the project](https://github.com/fangnster/applymentor/discussions/1#discussion-11494747)　[💬 Leave feedback](https://github.com/fangnster/applymentor/discussions/1#issue-comment-box)
 
-GitHub interactions are public and optional. Remove identifying details. [Share a redacted story](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [Discuss priorities](https://github.com/fangnster/applytrellis/discussions/2)
+GitHub interactions are public and optional. Remove identifying details. [Share a redacted story](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [Discuss priorities](https://github.com/fangnster/applymentor/discussions/2)
 
-The [English walkthrough](https://fangnster.github.io/applytrellis/tours/en.html) and [animation](docs/tour.gif) show the earlier interface. The player includes a download and illustrated steps. Formerly ApplyTrellis. Repository and local storage paths are unchanged.
+The [English walkthrough](https://fangnster.github.io/applymentor/tours/en.html) and [animation](docs/tour.gif) show the earlier interface. The player includes a download and illustrated steps. Formerly ApplyTrellis. The repository is now applymentor. Update bookmarks and upgrade older clients for community search. Local data paths remain unchanged.
 
 ## What does an API key add?
 
@@ -60,31 +64,31 @@ The [English walkthrough](https://fangnster.github.io/applytrellis/tours/en.html
 | Track progress | Submit yourself, then track versions, stages and interviews | Draft replies and follow-ups |
 | Rehearse | Practice rule-based follow-ups and compare saved attempts | Get feedback and a suggested revision |
 
-You never need to upload your résumé to us. A remote model receives the text you approve, which can include the full résumé. Review it first. Add a compatible endpoint, model ID and credentials under AI & budget. Some local models need no key. Tokens measure usage. Tests and calls may cost money. Set limits and check provider invoices. [Compare features](https://fangnster.github.io/applytrellis/?lang=en#/capabilities).
+You never need to upload your résumé to us. A remote model receives the text you approve, which can include the full résumé. Review it first. Add a compatible endpoint, model ID and credentials under AI & budget. Some local models need no key. Tokens measure usage. Tests and calls may cost money. Set limits and check provider invoices. [Compare features](https://fangnster.github.io/applymentor/?lang=en#/capabilities).
 
 **To control usage**, shortlist locally first. Screening 30 roles locally and asking the model once about each of three finalists means three analysis requests. Token totals depend on input and output length. Long résumés, repeated drafts and batches add up. Saving settings, previewing prompts, using templates and confirming stages use zero model tokens. Testing a model can cost money.
 
 ### Turn a story into practice
 
-[Load public stories](https://fangnster.github.io/applytrellis/?lang=en#/community) on request. Browse recent or much discussed posts, react and ask follow-ups on GitHub. Keep `[Experience]` in the title. Describe the context, action, result and limitations without identifying details. Your GitHub account is public.
+[Load public stories](https://fangnster.github.io/applymentor/?lang=en#/community) on request. Browse recent or much discussed posts, react and ask follow-ups on GitHub. Keep `[Experience]` in the title. Describe the context, action, result and limitations without identifying details. Your GitHub account is public.
 
 In Growth, turn an idea into a private practice task. Return to the original thread to share what happened. Nothing is posted automatically. Starter exercises work without GitHub. Stories never automatically change rankings or train models.
 
 ## Résumé examples
 
-[English image](https://fangnster.github.io/applytrellis/examples/resume-en.png) · [PDF](https://fangnster.github.io/applytrellis/examples/resume-en.pdf) · [Editable Word document](https://fangnster.github.io/applytrellis/examples/resume-en.docx) · [Compare languages](https://fangnster.github.io/applytrellis/?lang=en#/examples)
+[English image](https://fangnster.github.io/applymentor/examples/resume-en.png) · [PDF](https://fangnster.github.io/applymentor/examples/resume-en.pdf) · [Editable Word document](https://fangnster.github.io/applymentor/examples/resume-en.docx) · [Compare languages](https://fangnster.github.io/applymentor/?lang=en#/examples)
 
 ## Start a private workspace
 
-Download and extract the [source release](https://github.com/fangnster/applytrellis/releases). We publish source only and do not endorse installers from other accounts.
+Download and extract the [source release](https://github.com/fangnster/applymentor/releases). We publish source only and do not endorse installers from other accounts.
 
 On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 
 Alternatively, clone the repository.
 
 ```sh
-git clone https://github.com/fangnster/applytrellis.git
-cd applytrellis
+git clone https://github.com/fangnster/applymentor.git
+cd applymentor
 bash start.sh
 ```
 
@@ -94,7 +98,7 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/app` in your brow
 - In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [45 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
 - Use Cmd/Ctrl+K to search your workspace. Configure optional models under AI & budget. Save the version you actually submit and return to the same job for practice.
 
-[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://fangnster.github.io/applytrellis/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)
+[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://fangnster.github.io/applymentor/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)
 
 ## What leaves the computer
 

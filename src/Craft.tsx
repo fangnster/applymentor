@@ -196,7 +196,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       : fresh();
   const update = (patch) => edit(j, { practice: { ...p, ...patch } });
   const challenge =
-    "https://fangnster.github.io/applytrellis/?lang=" +
+    "https://fangnster.github.io/applymentor/?lang=" +
     (zh ? "zh&case=developer" : "en&case=tech") +
     "&exercise=retry#/demo/job/demo0";
   const askText = (en: string, cn: string) =>
@@ -446,7 +446,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           {t("Copy public exercise link", "复制公开练习链接")}
         </button>{" "}
         <a
-          href="https://github.com/fangnster/applytrellis/issues/new?template=experience.md&title=%5BExperience%5D%20%5BRetry%5D%20"
+          href="https://github.com/fangnster/applymentor/issues/new?template=experience.md&title=%5BExperience%5D%20%5BRetry%5D%20"
           target="_blank"
           rel="noreferrer"
         >

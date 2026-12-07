@@ -19,7 +19,7 @@ def test_readme_destinations_and_media(lang):
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
     assert f"docs/tour{suffix}.gif" in links
-    assert f"https://fangnster.github.io/applytrellis/tours/{lang}.html" in links
+    assert f"https://fangnster.github.io/applymentor/tours/{lang}.html" in links
     for link in links:
         url = urlsplit(link)
         assert url.hostname != "127.0.0.1"
@@ -31,10 +31,10 @@ def test_readme_destinations_and_media(lang):
                 assert url.fragment in {heading.lower().replace(" ", "-") for heading in re.findall(r"^## (.+)$", text, re.M)}
         elif (
             url.hostname
-            == urlsplit("https://fangnster.github.io/applytrellis/").hostname
+            == urlsplit("https://fangnster.github.io/applymentor/").hostname
         ):
-            assert url.path.startswith("/applytrellis/")
-            path = url.path.removeprefix("/applytrellis/")
+            assert url.path.startswith("/applymentor/")
+            path = url.path.removeprefix("/applymentor/")
             if path:
                 assert (ROOT / "public" / path).stat().st_size
             else:

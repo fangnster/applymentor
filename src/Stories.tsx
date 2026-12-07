@@ -1,6 +1,7 @@
+import { Checks } from "./Checks";
 import { FieldNote, Patterns } from "./FieldNotes";
 import React, { useState } from "react";
-const repo = "https://github.com/fangnster/applytrellis";
+const repo = "https://github.com/fangnster/applymentor";
 const query =
   "repo:" + new URL(repo).pathname.slice(1) + ' is:issue in:title "Experience"';
 const browse = repo + "/issues?q=" + encodeURIComponent(query);
@@ -109,6 +110,13 @@ export function Stories({
   return (
     <section className="stories">
       <h2>{t("Learn from other searches", "求职经验广场")}</h2>
+      <Checks t={t} useTip={useTip} canSave={!!add} />
+      <small>
+        {t(
+          "Want to contribute? GitHub posts show your account. You can keep personal reactions in the local job note instead.",
+          "想贡献经验？GitHub 投稿会显示账号。担心身份暴露时，可以只在本机职位详情记下来。",
+        )}
+      </small>
       <FieldNote t={t} />
       <Patterns t={t} add={add} />
       <p>

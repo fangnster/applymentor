@@ -1,16 +1,20 @@
 # 千里策 · 做自己的伯乐
 
-[English](README.md) · [源码下载](https://github.com/fangnster/applytrellis/releases) · [本机安装](#在自己电脑上使用)
+[English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用)
 
 **给找国内和海外机会的软件开发、数据分析和 AI 从业者。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
 
-[数据分析](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=data#/demo/discover) · [AI 应用与防骗演练](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=apps#/demo/discover) · [模型训练与推理优化](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=core#/demo/discover)
+已有 Git 克隆可运行 `git remote set-url origin https://github.com/fangnster/applymentor.git`。旧版社区搜索请升级。[社区冷启动计划](docs/community-pilot.zh-CN.md)
+
+**[这个岗位真在招吗？](https://fangnster.github.io/applymentor/?lang=zh&check=headcount#/community)** 试试七个求职场景。无需登录即可拿到一句能直接问招聘方的话，也可以只转发问题，不公开自己的经历。
+
+[数据分析](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=data#/demo/discover) · [AI 应用与防骗演练](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=apps#/demo/discover) · [模型训练与推理优化](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=core#/demo/discover)
 
 点开一条虚构职位，加入自己的职位，再选一道技术问题练习。安装后可选「人工智能与数据团队」搜索真实岗位。方向命中可能只来自公司介绍，请核对职责。
 
 **觉得 JD 不靠谱？** 在职位里私下记一句，或只分享三个标签。GitHub 发帖公开显示账号，参与汇总另行选择。遇到押金、验证码或陌生面试脚本，请先暂停发信和填表，独立核实。以上均无需 AI token。[分享边界、撤回和防骗指南](docs/community.md)
 
-**[试搜 Go 后端岗位](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
+**[试搜 Go 后端岗位](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
 
 公开演示使用虚构数据。真实搜索需安装本机版。请勿在演示中填写私人资料。
 
@@ -37,13 +41,13 @@
 
 ## 邀请同行练同一道题
 
-[中文重试题](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)只打开虚构项目。可以在练习区复制固定链接发给朋友，各自答一次，再到[经验广场](https://fangnster.github.io/applytrellis/?lang=zh#/community)讨论解法。欢迎带一个反例、一次失败测试或一条搜错的职位反馈。请用虚构数据。
+[中文重试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)只打开虚构项目。可以在练习区复制固定链接发给朋友，各自答一次，再到[经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)讨论解法。欢迎带一个反例、一次失败测试或一条搜错的职位反馈。请用虚构数据。
 
-[⭐ 给项目加星](https://github.com/fangnster/applytrellis)　[👍 点赞](https://github.com/fangnster/applytrellis/discussions/1#discussion-11494747)　[💬 留言反馈](https://github.com/fangnster/applytrellis/discussions/1#issue-comment-box)
+[⭐ 给项目加星](https://github.com/fangnster/applymentor)　[👍 点赞](https://github.com/fangnster/applymentor/discussions/1#discussion-11494747)　[💬 留言反馈](https://github.com/fangnster/applymentor/discussions/1#issue-comment-box)
 
-GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享脱敏经历](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [参与产品规划](https://github.com/fangnster/applytrellis/discussions/2)
+GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享脱敏经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [参与产品规划](https://github.com/fangnster/applymentor/discussions/2)
 
-保留[运营案例](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)和[首次使用指南](docs/first-application.zh-CN.md)。[中文视频](https://fangnster.github.io/applytrellis/tours/zh.html)和[中文动图](docs/tour-zh.gif)演示更名前的运营流程。播放页提供下载与图文步骤。ApplyMentor 原名 ApplyTrellis，仓库地址和本机数据目录保持兼容。
+保留[运营案例](https://fangnster.github.io/applymentor/?lang=zh&case=retail#/demo/discover)和[首次使用指南](docs/first-application.zh-CN.md)。[中文视频](https://fangnster.github.io/applymentor/tours/zh.html)和[中文动图](docs/tour-zh.gif)演示更名前的运营流程。播放页提供下载与图文步骤。ApplyMentor 原名 ApplyTrellis，仓库已更名为 applymentor。请更新演示收藏并升级旧版本以使用社区搜索。本机数据目录保持兼容。
 
 ## 不配密钥能做什么？接入 AI 后有什么不同？
 
@@ -65,31 +69,31 @@ GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享
 
 保存配置不会发送简历。选择远程模型后，服务商会收到你确认发送的内容，可能包含完整简历，请先预览、删减。测试连接和实际调用都可能收费。可设日、月用量或费用限额，批量任务需先设限额。实际费用以服务商账单为准。
 
-[查看功能对照](https://fangnster.github.io/applytrellis/?lang=zh#/capabilities) · [密钥与预算中文说明](docs/ai.md#中文速览)
+[查看功能对照](https://fangnster.github.io/applymentor/?lang=zh#/capabilities) · [密钥与预算中文说明](docs/ai.md#中文速览)
 
 **省用量的办法**是先用规则筛选，只对少数值得投的岗位调用模型。假设比较 30 个岗位，仅对 3 个各做一次模型分析，就是 3 次分析请求。实际 token 取决于每次输入和输出长度。长简历、重复改稿和批量任务会叠加。只保存配置、查看提示词、用模板或确认阶段均不消耗模型 token。测试模型可能收费。
 
 ### 让一次求职经验帮到更多人
 
-到[经验广场](https://fangnster.github.io/applytrellis/?lang=zh#/community)主动加载公开投稿。按最新或讨论数量浏览，在 GitHub 原帖点赞、追问。发帖请保留标题中的 `[Experience]`，写明适用岗位、做法、结果和局限，删去个人及公司信息。GitHub 账号对外可见。
+到[经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)主动加载公开投稿。按最新或讨论数量浏览，在 GitHub 原帖点赞、追问。发帖请保留标题中的 `[Experience]`，写明适用岗位、做法、结果和局限，删去个人及公司信息。GitHub 账号对外可见。
 
 在「成长 → 经验广场」选一条方法，改写成自己的练习任务。完成后可以回原帖反馈。练习记录不会自动发布。无法访问 GitHub 时仍可用内置示例。社区内容不自动进入匹配规则或模型训练。
 
 ## 简历样例
 
-[查看中文简历大图](https://fangnster.github.io/applytrellis/examples/resume-zh.png) · [打开 PDF](https://fangnster.github.io/applytrellis/examples/resume-zh.pdf) · [下载 Word](https://fangnster.github.io/applytrellis/examples/resume-zh.docx) · [切换中英文样例](https://fangnster.github.io/applytrellis/?lang=zh#/examples)
+[查看中文简历大图](https://fangnster.github.io/applymentor/examples/resume-zh.png) · [打开 PDF](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [下载 Word](https://fangnster.github.io/applymentor/examples/resume-zh.docx) · [切换中英文样例](https://fangnster.github.io/applymentor/?lang=zh#/examples)
 
 ## 在自己电脑上使用
 
-从 [GitHub 发布页](https://github.com/fangnster/applytrellis/releases) 下载源码并解压。本项目仅提供源码，不为其他账号发布的安装包背书。
+从 [GitHub 发布页](https://github.com/fangnster/applymentor/releases) 下载源码并解压。本项目仅提供源码，不为其他账号发布的安装包背书。
 
 在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 
 也可直接从 GitHub 安装。
 
 ```sh
-git clone https://github.com/fangnster/applytrellis.git
-cd applytrellis
+git clone https://github.com/fangnster/applymentor.git
+cd applymentor
 bash start.sh
 ```
 
@@ -99,7 +103,7 @@ bash start.sh
 - **海外职位**。「找新职位」支持按需查询 [45 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
-[本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applytrellis/?lang=zh#/library)
+[本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applymentor/?lang=zh#/library)
 
 ## 隐私边界
 

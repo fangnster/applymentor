@@ -795,7 +795,7 @@ export function Growth({ s, save, go, t, run, demo }: any) {
               target="_blank"
               rel="noopener noreferrer"
               href={
-                "https://github.com/fangnster/applytrellis/issues/" +
+                "https://github.com/fangnster/applymentor/issues/" +
                 a.source.slice(6)
               }
             >

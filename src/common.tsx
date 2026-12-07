@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 export const repo =
   import.meta.env.VITE_REPOSITORY_URL ||
-  "https://github.com/fangnster/applytrellis";
+  "https://github.com/fangnster/applymentor";
 export const local = ["localhost", "127.0.0.1", "[::1]"].includes(
   location.hostname,
 );
@@ -49,7 +49,7 @@ export function download(name: string, data: any) {
 }
 export const safe = (x: string) =>
   /^https?:\/\//i.test(x || "") ? x : undefined;
-const project = "https://github.com/fangnster/applytrellis";
+const project = "https://github.com/fangnster/applymentor";
 const discussion = project + "/discussions/1";
 export function SupportLinks({ t, guide = false }) {
   const actions = [

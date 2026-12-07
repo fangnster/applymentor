@@ -67,7 +67,7 @@ export const bases = {
   listing: ["I only read the posting", "只看过 JD"],
   impression: ["My impression or uncertain", "个人感受或尚未核实"],
 };
-export const repo = "https://github.com/fangnster/applytrellis";
+export const repo = "https://github.com/fangnster/applymentor";
 const own = (obj, key) => typeof key === "string" && Object.hasOwn(obj, key);
 export function publicDraft(value: any, consent: boolean) {
   const { topic, track, basis } = value;
