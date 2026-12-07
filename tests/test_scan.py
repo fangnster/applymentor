@@ -87,3 +87,126 @@ def test_remote_metadata_is_searchable():
         raw = json.dumps([row] if source == "lever" else {"jobs": [row]})
         location = next(scan.board_jobs(source, "example", raw))[2].lower()
         assert "remote" in location and "canada" in location
+
+
+def test_descriptions_preserve_sections_and_inline_text():
+    content = "&lt;h2&gt;Required&lt;/h2&gt;&lt;p&gt;Build &lt;b&gt;React&lt;/b&gt; apps.&lt;/p&gt;&lt;h3&gt;Preferred&lt;/h3&gt;&lt;li&gt;Go&lt;/li&gt;"
+    row = {
+        "content": content,
+        "application_deadline": "2000-02-01",
+        "offices": [{"name": "Berlin"}],
+    }
+    job = next(scan.board_jobs("greenhouse", "demo", json.dumps({"jobs": [row]})))
+    assert job[2:4] == ("Berlin", "Required\nBuild React apps.\nPreferred\nGo")
+    assert job[5]["closed"]
+    assert (
+        scan.plain("Required\nPython\nPreferred\nGo")
+        == "Required\nPython\nPreferred\nGo"
+    )
+
+
+def test_lever_keeps_requirement_lists_and_additional_terms():
+    row = {
+        "descriptionPlain": "Intro",
+        "lists": [
+            {"text": "Requirements", "content": "<li>Python</li><li>SQL</li>"},
+            {"text": "Nice to have", "content": "Go"},
+        ],
+        "additional": "<p>No visa sponsorship</p>",
+    }
+    job = next(scan.board_jobs("lever", "demo", json.dumps([row])))
+    assert (
+        job[3]
+        == "Intro\nRequirements\nPython\nSQL\nNice to have\nGo\nNo visa sponsorship"
+    )
+
+
+def test_ashby_includes_secondary_address_and_skips_unlisted():
+    row = {
+        "location": "Remote",
+        "secondaryLocations": [
+            {
+                "location": "Berlin",
+                "address": {"postalAddress": {"addressCountry": "Germany"}},
+            }
+        ],
+        "descriptionHtml": "<h3>Requirements</h3><p>Rust</p>",
+        "descriptionPlain": "Requirements Rust",
+    }
+    jobs = list(
+        scan.board_jobs(
+            "ashby", "demo", json.dumps({"jobs": [row, dict(row, isListed=False)]})
+        )
+    )
+    assert len(jobs) == 1
+    assert jobs[0][2:4] == ("Remote, Berlin, Germany", "Requirements\nRust")
+
+
+def test_arbeitnow_fixed_origin_and_stable_identity(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    row = {
+        "slug": "abc",
+        "company_name": "Demo",
+        "title": "Developer",
+        "description": "<p>SQL</p>",
+        "location": "Germany",
+        "remote": True,
+        "url": "https://www.arbeitnow.com/jobs/abc",
+    }
+
+    def fetch(url, *, fixed_board):
+        assert fixed_board and url == "https://www.arbeitnow.com/api/job-board-api"
+        return json.dumps(
+            {
+                "data": [
+                    row,
+                    dict(row, slug="bad", url="https://arbeitnow.com.example.org/abc"),
+                ],
+                "links": {"next": "https://example.org"},
+            }
+        )
+
+    monkeypatch.setattr(scan, "fetch", fetch)
+    spec = scan.Scan(source="arbeitnow", query="latest")
+    (job,) = scan.scan(spec)["jobs"]
+    assert job["company"] == "Demo" and job["location"] == "Germany, Remote"
+    assert (
+        job["platform"] == "arbeitnow"
+        and job["requisitionId"] == "abc"
+        and job["url"] == row["url"]
+    )
+    row["description"] = "Updated"
+    assert scan.scan(spec)["jobs"][0]["id"] == job["id"]
+    with pytest.raises(HTTPException):
+        scan.endpoint(scan.Scan(source="arbeitnow", query="https://example.org"))
+
+
+def test_cap_reports_only_actual_overflow(monkeypatch):
+    rows = [
+        {"id": i, "text": "Designer", "hostedUrl": f"https://example.org/{i}"}
+        for i in range(1, 501)
+    ]
+    monkeypatch.setattr(scan, "fetch", lambda *a, **kw: json.dumps(rows))
+    spec = scan.Scan(source="lever", query="demo")
+    assert not scan.scan(spec)["truncated"]
+    rows.append(dict(rows[0], id=501))
+    result = scan.scan(spec)
+    assert result["truncated"] and len(result["jobs"]) == 500
+
+
+def test_structured_fields_and_legacy_provider_id(monkeypatch):
+    import hashlib
+
+    assert (
+        scan.structured_description(
+            {"description": "Team", "qualifications": ["Rust", "SQL"]}
+        )
+        == "Team\nQualifications\nRust\nSQL"
+    )
+    row = {"id": 123, "title": "Designer", "absolute_url": "https://example.org/job"}
+    monkeypatch.setattr(scan, "fetch", lambda *a, **kw: json.dumps({"jobs": [row]}))
+    (job,) = scan.scan(scan.Scan(source="greenhouse", query="demo"))["jobs"]
+    assert job["platform"] == "greenhouse"
+    assert job["id"] == hashlib.sha256(b'["greenhouse", "123"]').hexdigest()[:24]

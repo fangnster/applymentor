@@ -40,7 +40,8 @@ import { blank, seed, evaluate, merge, pack, ics, nextAction } from "./domain";
 import { Profile, Sources, SettingsPage, Assistant, Growth } from "./panels";
 import { Detail } from "./detail";
 import "./style.css";
-import { SearchPage, Discover, initialOnline } from "./Search";
+import { SearchPage } from "./Search";
+import { Discover, initialOnline, fromPreset } from "./Discover";
 import { normalizeInterviews } from "./Interviews";
 import AI from "./AI";
 import Connections from "./Connections";
@@ -211,6 +212,7 @@ function Workspace(props: any) {
     if (!demo)
       stateRequest()
         .then((x) => {
+          setOnline(fromPreset(x.searchPreset));
           current.current = { ...blank(), ...x };
           S(current.current);
         })
@@ -345,8 +347,7 @@ function Workspace(props: any) {
             },
       ),
     }));
-  const grade = (j: any) => {
-    const g = evaluate(j, s).grade;
+  const grade = (j: any, g = evaluate(j, s).grade) => {
     return (
       g +
       " · " +
@@ -377,7 +378,7 @@ function Workspace(props: any) {
       const result = await stateRequest("RESTORE", { version: 1, state: v });
       epoch.current++;
       setFilters({});
-      setOnline(initialOnline());
+      setOnline(fromPreset(v.searchPreset));
       current.current = v;
       S(v);
       V(t("Saved locally", "已保存在本机"));
@@ -398,21 +399,24 @@ function Workspace(props: any) {
       .map((j) => normalizeInterviews(j))
       .filter((j) => j.when && Date.parse(j.when) > Date.now())
       .sort((a, b) => Date.parse(a.when) - Date.parse(b.when))[0];
-  const row = (j: any, label?: string, badge?: string) => (
-    <button className="row" key={j.id} onClick={() => go("job/" + j.id)}>
-      <Logo name={j.company} />
-      <span className="grow">
-        <b>
-          {j.company} · {j.title}
-        </b>
-        <small>{label || j.location}</small>
-      </span>
-      <span className={"pill g" + evaluate(j, s).grade}>
-        {badge || reminder(j) || grade(j)}
-      </span>
-      <ChevronRight />
-    </button>
-  );
+  const row = (j: any, label?: string, badge?: string) => {
+    const g = evaluate(j, s).grade;
+    return (
+      <button className="row" key={j.id} onClick={() => go("job/" + j.id)}>
+        <Logo name={j.company} />
+        <span className="grow">
+          <b>
+            {j.company} · {j.title}
+          </b>
+          <small>{label || j.location}</small>
+        </span>
+        <span className={"pill g" + g}>
+          {badge || reminder(j) || grade(j, g)}
+        </span>
+        <ChevronRight />
+      </button>
+    );
+  };
   const reminder = (j: any) =>
     ({
       follow: t(
@@ -478,7 +482,7 @@ function Workspace(props: any) {
     </button>
   );
   const title = s.profile.name.split(" ")[0];
-  const today = (
+  const today = () => (
     <>
       <h1>
         {title
@@ -638,7 +642,13 @@ function Workspace(props: any) {
         <Brand />
         {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
         <hr />
+        {nav(
+          "discover",
+          Globe,
+          demo ? t("Sample search", "模拟找职位") : t("Discover", "找新职位"),
+        )}
         {nav("library", BookOpen, t("Resources", "资源库"))}
+        {!preview && nav("assistant", Sparkles, t("Ask", "助手"))}
         {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
         {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
         <div className="grow" />
@@ -749,9 +759,9 @@ function Workspace(props: any) {
               </a>
             </div>
           ) : page === "today" ? (
-            today
+            today()
           ) : page === "job" && job ? (
-            <Detail {...ctx} j={job} />
+            <Detail key={job.id} {...ctx} j={job} />
           ) : page === "profile" ? (
             <Profile {...ctx} />
           ) : page === "sources" ? (
@@ -806,7 +816,7 @@ function Workspace(props: any) {
                 )}
               </div>
             </>
-          ) : page === "discover" && !demo ? (
+          ) : page === "discover" ? (
             <Discover {...ctx} online={online} setOnline={setOnline} />
           ) : ["jobs", "tasks", "search"].includes(page) ? (
             <SearchPage
@@ -819,14 +829,12 @@ function Workspace(props: any) {
               filters={filters}
               setFilters={setFilters}
             />
-          ) : demo && ["ai", "connections", "discover"].includes(page) ? (
+          ) : demo && ["ai", "connections"].includes(page) ? (
             <>
               <h1>
                 {page === "ai"
                   ? t("AI & budget", "模型与预算")
-                  : page === "connections"
-                    ? t("Connections", "外部连接")
-                    : t("Find live jobs", "在线找职位")}
+                  : t("Connections", "外部连接")}
               </h1>
               <p>
                 {t(
@@ -862,12 +870,6 @@ function Workspace(props: any) {
             </>
           )}
         </main>
-        {!preview && page !== "assistant" && (
-          <button className="ask primary" onClick={() => go("assistant")}>
-            <Sparkles />
-            {t("Ask", "助手")}
-          </button>
-        )}
       </div>
     </div>
   );

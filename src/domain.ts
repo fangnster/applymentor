@@ -138,6 +138,20 @@ const skills = [
   "Terraform",
   "Spark",
   "C++",
+  "C#",
+  "Vue",
+  "Next.js",
+  "Angular",
+  "Swift",
+  "Kotlin",
+  "Azure",
+  "GCP",
+  "MySQL",
+  "MongoDB",
+  "blockchain",
+  "smart contracts",
+  "Web3",
+  "design systems",
   "Figma",
   "Solidity",
   "CI/CD",
@@ -152,35 +166,254 @@ function has(s: string, k: string) {
     "i",
   ).test(s);
 }
-export function evaluate(j: any, s: any) {
+type Priority = "required" | "preferred" | "other";
+const aliases: Record<string, string[]> = {
+  Vue: ["Vue.js", "VueJS"],
+  "Next.js": ["NextJS"],
+  GCP: ["Google Cloud", "Google Cloud Platform"],
+  blockchain: ["区块链"],
+  "smart contracts": ["smart contract", "智能合约"],
+  "design systems": ["design system", "设计系统"],
+  PostgreSQL: ["Postgres"],
+  APIs: ["API", "RESTful APIs", "REST API"],
+  Kubernetes: ["K8s"],
+  TypeScript: ["TS"],
+  React: ["ReactJS", "React.js"],
+  JavaScript: ["JS"],
+  Go: ["Golang"],
+  "Node.js": ["NodeJS", "Node JS"],
+  accessibility: ["a11y"],
+  LLM: ["LLMs", "large language models", "大语言模型", "大模型"],
+  "machine learning": ["ML", "机器学习"],
+  AWS: ["Amazon Web Services"],
+  "CI/CD": ["CI CD"],
+};
+const names = new Map(
+  skills.flatMap((k) =>
+    [k, ...(aliases[k] || [])].map((a) => [a.toLowerCase(), k] as const),
+  ),
+);
+const token = new RegExp(
+  "(?<![a-z0-9_])(?:" +
+    [...names.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|") +
+    ")(?![a-z0-9_])",
+  "gi",
+);
+const preferred =
+  /\b(?:preferred|optional|bonus|desirable|nice[- ]to[- ]haves?|a plus|ideally|an advantage)\b|加分|优先|可选/i;
+const required =
+  /\b(?:required|requirements?|must(?:[- ]haves?)?|mandatory|essential|minimum qualifications?|basic qualifications?|you need)\b|必备|必须|要求|硬性/i;
+const priorityOf = (line: string): Priority =>
+  preferred.test(line)
+    ? "preferred"
+    : required.test(line)
+      ? "required"
+      : "other";
+type Requirement = { priority: Priority; terms: string[] };
+function requirements(text: string) {
+  const groups = new Map<string, Requirement>();
+  let section: Priority = "other";
+  for (const raw of text
+    .normalize("NFKC")
+    .split(
+      /\r?\n|[;。!?]|\.(?=\s|$)|,\s*(?=(?:but |however )?(?:preferred|optional|required|bonus|nice to have|must have|加分|优先|必备)\s*:)|\bbut\b|但(?:是)?/i,
+    )) {
+    const line = raw.trim().replace(/^[#*•\s-]+/, "");
+    if (!line) continue;
+    const heading = line.split(":")[0];
+    if (line.includes(":") && priorityOf(heading) !== "other")
+      section = priorityOf(heading);
+    else if (
+      /^(?:responsibilities|about (?:us|you)|benefits|our stack|what you.ll do|岗位职责|福利)\s*:?$/i.test(
+        line,
+      )
+    )
+      section = "other";
+    const matches = [...line.matchAll(token)];
+    if (!matches.length && priorityOf(line) !== "other" && line.length < 60)
+      section = priorityOf(line);
+    // A trailing qualifier can apply to an entire list ("Java and Rust are not required").
+    const denied = new Set<number>();
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const m = matches[i],
+        next = matches[i + 1];
+      const tail = line.slice(m.index + m[0].length, next?.index);
+      if (
+        /^\s*(?:(?:experience|knowledge|skills?|is|are|was)\s+)*(?:not (?:required|needed|necessary|used)|isn.t required|(?:均|都)?(?:无需|非必需|不要求))/i.test(
+          tail,
+        ) ||
+        (denied.has(i + 1) &&
+          /^\s*,?\s*(?:or|and|和|或|、|\/)?\s*$/i.test(tail))
+      )
+        denied.add(i);
+    }
+    let last: Requirement | undefined;
+    let negated = false;
+    const whole = priorityOf(line);
+    const mixed = preferred.test(line) && required.test(line);
+    const parsed: Requirement[] = [];
+    for (const [i, m] of matches.entries()) {
+      const term = names.get(m[0].toLowerCase())!;
+      const before = line.slice(0, m.index),
+        after = line.slice(m.index + m[0].length);
+      const bridge = i
+        ? line.slice(matches[i - 1].index + matches[i - 1][0].length, m.index)
+        : before;
+      if (
+        (/^go$/i.test(m[0]) &&
+          (/^(?:[- ]to\b|[- ]live\b|\s+(?:ahead|above|beyond|through|into|out|from|faster|far|well)\b)/i.test(
+            after,
+          ) ||
+            (m[0] === "go" &&
+              !/languages?|stack|skills?|required|experience|using|with|in\s*$/i.test(
+                before,
+              ) &&
+              matches.length === 1))) ||
+        (term === "React" &&
+          /^\s+(?:to|quickly|promptly|appropriately|swiftly)\b/i.test(after))
+      )
+        continue;
+      const context = before.split(/[,，]|\band\b/i).at(-1)!;
+      negated =
+        (negated && /^\s*(?:or|and|或|、|\/)\s*$/i.test(bridge)) ||
+        /(?:\b(?:no|without|lack(?:ing)?|never (?:used|worked with)|do not (?:use|require)|not (?:using|required to know|familiar with))\s+(?:(?:prior|professional|experience|knowledge|of|in|with|using|any|need|for)\s+)*|无需|不要求|没有|未使用)\s*$/i.test(
+          context,
+        ) ||
+        denied.has(i) ||
+        /^(?:no|without)\b.*\b(?:required|needed|necessary)$/i.test(line);
+      if (negated) {
+        last = undefined;
+        continue;
+      }
+      const clause = context + m[0] + after.split(/[,，]|\band\b/i)[0];
+      const local = priorityOf(clause);
+      const priority =
+        local !== "other"
+          ? local
+          : !mixed && whole !== "other"
+            ? whole
+            : section;
+      if (
+        last &&
+        (/^\s*(?:or|\/|或(?:者)?)\s*$/i.test(bridge) ||
+          (/^\s*,\s*(?:or\s*)?$/i.test(bridge) &&
+            (/,\s*or\s+/i.test(line) || /one of|任选/i.test(line))))
+      ) {
+        if (!last.terms.includes(term)) last.terms.push(term);
+      } else {
+        last = { priority, terms: [term] };
+        parsed.push(last);
+      }
+    }
+    for (const item of parsed) {
+      const key = item.terms.slice().sort().join("/");
+      const prev = groups.get(key);
+      const weight = { required: 2, preferred: 1, other: 0 };
+      if (!prev || weight[item.priority] > weight[prev.priority])
+        groups.set(key, item);
+    }
+  }
+  return [...groups.values()];
+}
+export function prepareEvidence(s: any) {
+  const sources = new Map<string, Set<string>>();
+  function add(text: string, label: string) {
+    for (const { terms } of requirements(text || ""))
+      for (const term of terms) {
+        if (!sources.has(term)) sources.set(term, new Set());
+        sources.get(term)!.add(label);
+      }
+  }
+  if (s.profile.confirmed) add(s.profile.resume, "Résumé");
+  s.evidence.forEach((e: any, i: number) => {
+    if (e.confirmed) add(e.text, e.source?.trim() || "Evidence " + (i + 1));
+  });
+  return sources;
+}
+export function proofMap(j: any, s: any, sources = prepareEvidence(s)) {
+  return requirements(j.jd || "").flatMap(({ terms, priority }) =>
+    terms.map((term) => ({
+      term,
+      priority,
+      group: terms.join(" / "),
+      sources: [...(sources.get(term) || [])],
+    })),
+  );
+}
+export function evaluate(j: any, s: any, prepared = prepareEvidence(s)) {
   const p = s.profile,
-    txt = [j.location, j.jd].join(" "),
-    proof = [
-      p.confirmed ? p.resume : "",
-      ...s.evidence.filter((e) => e.confirmed).map((e) => e.text),
-    ].join(" ");
-  const terms = skills.filter((k) => has(txt, k)),
-    hits = terms.filter((k) => has(proof, k)),
-    gaps = terms.filter((k) => !hits.includes(k));
-  const region = geography(txt, p.location, p.preferences);
-  const us = region.restriction === "US";
-  const blocked =
-    region.conflict ||
-    j.closed ||
-    j.eligibility === "no" ||
-    expired(j.closingDate) ||
-    (p.visa === "yes" &&
-      /no (?:visa )?sponsorship|cannot sponsor|不提供签证/i.test(txt));
-  const grade = blocked
+    txt = [j.location, j.jd].join(" ");
+  const map = proofMap(j, s, prepared);
+  const hits = [
+    ...new Set(map.filter((m) => m.sources.length).map((m) => m.term)),
+  ];
+  const covered = new Set(
+    map.filter((m) => m.sources.length).map((m) => m.group),
+  );
+  const missing = (priority: Priority) => [
+    ...new Set(
+      map
+        .filter((m) => m.priority === priority && !covered.has(m.group))
+        .map((m) => m.group),
+    ),
+  ];
+  const requiredGaps = missing("required"),
+    preferredGaps = missing("preferred"),
+    otherGaps = missing("other"),
+    gaps = [...requiredGaps, ...preferredGaps, ...otherGaps];
+  const region = geography(txt, p.location, p.preferences),
+    us = region.restriction === "US";
+  const noSponsor =
+    /\b(?:no (?:employment |work |visa )*sponsorship(?!(?: is)? (?:required|needed))\b|(?:cannot|can.t|unable to|will not|do not|does not) (?:provide |offer )?(?:visa )?sponsor|(?:visa )?sponsorship (?:is )?(?:unavailable|not (?:available|provided|offered|supported))|without (?:visa )?sponsorship)|不(?:提供|支持)签证/i.test(
+      txt,
+    );
+  const blockers = [
+    j.closed && "closed",
+    expired(j.closingDate) && "expired",
+    j.eligibility === "no" && "ineligible",
+    region.conflict && "location_conflict",
+    noSponsor && p.visa === "yes" && "visa_conflict",
+  ].filter(Boolean) as string[];
+  const unknown = [
+    region.unclear && "location_unknown",
+    !j.closed && !j.verified && "posting_unknown",
+    !["yes", "no"].includes(j.eligibility) && "eligibility_unknown",
+    noSponsor && !["yes", "no"].includes(p.visa) && "visa_unknown",
+    !map.length && "skills_unknown",
+  ].filter(Boolean) as string[];
+  const reasons = [
+    ...blockers,
+    ...unknown,
+    ...[
+      requiredGaps.length && "required_gap",
+      map.length && !hits.length && "no_evidence",
+      preferredGaps.length && "preferred_gap",
+      otherGaps.length && "other_gap",
+    ].filter(Boolean),
+  ] as string[];
+  const grade = blockers.length
     ? "E"
-    : region.unclear || !j.verified || j.eligibility !== "yes"
+    : unknown.length
       ? "C"
-      : !hits.length || gaps.length > hits.length
+      : requiredGaps.length || !hits.length || otherGaps.length > hits.length
         ? "D"
-        : gaps.length
+        : otherGaps.length || map.every((m) => m.priority === "preferred")
           ? "B"
           : "A";
-  return { grade, hits, gaps, us, region };
+  return {
+    grade,
+    hits,
+    gaps,
+    requiredGaps,
+    preferredGaps,
+    otherGaps,
+    reasons,
+    us,
+    region,
+  };
 }
 export function pack(j: any, s: any, kind = "Resume") {
   const p = s.profile,
@@ -552,7 +785,10 @@ function geography(text: string, home: string, preferences = "") {
   );
   const restrictions: { name: string; exclude: boolean; allowed: string[] }[] =
     [];
-  const input = normalize(text);
+  const input = normalize(text).replace(
+    /\bnot (?:limited|restricted) to\b|不限于|不局限于/gi,
+    " ",
+  );
   for (const names of [...countries, ...Object.keys(groups).map((n) => [n])]) {
     for (const alias of names) {
       const term = /^[a-z]/i.test(alias) ? "\\b" + alias + "\\b" : alias;
@@ -664,10 +900,18 @@ const kind = options("Resume Letter Answers"),
     "New Saved Preparing Review Uncertain Applied Screen Assessment Interview Offer Accepted Rejected Withdrawn Archived",
   );
 const evidence = record({ text: str, source: str, confirmed: bool });
-const proof = record({ term: str, sources: list(str) });
+const proof = record(
+  { term: str, sources: list(str) },
+  { priority: options("required preferred other"), group: str },
+);
 const documentVersion = record(
   { kind, text: str, at: validInstant },
-  { evidence: list(evidence), requirements: list(proof), stale: bool },
+  {
+    evidence: list(evidence),
+    requirements: list(proof),
+    stale: bool,
+    includeOriginal: bool,
+  },
 );
 const attachment = record({
   name: str,
@@ -728,6 +972,13 @@ const jobRecord = record(
     versions: list(documentVersion),
     submittedDocuments: list(documentVersion),
     submittedEvidence: list(evidence),
+    resumeEvidence: list(evidence),
+    includeOriginal: bool,
+    practice: record({
+      ...strings("focus claim answer response previous"),
+      submitted: bool,
+      checks: list(str),
+    }),
     submittedVersion: count,
     activeDraft: kind,
     drafts: record({}, strings("Resume Letter Answers")),
@@ -767,6 +1018,12 @@ const workspace = record(
     mailByJob: mapping(identified(mail)),
     scanCursors: mapping(str),
     hiddenScans: list(str),
+    searchPreset: record({
+      ...strings("query location board"),
+      scope: options("smart title all"),
+      source: options("greenhouse lever ashby"),
+      selected: list(str),
+    }),
   },
 );
 export function validBackup(x: any) {
@@ -774,18 +1031,7 @@ export function validBackup(x: any) {
   const ids = new Set(x.state.jobs.map((j: any) => j.id));
   return Object.keys(x.state.mailByJob || {}).every((id) => ids.has(id));
 }
-export function proofMap(j: any, s: any) {
-  const terms = skills.filter((k) => has(j.jd || "", k));
-  return terms.map((term) => ({
-    term,
-    sources: [
-      ...(s.profile.confirmed && has(s.profile.resume, term) ? ["Résumé"] : []),
-      ...s.evidence
-        .filter((e) => e.confirmed && has(e.text, term))
-        .map((e) => e.source),
-    ],
-  }));
-}
+
 export function interviewKit(j: any, zh: boolean) {
   const jd = j.submittedJD || j.jd,
     cv = j.submitted || j.material || "";

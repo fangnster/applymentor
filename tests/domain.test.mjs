@@ -282,3 +282,112 @@ test("distinct fragment-based job links are preserved", () => {
     canonicalUrl("https://example.invalid/jobs#job=13"),
   );
 });
+
+test("alternatives share one requirement and preferred gaps stay optional", () => {
+  const role = {
+    ...j,
+    jd: "Requirements:\n• Go or Python\n• Postgres\nNice to have:\nK8s\nDocker is not required.",
+  };
+  const fit = evaluate(role, s);
+  assert.deepEqual(fit.requiredGaps, []);
+  assert.deepEqual(fit.preferredGaps, ["Kubernetes"]);
+  assert.deepEqual(fit.hits.sort(), ["PostgreSQL", "Python"]);
+  assert.equal(fit.grade, "A");
+  assert.equal(proofMap(role, s)[0].group, "Go / Python");
+});
+test("preferred overlap cannot hide missing required evidence", () => {
+  const fit = evaluate(
+    { ...j, jd: "Required: Java or Rust. Python preferred." },
+    s,
+  );
+  assert.deepEqual(fit.requiredGaps, ["Java / Rust"]);
+  assert.equal(fit.grade, "D");
+  assert.ok(fit.reasons.includes("required_gap"));
+});
+test("ignore ordinary verbs, negated experience and unconfirmed claims", () => {
+  const state = {
+    ...s,
+    profile: {
+      ...s.profile,
+      resume: "No Java experience. Built APIs with NodeJS and JS.",
+    },
+    evidence: [{ text: "Java", confirmed: false }],
+  };
+  const fit = evaluate(
+    {
+      ...j,
+      jd: "Go to market and react to feedback. Required: Java, JavaScript and Node.js. No SQL experience required.",
+    },
+    state,
+  );
+  assert.deepEqual(fit.hits, ["JavaScript", "Node.js"]);
+  assert.deepEqual(fit.gaps, ["Java"]);
+  assert.equal(
+    evaluate({ ...j, jd: "Go to meetings and react quickly." }, state).grade,
+    "C",
+  );
+});
+test("Chinese requirements and visa restrictions have explicit reasons", () => {
+  const role = {
+    ...j,
+    jd: "必备：Python 或 Golang。加分项：Docker。不提供签证担保。",
+  };
+  const fit = evaluate(role, { ...s, profile: { ...s.profile, visa: "yes" } });
+  assert.equal(fit.grade, "E");
+  assert.ok(fit.reasons.includes("visa_conflict"));
+  assert.deepEqual(fit.requiredGaps, []);
+  assert.deepEqual(fit.preferredGaps, ["Docker"]);
+  assert.equal(
+    evaluate(role, { ...s, profile: { ...s.profile, visa: "unknown" } }).grade,
+    "C",
+  );
+  assert.ok(evaluate({ ...role, closed: true }, s).reasons.includes("closed"));
+});
+test("mixed lists keep local priorities and negated alternatives out of proof", () => {
+  const state = {
+    ...s,
+    profile: {
+      ...s.profile,
+      resume: "No experience with Java or Rust. Used C# and machine learning.",
+    },
+  };
+  const fit = evaluate(
+    {
+      ...j,
+      jd: "Required: Python, Java or Rust, Docker preferred. C# and 机器学习.",
+    },
+    state,
+  );
+  assert.deepEqual(fit.requiredGaps, ["Java / Rust"]);
+  assert.deepEqual(fit.preferredGaps, ["Docker"]);
+  assert.ok(fit.hits.includes("C#") && fit.hits.includes("machine learning"));
+});
+test("negated restrictions and sponsorship wording do not create hard exclusions", () => {
+  const state = { ...s, profile: { ...s.profile, visa: "yes" } };
+  const fit = evaluate(
+    {
+      ...j,
+      jd: "Python. Not limited to the US. No sponsorship is required for local applicants.",
+    },
+    state,
+  );
+  assert.notEqual(fit.grade, "E");
+  assert.equal(
+    evaluate(
+      { ...j, jd: "Python. We are unable to offer visa sponsorship." },
+      state,
+    ).grade,
+    "E",
+  );
+});
+test("a trailing negation covers the coordinated list, not another clause", () => {
+  for (const jd of [
+    "Python required. Java and Rust are not required.",
+    "必备 Python。Java 和 Rust 都不要求。",
+    "Python required, no prior experience in Java or Rust needed.",
+  ]) {
+    const fit = evaluate({ ...j, jd }, s);
+    assert.deepEqual(fit.hits, ["Python"]);
+    assert.deepEqual(fit.gaps, []);
+  }
+});

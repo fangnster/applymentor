@@ -6,7 +6,7 @@ import ipaddress
 import json
 import re
 import socket
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal
 from urllib.parse import parse_qs, urljoin, urlsplit
 
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 
 class Scan(BaseModel):
-    source: Literal["greenhouse", "lever", "ashby", "url"]
+    source: Literal["greenhouse", "lever", "ashby", "arbeitnow", "url"]
     query: str = Field(min_length=1, max_length=2048)
 
 
@@ -99,6 +99,7 @@ def fetch(url, *, fixed_board=False):
 
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 BOARDS = {
+    "arbeitnow": "https://www.arbeitnow.com/api/job-board-api",
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}",
@@ -110,6 +111,10 @@ def endpoint(spec):
     if spec.source == "url":
         public_url(query)
         return query
+    if spec.source == "arbeitnow":
+        if query != "latest":
+            raise HTTPException(400, "Use latest for the public Arbeitnow feed.")
+        return BOARDS["arbeitnow"]
     if "://" in query:
         parsed = public_url(query)
         parts = parsed.path.strip("/").split("/")
@@ -149,9 +154,47 @@ def endpoint(spec):
 
 
 def plain(value):
-    return BeautifulSoup(html.unescape(value or ""), "html.parser").get_text(
-        " ", strip=True
-    )
+    # Greenhouse escapes the entire HTML fragment. Other APIs send HTML directly.
+    value = value or ""
+    if "<" not in value and "&lt;" in value:
+        value = html.unescape(value)
+    return section_text(BeautifulSoup(value, "html.parser"))
+
+
+def section_text(node):
+    # Keep inline emphasis inside its sentence and separate headings and list items.
+    for tag in node.find_all(
+        [
+            "p",
+            "div",
+            "section",
+            "article",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "li",
+            "br",
+            "tr",
+            "hr",
+        ]
+    ):
+        tag.insert_before("\n")
+        tag.insert_after("\n")
+    lines = (" ".join(line.split()) for line in node.get_text().splitlines())
+    return "\n".join(filter(None, lines))
+
+
+def lever_description(row):
+    blocks = [row.get("descriptionPlain") or plain(row.get("description"))]
+    for section in row.get("lists") or []:
+        if isinstance(section, dict):
+            blocks.extend([plain(section.get("text")), plain(section.get("content"))])
+    for key in ("salaryDescription", "additional"):
+        blocks.append(row.get(key + "Plain") or plain(row.get(key)))
+    return "\n".join(block.strip() for block in blocks if block and block.strip())
 
 
 def postings(node):
@@ -202,10 +245,10 @@ def deadline(value):
     try:
         if len(value) == 10:
             day = date.fromisoformat(value)
-            return day.isoformat(), day < datetime.now(timezone.utc).date()
-        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return day.isoformat(), day < datetime.now(UTC).date()
+        stamp = datetime.fromisoformat(value)
         if stamp.tzinfo:
-            return stamp.isoformat(), stamp < datetime.now(timezone.utc)
+            return stamp.isoformat(), stamp < datetime.now(UTC)
         # A local closing time has no reliable offset. Keep its calendar day.
         return deadline(stamp.date().isoformat())
     except ValueError:
@@ -221,7 +264,10 @@ def metadata(row):
         or label(row.get("requisitionId") or row.get("requisition_id"))
     )
     closing, expired = deadline(
-        row.get("validThrough") or row.get("closingDate") or row.get("expiresAt")
+        row.get("validThrough")
+        or row.get("closingDate")
+        or row.get("expiresAt")
+        or row.get("application_deadline")
     )
     status = label(row.get("jobStatus") or row.get("status"))
     result = {}
@@ -242,6 +288,21 @@ def metadata(row):
     return result
 
 
+def structured_description(row):
+    blocks = [plain(label(row.get("description")))]
+    for field, heading in (
+        ("responsibilities", "Responsibilities"),
+        ("qualifications", "Qualifications"),
+        ("skills", "Skills"),
+        ("experienceRequirements", "Experience requirements"),
+        ("educationRequirements", "Education requirements"),
+    ):
+        lines = [plain(label(item)) for item in many(row.get(field))]
+        if any(lines):
+            blocks.extend([heading, *lines])
+    return "\n".join(filter(None, blocks))
+
+
 def page_jobs(url, raw):
     soup = BeautifulSoup(raw, "html.parser")
     found = False
@@ -256,7 +317,7 @@ def page_jobs(url, raw):
                 row.get("title"),
                 label(row.get("hiringOrganization")),
                 regions(row),
-                plain(label(row.get("description"))),
+                structured_description(row),
                 urljoin(url, label(row.get("url")) or url),
                 metadata(row),
             )
@@ -268,14 +329,51 @@ def page_jobs(url, raw):
                 heading.get_text(strip=True),
                 urlsplit(url).hostname,
                 "",
-                body.get_text("\n", strip=True),
+                section_text(body),
                 url,
                 {},
             )
 
 
+def ashby_location(item):
+    location = label(item.get("location"))
+    address = (item.get("address") or {}).get("postalAddress") or {}
+    parts = [location]
+    for key in ("addressLocality", "addressRegion", "addressCountry"):
+        value = label(address.get(key))
+        if value and value.casefold() not in location.casefold():
+            parts.append(value)
+    return ", ".join(filter(None, parts))
+
+
 def board_jobs(source, company, raw):
     data = json.loads(raw)
+    if source == "arbeitnow":
+        for row in data["data"]:
+            link = label(row.get("url"))
+            try:
+                if public_url(link).hostname not in {
+                    "arbeitnow.com",
+                    "www.arbeitnow.com",
+                }:
+                    continue
+            except HTTPException:
+                continue
+            location = label(row.get("location"))
+            if row.get("remote") is True and "remote" not in location.lower():
+                location = ", ".join(filter(None, [location, "Remote"]))
+            meta = metadata(row)
+            if slug := label(row.get("slug")):
+                meta["requisitionId"] = slug
+            yield (
+                label(row.get("title")),
+                label(row.get("company_name")),
+                location,
+                plain(row.get("description")),
+                link,
+                meta,
+            )
+        return
     for row in data if source == "lever" else data["jobs"]:
         meta = metadata(row)
         if source == "lever":
@@ -296,15 +394,15 @@ def board_jobs(source, company, raw):
                 row.get("text"),
                 company,
                 location,
-                row.get("descriptionPlain") or plain(row.get("description")),
+                lever_description(row),
                 row.get("hostedUrl"),
                 meta,
             )
         elif source == "ashby":
             if row.get("isListed", True):
                 locations = [
-                    row.get("location"),
-                    *(x.get("location") for x in row.get("secondaryLocations") or []),
+                    ashby_location(row),
+                    *(ashby_location(x) for x in row.get("secondaryLocations") or []),
                 ]
                 location = ", ".join(filter(None, map(label, locations)))
                 mode = label(row.get("workplaceType")) or (
@@ -316,7 +414,7 @@ def board_jobs(source, company, raw):
                     row.get("title"),
                     company,
                     location,
-                    row.get("descriptionPlain") or plain(row.get("descriptionHtml")),
+                    plain(row.get("descriptionHtml")) or row.get("descriptionPlain"),
                     row.get("jobUrl"),
                     meta,
                 )
@@ -324,7 +422,8 @@ def board_jobs(source, company, raw):
             yield (
                 row.get("title"),
                 row.get("company_name") or company,
-                label(row.get("location")),
+                label(row.get("location"))
+                or ", ".join(filter(None, map(label, row.get("offices") or []))),
                 plain(row.get("content")),
                 row.get("absolute_url"),
                 meta,
@@ -344,6 +443,7 @@ def scan(spec: Scan):
             else board_jobs(spec.source, company, raw)
         )
         jobs = {}
+        truncated = False
         for title, company, location, jd, link, meta in rows:
             if not title or not link:
                 continue
@@ -363,6 +463,9 @@ def scan(spec: Scan):
             if previous:
                 previous["links"] = list(dict.fromkeys([*previous["links"], link]))
                 continue
+            if len(jobs) >= 500:
+                truncated = True
+                break
             jobs[key] = dict(
                 id=key,
                 title=title[:300],
@@ -376,16 +479,14 @@ def scan(spec: Scan):
                 links=[link],
                 **meta,
             )
-            if len(jobs) >= 500:
-                break
         if spec.source == "url" and not jobs:
             raise HTTPException(
                 422, "No readable job found. Paste the description manually."
             )
-        return {"jobs": list(jobs.values())}
+        return {"jobs": list(jobs.values()), "truncated": truncated}
     except HTTPException:
         raise
-    except Exception:
+    except Exception:  # noqa: BLE001 - keep untrusted upstream details out of API errors
         raise HTTPException(
             502, "Could not read the source. Check the board name or public URL."
         )

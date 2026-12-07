@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-preview.1
+
+- Choose among 34 public sources, see partial results, retry failures and remember a search locally.
+- Search by role and skill, title only or full text. Inspect required and preferred skills, supporting experience and possible restrictions.
+- Select evidence for each résumé, edit a version and export clearer bilingual PDF or DOCX documents.
+- Rehearse against submitted materials, respond to follow-ups and compare attempts. Ask now lives in the sidebar.
+- See [coverage](docs/sources.md) and [verification](docs/verification.md).
+
 ## 0.2.0-preview.2
 
 - Open AI & budget directly, from Settings or through workspace search. Unknown routes show recovery actions. Save drafts and refresh older tabs after upgrading.

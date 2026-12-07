@@ -8,6 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "scripts/release-files.txt"
 MEDIA = {"docs/preview.png": b"\x89PNG\r\n\x1a\n", "docs/tour.gif": b"GIF8", "docs/social.png": b"\x89PNG\r\n\x1a\n", "docs/demo.mp4": b"ftyp", "docs/demo-zh.mp4": b"ftyp"}
+MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang in ("en", "zh")})
 RULES = {
     "home directory": r"(?i)(?:/(?:Users(?!/me/)|home)/[^/\s]+|[a-z]:[\\/]+Users[\\/]+)",
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",

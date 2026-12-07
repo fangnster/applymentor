@@ -4,6 +4,16 @@
 
 **Source only.** Download from this repository. We do not distribute or endorse desktop installers from other accounts.
 
+## [Try one application from search to interview](https://fangnster.github.io/applytrellis/#/demo/discover)
+
+1. Search for `backend Python -intern`. Add the fictional Maple Harbor role and open it.
+2. Review requirements against your projects. Choose supporting examples, edit the résumé and save a version.
+3. Rehearse a decision you made, answer a follow-up and save what you want to improve.
+
+The local app searches [34 public sources](docs/sources.md) on demand. Start with four or choose your own. Search, matching, writing and practice work without a model key. The videos below show an earlier version.
+
+![Sample job search with project evidence](docs/discovery-en.png)
+
 For developers comparing remote roles, start with one question. Can you work there, and which project proves you meet the requirements? Keep the exact materials you sent for your next interview. Optional AI uses your endpoint and key. Review up to five jobs per batch with local token and spending limits. Provider charges apply.
 
 [90-second walkthrough](docs/demo.mp4) · [GIF](docs/tour.gif) · [MIT](LICENSE)

@@ -96,11 +96,16 @@ stage = one_of(
     "New Saved Preparing Review Uncertain Applied Screen Assessment Interview Offer Accepted Rejected Withdrawn Archived"
 )
 evidence = record({"text": string, "source": string, "confirmed": boolean})
-proof = record({"term": string, "sources": array(string)})
+proof = record(
+    {"term": string, "sources": array(string)},
+    priority=one_of("required preferred other"),
+    group=string,
+)
 document = record(
     {"kind": kind, "text": string, "at": instant},
     evidence=array(evidence),
     requirements=array(proof),
+    includeOriginal=boolean,
     stale=boolean,
 )
 attachment = record(
@@ -174,6 +179,15 @@ job = record(
     versions=array(document),
     submittedDocuments=array(document),
     submittedEvidence=array(evidence),
+    resumeEvidence=array(evidence),
+    includeOriginal=boolean,
+    practice=record(
+        dict(
+            **strings("focus claim answer response previous"),
+            submitted=boolean,
+            checks=array(string),
+        )
+    ),
     submittedVersion=count,
     activeDraft=kind,
     drafts=record({}, **strings("Resume Letter Answers")),
@@ -207,6 +221,14 @@ workspace = record(
     mailByJob=mapping(array(mail)),
     scanCursors=mapping(string),
     hiddenScans=array(string),
+    searchPreset=record(
+        dict(
+            **strings("query location board"),
+            scope=one_of("smart title all"),
+            source=one_of("greenhouse lever ashby"),
+            selected=array(string),
+        )
+    ),
 )
 
 

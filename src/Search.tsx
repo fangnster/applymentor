@@ -1,235 +1,6 @@
 import React from "react";
-import { api, safe, Field } from "./common";
-import { merge, samePosting } from "./domain";
-
-import { matches } from "./match";
-const boards = [
-  ["greenhouse", "coinbase"],
-  ["greenhouse", "discord"],
-  ["greenhouse", "figma"],
-  ["ashby", "ramp"],
-];
-export function Discover({ t, go, s, save, online, setOnline }: any) {
-  const { query, location, selected, results, errors, busy, limit } = online;
-  const change = (patch: any) =>
-    setOnline((old: any) => ({ ...old, ...patch }));
-  const scan = async () => {
-    change({ busy: true, errors: [], results: null, limit: 25 });
-    const targets = boards.filter(([, name]) => selected.includes(name));
-    if (online.board.trim()) targets.push([online.source, online.board.trim()]);
-    const responses = await Promise.all(
-      targets.map(async ([source, query]) => {
-        const name = query;
-        try {
-          return {
-            jobs: (await api("scan", { source, query })).jobs,
-            error: "",
-          };
-        } catch (e) {
-          return { jobs: [], error: name + " · " + String(e) };
-        }
-      }),
-    );
-    change({
-      busy: false,
-      results: Array.from(
-        new Map(
-          responses.flatMap((r) => r.jobs).map((j) => [j.id, j]),
-        ).values(),
-      ),
-      errors: responses.map((r) => r.error).filter(Boolean),
-    });
-  };
-  const filtered = (results || [])
-    .filter(
-      (j) =>
-        matches(query, j.title, j.company, j.location, j.jd) &&
-        matches(location, j.location),
-    )
-    .sort(
-      (a, b) =>
-        Number(matches(query, b.title, b.company, b.location)) -
-        Number(matches(query, a.title, a.company, a.location)),
-    );
-  return (
-    <>
-      <h1>{t("Find live jobs", "在线找职位")}</h1>
-      <p>
-        {t(
-          "Search selected public company boards. Keywords stay on this device. Only jobs you choose are saved. Check eligibility on the employer site.",
-          "从勾选的公司招聘板读取公开职位。关键词只在本机筛选，选择后才加入工作台。请到官网核实招聘状态和地域限制。",
-        )}
-      </p>
-      <form
-        className="box"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!busy && (selected.length || online.board.trim())) scan();
-        }}
-      >
-        <div className="two">
-          <Field
-            label={t("Role, company or skill", "职位、公司或技能")}
-            placeholder="Backend Python"
-            value={query}
-            set={(query) => change({ query, limit: 25 })}
-          />
-          <Field
-            label={t("Location or remote", "地点或远程")}
-            placeholder={t("Remote", "远程")}
-            value={location}
-            set={(location) => change({ location, limit: 25 })}
-          />
-        </div>
-        <div className="actions left">
-          {boards.map(([, name]) => (
-            <label key={name}>
-              <input
-                type="checkbox"
-                checked={selected.includes(name)}
-                disabled={busy}
-                onChange={(e) =>
-                  change({
-                    selected: e.target.checked
-                      ? [...selected, name]
-                      : selected.filter((x) => x !== name),
-                    results: null,
-                    errors: [],
-                  })
-                }
-              />
-              {name}
-            </label>
-          ))}
-        </div>
-        <details>
-          <summary>
-            {t("Include a custom company board", "添加自选公司招聘板")}
-          </summary>
-          <div className="two">
-            <label>
-              {t("Board provider", "招聘平台")}
-              <select
-                disabled={busy}
-                value={online.source}
-                onChange={(e) =>
-                  change({ source: e.target.value, results: null, errors: [] })
-                }
-              >
-                {["greenhouse", "lever", "ashby"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-            <Field
-              disabled={busy}
-              label={t(
-                "Company board identifier or URL",
-                "公司招聘板标识或网址",
-              )}
-              placeholder="coinbase"
-              value={online.board}
-              set={(board) => change({ board, results: null, errors: [] })}
-            />
-          </div>
-        </details>
-        <div className="actions left">
-          <button
-            className="primary"
-            disabled={busy || (!selected.length && !online.board.trim())}
-          >
-            {busy
-              ? t("Reading boards…", "正在读取招聘板…")
-              : t("Search selected boards", "搜索所选招聘板")}
-          </button>
-          <button type="button" onClick={() => go("sources")}>
-            {t("Other boards or job URL", "其他招聘板或职位网址")}
-          </button>
-          <button type="button" onClick={() => go("jobs")}>
-            {t("My jobs", "我的职位")}
-          </button>
-        </div>
-      </form>
-      {errors.map((e) => (
-        <p role="alert" key={e}>
-          {e}
-        </p>
-      ))}
-      {results !== null && (
-        <>
-          <p role="status">
-            {t("Matching jobs", "匹配职位")} · {filtered.length} /{" "}
-            {results.length}
-          </p>
-          {!filtered.length && (
-            <p>
-              {t(
-                "Try fewer words, clear the location or choose another board.",
-                "请减少关键词、清空地点或更换招聘板。",
-              )}
-            </p>
-          )}
-          {filtered.slice(0, limit).map((j) => {
-            const saved = s.jobs.find((x) => samePosting(x, j));
-            return (
-              <article className="box" key={j.id}>
-                <h3>{j.title}</h3>
-                <p>
-                  {j.company} · {j.location}
-                </p>
-                <details>
-                  <summary>{t("Description", "岗位描述")}</summary>
-                  <pre>{j.jd}</pre>
-                </details>
-                <div className="actions left">
-                  {safe(j.url) && (
-                    <a target="_blank" rel="noreferrer" href={j.url}>
-                      {t("Employer posting", "查看原职位")} ↗
-                    </a>
-                  )}
-                  {saved ? (
-                    <button onClick={() => go("job/" + saved.id)}>
-                      {t("Open saved job", "打开已加入职位")}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() =>
-                        save((latest: any) => ({
-                          ...latest,
-                          started: true,
-                          jobs: merge(latest.jobs, [j]),
-                        }))
-                      }
-                    >
-                      {t("Add to my jobs", "加入我的职位")}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-          {filtered.length > limit && (
-            <button onClick={() => change({ limit: limit + 25 })}>
-              {t("Show more", "显示更多")}
-            </button>
-          )}
-        </>
-      )}
-    </>
-  );
-}
-export const initialOnline = () => ({
-  query: "",
-  location: "",
-  board: "",
-  source: "greenhouse",
-  selected: boards.map(([, x]) => x),
-  results: null,
-  errors: [],
-  busy: false,
-  limit: 25,
-});
-
+import { Field } from "./common";
+import { matches, compileSearch, rankPosting } from "./match";
 export function SearchPage({
   page,
   s,
@@ -249,12 +20,26 @@ export function SearchPage({
   const update = (patch: any) =>
     setFilters({ ...filters, [page]: { q, status, ...patch } });
   const list = tasks ? priorities : s.jobs;
-  const jobs = list.filter(
-    (j) => (!status || j.status === status) && matches(q, j, stage(j.status)),
-  );
+  const relevance = compileSearch(q, "", "all");
+  const jobs = list
+    .filter(
+      (j) => (!status || j.status === status) && matches(q, j, stage(j.status)),
+    )
+    .map((j) => {
+      const hit = relevance(j);
+      return { j, rank: hit ? rankPosting(hit) : 0 };
+    })
+    .sort((a, b) => b.rank - a.rank)
+    .map((x) => x.j);
   const links = [
     ["today", "Today", "今天"],
     ["jobs", "Jobs", "职位"],
+    [
+      "discover",
+      demo ? "Explore sample jobs" : "Find live jobs",
+      demo ? "体验职位搜索" : "在线找职位",
+      "招聘 搜索 来源",
+    ],
     ["applications", "Applications", "申请管理"],
     [
       "profile",
@@ -299,7 +84,7 @@ export function SearchPage({
               : t("Jobs", "职位")}
         </h1>
         <div className="actions left">
-          {!demo && (
+          {!global && (
             <button
               className="primary"
               onClick={() => {
@@ -308,7 +93,9 @@ export function SearchPage({
                 go("discover");
               }}
             >
-              {t("Find live jobs", "在线找职位")}
+              {demo
+                ? t("Explore sample jobs", "体验职位搜索")
+                : t("Find live jobs", "在线找职位")}
             </button>
           )}
           <button onClick={() => go("sources")}>

@@ -2,6 +2,12 @@
 
 This is a proposed campaign. No publication or outreach is implied.
 
+## 0.3 preview announcement · draft
+
+[Try the fictional case](https://fangnster.github.io/applytrellis/#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
+
+[试试虚构案例](https://fangnster.github.io/applytrellis/#/demo/discover)。找一个后端职位，挑一段能证明能力的经历写进简历，再试着回答面试官的追问。本机运行，无需模型密钥。你觉得哪条结果排错了？欢迎用虚构示例反馈，请勿公开真实简历或密钥。
+
 ## Before release
 
 - Review the entire public tree and history for secrets, account metadata, local paths and personal records. Use a clean public history if needed. Verify license notices, private reporting availability, installation from scratch, tests, dependency inventory and recovery instructions.

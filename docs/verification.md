@@ -1,3 +1,11 @@
+# 0.3.0-preview.1 verification · 搜索与申请准备
+
+On 2026-12-07 the production build passed locally with 89 Python tests, 36 Node tests and 32 Chromium scenarios in isolated workspaces. Browser checks include navigation at desktop and mobile widths, settings, search recovery, evidence selection, saved versions and practice. External AI and account actions use fixtures. No paid calls or real applications were required.
+
+A separate live check covered [34 sources](sources.md). For a controlled comparison, we kept the same 607 postings from the four default boards and searched for 工程师. The previous matcher returned 408. The new default returned 189 with matching titles. Full text recovered all 408. The 219 excluded results lacked a title hit. This measures a specific query on one snapshot. Human relevance, recall and hiring outcomes remain unmeasured.
+
+We rendered fictional English and Chinese PDF and DOCX exports, checked text extraction and inspected the pages. Fonts and pagination can vary by viewer. Verify original listings, eligibility and every résumé claim before sending.
+
 # Preview 2 verification · 第二版逐页验收
 
 2026-12-07 · macOS · Chromium desktop and 390 px mobile layout · isolated local database. See the [browser tests](../tests), [Linux checks](../.github/workflows/ci.yml) and reproduction commands in the README.

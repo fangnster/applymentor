@@ -488,14 +488,6 @@ hr {
   background: #ffe6e4;
   color: #962b28;
 }
-.ask {
-  position: fixed;
-  bottom: 23px;
-  right: 25px;
-  border-radius: 26px;
-  padding: 13px 20px;
-  box-shadow: 0 4px 16px #20216827;
-}
 .notice,
 .warning {
   padding: 17px;
@@ -615,9 +607,6 @@ summary {
   font-size: 12px;
   padding: 6px 0;
   min-height: 30px;
-}
-.preview .ask {
-  display: none;
 }
 @media (max-width: 950px) {
   .grid {

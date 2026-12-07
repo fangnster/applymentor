@@ -1,3 +1,4 @@
+import { Practice, Sources, resumePlan } from "./Craft";
 import { currentProvider } from "./Review";
 import Interviews from "./Interviews";
 import React, { useState as use } from "react";
@@ -14,31 +15,52 @@ import {
 export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
   const [kind, K] = use(j.activeDraft || "Resume"),
     [note, N] = use(""),
-    [answer, A] = use(""),
     [included, include] = use<number[]>([]),
     [files, attach] = use<any[]>([]),
     [receipt, receiptSet] = use(""),
     [hashing, hashingSet] = use(false);
   const draft = j.drafts?.[kind] ?? (kind === "Resume" ? j.material || "" : "");
-  const D = (value: string, key = kind) =>
-    edit(j, { activeDraft: key, drafts: { ...j.drafts, [key]: value } });
   const r = evaluate(j, s),
     submitted = !!j.submitted,
     version = (j.versions || []).length + 1;
   const evidence = s.evidence.filter((e) => e.confirmed);
+  const plan = resumePlan(j, s, t);
+  const references = {
+    resumeEvidence: plan.chosen,
+    includeOriginal: plan.includeOriginal,
+  };
+  const D = (value: string, key = kind) =>
+    edit(j, {
+      activeDraft: key,
+      drafts: { ...j.drafts, [key]: value },
+      ...(key === "Resume" ? references : {}),
+    });
+  const filename = [j.company, j.title, kind]
+    .filter(Boolean)
+    .join("-")
+    .replace(/[^\p{L}\p{N}._ -]+/gu, "-")
+    .slice(0, 120);
+  const generate = (k: string) => (k === "Resume" ? plan.text : pack(j, s, k));
   const saveDoc = () =>
     edit(
       j,
       {
+        ...(kind === "Resume" ? references : {}),
         material: kind === "Resume" ? draft : j.material,
         versions: [
           ...(j.versions || []),
           {
             kind,
+            ...(kind === "Resume"
+              ? { includeOriginal: plan.includeOriginal }
+              : {}),
             text: draft,
             at: new Date().toISOString(),
-            evidence: structuredClone(evidence),
-            requirements: proofMap(j, s),
+            evidence: structuredClone(
+              kind === "Resume" ? plan.chosen : evidence,
+            ),
+            requirements:
+              kind === "Resume" ? plan.requirements : proofMap(j, s),
           },
         ],
         status: j.status === "New" ? "Saved" : j.status,
@@ -72,7 +94,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
         submittedEvidence: structuredClone(
           (j.versions || []).findLast(
             (v) => v.kind === "Resume" && v.text === j.material,
-          )?.evidence || evidence,
+          )?.evidence || [],
         ),
         snapshotFormat: 2,
         submissionNote: receipt,
@@ -106,6 +128,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
       job.material,
       job.submitted,
       job.feedback,
+      job.practice,
       workspace.profile,
       workspace.evidence,
     ]);
@@ -237,6 +260,28 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
           {j.company} · {j.location}
         </div>
       </div>
+      <nav
+        className="actions left section-nav"
+        aria-label={t("Job sections", "职位详情导航")}
+      >
+        {[
+          ["fit", t("Review fit", "核对匹配")],
+          ["materials", t("Prepare documents", "准备材料")],
+          ["messages", t("Messages and scheduling", "沟通与约面")],
+          ["practice", t("Rehearse", "模拟面试")],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => {
+              const el = document.getElementById("section-" + id);
+              el?.focus();
+              el?.scrollIntoView({ block: "start" });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
       {demo && j.id === "demo1" && (
         <div className="notice">
           {t(
@@ -278,41 +323,119 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
       )}
       <section className="box">
         <div className="spread">
-          <h2>{t("Fit & eligibility", "匹配与雇佣条件")}</h2>
+          <h2 id="section-fit" tabIndex={-1}>
+            {t("Fit & eligibility", "匹配与雇佣条件")}
+          </h2>
           <strong className={"pill g" + r.grade}>{grade(j)}</strong>
         </div>
         <p>
           {t(
-            "Local keyword check. Confirm location, sponsorship, pay and requirements against the original.",
-            "本地关键词初筛。请对照原文确认地域、签证、薪资和要求。",
+            "This local estimate compares posting terms with your confirmed résumé and evidence. Check experience level and any missed requirements in the original.",
+            "本地初筛只对照你确认的简历和证据。请核对原文中的经验年限及未识别的要求。",
           )}
         </p>
-        <pre>{j.jd}</pre>
-        {safe(j.url) && (
-          <a href={j.url} target="_blank" rel="noreferrer">
-            {t("Original posting", "职位原文")} ↗
-          </a>
+        {r.reasons.map((code: string) => {
+          const labels: Record<string, string> = {
+            closed: t("You marked the posting closed.", "你已标记职位关闭。"),
+            expired: t("The application deadline has passed.", "申请已截止。"),
+            ineligible: t(
+              "You marked yourself ineligible.",
+              "你已标记不符合申请条件。",
+            ),
+            location_conflict: t(
+              "The location restriction conflicts with your residence.",
+              "地域限制与你的居住地冲突。",
+            ),
+            visa_conflict: t(
+              "You need sponsorship and the posting appears to rule it out.",
+              "你需要签证担保，职位原文似乎不提供。",
+            ),
+            location_unknown: t(
+              "Check the permitted locations and relocation terms.",
+              "请核实允许的工作地点及搬迁条件。",
+            ),
+            posting_unknown: t(
+              "Confirm the posting is still open.",
+              "请确认职位仍在招聘。",
+            ),
+            eligibility_unknown: t(
+              "Confirm location and work authorization.",
+              "请确认地域和工作许可。",
+            ),
+            visa_unknown: t(
+              "Sponsorship appears unavailable. Check whether you need it.",
+              "职位似乎不提供签证担保，请确认是否需要。",
+            ),
+            skills_unknown: t(
+              "No supported skill terms found. Review the posting manually.",
+              "未识别到技能词，请人工核对职位要求。",
+            ),
+            no_evidence: t(
+              "No confirmed evidence matches the detected skills.",
+              "已确认的证据中未找到对应技能。",
+            ),
+          };
+          return labels[code] ? (
+            <p key={code} className="warning">
+              {labels[code]}
+            </p>
+          ) : null;
+        })}
+        {r.hits.length > 0 && (
+          <p>
+            <b>{t("Supported by your records", "已有证据")}</b> ·{" "}
+            {r.hits.join(", ")}
+          </p>
         )}
-        <p>
-          {t("Evidence overlap", "证据关键词")} · {r.hits.join(", ") || "—"}
-          <br />
-          {t("Check or strengthen", "待补充")} · {r.gaps.join(", ") || "—"}
-        </p>
+        {[
+          [t("Required · evidence missing", "必备项待补证"), r.requiredGaps],
+          [t("Preferred · optional evidence", "加分项待补证"), r.preferredGaps],
+          [
+            t("Other mentions · importance unclear", "其他提及，重要性待核实"),
+            r.otherGaps,
+          ],
+        ].map(
+          ([label, terms]) =>
+            terms.length > 0 && (
+              <p key={label}>
+                <b>{label}</b> · {terms.join(", ")}
+              </p>
+            ),
+        )}
         <details>
           <summary>
             {t("Trace each skill to its source", "逐项查看技能依据")}
           </summary>
+          <p>
+            {t(
+              "A slash groups alternatives. One documented option covers the group. Missing evidence means the skill remains unknown.",
+              "斜杠表示任选其一，其中一项有证据即可。缺少证据时，技能水平仍待确认。",
+            )}
+          </p>
           {proofMap(j, s).map((m) => (
-            <p key={m.term}>
+            <p key={m.group + "-" + m.term}>
               <b>{m.term}</b> ·{" "}
-              {m.sources.join(" / ") ||
-                t("No confirmed source yet", "暂无确认依据")}
+              {m.priority === "required"
+                ? t("Required", "必备")
+                : m.priority === "preferred"
+                  ? t("Preferred", "加分")
+                  : t("Mentioned", "提及")}
+              {m.group !== m.term && " (" + m.group + ")"} ·{" "}
+              {m.sources
+                .map((x) => (x === "Résumé" ? t("Résumé", "简历") : x))
+                .join(" / ") || t("No confirmed source yet", "暂无确认依据")}
             </p>
           ))}
           <button onClick={() => go("profile")}>
             {t("Manage evidence", "管理证据")}
           </button>
         </details>
+        <pre>{j.jd}</pre>
+        {safe(j.url) && (
+          <a href={j.url} target="_blank" rel="noreferrer">
+            {t("Original posting", "职位原文")} ↗
+          </a>
+        )}
         {r.region.restriction && !r.us && (
           <p className="warning">
             {t("Check location restriction", "核实地域限制")} ·{" "}
@@ -429,7 +552,9 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
         {j.analysis && <pre>{j.analysis}</pre>}
       </section>
       <section className="box">
-        <h2>{t("Application materials", "申请材料")}</h2>
+        <h2 id="section-materials" tabIndex={-1}>
+          {t("Application materials", "申请材料")}
+        </h2>
         <p>
           {t(
             "Local drafts reuse confirmed facts. Check claims, remove placeholders and edit before saving.",
@@ -440,10 +565,15 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
           {["Resume", "Letter", "Answers"].map((k, i) => (
             <button
               key={k}
-              className={i === 0 ? "primary" : ""}
+              aria-pressed={kind === k}
+              className={kind === k ? "primary" : ""}
               onClick={() => {
                 K(k);
-                if (j.drafts?.[k] === undefined) D(pack(j, s, k), k);
+                if (
+                  j.drafts?.[k] === undefined &&
+                  !(k === "Resume" && j.material)
+                )
+                  D(generate(k), k);
                 else edit(j, { activeDraft: k });
               }}
             >
@@ -457,40 +587,83 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => {
-            if (
-              !draft ||
-              confirm(
-                t(
-                  "Replace the editable draft with current facts? Saved versions are kept.",
-                  "用当前事实替换编辑中的草稿？已保存版本会保留。",
-                ),
-              )
-            )
-              D(pack(j, s, kind));
-          }}
-        >
-          {t("Refresh from profile", "从档案重新生成")}
-        </button>
         <div className="two">
-          <div>
-            <h3>{t("Original & sources", "原始履历与证据")}</h3>
-            <pre>{s.profile.resume || "—"}</pre>
-            {evidence.map((e, i) => (
-              <p key={i}>
-                {e.text}
-                <small>{e.source}</small>
+          {kind === "Resume" ? (
+            <Sources
+              {...{ j, s, t, plan, go }}
+              edit={(job, patch) => {
+                const next = resumePlan({ ...job, ...patch }, s, t);
+                edit(job, {
+                  ...patch,
+                  ...(draft === plan.text
+                    ? { drafts: { ...j.drafts, Resume: next.text } }
+                    : {}),
+                });
+              }}
+            />
+          ) : (
+            <details>
+              <summary>{t("Original & sources", "原始履历与证据")}</summary>
+              <pre>{s.profile.resume}</pre>
+              {evidence.map((e, i) => (
+                <p key={i}>
+                  {e.text}
+                  <small>{e.source}</small>
+                </p>
+              ))}
+            </details>
+          )}
+          <div className="craft-editor">
+            <Field
+              area
+              rows={14}
+              label={
+                t(
+                  kind,
+                  { Resume: "简历", Letter: "求职信", Answers: "申请短答" }[
+                    kind
+                  ],
+                ) +
+                " · " +
+                t("Editable draft", "可编辑草稿")
+              }
+              value={draft}
+              set={D}
+            />
+            <button
+              onClick={() => {
+                if (
+                  !draft ||
+                  confirm(
+                    t(
+                      "Replace the editable draft with current facts? Saved versions are kept.",
+                      "用当前事实替换编辑中的草稿？已保存版本会保留。",
+                    ),
+                  )
+                )
+                  D(generate(kind));
+              }}
+            >
+              {t("Refresh from profile", "从档案重新生成")}
+            </button>
+
+            {kind === "Resume" && draft && draft !== plan.text && (
+              <p className="notice">
+                {t(
+                  "Your editor differs from the selected sources. Review the text before exporting. Refresh replaces it only after confirmation.",
+                  "正文与当前素材生成的版本不同。导出前请核对正文，重新生成需确认后才会覆盖。",
+                )}
               </p>
-            ))}
+            )}
+            {kind === "Resume" && draft && (
+              <small>
+                {t(
+                  "Check contact details, dates and every claim before exporting. Only the editor text is exported.",
+                  "导出前核对联系方式、日期和每项经历。仅导出编辑框正文。",
+                )}
+              </small>
+            )}
           </div>
-          <Field
-            area
-            rows={10}
-            label={kind + " · " + t("Editable draft", "可编辑草稿")}
-            value={draft}
-            set={D}
-          />
         </div>
         <div className="actions left">
           {!demo && (
@@ -499,7 +672,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
               onClick={() =>
                 run(() =>
                   ask(
-                    "Draft an English " +
+                    (zh ? "Draft in Chinese: " : "Draft in English: ") +
                       kind +
                       " for " +
                       j.title +
@@ -527,10 +700,10 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
                   onClick={() =>
                     run(async () =>
                       download(
-                        "application." + format,
+                        filename + "." + format,
                         await api(
                           "export",
-                          { text: draft, format },
+                          { text: draft, format, resume: kind === "Resume" },
                           "POST",
                           true,
                         ),
@@ -544,7 +717,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
           )}
           <button
             disabled={!draft}
-            onClick={() => download("draft.txt", draft)}
+            onClick={() => download(filename + ".txt", draft)}
           >
             TXT ↓
           </button>
@@ -555,10 +728,51 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
               v{i + 1} · {v.kind} · {v.at}
             </summary>
             <pre>{v.text}</pre>
+            {v.kind === "Resume" && v.evidence?.length > 0 && (
+              <details>
+                <summary>
+                  {t("Selected references", "选用的参考素材")} ·{" "}
+                  {v.evidence.length}
+                </summary>
+                {v.evidence.map((e, i) => (
+                  <p key={i}>
+                    {e.text}
+                    <small>{e.source}</small>
+                  </p>
+                ))}
+              </details>
+            )}
             <button
               onClick={() => {
+                const current =
+                  j.drafts?.[v.kind] ?? (v.kind === "Resume" ? j.material : "");
+                if (
+                  current &&
+                  current !== v.text &&
+                  !j.versions.some(
+                    (x) => x.kind === v.kind && x.text === current,
+                  ) &&
+                  !confirm(
+                    t(
+                      "Replace unsaved edits with this version?",
+                      "用此版本替换尚未保存为版本的编辑？",
+                    ),
+                  )
+                )
+                  return;
                 K(v.kind);
-                D(v.text, v.kind);
+                edit(j, {
+                  activeDraft: v.kind,
+                  drafts: { ...j.drafts, [v.kind]: v.text },
+                  ...(v.kind === "Resume" && v.evidence
+                    ? {
+                        resumeEvidence: v.evidence,
+                        ...(v.includeOriginal !== undefined
+                          ? { includeOriginal: v.includeOriginal }
+                          : {}),
+                      }
+                    : {}),
+                });
               }}
             >
               {t("Load into editor", "载入编辑器")}
@@ -734,7 +948,9 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
         )}
       </section>
       <section className="box">
-        <h2>{t("Messages & interview", "邮件与面试")}</h2>
+        <h2 id="section-messages" tabIndex={-1}>
+          {t("Messages & interview", "邮件与面试")}
+        </h2>
         <details>
           <summary>{t("Draft a message", "起草沟通邮件")}</summary>
           <p>
@@ -851,7 +1067,9 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
         <Interviews key={j.id} {...{ j, edit, t, demo, go, run }} />
       </section>
       <section className="box">
-        <h2>{t("Interview practice", "面试练习")}</h2>
+        <h2 id="section-practice" tabIndex={-1}>
+          {t("Interview practice", "面试练习")}
+        </h2>
         <details>
           <summary>
             {t("30-minute interview packet", "30 分钟面试资料包")}
@@ -863,54 +1081,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             TXT ↓
           </button>
         </details>
-        <p>
-          {t(
-            "Use the submitted version when available. Pick a claim and explain your contribution, trade-offs and how you verified the result.",
-            "优先使用投递版本。选择一项经历，说明个人贡献、取舍和验证方式。",
-          )}
-        </p>
-        <pre>{j.submitted || j.material || j.jd}</pre>
-        <h3>
-          {t("How would you approach", "你会如何处理")}{" "}
-          {r.gaps[0] || r.hits[0] || j.title}?
-        </h3>
-        <Field
-          area
-          label={t("Your answer", "你的回答")}
-          value={answer}
-          set={A}
-        />
-        <button
-          disabled={!answer}
-          onClick={() => {
-            edit(j, {}, answer);
-            A("");
-          }}
-        >
-          {t("Save practice", "保存练习")}
-        </button>{" "}
-        {!demo && (
-          <button
-            onClick={() =>
-              run(() =>
-                ask(
-                  "Coach the candidate in " +
-                    (zh ? "Chinese" : "English") +
-                    ". Prepare interview questions, critique any answer and ask one follow-up. Job and submitted evidence: " +
-                    JSON.stringify([
-                      j.submittedJD || j.jd,
-                      j.submitted || j.material,
-                      j.feedback,
-                      answer,
-                    ]),
-                  "interview",
-                ),
-              )
-            }
-          >
-            {t("Get coaching", "获取模型反馈")}
-          </button>
-        )}
+        <Practice {...{ j, s, t, edit, demo, ask, run, zh, plan }} />
         <pre>{j.feedback}</pre>
         <button onClick={() => go("growth")}>
           {t("Plan practice", "制定练习计划")} →

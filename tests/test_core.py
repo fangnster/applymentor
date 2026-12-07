@@ -330,3 +330,29 @@ def test_invalid_provider_never_echoes_input(client):
     )
     assert result.status_code == 422
     assert "private-sentinel" not in result.text
+
+
+def test_resume_exports_keep_text_and_section_structure(client):
+    from io import BytesIO
+    from docx import Document
+    from pypdf import PdfReader
+
+    text = "Alex Example\nToronto\n\nTarget role · Engineer\n\nSelected work\n- Built a queue\n\n教育经历\n示例大学"
+
+    def export(fmt):
+        r = client.post(
+            "/api/v1/export", json={"text": text, "format": fmt, "resume": True}
+        )
+        assert r.is_success
+        return BytesIO(r.content)
+
+    doc = Document(export("docx"))
+    assert [p.text for p in doc.paragraphs if p.style.name == "Heading 1"] == [
+        "Selected work",
+        "教育经历",
+    ]
+    assert any(p.text == "- Built a queue" for p in doc.paragraphs)
+    pdf = PdfReader(export("pdf"))
+    assert len(pdf.pages) == 1
+    for line in text.splitlines():
+        assert line in pdf.pages[0].extract_text()

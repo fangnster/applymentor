@@ -152,6 +152,7 @@ test("live discovery handles partial failures, filters before saving and persist
     await btn(p, "Find live jobs").click();
     await p.getByLabel("Role, company or skill").fill("后端 Python");
     await p.getByLabel("Location or remote").fill("远程");
+    await p.locator(".pick>summary").click();
     await p.getByLabel("ramp").uncheck();
     await btn(p, "Search selected boards").click();
     await expect(p.getByRole("alert")).toContainText("Board unavailable");
@@ -206,7 +207,8 @@ test("custom board receives only its identifier and local keywords carry over", 
   await expect(p.getByLabel("Role, company or skill")).toHaveValue(
     "private phrase",
   );
-  for (const c of await p.getByRole("checkbox").all()) await c.uncheck();
+  await p.locator(".pick>summary").click();
+  await btn(p, "Clear selection").click();
   await expect(btn(p, "Search selected boards")).toBeDisabled();
   await p.getByText("Include a custom company board").click();
   await p.getByLabel("Board provider").selectOption("lever");
@@ -296,4 +298,127 @@ test("each Chinese destination has its own visible heading and fits desktop and 
     }
   }
   expect(errors).toEqual([]);
+});
+
+test("fictional discovery explains evidence, filters conflicts and separates title from body", async ({
+  page: p,
+}) => {
+  const external: string[] = [];
+  p.on("request", (r) => {
+    if (r.url().includes("/api/")) external.push(r.url());
+  });
+  await p.goto("/#/demo/discover");
+  const q = p.getByLabel("Role, company or skill");
+  const maple = p.locator("article").filter({ hasText: "Maple Harbor" });
+  await expect(maple).toContainText("In your evidence");
+  await expect(
+    p.locator("article").filter({ hasText: "Fern Atlas" }),
+  ).toContainText("Location conflict");
+  await p.getByLabel("Hide known conflicts").check();
+  await expect(p.getByText("Fern Atlas")).toHaveCount(0);
+  await q.fill("后端工程师");
+  await expect(p.getByText("Cedar Lane", { exact: false })).toHaveCount(0);
+  await p.getByLabel("Search in", { exact: true }).selectOption("all");
+  await expect(p.getByText(/Cedar Lane/)).toBeVisible();
+  await maple.getByRole("button", { name: "Add to my jobs" }).click();
+  await maple.getByRole("button", { name: "Open saved job" }).click();
+  await expect(p.locator("h1")).toHaveText("Backend Engineer");
+  expect(external).toEqual([]);
+});
+test("remember one search, restore without requests and forget", async ({
+  page: p,
+  request,
+}) => {
+  const path = "/api/v1/state",
+    previous = await (await request.get(path)).json();
+  const sent: string[] = [];
+  await p.route("**/api/v1/scan", (r) => {
+    sent.push(r.request().url());
+    return r.abort();
+  });
+  try {
+    await p.goto("/#/app/discover");
+    await p.getByLabel("Role, company or skill").fill("Rust -intern");
+    await p.getByLabel("Location or remote").fill("Europe");
+    await p.locator(".pick>summary").click();
+    await btn(p, "Clear selection").click();
+    await p.getByLabel("Collection").selectOption("Web3");
+    await p.getByRole("button", { name: /Select visible/ }).click();
+    await btn(p, "Remember search").click();
+    await expect(p.getByText("Saved locally", { exact: true })).toBeVisible();
+    await p.reload();
+    await expect(p.getByLabel("Role, company or skill")).toHaveValue(
+      "Rust -intern",
+    );
+    await expect(p.getByLabel("Location or remote")).toHaveValue("Europe");
+    await expect(p.locator(".chosen")).toContainText("Binance");
+    expect(sent).toEqual([]);
+    const state = await request.get(path);
+    const body = await state.json();
+    expect(body.searchPreset.scope).toBe("smart");
+    const restored = await request.post("/api/v1/restore", {
+      headers: { "If-Match": state.headers().etag },
+      data: { version: 1, state: body },
+    });
+    expect(restored.ok()).toBeTruthy();
+    await p.reload();
+    await btn(p, "Forget").click();
+    await expect(p.getByText("Saved locally", { exact: true })).toBeVisible();
+    await p.reload();
+    await expect(p.getByLabel("Role, company or skill")).toHaveValue("");
+  } finally {
+    await p.close();
+    await request.put(path, {
+      headers: { "If-Match": (await request.get(path)).headers().etag },
+      data: previous,
+    });
+  }
+});
+test("source scans stream results, retry only failures and keep finished rows on stop", async ({
+  page: p,
+}) => {
+  let retry = false,
+    hold = false,
+    release: any;
+  const gate = new Promise<void>((r) => (release = r));
+  const calls: string[] = [];
+  await p.route("**/api/v1/scan", async (r) => {
+    const { query } = r.request().postDataJSON();
+    calls.push(query);
+    if (hold && query === "discord") await gate;
+    if (query === "discord" && !retry)
+      return r.fulfill({ status: 502, json: { detail: "Unavailable" } });
+    return r.fulfill({
+      json: {
+        truncated: query === "figma",
+        jobs: [
+          {
+            id: query,
+            title: "Engineer",
+            company: query,
+            jd: "Python",
+            location: "Remote",
+            url: "https://example.invalid/jobs/" + query,
+          },
+        ],
+      },
+    });
+  });
+  await p.goto("/#/app/discover");
+  await btn(p, "Search selected boards").click();
+  await expect(btn(p, "Retry failed sources")).toBeVisible();
+  await expect(p.locator("article")).toHaveCount(3);
+  await expect(p.getByText(/Partial listings/)).toBeVisible();
+  retry = true;
+  await btn(p, "Retry failed sources").click();
+  await expect(p.locator("article")).toHaveCount(4);
+  expect(calls).toHaveLength(5);
+  expect(calls.at(-1)).toBe("discord");
+  hold = true;
+  await btn(p, "Search selected boards").click();
+  await expect(p.locator("article")).toHaveCount(3);
+  await btn(p, "Stop").click();
+  release();
+  await expect(p.getByText(/Stopped/)).toBeVisible();
+  await expect(p.locator("article")).toHaveCount(3);
 });
