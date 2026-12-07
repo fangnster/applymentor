@@ -1,5 +1,14 @@
 # Publication plan
 
+## Current short copy / 对外短介绍
+
+千里策 ApplyMentor · 找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。
+
+ApplyMentor · Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.
+
+Lead with the local workflow in every channel. Remote roles are one example. Community contributions are optional. Users submit applications themselves. Cloud AI receives the content users choose to send. Adapt older examples below accordingly.
+
+
 This is a proposed campaign. No publication or outreach is implied.
 
 ## 0.3 preview announcement · draft

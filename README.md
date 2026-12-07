@@ -2,15 +2,11 @@
 
 [Try in English](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace) · [Support via Alipay](https://fangnster.github.io/applymentor/support-en.html)
 
-**A local job search workspace for software, data and AI professionals applying locally or across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
-
-**[Is this opening active?](https://fangnster.github.io/applymentor/?lang=en&check=headcount#/community)** Try seven editorial scenarios. Get a question to ask a recruiter, or share the question alone without publishing your story. No login needed.
+**Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.**
 
 [Data analytics](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=data#/demo/discover) · [AI apps and safety drill](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=apps#/demo/discover) · [Training and inference](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=core#/demo/discover)
 
 Save a fictional opening and rehearse one requirement. Install locally and select AI and data teams for live search. Check the actual responsibilities when only the description matches.
-
-**Get a second opinion without a public profile.** Open a saved job, select **What to verify for this job** and pick the question that matters. Try an answer privately or request grouped results. Matching stays on your computer. You can contribute a first-hand outcome without signing in and withdraw it with a private code. Network metadata can identify you. GitHub posts remain public and separate. No AI tokens needed. [What is sent and how to withdraw](docs/feedback.md)
 
 **[Try a backend search](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applymentor/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
 
@@ -39,6 +35,12 @@ The browser demo uses fictional records. Install locally for live searches. Keep
 Source shortcuts replace your selection. Run the search after choosing sources. Save one search to repeat later. Try `frontend React`, `后端 Go -实习` or a location such as `Singapore`. Confirm hiring country, work authorization and overlap hours. [Coverage and search checks](docs/sources.md)
 
 ![Alex’s local progress and next actions](docs/preview.png)
+
+## Optional community feedback
+
+**[Is this opening active?](https://fangnster.github.io/applymentor/?lang=en&check=headcount#/community)** Try seven editorial scenarios. Get a question to ask a recruiter, or share the question alone without publishing your story. No login needed.
+
+**Get a second opinion without a public profile.** Open a saved job, select **What to verify for this job** and pick the question that matters. Try an answer privately or request grouped results. Matching stays on your computer. You can contribute a first-hand outcome without signing in and withdraw it with a private code. Network metadata can identify you. GitHub posts remain public and separate. No AI tokens needed. [What is sent and how to withdraw](docs/feedback.md)
 
 ## Practice with a peer
 

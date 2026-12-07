@@ -221,8 +221,8 @@ function Root() {
 }
 const tDescription = (zh: boolean) =>
   zh
-    ? "千里策 · 做自己的伯乐。简历留在本机，找职位、跟踪投递、练习面试。"
-    : "ApplyMentor keeps your résumé on your computer. Find jobs, track applications and practice interviews without a model key.";
+    ? "千里策 · 找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。"
+    : "ApplyMentor · Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.";
 function retryExample(n: number) {
   const sample = seed(n === 4 ? 4 : 0);
   sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;

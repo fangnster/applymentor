@@ -443,21 +443,22 @@ export function Site({ t, zh, toggle, route, preview }: any) {
       ) : (
         <>
           <section className="hero">
-            {zh && <div className="brand-line">千里策 · 私人求职助手</div>}
-            <h1>
-              {t("Find your strengths.", "做自己的伯乐")}
-              {!zh && (
-                <>
-                  <br />
-                  <em>Find where they fit.</em>
-                </>
-              )}
-            </h1>
+            <div className="brand-line">
+              {t("ApplyMentor · Open source", "千里策 · 免费开源")}
+            </div>
+            <h1>{t("Your job search, in one place.", "做自己的伯乐")}</h1>
             <p>
               {t(
-                "Explore software, analytics and AI roles. Check unusual requests, tailor your résumé and rehearse a technical follow-up. Keep applications and private notes on your computer. No AI key required.",
-                "找国内和海外的软件开发、数据分析和 AI 岗位。核实可疑要求，按岗改简历，跟踪投递，练习技术追问。随手记默认留在本机，简历无需上传给我们。",
+                "Find jobs, tailor your résumé, track applications and practice interviews on your computer.",
+                "找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。",
               )}
+              <br />
+              <strong>
+                {t(
+                  "No résumé upload required. AI is optional.",
+                  "简历无需上传，AI 可选。",
+                )}
+              </strong>
             </p>
             <div className="actions">
               <a className="btn primary" href={demo}>

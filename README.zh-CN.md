@@ -2,15 +2,11 @@
 
 [中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用) · [支付宝支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
-**给找国内和海外机会的软件开发、数据分析和 AI 从业者。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
-
-**[这个岗位真在招吗？](https://fangnster.github.io/applymentor/?lang=zh&check=headcount#/community)** 试试七个求职场景。无需登录即可拿到一句能直接问招聘方的话，也可以只转发问题，不公开自己的经历。
+**找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**
 
 [数据分析](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=data#/demo/discover) · [AI 应用与防骗演练](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=apps#/demo/discover) · [模型训练与推理优化](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=core#/demo/discover)
 
 点开一条虚构职位，加入自己的职位，再选一道技术问题练习。安装后可选「人工智能与数据团队」搜索真实岗位。方向命中可能只来自公司介绍，请核对职责。
-
-**觉得 JD 不靠谱？** 打开职位详情的「这个岗位，下一步核实什么」。可以只在本机查看建议，也可以主动读取跨雇主汇总。无需登录即可自愿贡献亲身结果，凭码撤回。网络信息可能关联身份。GitHub 发帖仍然公开，单独计数。均无需 AI token。[发送内容与撤回规则](docs/feedback.zh-CN.md) · [公开分享与防骗](docs/community.md)
 
 **[试搜 Go 后端岗位](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
 
@@ -36,6 +32,12 @@
 搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[中文来源、安装与连接指南](docs/setup.zh-CN.md)
 
 ![陈屿的本机求职进度示例](docs/preview-zh.png)
+
+## 可选的社区经验
+
+**[这个岗位真在招吗？](https://fangnster.github.io/applymentor/?lang=zh&check=headcount#/community)** 试试七个求职场景。无需登录即可拿到一句能直接问招聘方的话，也可以只转发问题，不公开自己的经历。
+
+**觉得 JD 不靠谱？** 打开职位详情的「这个岗位，下一步核实什么」。可以只在本机查看建议，也可以主动读取跨雇主汇总。无需登录即可自愿贡献亲身结果，凭码撤回。网络信息可能关联身份。GitHub 发帖仍然公开，单独计数。均无需 AI token。[发送内容与撤回规则](docs/feedback.zh-CN.md) · [公开分享与防骗](docs/community.md)
 
 ## 邀请同行练同一道题
 
