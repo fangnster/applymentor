@@ -1,0 +1,28 @@
+{
+  "name": "applymentor-feedback",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["12 0 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "applymentor-feedback",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "READS",
+      "namespace_id": "73101",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "WRITES",
+      "namespace_id": "73102",
+      "simple": { "limit": 8, "period": 60 }
+    }
+  ]
+}

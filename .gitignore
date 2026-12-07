@@ -15,3 +15,7 @@ test-results/
 *.egg-info/
 build/
 .ruff_cache/
+
+.wrangler/
+feedback/wrangler.live.json
+.dev.vars*

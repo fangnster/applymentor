@@ -1,10 +1,8 @@
 # 千里策 · 做自己的伯乐
 
-[English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用)
+[中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用)
 
 **给找国内和海外机会的软件开发、数据分析和 AI 从业者。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
-
-已有 Git 克隆可运行 `git remote set-url origin https://github.com/fangnster/applymentor.git`。旧版社区搜索请升级。[社区冷启动计划](docs/community-pilot.zh-CN.md)
 
 **[这个岗位真在招吗？](https://fangnster.github.io/applymentor/?lang=zh&check=headcount#/community)** 试试七个求职场景。无需登录即可拿到一句能直接问招聘方的话，也可以只转发问题，不公开自己的经历。
 
@@ -12,7 +10,7 @@
 
 点开一条虚构职位，加入自己的职位，再选一道技术问题练习。安装后可选「人工智能与数据团队」搜索真实岗位。方向命中可能只来自公司介绍，请核对职责。
 
-**觉得 JD 不靠谱？** 在职位里私下记一句，或只分享三个标签。GitHub 发帖公开显示账号，参与汇总另行选择。遇到押金、验证码或陌生面试脚本，请先暂停发信和填表，独立核实。以上均无需 AI token。[分享边界、撤回和防骗指南](docs/community.md)
+**觉得 JD 不靠谱？** 打开职位详情的「这个岗位，下一步核实什么」。可以只在本机查看建议，也可以主动读取跨雇主汇总。无需登录即可自愿贡献亲身结果，凭码撤回。网络信息可能关联身份。GitHub 发帖仍然公开，单独计数。均无需 AI token。[发送内容与撤回规则](docs/feedback.zh-CN.md) · [公开分享与防骗](docs/community.md)
 
 **[试搜 Go 后端岗位](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
 
@@ -35,7 +33,7 @@
 | 海外雇主 | 内置 43 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
 | LinkedIn、Remote OK | 打开原站搜索，手动带回岗位 |
 
-搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[覆盖范围和实测限制](docs/sources.md)
+搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[中文来源、安装与连接指南](docs/setup.zh-CN.md)
 
 ![陈屿的本机求职进度示例](docs/preview-zh.png)
 
@@ -55,7 +53,7 @@ GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享
 
 1. 找到岗位后，系统按本机规则匹配。你决定投不投。实际提交后，在职位里核对材料并登记，阶段转为已申请。
 2. 打开职位 → 申请阶段 → 从通知判断阶段。粘贴一条脱敏通知，适用于 QQ、163、Outlook 和招聘平台私信。摘句仅临时展示。规则会标出匹配词，你核对公司、岗位和时间后确认。含义不清时手动选择。
-3. 使用 Gmail 时，可另行[配置 Google 授权](docs/integrations.md)。在外部连接选择职位、主动搜索并关联邮件，再核对主题建议。每次最多 15 封，不持续监控。关联会保存邮件头并暂停默认跟进，正文需另行请求。回执不能代替实际投递版本。
+3. 使用 Gmail 时，可另行[配置 Google 授权](docs/setup.zh-CN.md)。在外部连接选择职位、主动搜索并关联邮件，再核对主题建议。每次最多 15 封，不持续监控。关联会保存邮件头并暂停默认跟进，正文需另行请求。回执不能代替实际投递版本。
 4. 自己填写时间，保存本机面试安排会推进较早阶段。收到录用和接受录用分开。未通过可根据明确通知确认，撤回、接受和归档由你决定。
 
 | 环节 | 免费基础功能，无需模型 | 接入自己的模型后增加 |
@@ -89,6 +87,8 @@ GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享
 
 在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 
+已有 Git 克隆可运行 `git remote set-url origin https://github.com/fangnster/applymentor.git`。旧版社区搜索请升级。[社区冷启动计划](docs/community-pilot.zh-CN.md)
+
 也可直接从 GitHub 安装。
 
 ```sh
@@ -103,13 +103,13 @@ bash start.sh
 - **海外职位**。「找新职位」支持按需查询 [45 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
-[本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applymentor/?lang=zh#/library)
+[本地配置](docs/setup.zh-CN.md) · [中文资源库](https://fangnster.github.io/applymentor/?lang=zh#/library)
 
 ## 隐私边界
 
 仅在可信的单用户电脑上使用，保持服务绑定本机回环地址。应用没有账户登录或数据库加密，本机其他进程可能访问接口。保护设备、导出文件和备份，避免多标签页同时修改。
 
-扫描会访问招聘网站。选用模型时，提示内容会发送至配置的服务。可选 Google 连接能读取邮件数据、创建草稿、发信和修改日历，令牌默认存入操作系统原生凭据库。凭据库不可用时授权失败。仅在 POSIX 上显式设置 `APPLYTRELLIS_TOKEN_STORAGE=file` 才启用明文文件存储。切换前请先断开连接。辅助填表需另装浏览器，仅支持部分站点。表单提交前网站就可能收到字段。请先查看[连接权限与撤销](docs/integrations.md)和[安全说明](SECURITY.md)。
+扫描会访问招聘网站。选用模型时，提示内容会发送至配置的服务。可选 Google 连接能读取邮件数据、创建草稿、发信和修改日历，令牌默认存入操作系统原生凭据库。凭据库不可用时授权失败。仅在 POSIX 上显式设置 `APPLYTRELLIS_TOKEN_STORAGE=file` 才启用明文文件存储。切换前请先断开连接。辅助填表需另装浏览器，仅支持部分站点。表单提交前网站就可能收到字段。请先查看[连接权限与撤销](docs/setup.zh-CN.md)和[安全说明（英文）](SECURITY.md)。
 
 ## 测试与打包
 
@@ -135,8 +135,8 @@ python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMen
 
 在仓库 Pages 设置中选择 GitHub Actions，核对分支后手动运行 **Static demo**。工作流检查输入，将仓库地址写入构建，仅部署 `dist`。在生成的网址后添加 `#/demo` 即可体验。公开演示会显示仓库地址。请保持 Python 服务私有，勿把密钥写入 Vite 环境变量。
 
-[参与贡献](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [发布清单](docs/launch.md) · [Career-Ops 对比测试计划](docs/benchmark.md) · [MIT 许可](LICENSE)
+[参与贡献（英文）](CONTRIBUTING.md) · [更新记录（英文）](CHANGELOG.md) · [发布清单（英文）](docs/launch.md) · [Career-Ops 对比测试计划（英文）](docs/benchmark.md) · [MIT 许可](LICENSE)
 
-[测试范围与限制](docs/verification.md)
+[测试范围与限制（英文）](docs/verification.md)
 
 随附的 Noto Sans SC 字体按 [SIL OFL 1.1](server/fonts/OFL.txt) 分发。

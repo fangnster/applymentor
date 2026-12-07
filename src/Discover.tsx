@@ -429,8 +429,36 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
     }
   };
   const examples = useMemo(
-    () => [...seed(s.demoIndex || 0).jobs, ...sample],
-    [s.demoIndex],
+    () => [
+      ...seed(s.demoIndex || 0).jobs,
+      ...sample.map((j) => {
+        if (
+          ![
+            "sample-training",
+            "sample-data",
+            "sample-apps",
+            "sample-core",
+            "sample-warning",
+          ].includes(j.id)
+        )
+          return j;
+        const [en, cn] = j.title.split(" · ");
+        return {
+          ...j,
+          title: zh ? cn.split(" / ")[0] : en,
+          location: j.location.split(" ")[zh ? 1 : 0],
+          jd:
+            j.id === "sample-warning"
+              ? zh
+                ? "虚构风险演练。先交押金并提供验证码。"
+                : "Fictional safety drill. Pay a deposit and send your verification code."
+              : zh
+                ? j.jd
+                : j.jd.replace(/ [^\x00-\x7F].*$/, ""),
+        };
+      }),
+    ],
+    [s.demoIndex, zh],
   );
   const jobs = demo ? examples : online.results || empty;
   const { fits, failed } = useFit(jobs, s);

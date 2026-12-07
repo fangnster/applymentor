@@ -7,6 +7,7 @@ const query =
 const browse = repo + "/issues?q=" + encodeURIComponent(query);
 const external = { target: "_blank", rel: "noopener noreferrer" };
 export function Stories({
+  demo = false,
   t,
   add = undefined as undefined | ((text: string, source: string) => void),
 }) {
@@ -110,7 +111,7 @@ export function Stories({
   return (
     <section className="stories">
       <h2>{t("Learn from other searches", "求职经验广场")}</h2>
-      <Checks t={t} useTip={useTip} canSave={!!add} />
+      <Checks demo={demo} t={t} useTip={useTip} canSave={!!add} />
       <small>
         {t(
           "Want to contribute? GitHub posts show your account. You can keep personal reactions in the local job note instead.",
@@ -144,7 +145,14 @@ export function Stories({
           "看看别人怎么筛选、改稿、复盘。在 GitHub 原帖点赞、追问，试过之后再回帖说说效果和适用条件。请先脱敏，公开互动会显示 GitHub 账号。发帖请保留标题开头的 [Experience]，便于广场收录。",
         )}
       </p>
-      <a {...external} href={repo + "/issues/new?template=experience.md"}>
+      <a
+        {...external}
+        href={
+          repo +
+          "/issues/new?template=" +
+          t("experience-en.md", "experience.md")
+        }
+      >
         {t("Share an experience", "分享我的经验")}
       </a>{" "}
       ·{" "}

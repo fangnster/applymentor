@@ -92,13 +92,24 @@ function Root() {
     ),
     [dark, D] = use(localStorage.theme === "dark");
   useEffect(() => {
-    const change = () => H(location.hash);
+    const change = () => {
+      H(location.hash);
+      const lang = new URLSearchParams(location.search).get("lang");
+      if (lang === "en" || lang === "zh") Z(lang === "zh");
+    };
+    addEventListener("popstate", change);
     addEventListener("hashchange", change);
-    return () => removeEventListener("hashchange", change);
+    return () => {
+      removeEventListener("hashchange", change);
+      removeEventListener("popstate", change);
+    };
   }, []);
   const [, route = "", rawPage, id] = hash.split("/");
   const page = (rawPage || "today").split("?")[0].toLowerCase();
   useEffect(() => {
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", tDescription(zh));
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.title = zh
       ? "千里策 · 做自己的伯乐 | ApplyMentor"
@@ -124,10 +135,20 @@ function Root() {
       toggle: () => {
         localStorage.language = zh ? "en" : "zh";
         const url = new URL(location.href);
-        if (url.searchParams.has("lang")) {
-          url.searchParams.set("lang", localStorage.language);
-          history.replaceState(history.state, "", url);
+        url.searchParams.set("lang", localStorage.language);
+        if (
+          route === "demo" &&
+          ["developer", "tech", "retail"].includes(
+            url.searchParams.get("case") || "",
+          )
+        ) {
+          url.searchParams.set("case", zh ? "tech" : "developer");
+          if (page === "job" && !/^demo[0-2]$/.test(id || ""))
+            url.hash = "/demo/discover";
+          location.assign(url.toString());
+          return;
         }
+        history.replaceState(history.state, "", url);
         Z(!zh);
       },
       dark,
@@ -153,7 +174,19 @@ function Root() {
             </button>
           </div>
         )}
-        <Workspace key={route} {...props} demo={route === "demo"} />
+        <Workspace
+          key={
+            route +
+            (route === "demo" &&
+            !new URLSearchParams(location.search).has("case")
+              ? zh
+                ? "zh"
+                : "en"
+              : "")
+          }
+          {...props}
+          demo={route === "demo"}
+        />
       </>
     );
   if (route === "app" && !local)
@@ -186,6 +219,10 @@ function Root() {
     />
   );
 }
+const tDescription = (zh: boolean) =>
+  zh
+    ? "千里策 · 做自己的伯乐。简历留在本机，找职位、跟踪投递、练习面试。"
+    : "ApplyMentor keeps your résumé on your computer. Find jobs, track applications and practice interviews without a model key.";
 function retryExample(n: number) {
   const sample = seed(n === 4 ? 4 : 0);
   sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;
@@ -201,7 +238,7 @@ function Workspace(props: any) {
     ? "fiction.retry." + scenario
     : scenario === "developer" || scenario === "retail" || scenario === "tech"
       ? "fiction." + scenario
-      : "fiction";
+      : "fiction.default." + (zh ? "zh" : "en");
   const initialCase =
     scenario === "developer"
       ? 4
@@ -972,7 +1009,12 @@ function Workspace(props: any) {
               </p>
               <a
                 className="btn primary"
-                href={"http://127.0.0.1:8765/#/app/" + page}
+                href={
+                  "http://127.0.0.1:8765/?lang=" +
+                  (zh ? "zh" : "en") +
+                  "#/app/" +
+                  page
+                }
               >
                 {t("Open local workspace", "打开本地工作台")}
               </a>{" "}

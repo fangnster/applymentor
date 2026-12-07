@@ -319,11 +319,17 @@ test("editor questions work offline and share only fixed text across both langua
       "/?lang=" + lang + "&check=headcount&private=canary#/community",
     );
     const card = p.locator(".starter-check"),
-      pick = card.locator("select");
+      pick = card.locator("select").first();
     await expect(pick).toHaveValue("headcount");
     await expect(pick.locator("option")).toHaveCount(7);
     await pick.selectOption("rag");
-    await card.locator("summary").click();
+    await card
+      .getByText(
+        lang === "zh"
+          ? "只把这道问题分享给朋友"
+          : "Share just the question with a friend",
+      )
+      .click();
     const value = await card.locator("textarea").inputValue();
     expect(value).toContain(
       "https://fangnster.github.io/applymentor/?lang=" +
@@ -336,7 +342,11 @@ test("editor questions work offline and share only fixed text across both langua
         value: { writeText: (v: string) => (document.body.dataset.copy = v) },
       }),
     );
-    await card.locator("button").click();
+    await card
+      .getByRole("button", {
+        name: lang === "zh" ? "复制问题和链接" : "Copy question and link",
+      })
+      .click();
     expect(await p.locator("body").getAttribute("data-copy")).toBe(value);
     expect(
       await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),

@@ -1,0 +1,30 @@
+# Operating the optional feedback service
+
+The bundled client contacts the official endpoint only on an explicit request. Set VITE_FEEDBACK_URL to your HTTPS origin before building, or to the empty string to disable the default. A reader can select a trusted service for the current tab. Never put a Cloudflare token in a client build. Forks should set their own origin and operator notice. Adjust the exact Pages origin allowlist in worker.mjs for your site. Local clients use loopback HTTP.
+
+## Deploy on a free account
+
+From this directory, use the official Wrangler CLI. Check the account plan before deployment. Choose your own Worker and database names for a fork. Keep wrangler.live.json private. Copy wrangler.json to that file and replace the all-zero database ID with the one returned on creation. On a fresh account, follow Cloudflare's workers.dev subdomain setup.
+
+```sh
+npx wrangler login
+npx wrangler d1 create applymentor-feedback --update-config=false
+# Prepare wrangler.live.json as described above.
+npx wrangler d1 execute DB --remote --config wrangler.live.json --file schema.sql
+npx wrangler deploy --config wrangler.live.json
+```
+
+For isolated testing, use the included placeholder config with local storage.
+
+```sh
+npx wrangler d1 execute DB --local --file schema.sql
+npx wrangler dev --local --test-scheduled
+```
+
+## Operations
+
+- GET /v1/summary returns only coarse groups. POST /v1/report accepts exactly scenario, outcome, consent and receipt. POST /v1/withdraw accepts receipt only. Never put codes in URLs or logs. Both writes require JSON. Requests with foreign fields, oversize payloads or unapproved browser origins are rejected. Origin checks do not authenticate non-browser clients.
+- The Worker allows up to 30 reads and 8 submissions per minute per transient network key, with withdrawal in a separate bucket. Edge limits are approximate. A database check caps current-week submissions at 1,500. The cap protects a small pilot and does not stop distributed abuse or guarantee availability. Review quotas and report anomalies. Never assume distinct receipts are distinct people.
+- The scheduled handler runs daily at 00:12 UTC. Check the trigger and cleanup weekly, including the oldest retained week. Treat missing or skewed results as unknown. Keep editorial changes, counterexamples and tests under version control. Avoid publishing raw rows, digest lists or small subgroups. Review [the consent scope](../docs/feedback.md) before changing the schema.
+- During abuse set PAUSED to 1 in the live config vars and redeploy. This keeps withdrawal available. Suppress suspect groups and investigate before resuming. For disaster recovery keep the endpoint offline during restore. Reconcile deletions, expiry and withdrawal digests against the most recent state. Discard uncertain restored rows if reconciliation is impossible. Never restore older reports into publication unchecked.
+- No paid services, analytics SDKs or model calls are needed. Free quotas are account-wide. At verification the [Worker limit](https://developers.cloudflare.com/workers/platform/limits/) was 100,000 requests per day. [Free D1](https://developers.cloudflare.com/d1/platform/pricing/) allows 5 million rows read and 100,000 rows written per day. Exhaustion can interrupt submission, removal and cleanup. Keep the account on Free, review current limits and do not enable paid upgrades automatically.

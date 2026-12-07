@@ -1,3 +1,4 @@
+import { JobCheck } from "./Checks";
 import { destination } from "./signals";
 import { jobRisks } from "./signals";
 import { FieldNote, Safety } from "./FieldNotes";
@@ -354,6 +355,23 @@ export function Detail({
         )}
         job={j}
         edit={edit}
+      />
+      <JobCheck
+        key={"check-" + j.id}
+        {...{ t, j, demo }}
+        saveTask={(text) =>
+          save((latest) => ({
+            ...latest,
+            tasks: latest.tasks.some(
+              (a) => !a.done && a.text === text && a.source === "check:" + j.id,
+            )
+              ? latest.tasks
+              : [
+                  ...latest.tasks,
+                  { text, done: false, source: "check:" + j.id },
+                ],
+          }))
+        }
       />
       <FieldNote key={j.id} {...{ t, j, edit, demo }} />
       {!submitted && (

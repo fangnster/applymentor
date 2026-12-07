@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview.8
+
+- Add voluntary no-login question outcomes, withdrawal codes, limited retention and grouped signals. Match checks to jobs locally. Public GitHub posts remain separate.
+- Keep language explicit across setup, local handoff, sample jobs and résumé links. Add English onboarding and Chinese setup guides.
+
 ## 0.3.0-preview.7
 
 - Move repository, demo, installation and community links to applymentor. Upgrade older clients for community search. Local data paths and credential names are unchanged.

@@ -1,0 +1,34 @@
+# Private feedback and job decisions
+
+[English home](https://fangnster.github.io/applymentor/?lang=en) · [Try a question](https://fangnster.github.io/applymentor/?lang=en&check=remote#/community) · [简体中文](feedback.zh-CN.md)
+
+## Get help without contributing
+
+Open a saved job and expand **What to verify for this job**. The app picks a question locally from the job description, location and safety cues. Switch questions if needed. Pick the outcome you experienced to see a follow-up. You can save it as a private task. No account, AI key or submission is required.
+
+For example, if a recruiter changes the remote policy, compare the new terms with the posting. Ask which entity signs the contract and where you may live long term. Do this before spending a weekend on a take-home.
+
+**Load all topic summaries** requests the same small public file for everyone. Your browser selects the relevant group. The request excludes your job, employer, choice and résumé. A local task stays in your workspace and backups. Nothing adjusts rankings, sends email or submits applications. When the service is unreachable, local checks still work.
+
+## Contribute without posting on GitHub
+
+Use Community or a real local job. The fictional workspace does not accept votes. Select a first-hand outcome, prepare a random withdrawal code, save it and the service address privately, review the categories, then opt in and submit. Retry an uncertain delivery with the same code. Leaving the page can lose the code. GitHub posts are a separate public channel that shows your account.
+
+The default operator is the ApplyMentor project. The endpoint is hosted on Cloudflare Workers and D1. No login is required. Network metadata can identify you. Cloudflare processes connections including IP and timing, and data may cross borders. The project disables Worker observability and uses a minute-specific hash of the connecting IP for short rate limits. No IP, user agent, exact submission timestamp, cookies, account, free text or job identifiers are stored in the report table. Infrastructure, local devices and third-party hosts can have separate logs. Review the displayed host before sending. See [Cloudflare privacy](https://www.cloudflare.com/privacypolicy/).
+
+| Sent on submission | Stored in the active database |
+| --- | --- |
+| One of seven question IDs, one of four outcomes and consent version checks-v1 | Same categories and UTC week |
+| Random 256-bit withdrawal code in the HTTPS body | SHA-256 digest only |
+
+Consent permits temporary storage, grouped public results and improvements to these checks. Individual reports are outside the code license. No sale of individual records or model training is authorized. New purposes require separate permission. For operational issues use [project support](https://github.com/fangnster/applymentor/discussions/1) without posting your code, identity or evidence.
+
+## Withdraw and understand the limits
+
+Open any question, expand feedback and **Withdraw an earlier response**. Use the original service. Anyone holding the code can remove the response. The service returns the same acknowledgement for an unknown code to avoid exposing membership. Lost codes cannot be recovered by email. A matching active row is deleted immediately and the affected summary is suppressed until recalculation. Its digest and week remain until expiry to prevent retrying the same submission. Refresh any open view. Previously copied summaries cannot be recalled.
+
+Daily cleanup keeps the current UTC week and twelve completed weeks, up to 91 days plus the next successful cleanup. Outages can delay cleanup. [Free D1 recovery history](https://developers.cloudflare.com/d1/reference/time-travel/) can retain prior states for another seven days. A restore requires reapplying withdrawals and expiry before reopening.
+
+Results cover the previous twelve complete weeks starting Monday UTC. Publication requires at least ten submissions per question. Only count ranges are shown. An outcome needs at least ten responses and at least half the group. Ties prioritize safety, changed terms, uncertainty, then clarity. Otherwise the signal is mixed. New weeks may show no results until the scheduled refresh. Reports are self-selected and can repeat. No employer is identified. Never interpret these results as prevalence, a safety certification or a hiring probability. GitHub observations have different consent and counting rules and are kept separate.
+
+[Self-hosting and maintenance](../feedback/README.md) · [Public GitHub observations](community.md#how-observations-work)

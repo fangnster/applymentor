@@ -1,10 +1,8 @@
-# ApplyMentor · 千里策
+# ApplyMentor
 
-[简体中文](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace)
+[Try in English](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace)
 
 **A local job search workspace for software, data and AI professionals applying locally or across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
-
-For existing clones, run `git remote set-url origin https://github.com/fangnster/applymentor.git`. Upgrade older clients for community search.
 
 **[Is this opening active?](https://fangnster.github.io/applymentor/?lang=en&check=headcount#/community)** Try seven editorial scenarios. Get a question to ask a recruiter, or share the question alone without publishing your story. No login needed.
 
@@ -12,11 +10,15 @@ For existing clones, run `git remote set-url origin https://github.com/fangnster
 
 Save a fictional opening and rehearse one requirement. Install locally and select AI and data teams for live search. Check the actual responsibilities when only the description matches.
 
-**Something off about a posting?** Keep a private note or share three tags. GitHub shows your account publicly. Counts require separate consent. Pause sending and filling while you verify unusual requests. No model key needed. [Sharing, withdrawal and safety](docs/community.md#how-observations-work)
+**Get a second opinion without a public profile.** Open a saved job, select **What to verify for this job** and pick the question that matters. Try an answer privately or request grouped results. Matching stays on your computer. You can contribute a first-hand outcome without signing in and withdraw it with a private code. Network metadata can identify you. GitHub posts remain public and separate. No AI tokens needed. [What is sent and how to withdraw](docs/feedback.md)
 
 **[Try a backend search](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applymentor/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
 
 The browser demo uses fictional records. Install locally for live searches. Keep personal details out of the demo.
+
+## Your first five minutes
+
+[Follow the English walkthrough](docs/first-application.md) or [open setup instructions](https://fangnster.github.io/applymentor/?lang=en#/install). The public demo uses fictional jobs. Live discovery, your own documents and optional integrations run in your local workspace. The interface language and the language you choose for interview practice can differ.
 
 ## Try one application with Alex
 
@@ -44,7 +46,7 @@ Copy the fixed exercise link in Rehearse. It opens a fictional project without y
 
 [⭐ Star the repository](https://github.com/fangnster/applymentor)　[👍 Like the project](https://github.com/fangnster/applymentor/discussions/1#discussion-11494747)　[💬 Leave feedback](https://github.com/fangnster/applymentor/discussions/1#issue-comment-box)
 
-GitHub interactions are public and optional. Remove identifying details. [Share a redacted story](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [Discuss priorities](https://github.com/fangnster/applymentor/discussions/2)
+GitHub interactions are public and optional. Remove identifying details. [Share a redacted story](https://github.com/fangnster/applymentor/issues/new?template=experience-en.md) · [Discuss priorities](https://github.com/fangnster/applymentor/discussions/2)
 
 The [English walkthrough](https://fangnster.github.io/applymentor/tours/en.html) and [animation](docs/tour.gif) show the earlier interface. The player includes a download and illustrated steps. Formerly ApplyTrellis. The repository is now applymentor. Update bookmarks and upgrade older clients for community search. Local data paths remain unchanged.
 
@@ -84,6 +86,8 @@ Download and extract the [source release](https://github.com/fangnster/applyment
 
 On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 
+For existing clones, run `git remote set-url origin https://github.com/fangnster/applymentor.git`. Upgrade older clients for community search.
+
 Alternatively, clone the repository.
 
 ```sh
@@ -104,7 +108,7 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/app` in your brow
 
 Keep the single-user service on loopback. There is no account login or built-in database encryption. Protect the machine, exported files and backups. Other local processes may access the API. Avoid concurrent edits from multiple tabs.
 
-Public scans contact job sites. An optional compatible model receives prompts you send. Optional Google connections can read mailbox data, create drafts, send mail and change calendar events. Google tokens use the native OS credential store by default. If it is unavailable, authorization fails. On POSIX only, explicitly setting `APPLYTRELLIS_TOKEN_STORAGE=file` opts into plaintext files. Disconnect before switching modes. Assisted form filling requires a separate browser installation and supports selected hosts. A site may receive fields before submission. Review [connection permissions and revocation](docs/integrations.md) and [security guidance](SECURITY.md) first.
+Optional [no-login feedback](docs/feedback.md) contacts the feedback service only when you load summaries, submit or withdraw. Public scans contact job sites. An optional compatible model receives prompts you send. Optional Google connections can read mailbox data, create drafts, send mail and change calendar events. Google tokens use the native OS credential store by default. If it is unavailable, authorization fails. On POSIX only, explicitly setting `APPLYTRELLIS_TOKEN_STORAGE=file` opts into plaintext files. Disconnect before switching modes. Assisted form filling requires a separate browser installation and supports selected hosts. A site may receive fields before submission. Review [connection permissions and revocation](docs/integrations.md) and [security guidance](SECURITY.md) first.
 
 ## Check and package
 
@@ -132,4 +136,4 @@ Select GitHub Actions in the repository's Pages settings. After reviewing the in
 
 [Contribute](CONTRIBUTING.md) · [Release notes](CHANGELOG.md) · [Launch checklist](docs/launch.md) · [Proposed Career-Ops comparison](docs/benchmark.md) · [MIT license](LICENSE)
 
-[Verification](docs/verification.md) · [Commercial experiments (Chinese)](docs/commercial.md)
+[Verification](docs/verification.md) · [Feedback service operations](feedback/README.md)

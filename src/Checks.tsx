@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Feedback, suggested } from "./Feedback";
 // Original editorial examples. Keep stable IDs so shared links survive wording changes.
 const cases = [
   [
@@ -86,7 +87,48 @@ const cases = [
     ],
   ],
 ] as const;
-export function Checks({ t, useTip, canSave }) {
+export function JobCheck({ t, j, saveTask, demo }) {
+  const initial = suggested(j),
+    [selected, choose] = useState("");
+  const item = cases.find((c) => c[0] === (selected || initial)) || cases[0],
+    i = t(0, 1);
+  return (
+    <details className="job-check field-note">
+      <summary>
+        {t("What to verify for this job", "这个岗位，下一步核实什么")} ·{" "}
+        {item[1][i]}
+      </summary>
+      <small>
+        {t(
+          "Suggested locally from this posting. Change the question if it does not fit. Community reports concern the question across employers.",
+          "根据本机岗位信息建议，可自行换题。社区反馈按问题汇总，涵盖不同雇主。",
+        )}
+      </small>
+      <label>
+        {t("Question to check", "选择核实问题")}
+        <select value={item[0]} onChange={(e) => choose(e.target.value)}>
+          {cases.map((c) => (
+            <option key={c[0]} value={c[0]}>
+              {c[1][i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        <strong>{item[2][i]}</strong>
+      </p>
+      <p>{item[3][i]}</p>
+      <Feedback
+        key={item[0]}
+        t={t}
+        scenario={item[0]}
+        demo={demo}
+        saveTask={(text) => saveTask(item[2][i] + " " + text)}
+      />
+    </details>
+  );
+}
+export function Checks({ t, useTip, canSave, demo = false }) {
   const [id, set] = useState(() =>
     new URLSearchParams(location.search).get("check"),
   );
@@ -141,6 +183,16 @@ export function Checks({ t, useTip, canSave }) {
           {t("Adapt for my practice plan", "改成我的练习任务")}
         </button>
       )}
+      <Feedback
+        key={item[0]}
+        t={t}
+        scenario={item[0]}
+        demo={demo}
+        saveTask={
+          canSave ? (text) => useTip(item[2][i] + " " + text) : undefined
+        }
+        draftOnly={canSave}
+      />
       <details>
         <summary>
           {t("Share just the question with a friend", "只把这道问题分享给朋友")}

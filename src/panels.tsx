@@ -790,6 +790,13 @@ export function Growth({ s, save, go, t, run, demo }: any) {
             />
             {a.text}
           </label>
+          {s.jobs
+            .filter((j) => a.source === "check:" + j.id)
+            .map((j) => (
+              <button key={j.id} onClick={() => go("job/" + j.id)}>
+                {t("Return to job", "返回关联职位")} · {j.company} · {j.title}
+              </button>
+            ))}
           {/^story:[1-9][0-9]*$/.test(a.source || "") && (
             <a
               target="_blank"
@@ -829,6 +836,7 @@ export function Growth({ s, save, go, t, run, demo }: any) {
       </div>
       <div id="growth-stories">
         <Stories
+          demo={demo}
           t={t}
           add={(text, source) =>
             save((latest) => ({

@@ -38,18 +38,17 @@ def test_readme_destinations_and_media(lang):
             if path:
                 assert (ROOT / "public" / path).stat().st_size
             else:
-                assert f"lang={lang}" in url.query or (
-                    not zh
-                    and url.query == "lang=zh&case=developer"
-                    and "[中文在线体验](" + link + ")" in text
-                )
+                from urllib.parse import parse_qs
+                params = parse_qs(url.query)
+                assert params.get("lang") == [lang], link
+                assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
                 assert url.fragment in (
                     "/demo/job/demo0",
                     "/demo/discover",
                     "/examples",
                     "/library",
                     "/community",
-                    "/capabilities",
+                    "/capabilities", "", "/", "/install",
                 )
     tours = ROOT / "public/tours"
     page = BeautifulSoup((tours / f"{lang}.html").read_text(), "html.parser")

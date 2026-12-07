@@ -1,3 +1,7 @@
+# 0.3.0-preview.8 · No-login feedback and language routing
+
+Local verification covered 94 Python tests, 56 Node tests and 51 Chrome scenarios. Checks include opposite browser language preferences, explicit setup and résumé links, offline next steps, consent, retry, withdrawal, strict payload shape, duplicate receipts, expiry and small-group suppression. An isolated Workers/D1 run published a synthetic ten-response group and suppressed it after withdrawal. A live single-response probe verified storage and deletion. Synthetic results are excluded from public summaries. No test establishes anonymity, regional availability or representative outcomes.
+
 # 0.3.0-preview.6 · AI roles, community observations and recruitment safety
 
 The [source snapshot](sources.md) covers 699 records. The first description-only approach surfaced account executives because of employer boilerplate. Adding title constraints to description matches reduced AI application candidates from 403 to 222 in that sample. There is no labeled accuracy estimate. Verify actual duties and location.

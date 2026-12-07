@@ -1,3 +1,4 @@
+import { Funding } from "./Funding";
 import { Community } from "./Mentor";
 import { Capabilities } from "./Capabilities";
 import { matches } from "./match";
@@ -127,6 +128,7 @@ export function Support({ t, mobile = false }) {
           )}
         </p>
         <SupportLinks t={t} guide />
+        <Funding t={t} />
         <p>
           {t(
             "These actions are public. The links carry no workspace data. Keep personal details, résumés and keys out of comments.",
@@ -194,7 +196,7 @@ export function Library({ t, zh }: any) {
     fetch("./library.json")
       .then((r) => r.json())
       .then(set)
-      .catch(() => E("Library unavailable"));
+      .catch(() => E(t("Library unavailable", "资源库暂不可用")));
   }, []);
   const found = items.filter(
     (i) =>
@@ -212,17 +214,31 @@ export function Library({ t, zh }: any) {
       </p>
       <div className="line">
         <select
-          aria-label="Category"
+          aria-label={t("Category", "资源类别")}
           value={cat}
           onChange={(e) => C(e.target.value)}
         >
           <option value="">{t("All categories", "全部分类")}</option>
           {[...new Set(items.map((i) => i.category))].map((k) => (
-            <option key={k}>{k}</option>
+            <option key={k} value={k}>
+              {zh
+                ? {
+                    Interview: "面试",
+                    Track: "跟踪",
+                    Letter: "求职信",
+                    Email: "邮件",
+                    Resume: "简历",
+                    Application: "投递",
+                    Board: "招聘平台",
+                    Guide: "指南",
+                    Practice: "练习",
+                  }[k] || k
+                : k}
+            </option>
           ))}
         </select>
         <input
-          aria-label="Search library"
+          aria-label={t("Search library", "搜索资源库")}
           placeholder={t("Search resources", "搜索资源")}
           value={q}
           onChange={(e) => Q(e.target.value)}
@@ -334,7 +350,9 @@ export function ResumeExample({ t, zh }) {
   );
 }
 export function Site({ t, zh, toggle, route, preview }: any) {
-  const demo = zh ? "?lang=zh&case=developer#/demo" : "#/demo",
+  const demo = zh
+      ? "?lang=zh&case=developer#/demo"
+      : "?lang=en&case=tech#/demo",
     install = "#/install";
   return (
     <div className="site">
@@ -360,8 +378,8 @@ export function Site({ t, zh, toggle, route, preview }: any) {
       ) : route === "examples" ? (
         <main className="reading">
           <h1>{t("Résumé examples", "中英文简历样例")}</h1>
-          <ResumeExample {...{ t, zh }} />
-          <a href="#/demo/discover">
+          <ResumeExample key={zh ? "zh" : "en"} {...{ t, zh }} />
+          <a href={demo + "/discover"}>
             {t("Try with a fictional job", "选一个虚构职位试写简历")} →
           </a>
         </main>
@@ -384,7 +402,18 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <h2>1 · {t("Get the source", "获取源码")}</h2>
           <p>
             <a href="#/community">{t("Community & roadmap", "社区与计划")}</a>
-            <a href={repo}>GitHub ↗</a> ·{" "}
+            <a href={repo + "/releases"}>
+              {t("Download source", "下载源码")} ↗
+            </a>{" "}
+            ·{" "}
+            <a
+              href={
+                repo + "/blob/main/" + (zh ? "README.zh-CN.md" : "README.md")
+              }
+            >
+              {t("English setup guide", "中文安装说明")}
+            </a>{" "}
+            ·{" "}
             {t(
               "Download the source archive and open a terminal in the extracted folder. We publish source only and do not endorse other installers.",
               "下载源码并在解压目录中打开终端。本项目仅提供源码，不为其他安装包背书。",
@@ -398,7 +427,9 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             )}
           </p>
           <pre className="box">bash start.sh</pre>
-          <a href="http://127.0.0.1:8765/#/app">
+          <a
+            href={"http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/app"}
+          >
             {t("Open local workspace", "打开本地工作台")} ↗
           </a>
           <h2>3 · {t("Start with one job", "从一个职位开始")}</h2>
@@ -489,6 +520,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </span>
             <SupportLinks t={t} />
           </div>
+          <Funding t={t} />
           <div className="first-role">
             <strong>
               {t("Would you apply to this job?", "这份工作，值得投吗？")}
@@ -555,7 +587,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </div>
           </section>
           <section className="reading">
-            <ResumeExample {...{ t, zh }} />
+            <ResumeExample key={zh ? "zh" : "en"} {...{ t, zh }} />
             <h2>{t("Before you start", "开始之前")}</h2>
             {[
               [
@@ -604,7 +636,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <BookOpen />
           {t("Resources", "资源")}
         </a>
-        <a href={repo}>GitHub ↗</a>
+        <a href={repo + (zh ? "/blob/main/README.zh-CN.md" : "")}>GitHub ↗</a>
       </footer>
     </div>
   );

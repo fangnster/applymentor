@@ -2,7 +2,9 @@
 
 [English below](#how-observations-work)
 
-[四周冷启动试验与免登录反馈设计（规划中）](community-pilot.zh-CN.md)
+[免登录反馈与撤回](feedback.zh-CN.md) · [四周冷启动试验记录](community-pilot.zh-CN.md)
+
+以下说明专门介绍 GitHub 公开短评。免登录服务无需公开发帖，两条渠道独立。
 
 ## 先帮自己，再决定是否公开
 
@@ -20,7 +22,7 @@
 
 ## 怎样积累可信的经验
 
-在经验广场手动查看公开汇总。浏览器向 GitHub 查询近 90 天未关闭的候选短评，最多最新 100 条，读取公开正文和账号用于验证格式、去重。网络请求会向 GitHub 暴露常规连接信息。普通经验列表也可展示未授权统计或已关闭的公开讨论。没有后台采集、集中私有数据库或自动模型训练。
+在经验广场手动查看公开汇总。浏览器向 GitHub 查询近 90 天未关闭的候选短评，最多最新 100 条，读取公开正文和账号用于验证格式、去重。网络请求会向 GitHub 暴露常规连接信息。普通经验列表也可展示未授权统计或已关闭的公开讨论。GitHub 统计与独立的免登录反馈服务分开，不自动训练模型。
 
 只有保留完整授权前缀的短评才计入。按岗位方向、问题和依据分别计数，同一账号在同一组合只计一次，满三个账号才显示。门槛不能保证匿名或真实性。主动发言者存在偏差，同一人也可能有多个账号，不能推算发生率、企业信誉或录用概率。样本不足时留空。
 
@@ -43,7 +45,7 @@
 
 ## How observations work
 
-Seven editorial examples work without a GitHub login. Share a fixed question and link, or keep your experience private. Sharing a question sends no feedback to the project. There is no anonymous submission service.
+Seven editorial examples work without a GitHub login. Share a fixed question and link, or keep your experience private. Sharing a question sends no feedback to the project. A separate [no-login service](feedback.md) accepts structured outcomes with consent. Network metadata can identify contributors.
 
 A posting promised model development but the interview focused on labeling. Keep a private note or select AI applications, work differs and first-hand experience. Ask what you would deliver in the first month. This works offline without a model. Local backups include notes. Use fictional details in the demo.
 
