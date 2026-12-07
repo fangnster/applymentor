@@ -1,3 +1,4 @@
+import { Capabilities } from "./Capabilities";
 import { useEffect, useState, useRef } from "react";
 
 async function api(
@@ -146,6 +147,7 @@ export default function AI({ s, t }: any) {
         <p role="status">
           {message || t("Loading AI settings…", "正在读取 AI 设置…")}
         </p>
+
         {message && (
           <button
             onClick={() => {
@@ -181,6 +183,7 @@ export default function AI({ s, t }: any) {
           "仅在明确操作后发起请求。请先核对服务商的数据政策和价格。",
         )}
       </p>
+      <Capabilities t={t} compact />
       {message && (
         <div
           role="status"

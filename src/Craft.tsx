@@ -1,3 +1,4 @@
+import { answerProbe } from "./application";
 import { Field } from "./common";
 import { proofMap } from "./domain";
 import "./craft.css";
@@ -258,7 +259,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           "Describe a project decision related to this requirement. What did you personally change, and how did you check the result?",
           "结合这项要求讲一次项目决策。你本人改变了什么？如何核实结果？",
         ));
-  const follow =
+  const fallback =
     /退货|退款/.test(j.jd) && /excel|sql|退货|退款/i.test(p.focus)
       ? t(
           "What was the denominator? How would you separate the effect of a promotion from the listing change?",
@@ -282,6 +283,10 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
                 p.focus +
                 "」，你排除了哪个方案？出现什么证据时，你会重新考虑？",
             );
+  const follow =
+    (p.response.trim() && p.followQuestion) ||
+    answerProbe(p.answer, t) ||
+    fallback;
   const tips = criteria
     .filter((_, i) => !p.checks.includes(String(i)))
     .map((c) => c[1]);
@@ -376,12 +381,23 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       {p.answer.trim() && (
         <>
           <h3>{follow}</h3>
+          <small>
+            {t(
+              "The follow-up stays fixed once you start answering. Clear the follow-up answer to refresh it.",
+              "开始回答追问后，题目会固定。清空追问回答，可按当前主回答重新选题。",
+            )}
+          </small>
           <Field
             area
             rows={3}
             label={t("Follow-up answer", "追问回答")}
             value={p.response}
-            set={(response) => update({ response })}
+            set={(response) =>
+              update({
+                response,
+                followQuestion: response.trim() ? follow : "",
+              })
+            }
           />
           <fieldset>
             <legend>{t("Self-review", "自评")}</legend>
@@ -443,6 +459,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
                 answer: "",
                 response: "",
                 checks: [],
+                followQuestion: "",
                 previous,
               },
             },

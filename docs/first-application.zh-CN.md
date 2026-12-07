@@ -1,12 +1,12 @@
-# 用一条真实招聘信息走完一次求职准备
+# 千里策 · 用一条招聘信息开始求职
 
-[先看中英文简历](https://fangnster.github.io/applytrellis/?lang=zh#/examples) · [用虚构经历练习](https://fangnster.github.io/applytrellis/?lang=zh#/demo) · [返回中文介绍](../README.zh-CN.md)
+[先看中英文简历](https://fangnster.github.io/applytrellis/?lang=zh#/examples) · [用虚构经历练习](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover) · [中文演示视频](https://fangnster.github.io/applytrellis/tours/zh.html) · [返回中文介绍](../README.zh-CN.md)
 
 演示里的姓名、公司和数字均为虚构。不要在公开演示里填写真实资料。已有演示记录时，可在「设置与隐私」切换到「林晓 · 电商运营」，切换会重置当前演示。
 
 ## 十分钟内，能选出值得投的岗位吗？
 
-先写下两条不能妥协的条件，例如工作城市和到岗时间。再搜岗位，逐条核实硬性要求。试搜「运营 -实习」，地点选杭州。保留能说清申请理由的岗位，把要问招聘方的问题记下来。
+先写下两条不能妥协的条件，例如工作城市和到岗时间。再搜岗位，逐条核实硬性要求。试搜「运营 -实习」，地点填杭州。保留能说清申请理由的岗位，把要问招聘方的问题记下来。
 
 本机版的内置来源主要覆盖海外职位。国内招聘网站、公众号或校招官网看到的岗位，可以从「职位 → 添加职位」粘贴有权使用的描述，保留原链接和截止信息。不要复制私人聊天记录。软件目前不会登录这些平台代投。
 

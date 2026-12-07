@@ -1,7 +1,11 @@
+import { Capabilities } from "./Capabilities";
 import { matches } from "./match";
 import React, { useState, useEffect } from "react";
 import {
-  ArrowUpRight,
+  Star,
+  ThumbsUp,
+  MessageSquare,
+  X,
   Search,
   ChevronRight,
   Download,
@@ -44,11 +48,105 @@ export function download(name: string, data: any) {
 }
 export const safe = (x: string) =>
   /^https?:\/\//i.test(x || "") ? x : undefined;
-export function Brand() {
+const project = "https://github.com/fangnster/applytrellis";
+const discussion = project + "/discussions/1";
+export function SupportLinks({ t, guide = false }) {
+  const actions = [
+    [
+      Star,
+      project,
+      t("Star", "加星"),
+      t("On the repository, select Star.", "在仓库首页点击 Star。"),
+    ],
+    [
+      ThumbsUp,
+      discussion + "#discussion-11494747",
+      t("Like", "点赞"),
+      t("React with 👍 on the feedback post.", "在反馈帖下方选择 👍 表情。"),
+    ],
+    [
+      MessageSquare,
+      discussion + "#issue-comment-box",
+      t("Comment", "留言"),
+      t(
+        "Tell us which step helped or got in the way.",
+        "说说哪一步有帮助，或哪里卡住了。",
+      ),
+    ],
+  ];
+  return (
+    <div className={guide ? "support-guide" : "support-links"}>
+      {actions.map(([Icon, href, label, hint]: any) => (
+        <a
+          key={href}
+          href={href}
+          title={hint}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon aria-hidden="true" />
+          <span>
+            {label}
+            {guide && <small>{hint}</small>}
+          </span>
+        </a>
+      ))}
+    </div>
+  );
+}
+export function Support({ t, mobile = false }) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const label = t("Support on GitHub", "在 GitHub 支持千里策");
+  return (
+    <>
+      <button
+        className={"support-open" + (mobile ? " mobile-support" : "")}
+        aria-label={label}
+        title={label}
+        aria-haspopup="dialog"
+        onClick={() => ref.current?.showModal()}
+      >
+        <Star aria-hidden="true" />
+        <span>{t("Support", "支持")}</span>
+      </button>
+      <dialog className="support-dialog" aria-label={label} ref={ref}>
+        <div className="spread">
+          <b>{label}</b>
+          <button
+            aria-label={t("Close", "关闭")}
+            onClick={() => ref.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p>
+          {t(
+            "If this free project helped, pick any action below. Sign in and confirm on GitHub. Support is optional.",
+            "如果这个免费开源项目帮到了你，任选一种方式就好。请在 GitHub 登录后自行操作，完全自愿。",
+          )}
+        </p>
+        <SupportLinks t={t} guide />
+        <p>
+          {t(
+            "These actions are public. The links carry no workspace data. Keep personal details, résumés and keys out of comments.",
+            "这些互动是公开的。链接不会携带工作台资料，留言请勿贴出个人信息、简历或密钥。",
+          )}
+        </p>
+      </dialog>
+    </>
+  );
+}
+export function Brand({ zh = false }) {
   return (
     <a className="brand" href="#/">
       <img src="./mark.svg" alt="" />
-      ApplyTrellis
+      {zh ? (
+        <span className="brand-cn">
+          千里策<small>ApplyTrellis</small>
+        </span>
+      ) : (
+        "ApplyTrellis"
+      )}
     </a>
   );
 }
@@ -240,7 +338,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
   return (
     <div className="site">
       <header>
-        <Brand />
+        <Brand zh={zh} />
         <nav>
           <a href="#/features">{t("Features", "功能")}</a>
           <a href="#/examples">{t("Résumés", "简历样例")}</a>
@@ -252,9 +350,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             <Globe />
             {zh ? "EN" : "中文"}
           </button>
-          <a className="btn" href={repo}>
-            GitHub <ArrowUpRight />
-          </a>
+          <Support t={t} />
         </div>
       </header>
       {route === "examples" ? (
@@ -311,16 +407,20 @@ export function Site({ t, zh, toggle, route, preview }: any) {
       ) : (
         <>
           <section className="hero">
+            {zh && <div className="brand-line">千里策 · 私人求职助手</div>}
             <h1>
-              {t("Find a role.", "选好岗位，")}
-              <br />
-
-              <em>{t("Tell your story.", "讲清你的经历。")}</em>
+              {t("Find your strengths.", "做自己的伯乐")}
+              {!zh && (
+                <>
+                  <br />
+                  <em>Find where they fit.</em>
+                </>
+              )}
             </h1>
             <p>
               {t(
-                "Compare jobs against your experience, tailor a résumé and rehearse with the version you sent.",
-                "把招聘要求和你的经历放在一起看，选出值得投的岗位，写一份有针对性的简历。收到面试邀请后，用投出去的那一版练习追问。",
+                "Find roles, prepare applications, track replies and rehearse interviews. Keep your résumé on your computer. You decide what to send and when.",
+                "简历留在本机，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，在一处完成。看清自己的长处，找到能施展所长的岗位。",
               )}
             </p>
             <div className="actions">
@@ -336,9 +436,20 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             <div className="intro-links">
               {t(
                 "Open source · Local storage · Optional AI",
-                "开源免费 · 资料存在本机 · 无需配置 AI",
+                "免费开源 · 无需密钥即可开始 · 投递由你确认",
               )}
               <br />
+              <a href="#/capabilities">
+                {t(
+                  "Compare basic and AI features",
+                  "基础功能与 AI 有什么区别？",
+                )}
+              </a>
+              <br />
+              <a href={zh ? "./tours/zh.html" : "./tours/en.html"}>
+                {t("Watch the walkthrough", "观看中文演示视频")}
+              </a>
+              {" · "}
               <a href="#/examples">
                 {t("See Chinese and English résumés", "先看中英文简历样例")} →
               </a>
@@ -349,10 +460,20 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               </a>
             )}
           </section>
+          <div className="hero-support">
+            <span>
+              {t(
+                "Helpful? Support us on GitHub",
+                "觉得有用？在 GitHub 支持千里策",
+              )}
+            </span>
+            <SupportLinks t={t} />
+          </div>
           <div className="frame">
             <div inert>{preview}</div>
             <a aria-label="Open interactive demo" href={demo} />
           </div>
+          <Capabilities t={t} />
           <section className="features" id="features">
             <h2>
               {t("From a job post to an interview", "从一条招聘信息到一场面试")}
@@ -437,7 +558,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
         </>
       )}
       <footer>
-        <Brand />
+        <Brand zh={zh} />
         <a href="#/library">
           <BookOpen />
           {t("Resources", "资源")}

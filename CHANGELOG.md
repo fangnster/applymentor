@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.3
+
+- Introduce the Chinese name 千里策 and tagline 做自己的伯乐. Compare local features with optional model calls. Star, react or share feedback through voluntary GitHub links.
+
+- Separate Chinese and English walkthroughs, screenshots, animations and demo sessions. Both players include a download and illustrated fallback.
+- Fill empty job fields from labelled posting text, review common résumé omissions and practice follow-ups based on the answer. These local rules require no model key.
+
 ## 0.3.0-preview.2
 
 - Embed Noto Sans SC subsets in local PDF exports. Re-export older documents to get the fix. Unsupported glyphs now trigger an actionable error.

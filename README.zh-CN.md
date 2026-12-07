@@ -1,58 +1,59 @@
-# ApplyTrellis 开源求职工作台
+# 千里策 · 做自己的伯乐
 
-**选好岗位，讲清你的经历。** 把招聘要求和自己的经历放在一起看，按岗位写简历，面试前找回实际投递的版本。资料保存在本机，核心流程免费，不需要模型密钥。
+**千里策（ApplyTrellis）是你的私人求职助手。** 简历留在自己的电脑上，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，都在一处。你决定把哪一版简历投给谁。
 
-[中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh#/demo) · [第一次使用](docs/first-application.zh-CN.md) · [本地安装](#更新后从哪里开始) · [English](README.md)
+**免费开源，无需 AI 密钥即可开始。如果千里策帮到了你，欢迎在 GitHub 支持我们。**
 
-本项目仅提供源码，不为其他账号发布的安装包背书。在线演示只用虚构资料。
+[⭐ 给项目加星](https://github.com/fangnster/applytrellis)　[👍 点赞](https://github.com/fangnster/applytrellis/discussions/1#discussion-11494747)　[💬 留言反馈](https://github.com/fangnster/applytrellis/discussions/1#issue-comment-box)
 
-## 先看一份完整简历
+登录后点击仓库右上角 **Star**，或在反馈帖点赞、留言。互动完全自愿，内容公开，请勿上传个人简历或密钥。
 
-[中文高清图](public/examples/resume-zh.png) · [中文 PDF](public/examples/resume-zh.pdf) · [中文 Word](public/examples/resume-zh.docx) · [中英文对照与下载](https://fangnster.github.io/applytrellis/?lang=zh#/examples)
+**[观看中文视频](https://fangnster.github.io/applytrellis/tours/zh.html) · [试用中文演示](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover) · [第一次使用](docs/first-application.zh-CN.md) · [English](README.md)**
 
-同一段电商运营经历，分别用中文和英文写成一页。示例展示怎样交代问题、行动和结果，以及哪些结论还需要核实。所有人物、机构和数字均为虚构。
+视频和动图录制于中文定名前，部分界面与当前版本略有不同。视频长 49 秒，无声，配中文字幕。播放页提供 MP4 下载和七步图文。也可以直接在 GitHub [看中文动图](docs/tour-zh.gif)。所有演示资料均为虚构。
 
-## 从一条招聘信息开始
+![林晓的求职工作台，显示待核实岗位和申请进度](docs/preview-zh.png)
 
-1. **筛岗位**。在中文演示里搜「运营 -实习」，地点填「杭州」。已经有目标职位时，可直接打开「白榆家居」。
-2. **写简历**。挑选与岗位有关的经历，补齐时间和个人贡献，核对后保存版本。
-3. **练面试**。解释退货占比为什么变化。试着回答追问，保存后再练一次。
+## 跟林晓准备一次电商运营面试
 
-如果看到的是早先的英文案例，可在演示设置中选择「林晓 · 电商运营」。切换案例会重置本次演示。
+1. **筛岗位**。在演示中搜「运营 -实习」，地点填「杭州」。打开白榆家居，展开技能依据。
+2. **写简历**。选择订单核对和退货分析经历，编辑草稿，查看投递前提醒并保存版本。演示中请保留虚构信息。
+3. **练追问**。试着回答「我们重新标注了商品尺寸」。系统会追问你本人做了什么。保存后再练一次，补上判断依据。
 
-本机版可查询 [34 个来源](docs/sources.md)，主要覆盖海外职位。国内招聘平台的职位可通过「职位 → 添加职位」手动粘贴。暂不提供国内平台自动登录、全站搜索或代投。
+![搜索杭州运营岗位，排除实习](docs/discovery-zh.png)
 
-[可选 AI 与预算](docs/ai.md) · [早期版本演示视频](docs/demo-zh.mp4) · [求职资料库](docs/resources.md) · [商业化验证计划](docs/commercial.md)
+## 不配密钥能做什么？接入 AI 后有什么不同？
 
-## 更新后从哪里开始
+| 环节 | 免费基础功能，无需模型 | 接入自己的模型后增加 |
+| --- | --- | --- |
+| 找职位 | 粘贴国内岗位、查询支持的公开招聘板、按规则核对经历和限制 | 分析匹配理由、风险和待确认问题，每批最多审核五个岗位 |
+| 准备投递 | 本机导入简历、勾选经历、编辑申请材料、检查遗漏、导出 PDF 和 Word | 提取简历要点，按岗位改写简历、求职信和申请短答 |
+| 跟踪进度 | 自行在招聘方网站提交，记录投递版本、状态、面试和下一步 | 按你提供的上下文起草回复和跟进邮件 |
+| 面试陪练 | 按投递材料练习、规则追问、自评、保存并对照上一次回答 | 点评具体回答，提出改进建议和追问 |
 
-下载新版并运行 `bash start.sh`。先保存旧标签页的草稿，再刷新页面。
+**API 密钥用于授权，token 是用量单位。** 在本机「模型与预算」填写兼容 OpenAI 的接口地址、模型名称和所需密钥。部分本地模型不需要密钥。
 
-- [模型与预算](http://127.0.0.1:8765/#/app/ai) 可配置接口、密钥、模型和限额。公开演示不接收密钥。
-- [工作台搜索](http://127.0.0.1:8765/#/app/search) 支持 ⌘K 或 Ctrl+K。试试「模型 预算」或「远程 后端」。
-- [在线找职位](http://127.0.0.1:8765/#/app/discover) 从勾选的公司招聘板读取职位，也可加入一个自选招聘板。先看结果，再决定加入哪些职位。筛选词留在本机。另一个入口「添加职位」支持粘贴、整板导入和定时关注。
+保存配置不会发送简历。选择远程模型后，服务商会收到你确认发送的内容，可能包含完整简历，请先预览、删减。测试连接和实际调用都可能收费。可设日、月用量或费用限额，批量任务需先设限额。实际费用以服务商账单为准。
 
-![使用虚构数据的 ApplyTrellis 工作台](docs/preview.png)
+[查看功能对照](https://fangnster.github.io/applytrellis/?lang=zh#/capabilities) · [密钥与预算中文说明](docs/ai.md#中文速览)
 
-## 先体验虚构案例
+## 简历样例
 
-安装 Node.js 22.13 或更高版本和 npm，在项目目录运行以下命令。
+[查看中文简历大图](https://fangnster.github.io/applytrellis/examples/resume-zh.png) · [打开 PDF](https://fangnster.github.io/applytrellis/examples/resume-zh.pdf) · [下载 Word](https://fangnster.github.io/applytrellis/examples/resume-zh.docx) · [切换中英文样例](https://fangnster.github.io/applytrellis/?lang=zh#/examples)
 
-```sh
-npm ci
-npm run dev
-```
+## 在自己电脑上使用
 
-打开终端显示的地址，进入演示，也可在地址后加 `#/demo`。先看一个限制工作地点的远程岗位，再比较其他岗位的证据和缺口，检查申请草稿。可随时重置。演示数据保存在浏览器会话中，请勿填入真实信息。部分术语和模板保留英文。
+从 [GitHub 发布页](https://github.com/fangnster/applytrellis/releases) 下载源码并解压。本项目仅提供源码，不为其他账号发布的安装包背书。
 
-## 在本机开始求职
+在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 
-另需 Python 3.11 或更高版本。macOS 或 Linux 用户运行 `./start.sh`，打开[本地工作台](http://127.0.0.1:8765/#/app)。首次启动需联网下载依赖。更新前端后运行 `npm ci && npm run build`。手动安装、备份和清除数据见[本地指南](docs/local.md)。
+启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/app`。公开演示不能访问你的本机工作台。
 
-1. 建立档案，核对简历提取结果，确认能举证的经历。
-2. 粘贴职位或扫描支持的公开来源。自行确认地点、签证和招聘状态。定时检查需要保持本地服务运行。
-3. 查看匹配项和缺口。评级依据有限的技能词表和地区规则，可能遗漏同义词、语境和例外，无法预测录用结果。
-4. 修改简历、求职信和问答，替换占位符，核实后自行提交。跟踪进度，用 [239 条求职资料](docs/resources.md)练习。
+- **国内职位**。进入「职位 → 添加职位」，粘贴有权使用的招聘内容。把职位、公司、工作地点和链接各写一行，点击「从描述补全空栏」，核对后再保存。无需提供招聘平台密码。
+- **海外职位**。「找新职位」支持按需查询 [34 个公开来源（英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
+- **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
+
+[本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applytrellis/?lang=zh#/library)
 
 ## 隐私边界
 
@@ -78,7 +79,7 @@ python scripts/release.py
 python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyTrellis.zip
 ```
 
-压缩包仅收录[白名单](scripts/release-files.txt)内的文件。检查会拦截缺失项、符号链接、清单外已跟踪文件及部分密钥、邮箱和本机路径。清单外未跟踪文件不会打包。推送前务必在本机检查私密词表，并人工核对暂存内容、历史、元数据、截图和[动图](docs/tour.gif)每一帧。自动检测无法识别所有个人信息或画面文字。持续集成仅使用公开规则。
+压缩包仅收录[白名单](scripts/release-files.txt)内的文件。检查会拦截缺失项、符号链接、清单外已跟踪文件及部分密钥、邮箱和本机路径。清单外未跟踪文件不会打包。推送前务必在本机检查私密词表，并人工核对暂存内容、历史、元数据、截图和[中文动图](docs/tour-zh.gif)每一帧。自动检测无法识别所有个人信息或画面文字。持续集成仅使用公开规则。
 
 ## 托管公开演示
 
@@ -86,6 +87,6 @@ python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyTre
 
 [参与贡献](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [发布清单](docs/launch.md) · [Career-Ops 对比测试计划](docs/benchmark.md) · [MIT 许可](LICENSE)
 
-[测试范围与限制](docs/verification.md) · [发布推广素材](docs/launch.md)
+[测试范围与限制](docs/verification.md)
 
 随附的 Noto Sans SC 字体按 [SIL OFL 1.1](server/fonts/OFL.txt) 分发。

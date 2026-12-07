@@ -1,0 +1,140 @@
+import { test, expect } from "@playwright/test";
+test("both tours have readable fallback, downloads and independent practice records", async ({
+  page: p,
+}) => {
+  for (const lang of ["zh", "en", "zh"]) {
+    const zh = lang === "zh";
+    await p.goto("/tours/" + lang + ".html");
+    await expect(p.locator("video")).toHaveAttribute("controls", "");
+    await expect(p.locator("section")).toHaveCount(7);
+    await p.locator(".start").click();
+    await expect(p.locator("html")).toHaveAttribute(
+      "lang",
+      zh ? "zh-CN" : "en",
+    );
+    const card = p
+      .locator("article")
+      .filter({ hasText: zh ? "白榆家居" : "Orbit Grove" });
+    await card
+      .getByRole("button", { name: zh ? "打开已加入职位" : "Open saved job" })
+      .click();
+    await expect(p.locator("h1")).toHaveText(
+      zh ? "电商运营专员" : "Backend Engineer",
+    );
+    if (zh) {
+      await expect(p.getByLabel("申请阶段")).toHaveValue("Saved");
+      const answer = p.getByLabel("你的回答");
+      if (await answer.inputValue()) {
+        await expect(answer).toHaveValue("我节省了两小时");
+        continue;
+      }
+      await answer.fill("我们完成了复盘");
+      await expect(p.getByText(/哪一步是你独立判断/)).toBeVisible();
+      await p.getByLabel("追问回答").fill("我核对了数据");
+      await answer.fill("我节省了两小时");
+      await expect(p.getByText(/哪一步是你独立判断/)).toBeVisible();
+      await p.getByLabel("追问回答").fill("");
+      await expect(p.getByText(/耗时是怎么测的/)).toBeVisible();
+    } else await expect(p.getByLabel("Your answer")).toHaveValue("");
+  }
+});
+test("paste a domestic posting, preserve edits and check the actual résumé text", async ({
+  page: p,
+}) => {
+  await p.goto("/?lang=zh#/app/sources");
+  await p.getByLabel("公司", { exact: true }).fill("保留手填公司");
+  await p
+    .getByLabel("岗位描述", { exact: true })
+    .fill(
+      "公司：示例零售\n职位：店铺运营专员\n工作地点：杭州\n职位链接：https://example.org/jobs/1\n要求：Excel",
+    );
+  await p.getByRole("button", { name: "从描述补全空栏" }).click();
+  await expect(p.getByLabel("公司", { exact: true })).toHaveValue(
+    "保留手填公司",
+  );
+  await expect(p.getByLabel("地点", { exact: true })).toHaveValue("杭州");
+  await p.getByRole("button", { name: "分析职位", exact: true }).click();
+  await expect(p.locator("h1")).toHaveText("店铺运营专员");
+  const draft = p.getByLabel(/可编辑草稿/);
+  await draft.fill("待填写");
+  await expect(p.locator(".draft-check")).toContainText("示例或待填");
+  await draft.fill("2025 运营经历 138 0000 0000");
+  await expect(p.locator(".draft-check")).toHaveCount(0);
+});
+
+test("play, seek and finish both captioned videos when the browser supports H.264", async ({
+  page: p,
+}) => {
+  test.slow();
+  test.skip(
+    !(await p.evaluate(() =>
+      document
+        .createElement("video")
+        .canPlayType('video/mp4; codecs="avc1.640028"'),
+    )),
+    "This browser build lacks H.264. Run with Chrome to check playback.",
+  );
+  for (const lang of ["zh", "en"]) {
+    await p.goto("/tours/" + lang + ".html");
+    const v = p.locator("video");
+    await v.evaluate(async (video: HTMLVideoElement) => {
+      video.muted = true;
+      video.playbackRate = 8;
+      await video.play();
+    });
+    await expect
+      .poll(() => v.evaluate((video: HTMLVideoElement) => video.currentTime))
+      .toBeGreaterThan(1);
+    expect(
+      await v.evaluate((video: HTMLVideoElement) => video.duration),
+    ).toBeCloseTo(49, 1);
+    await v.evaluate((video: HTMLVideoElement) => {
+      video.currentTime = 23;
+    });
+    await expect
+      .poll(() => v.evaluate((video: HTMLVideoElement) => video.ended), {
+        timeout: 18000,
+      })
+      .toBe(true);
+    expect(
+      await v.evaluate((video: HTMLVideoElement) => video.videoWidth),
+    ).toBe(1280);
+  }
+});
+
+test("brand, optional model comparison and voluntary support work on desktop and mobile", async ({
+  page: p,
+}) => {
+  const repo = "https://github.com/fangnster/applytrellis";
+  const sent: string[] = [];
+  p.on("request", (r) => {
+    if (r.url().startsWith("https://github.com/")) sent.push(r.url());
+  });
+  await p.goto("/?lang=zh");
+  await expect(p.locator(".hero h1")).toHaveText("做自己的伯乐");
+  await p.getByRole("link", { name: /基础功能与 AI/ }).click();
+  await expect(p.locator("#capabilities")).toBeInViewport();
+  await expect(p.locator("#capabilities")).toContainText("可能包含整份简历");
+  await p.goto("/?lang=zh#/app/ai");
+  const links = p.locator(".rail-support a");
+  await expect(links).toHaveCount(3);
+  await expect(links.first()).toHaveAttribute("href", repo);
+  await expect(links.nth(1)).toHaveAttribute(
+    "href",
+    repo + "/discussions/1#discussion-11494747",
+  );
+  await expect(links.last()).toHaveAttribute(
+    "href",
+    repo + "/discussions/1#issue-comment-box",
+  );
+  for (const link of await links.all())
+    await expect(link).toHaveAttribute("rel", /noreferrer/);
+  await p.locator(".cap-guide summary").click();
+  await expect(p.locator(".capabilities")).toBeVisible();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.getByRole("button", { name: "在 GitHub 支持千里策" }).click();
+  await expect(p.getByRole("dialog")).toContainText("完全自愿");
+  await p.keyboard.press("Escape");
+  await expect(p.getByRole("dialog")).toBeHidden();
+  expect(sent).toEqual([]);
+});

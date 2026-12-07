@@ -11,6 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "scripts/release-files.txt"
 MEDIA = {"docs/preview.png": b"\x89PNG\r\n\x1a\n", "docs/tour.gif": b"GIF8", "docs/social.png": b"\x89PNG\r\n\x1a\n", "docs/demo.mp4": b"ftyp", "docs/demo-zh.mp4": b"ftyp"}
 MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang in ("en", "zh")})
+MEDIA["docs/preview-zh.png"] = MEDIA["docs/preview.png"]
+MEDIA["docs/tour-zh.gif"] = b"GIF8"
+for lang in ("zh", "en"):
+    MEDIA[f"public/tours/{lang}.mp4"] = b"ftyp"
+    for step in range(1, 8):
+        MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
 REVIEWED = {
     "public/examples/resume-en.docx": "5817e5159028199ff3461484ee06f8b54f006b39d262f52998a4505b51cf9c60",

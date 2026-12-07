@@ -1031,11 +1031,14 @@ const jobRecord = record(
     resumeEvidence: list(evidence),
     resumeChinese: bool,
     includeOriginal: bool,
-    practice: record({
-      ...strings("focus claim answer response previous"),
-      submitted: bool,
-      checks: list(str),
-    }),
+    practice: record(
+      {
+        ...strings("focus claim answer response previous"),
+        submitted: bool,
+        checks: list(str),
+      },
+      { followQuestion: str },
+    ),
     submittedVersion: count,
     activeDraft: kind,
     drafts: record({}, strings("Resume Letter Answers")),

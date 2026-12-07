@@ -1,3 +1,9 @@
+# 0.3.0-preview.3 · 千里策
+
+Local checks covered 93 Python tests, 39 Node tests and 37 Chrome scenarios. The video test requires H.264 and skips on browser builds without that codec. We checked playback, seeking, completion, file downloads and all seven illustrated scenes in both languages. The README screenshots show the current brand. The captioned tours and animations were made before the Chinese naming update.
+
+The local app checks pasted labels, preserves manually entered fields, flags common draft omissions and keeps a follow-up fixed while its answer is being written. These are rules, not a hiring prediction. GitHub support links open public pages without transmitting workspace fields. No reaction or comment is submitted automatically.
+
 # 0.3.0-preview.2 · Bilingual exports and first use
 
 The old sample referenced a non-embedded Chinese font. It opened on the test Mac, so the exact viewer failure was not reproduced. New PDF exports embed TrueType subsets with Unicode maps. The regression suite checks multi-page embedding and explicit errors for unsupported characters.

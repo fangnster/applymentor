@@ -187,7 +187,8 @@ job = record(
             **strings("focus claim answer response previous"),
             submitted=boolean,
             checks=array(string),
-        )
+        ),
+        followQuestion=string,
     ),
     submittedVersion=count,
     activeDraft=kind,

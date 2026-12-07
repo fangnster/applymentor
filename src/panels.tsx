@@ -1,3 +1,4 @@
+import { postingFields } from "./application";
 import { ModelReview } from "./Review";
 import React, { useState as use, useEffect } from "react";
 import { api, Field, download, safe } from "./common";
@@ -336,6 +337,7 @@ export function Profile({ s, save, go, run, demo, t }: any) {
 }
 export function Sources({ s, save, go, run, demo, t }: any) {
   const [j, J] = use<any>({}),
+    [parsed, setParsed] = use(""),
     [source, S] = use("greenhouse"),
     [query, Q] = use(""),
     [schedules, L] = use<any[]>([]),
@@ -376,6 +378,52 @@ export function Sources({ s, save, go, run, demo, t }: any) {
       </button>
       <div className="box">
         <h2>{t("Paste a job description", "粘贴岗位描述")}</h2>
+        <p>
+          {t(
+            "Copy a posting you may use. Put the title, company, city and original link on separate labelled lines. Remove private contact details. Review the fields before saving.",
+            "从招聘平台、校招官网或公众号复制你有权使用的岗位信息，删去私人联系方式。职位、公司、地点和链接各写一行，可在本机识别。请核对后再保存。",
+          )}
+        </p>
+        <Field
+          area
+          rows={7}
+          label={t("Description", "岗位描述")}
+          placeholder={t(
+            "Job title: Operations specialist\nCompany: Example Retail\nCity: Hangzhou\nJob URL: https://example.org/jobs/1",
+            "职位：电商运营专员\n公司：示例零售\n工作地点：杭州\n职位链接：https://example.org/jobs/1\n岗位要求：熟悉 Excel，能独立复盘活动效果。",
+          )}
+          value={j.jd}
+          set={(jd) => {
+            J({ ...j, jd });
+            setParsed("");
+          }}
+        />
+        <button
+          disabled={!j.jd?.trim()}
+          onClick={() => {
+            const patch = Object.fromEntries(
+              Object.entries(postingFields(j.jd)).filter(
+                ([k]) => !j[k]?.trim(),
+              ),
+            );
+            J({ ...j, ...patch });
+            const count = Object.keys(patch).length;
+            setParsed(
+              count
+                ? t(
+                    "Filled " + count + " empty fields. Check them below.",
+                    "已补全 " + count + " 个空栏，请在下方核对。",
+                  )
+                : t(
+                    "No unambiguous empty fields to fill. Enter missing details below.",
+                    "没有可自动补全的空栏。请检查字段名称或手动填写，已有内容不会被覆盖。",
+                  ),
+            );
+          }}
+        >
+          {t("Fill empty fields from posting", "从描述补全空栏")}
+        </button>
+        {parsed && <p role="status">{parsed}</p>}
         <div className="two">
           {[
             ["title", t("Job title", "职位")],
@@ -391,13 +439,7 @@ export function Sources({ s, save, go, run, demo, t }: any) {
             />
           ))}
         </div>
-        <Field
-          area
-          rows={5}
-          label={t("Description", "岗位描述")}
-          value={j.jd}
-          set={(jd) => J({ ...j, jd })}
-        />
+
         <button
           className="primary"
           disabled={!j.title?.trim() || !j.company?.trim() || !j.jd?.trim()}

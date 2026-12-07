@@ -4,14 +4,14 @@ This is a proposed campaign. No publication or outreach is implied.
 
 ## 0.3 preview announcement · draft
 
-[Try the fictional case](https://fangnster.github.io/applytrellis/#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
+[Try the fictional case](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
 
-[试试虚构案例](https://fangnster.github.io/applytrellis/#/demo/discover)。找一个后端职位，挑一段能证明能力的经历写进简历，再试着回答面试官的追问。本机运行，无需模型密钥。你觉得哪条结果排错了？欢迎用虚构示例反馈，请勿公开真实简历或密钥。
+[试试虚构案例](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)。找一个杭州运营职位，挑一段能证明能力的经历写进简历，再试着回答面试官的追问。本机运行，无需模型密钥。你觉得哪条结果排错了？欢迎用虚构示例反馈，请勿公开真实简历或密钥。
 
 ## Before release
 
 - Review the entire public tree and history for secrets, account metadata, local paths and personal records. Use a clean public history if needed. Verify license notices, private reporting availability, installation from scratch, tests, dependency inventory and recovery instructions.
-- Review the captioned 90-second walkthrough using only fictional inputs. Show one requirement, its supporting evidence, a gap and a manual review. Inspect each frame and file metadata. State actual storage boundaries, network dependencies and limitations.
+- Review the captioned 49-second walkthrough using only fictional inputs. Show one requirement, its supporting evidence, a gap and a manual review. Inspect each frame and file metadata. State actual storage boundaries, network dependencies and limitations.
 - Prepare tagged release notes, a reproducible setup command, screenshots with alt text and links to contribution and security guidance. Obtain publication authorization before pushing or posting.
 
 ## Campaign
@@ -47,7 +47,7 @@ Suggested topics
 
 `job-search` `job-tracker` `resume` `interview-preparation` `local-first` `career` `ai-agent`
 
-Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [90-second captioned walkthrough](demo.mp4) and [24-second animation](tour.gif). Make platform limitations, manual steps and optional network services visible.
+Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English player](https://fangnster.github.io/applytrellis/tours/en.html) and [Chinese player](https://fangnster.github.io/applytrellis/tours/zh.html). Make platform limitations, manual steps and optional network services visible.
 
 ### Show HN draft
 

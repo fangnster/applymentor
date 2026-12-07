@@ -64,7 +64,7 @@ test("public site, FAQ, resource categories, search, copy and installation", asy
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await p.goto("/");
-  await p.getByRole("link", { name: "Features" }).click();
+  await p.getByRole("link", { name: "Features", exact: true }).click();
   for (const item of await p.locator("details").all()) {
     await item.locator("summary").click();
     await expect(item.locator("p")).toBeVisible();

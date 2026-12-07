@@ -869,3 +869,182 @@ dialog textarea {
     gap: 18px;
   }
 }
+.brand-cn {
+  display: grid;
+  line-height: 1.18;
+  letter-spacing: 0.035em;
+}
+.brand-cn small {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.support-links,
+.hero-support {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.support-links a,
+.support-guide a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.support-links a {
+  padding: 5px 3px;
+  font-size: 14px;
+}
+.support-links svg {
+  width: 16px;
+  height: 16px;
+}
+.support-links a:first-child svg,
+.support-open svg {
+  color: #b87708;
+  fill: #ffdc72;
+}
+.support-links a:hover,
+.support-guide a:hover {
+  color: var(--tint);
+}
+.hero-support {
+  margin: -6px auto 26px;
+  color: var(--muted);
+}
+.rail-support {
+  padding: 12px 5px 8px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.rail-support strong {
+  font-size: 13px;
+}
+.rail-support .support-links {
+  gap: 3px;
+}
+.rail-support .support-links a {
+  flex-direction: column;
+  min-width: 46px;
+  font-size: 12px;
+}
+.rail-support small {
+  display: block;
+  font-size: 11px;
+}
+.support-guide {
+  display: grid;
+  gap: 9px;
+}
+.support-guide a {
+  padding: 13px;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.support-guide small {
+  display: block !important;
+  font-weight: 400;
+}
+dialog.support-dialog {
+  max-width: min(480px, 93vw);
+  text-align: left;
+  padding: 22px;
+  white-space: normal;
+  line-height: 1.6;
+}
+.support-dialog p:last-child {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+.mobile-support {
+  display: none;
+}
+@media (max-width: 740px) {
+  .mobile-support {
+    display: inline-flex;
+  }
+  .mobile-support span {
+    display: none;
+  }
+  .hero-support {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hero-support a {
+    min-height: 42px;
+  }
+  .support-dialog .support-guide a {
+    font-size: 15px;
+  }
+}
+.cap-guide {
+  margin: 18px 0;
+  text-align: left;
+}
+.cap-guide summary {
+  color: var(--tint);
+  font-weight: 600;
+}
+.capabilities {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.capabilities th,
+.capabilities td {
+  padding: 14px 12px;
+  vertical-align: top;
+  line-height: 1.7;
+  border-bottom: 1px solid var(--line);
+}
+.capabilities thead {
+  background: var(--soft);
+}
+.capabilities tbody th {
+  white-space: nowrap;
+}
+.capabilities td strong {
+  display: none;
+}
+@media (max-width: 740px) {
+  .capabilities,
+  .capabilities tbody,
+  .capabilities tr,
+  .capabilities td,
+  .capabilities tbody th {
+    display: block;
+  }
+  .capabilities thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .capabilities tbody th {
+    background: var(--soft);
+  }
+  .capabilities td strong {
+    display: block;
+    color: var(--tint);
+  }
+}
+.brand-line {
+  font-size: 16px;
+  color: var(--tint);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  margin: 0 0 15px;
+}
+:lang(zh) .hero h1 {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  letter-spacing: 0.035em;
+}

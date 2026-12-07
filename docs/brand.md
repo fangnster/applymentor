@@ -1,4 +1,6 @@
-# ApplyTrellis name and domain review
+# 千里策 · ApplyTrellis name and domain review
+
+Use 千里策 in Simplified Chinese and ApplyTrellis in English. Pair the two names in distribution listings. The Chinese tagline is 做自己的伯乐, inviting candidates to recognize their own strengths and choose where to develop them. The repository and source package keep the English name. The Chinese name is a working product name with no trademark clearance or registration claimed.
 
 Reviewed 2026-12-07. This preliminary public search does not establish legal clearance, ownership or availability.
 

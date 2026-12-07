@@ -1,3 +1,4 @@
+import { Capabilities } from "./Capabilities";
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -28,6 +29,8 @@ import {
 import {
   Site,
   Brand,
+  Support,
+  SupportLinks,
   Field,
   Library,
   Logo,
@@ -97,11 +100,11 @@ function Root() {
   useEffect(() => {
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.title = zh
-      ? "ApplyTrellis · 开源求职工作台"
+      ? "千里策 · 做自己的伯乐 | ApplyTrellis"
       : "ApplyTrellis · Open-source job search workspace";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    if (route === "features")
-      document.querySelector("#features")?.scrollIntoView();
+    if (route === "features" || route === "capabilities")
+      document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [hash, zh, dark]);
   const t = (a: string, b: string) => (zh ? b : a),
@@ -146,7 +149,7 @@ function Root() {
   if (route === "app" && !local)
     return (
       <main className="reading">
-        <Brand />
+        <Brand zh={zh} />
         <h1>{t("Local workspace required", "请使用本地工作台")}</h1>
         <p>
           {t(
@@ -175,12 +178,20 @@ function Root() {
 }
 function Workspace(props: any) {
   const { demo, preview, page, id, t, zh, toggle, dark, theme } = props;
+  // Explicit public tours keep independent drafts even when opened in the same tab.
+  const scenario = new URLSearchParams(location.search).get("case");
+  const slot =
+    scenario === "retail" || scenario === "tech"
+      ? "fiction." + scenario
+      : "fiction";
+  const initialCase =
+    scenario === "retail" ? 3 : scenario === "tech" ? 0 : zh ? 3 : 0;
   const [s, S] = use<any>(() =>
       demo
         ? preview
           ? seed(zh ? 3 : 0)
-          : JSON.parse(sessionStorage.getItem("fiction") || "null") ||
-            seed(zh ? 3 : 0)
+          : JSON.parse(sessionStorage.getItem(slot) || "null") ||
+            seed(initialCase)
         : null,
     ),
     [error, E] = use(""),
@@ -263,7 +274,7 @@ function Workspace(props: any) {
     S(next);
     E("");
     if (demo) {
-      sessionStorage.fiction = JSON.stringify(next);
+      sessionStorage.setItem(slot, JSON.stringify(next));
       return;
     }
     const n = ++rev.current;
@@ -351,7 +362,7 @@ function Workspace(props: any) {
   if (!s)
     return (
       <main className="reading">
-        <Brand />
+        <Brand zh={zh} />
         <p>{error || t("Opening workspace…", "正在打开…")}</p>
         {error && (
           <a href="#/install">
@@ -667,7 +678,7 @@ function Workspace(props: any) {
   return (
     <div className={"shell " + (preview ? "preview" : "")}>
       <aside className={"rail " + (menu ? "shown" : "")}>
-        <Brand />
+        <Brand zh={zh} />
         {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
         <hr />
         {nav(
@@ -680,6 +691,13 @@ function Workspace(props: any) {
         {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
         {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
         <div className="grow" />
+        {!preview && (
+          <div className="rail-support">
+            <strong>{t("Support on GitHub", "在 GitHub 支持千里策")}</strong>
+            <SupportLinks t={t} />
+            <small>{t("Public and optional", "公开互动 · 自愿支持")}</small>
+          </div>
+        )}
         {nav("settings", Settings, t("Settings", "设置"))}
       </aside>
       <div className="body">
@@ -706,6 +724,7 @@ function Workspace(props: any) {
             {saved}
           </small>
           <div className="grow" />
+          {!preview && <Support t={t} mobile />}
           <button aria-label="Search" onClick={() => go("search")}>
             <Search />
             <span className="wide">
@@ -781,9 +800,10 @@ function Workspace(props: any) {
               <p>
                 {t(
                   "Bring a résumé and one role you like. You can connect other services later.",
-                  "准备一份简历和一个感兴趣的岗位，其他服务可以稍后连接。",
+                  "简历留在本机，无需上传给我们。先选一个岗位，准备投递材料，再跟踪进度、练习面试。全程可以不配 AI 密钥。",
                 )}
               </p>
+              <Capabilities t={t} compact />
               {!demo && (
                 <button onClick={() => go("discover")}>
                   {t("Find live jobs", "在线找职位")}
@@ -799,7 +819,7 @@ function Workspace(props: any) {
           ) : page === "today" ? (
             today()
           ) : page === "job" && job ? (
-            <Detail key={job.id} {...ctx} j={job} />
+            <Detail key={job.id} {...ctx} j={job} stage={stage} />
           ) : page === "profile" ? (
             <Profile {...ctx} />
           ) : page === "sources" ? (

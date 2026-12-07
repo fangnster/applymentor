@@ -1,3 +1,4 @@
+import { draftWarnings } from "./application";
 import { Practice, Sources, resumePlan } from "./Craft";
 import { currentProvider } from "./Review";
 import Interviews from "./Interviews";
@@ -12,7 +13,19 @@ import {
   interviewKit,
   messageDraft,
 } from "./domain";
-export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
+export function Detail({
+  s,
+  j,
+  edit,
+  go,
+  run,
+  grade,
+  t,
+  demo,
+  zh,
+  save,
+  stage,
+}: any) {
   const [kind, K] = use(j.activeDraft || "Resume"),
     [note, N] = use(""),
     [included, include] = use<number[]>([]),
@@ -20,6 +33,8 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
     [receipt, receiptSet] = use(""),
     [hashing, hashingSet] = use(false);
   const draft = j.drafts?.[kind] ?? (kind === "Resume" ? j.material || "" : "");
+  const checks =
+    kind === "Resume" && draft.trim() ? draftWarnings(draft, t) : [];
   const r = evaluate(j, s),
     submitted = !!j.submitted,
     version = (j.versions || []).length + 1;
@@ -369,7 +384,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             ),
             eligibility_unknown: t(
               "Confirm location and work authorization.",
-              "请确认地域和工作许可。",
+              "请核对工作地点、到岗要求和适用的工作许可。",
             ),
             visa_unknown: t(
               "Sponsorship appears unavailable. Check whether you need it.",
@@ -477,7 +492,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             </select>
           </label>
           <label>
-            {t("Location and work authorization", "地域和工作许可")}
+            {t("Location and work authorization", "地点与任职资格")}
             <select
               value={j.eligibility || ""}
               onChange={(e) => edit(j, { eligibility: e.target.value })}
@@ -512,7 +527,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
           <select
             value={j.status}
             onChange={(e) =>
-              edit(j, { status: e.target.value }, e.target.value)
+              edit(j, { status: e.target.value }, stage(e.target.value))
             }
           >
             {[
@@ -531,7 +546,9 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
               "Withdrawn",
               "Archived",
             ].map((x) => (
-              <option key={x}>{x}</option>
+              <option key={x} value={x}>
+                {stage(x)}
+              </option>
             ))}
           </select>
         </label>
@@ -715,6 +732,27 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
                   "正文与当前素材生成的版本不同。导出前请核对正文，重新生成需确认后才会覆盖。",
                 )}
               </p>
+            )}
+            {checks.length > 0 && (
+              <aside className="notice draft-check">
+                <b>{t("Before sending", "投递前再看一眼")}</b>
+                <ul>
+                  {checks.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+                <small>
+                  {demo
+                    ? t(
+                        "Keep fictional details in this demo. Use your own facts only in the local workspace.",
+                        "演示中请保留虚构信息。真实资料只在本机工作台填写。",
+                      )
+                    : t(
+                        "Local reminders only. You can still edit, save or export.",
+                        "仅在本机检查常见遗漏，不影响编辑、保存和导出。",
+                      )}
+                </small>
+              </aside>
             )}
             {kind === "Resume" && draft && (
               <small>
