@@ -1,0 +1,36 @@
+import { defineConfig } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+const port = Number(process.env.APPLYTRELLIS_TEST_PORT || 18765);
+if (!Number.isInteger(port) || port < 1024 || port > 65535)
+  throw Error("Invalid test port");
+const baseURL = "http://127.0.0.1:" + port;
+const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const python = existsSync(".venv/bin/python") ? ".venv/bin/python" : "python3";
+// Never attach destructive privacy tests to an existing workspace.
+const launch = `import os, tempfile, uvicorn
+with tempfile.TemporaryDirectory(prefix="applytrellis-test-") as home:
+    os.environ["APPLYTRELLIS_HOME"] = home
+    uvicorn.run("server.main:app", host="127.0.0.1", port=${port}, access_log=False, proxy_headers=False)`;
+
+export default defineConfig({
+  testDir: "tests",
+  testMatch: "workspace.spec.ts",
+  workers: 1,
+  use: {
+    baseURL,
+    serviceWorkers: "block",
+    launchOptions: existsSync(chrome) ? { executablePath: chrome } : {},
+  },
+  webServer: {
+    command: python + " -c '" + launch + "'",
+    url: baseURL + "/api/v1/health",
+    reuseExistingServer: false,
+    gracefulShutdown: { signal: "SIGINT", timeout: 5000 },
+    env: {
+      APPLYTRELLIS_AI_KEY: "",
+      APPLYTRELLIS_AI_MODEL: "",
+      APPLYTRELLIS_GOOGLE_CLIENT_ID: "",
+    },
+  },
+});

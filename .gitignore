@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env*
+.DS_Store
+playwright-report/
+test-results/
+*.sqlite*
+*.db
+*.log
+.coverage
+*.egg-info/
+build/
+.ruff_cache/

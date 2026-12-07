@@ -1,0 +1,86 @@
+.connections {
+  max-width: 50rem;
+  overflow-wrap: anywhere;
+}
+.connections fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 1rem 0;
+}
+.connections label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.9rem 0;
+}
+.connections :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.connections details {
+  padding: 1rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.connections summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.connections button {
+  margin: 0.25rem 0.4rem 0.25rem 0;
+}
+.connections .cx-status:not(:empty) {
+  padding: 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  margin-top: 0.75rem;
+}
+.cx-review {
+  max-width: min(36rem, 90vw);
+  padding: 1.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.8rem;
+}
+.cx-review::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+.cx-review pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 55vh;
+}
+.connections label.cx-toggle {
+  display: flex;
+  align-items: center;
+}
+.connections .cx-toggle input {
+  width: auto;
+}
+.connections article,
+.interviews article {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #8885;
+  overflow-wrap: anywhere;
+}
+.connections article pre,
+.interviews pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.interviews label {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0;
+}
+.interviews input {
+  max-width: 100%;
+  min-width: 0;
+}
+.interviews fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

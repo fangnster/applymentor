@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.88.0",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "name": "applytrellis",
+  "version": "0.2.0-preview.1",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build --base=./",
+    "dev": "vite",
+    "test": "node --experimental-strip-types --test tests/domain.test.mjs",
+    "e2e": "playwright test"
+  },
+  "private": true
+}

@@ -1,0 +1,782 @@
+import React, { useState as use, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  House,
+  BriefcaseBusiness,
+  Columns3,
+  UserRound,
+  Sprout,
+  Settings,
+  Search,
+  Bell,
+  Sparkles,
+  ChevronRight,
+  CalendarDays,
+  Plus,
+  BookOpen,
+  ArrowRight,
+  Globe,
+  Sun,
+  Moon,
+  Mail,
+  RotateCcw,
+  PanelLeft,
+  Check,
+  Clock,
+  ExternalLink,
+} from "lucide-react";
+import {
+  Site,
+  Brand,
+  Field,
+  Library,
+  Logo,
+  api,
+  local,
+  download,
+  safe,
+} from "./common";
+import { blank, seed, evaluate, merge, pack, ics, nextAction } from "./domain";
+import { Profile, Sources, SettingsPage, Assistant, Growth } from "./panels";
+import { Detail } from "./detail";
+import "./style.css";
+import { normalizeInterviews } from "./Interviews";
+const AI = React.lazy(() => import("./AI"));
+const Connections = React.lazy(() => import("./Connections"));
+const pages = ["today", "jobs", "applications", "profile", "growth"],
+  icons = [House, BriefcaseBusiness, Columns3, UserRound, Sprout];
+const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
+  cn = ["今天", "职位", "申请", "档案", "成长"];
+const now = () => new Date().toISOString();
+function Root() {
+  const [hash, H] = use(location.hash),
+    [zh, Z] = use(localStorage.language === "zh"),
+    [dark, D] = use(localStorage.theme === "dark");
+  useEffect(() => {
+    const change = () => H(location.hash);
+    addEventListener("hashchange", change);
+    return () => removeEventListener("hashchange", change);
+  }, []);
+  const [, route = "", page = "today", id] = hash.split("/");
+  useEffect(() => {
+    document.documentElement.lang = zh ? "zh-CN" : "en";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (route === "features")
+      document.querySelector("#features")?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [hash, zh, dark]);
+  const t = (a: string, b: string) => (zh ? b : a),
+    props = {
+      t,
+      zh,
+      toggle: () => {
+        localStorage.language = zh ? "en" : "zh";
+        Z(!zh);
+      },
+      dark,
+      theme: () => {
+        localStorage.theme = dark ? "light" : "dark";
+        D(!dark);
+      },
+      route,
+      page,
+      id,
+    };
+  if (route === "demo" || (route === "app" && local))
+    return <Workspace key={route} {...props} demo={route === "demo"} />;
+  return (
+    <Site
+      {...props}
+      preview={<Workspace {...props} demo preview page="today" />}
+    />
+  );
+}
+function Workspace(props: any) {
+  const { demo, preview, page, id, t, zh, toggle, dark, theme } = props;
+  const [s, S] = use<any>(() =>
+      demo
+        ? preview
+          ? seed()
+          : JSON.parse(sessionStorage.getItem("fiction") || "null") || seed()
+        : null,
+    ),
+    [error, E] = use(""),
+    [busy, B] = use(false),
+    [menu, M] = use(false),
+    [q, Q] = use(""),
+    [filter, F] = use(""),
+    [saved, V] = use("");
+  const queue = useRef(Promise.resolve()),
+    rev = useRef(0),
+    current = useRef(s),
+    etag = useRef(""),
+    epoch = useRef(0);
+  const generation = epoch.current;
+  const stateRequest = async (method = "GET", body?: any) => {
+    const res = await fetch(
+      method === "RESTORE" ? "/api/v1/restore" : "/api/v1/state",
+      {
+        method: method === "RESTORE" ? "POST" : method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(method === "GET" ? {} : { "If-Match": etag.current }),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+    );
+    if (!res.ok)
+      throw Error(
+        res.status === 409
+          ? t(
+              "Another tab changed these records. Export your unsaved workspace in Settings before reloading.",
+              "其他标签页已修改数据，请先在设置中导出未保存的工作台再刷新。",
+            )
+          : await res.text(),
+      );
+    etag.current = res.headers.get("ETag") || "";
+    return res.json();
+  };
+  const clear = async () => {
+    await queue.current;
+    await stateRequest("DELETE");
+    epoch.current++;
+    V("");
+    location.replace("#/app");
+    location.reload();
+  };
+  const go = (p: string) => {
+    M(false);
+    if (!p.startsWith("job/")) Q("");
+    location.hash = "/" + (demo ? "demo" : "app") + "/" + p;
+  };
+  useEffect(() => {
+    if (!demo)
+      stateRequest()
+        .then((x) => {
+          current.current = { ...blank(), ...x };
+          S(current.current);
+        })
+        .catch((e) => E(String(e)));
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!preview && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        go("search");
+      }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+  const save = (value: any) => {
+    if (generation !== epoch.current) return;
+    const next = typeof value === "function" ? value(current.current) : value;
+    current.current = next;
+    S(next);
+    E("");
+    if (demo) {
+      sessionStorage.fiction = JSON.stringify(next);
+      return;
+    }
+    const n = ++rev.current;
+    V(t("Saving…", "保存中…"));
+    queue.current = queue.current
+      .then(() => (n === rev.current ? stateRequest("PUT", next) : undefined))
+      .then(() => {
+        if (n === rev.current) V(t("Saved locally", "已保存在本机"));
+      })
+      .catch((e) => {
+        E(String(e));
+        V(t("Unsaved · keep this tab open", "未保存，请勿关闭"));
+      });
+  };
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (
+        saved &&
+        saved !== t("Saved locally", "已保存在本机") &&
+        !["Saved locally", "已保存在本机"].includes(saved)
+      ) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [saved]);
+  const run = async (fn: () => any) => {
+    B(true);
+    E("");
+    try {
+      await fn();
+    } catch (e) {
+      E(String(e));
+      window.scrollTo(0, 0);
+    } finally {
+      B(false);
+    }
+  };
+  const ready = !!s;
+  useEffect(() => {
+    if (!ready || demo) return;
+    let active = true,
+      checking = false;
+    const sync = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const cursor = current.current.scanCursors?.last || "0";
+        const { items } = await api(
+          "inbox?after=" + encodeURIComponent(cursor),
+        );
+        if (active && items.length)
+          save((latest) => ({
+            ...latest,
+            jobs: merge(
+              latest.jobs,
+              items.map((x) => x.job),
+            ),
+            scanCursors: { last: String(items.at(-1).seq) },
+          }));
+      } catch {
+        if (active)
+          E(
+            t(
+              "Could not refresh watched jobs. Check the local service.",
+              "无法刷新订阅职位，请检查本地服务。",
+            ),
+          );
+      } finally {
+        checking = false;
+      }
+    };
+    sync();
+    const timer = setInterval(() => {
+      sync();
+      S({ ...current.current });
+    }, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [ready, demo, generation]);
+  if (!s)
+    return (
+      <main className="reading">
+        <Brand />
+        <p>{error || t("Opening workspace…", "正在打开…")}</p>
+        {error && (
+          <a href="#/install">
+            {t("Start the local server first", "请先启动本地服务")}
+          </a>
+        )}
+      </main>
+    );
+  const edit = (j: any, patch: any, event?: string) =>
+    save((latest) => ({
+      ...latest,
+      jobs: latest.jobs.map((x) =>
+        x.id !== j.id
+          ? x
+          : {
+              ...x,
+              ...patch,
+              ...(event
+                ? { events: [...(x.events || []), now() + " · " + event] }
+                : {}),
+            },
+      ),
+    }));
+  const grade = (j: any) => {
+    const g = evaluate(j, s).grade;
+    return (
+      g +
+      " · " +
+      (zh
+        ? ["优先", "值得申请", "待核实", "补充证据", "暂缓"]
+        : ["Prioritize", "Consider", "Verify", "Build evidence", "Pass"])[
+        "ABCDE".indexOf(g)
+      ]
+    );
+  };
+  const reset = (n = 0) => {
+    save(seed(n));
+    go("today");
+  };
+  const ctx = {
+    ...props,
+    s,
+    save,
+    go,
+    run,
+    edit,
+    grade,
+    reset,
+    queue,
+    clear,
+    restore: async (v: any) => {
+      await queue.current;
+      const result = await stateRequest("RESTORE", { version: 1, state: v });
+      epoch.current++;
+      current.current = v;
+      S(v);
+      V(t("Saved locally", "已保存在本机"));
+      alert(
+        result.snapshot
+          ? t(
+              "Restored. Previous workspace saved at ",
+              "恢复成功。原工作台快照保存在 ",
+            ) + result.snapshot
+          : t("Restored", "已恢复"),
+      );
+    },
+  };
+  const selected = s.jobs.find((j) => j.id === id),
+    job = selected && normalizeInterviews(selected),
+    apps = s.jobs.filter((j) => !["New", "Archived"].includes(j.status)),
+    upcoming = apps
+      .map((j) => normalizeInterviews(j))
+      .filter((j) => j.when && Date.parse(j.when) > Date.now())
+      .sort((a, b) => Date.parse(a.when) - Date.parse(b.when))[0];
+  const row = (j: any, label?: string, badge?: string) => (
+    <button className="row" key={j.id} onClick={() => go("job/" + j.id)}>
+      <Logo name={j.company} />
+      <span className="grow">
+        <b>
+          {j.company} · {j.title}
+        </b>
+        <small>{label || j.location}</small>
+      </span>
+      <span className={"pill g" + evaluate(j, s).grade}>
+        {badge || reminder(j) || grade(j)}
+      </span>
+      <ChevronRight />
+    </button>
+  );
+  const reminder = (j: any) =>
+    ({
+      follow: t(
+        "Review follow-up · check recent replies first",
+        "检查近期回复，再决定是否跟进",
+      ),
+      verify: t("Check receipt before retrying", "重试前核实回执"),
+      interview: t("Interview within 24 hours", "24 小时内有面试"),
+    })[nextAction(j)];
+  const priorities = s.jobs
+    .filter(
+      (j) =>
+        !["Archived", "Rejected", "Withdrawn", "Accepted"].includes(j.status),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!nextAction(b)) - Number(!!nextAction(a)) ||
+        Number(!!b.when) - Number(!!a.when) ||
+        Number(a.status === "New") - Number(b.status === "New"),
+    );
+  const groups = [
+    ["Saved", "Preparing", "Review"],
+    ["Applied", "Uncertain"],
+    ["Interview", "Screen", "Assessment"],
+    ["Offer", "Accepted"],
+    ["Rejected", "Withdrawn"],
+  ];
+  const labels = zh
+    ? ["准备中", "已申请 / 待核实", "面试 / 笔试", "录用", "结束"]
+    : ["Preparing", "Applied / pending", "Interviewing", "Offer", "Closed"];
+  const stage = (x: string) =>
+    zh
+      ? {
+          New: "新发现",
+          Saved: "已收藏",
+          Preparing: "准备中",
+          Review: "待审核",
+          Applied: "已申请",
+          Uncertain: "待核实",
+          Interview: "面试",
+          Screen: "初筛",
+          Assessment: "笔试",
+          Offer: "录用",
+          Accepted: "已接受",
+          Rejected: "已拒绝",
+          Withdrawn: "已撤回",
+          Archived: "已归档",
+        }[x] || x
+      : x;
+  const nav = (p: string, I: any, label: string) => (
+    <button
+      key={p}
+      className={page === p ? "active" : ""}
+      onClick={() => {
+        F("");
+        go(p);
+      }}
+    >
+      <I />
+      {label}
+    </button>
+  );
+  const title = s.profile.name.split(" ")[0];
+  const today = (
+    <>
+      <h1>
+        {title
+          ? (preview || demo
+              ? t("Good morning, ", "早上好，")
+              : t("Welcome, ", "你好，")) + title
+          : t("Your next move", "下一步")}
+      </h1>
+      <p>{t("Here’s what to focus on today.", "今天优先处理这些事项。")}</p>
+      <div className="grid">
+        <section>
+          <h3>
+            {t("Today’s priorities", "今日重点")}{" "}
+            <span className="count">{priorities.slice(0, 3).length}</span>
+          </h3>
+          <div className="box rows">
+            {priorities
+              .slice(0, 3)
+              .map((j) =>
+                row(
+                  j,
+                  reminder(j) ||
+                    (j.status === "Interview"
+                      ? t("Prepare for the interview", "准备面试")
+                      : j.status === "Applied"
+                        ? t(
+                            "Check for replies or plan a follow-up",
+                            "检查回复或安排跟进",
+                          )
+                        : j.status === "Uncertain"
+                          ? t(
+                              "Check the receipt before retrying",
+                              "重试前核实回执",
+                            )
+                          : t(
+                              "Review fit and tailor your résumé",
+                              "审核匹配并定制简历",
+                            )),
+                  stage(j.status),
+                ),
+              )}
+            {!priorities.length && (
+              <div className="pad">
+                <p>
+                  {t(
+                    "Start with a job description or a public job board.",
+                    "从一份职位描述或公开招聘来源开始。",
+                  )}
+                </p>
+                <button className="primary" onClick={() => go("sources")}>
+                  {t("Add first job", "添加第一个职位")}
+                </button>
+              </div>
+            )}
+          </div>
+          <h3>{t("Quick actions", "快捷操作")}</h3>
+          <div className="actions left">
+            <button onClick={() => go("sources")}>
+              <Plus />
+              {t("Add a job", "添加职位")}
+            </button>
+            <button onClick={() => go("growth")}>
+              <Sprout />
+              {t("Practice", "练习")}
+            </button>
+            <button onClick={() => go("library")}>
+              <BookOpen />
+              {t("Resources", "资源")}
+            </button>
+          </div>
+          <h3>{t("New opportunities", "新机会")}</h3>
+          {s.jobs
+            .filter((j) => j.status === "New")
+            .slice(0, 4)
+            .map((j) => row(j))}
+        </section>
+        <aside>
+          <div className="box">
+            <div className="spread">
+              <b>
+                {t("Job pipeline", "申请进度")}{" "}
+                <span className="count">{apps.length}</span>
+              </b>
+              <button className="link" onClick={() => go("applications")}>
+                {t("View all", "全部")} →
+              </button>
+            </div>
+            {groups.map((g, i) => (
+              <button
+                className="stat"
+                key={i}
+                onClick={() => {
+                  F(String(i));
+                  go("applications");
+                }}
+              >
+                <i
+                  style={{
+                    background: [
+                      "#9764ef",
+                      "#6488ff",
+                      "#e7a32e",
+                      "#35ba80",
+                      "#aeb4c0",
+                    ][i],
+                  }}
+                />
+                {labels[i]}
+                <span className="grow" />
+                {apps.filter((j) => g.includes(j.status)).length}
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+          <div className="box">
+            <b>{t("Upcoming interview", "下一场面试")}</b>
+            {upcoming ? (
+              <>
+                <div className="line spaced">
+                  <Logo name={upcoming.company} />
+                  <span>
+                    <b>{upcoming.company}</b>
+                    <small>{new Date(upcoming.when).toLocaleString()}</small>
+                  </span>
+                </div>
+                <button
+                  className="soft"
+                  onClick={() => go("job/" + upcoming.id)}
+                >
+                  <BookOpen />
+                  {t("Prepare for interview", "准备面试")}
+                </button>
+              </>
+            ) : (
+              <p>
+                {t(
+                  "Confirmed interviews will appear here.",
+                  "确认面试后将在此显示。",
+                )}
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+  const guide = demo && !preview && !s.hideGuide && page === "today";
+  return (
+    <div className={"shell " + (preview ? "preview" : "")}>
+      <aside className={"rail " + (menu ? "shown" : "")}>
+        <Brand />
+        {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
+        <hr />
+        {nav("library", BookOpen, t("Resources", "资源库"))}
+        {!demo && nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
+        {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
+        <div className="grow" />
+        {nav("settings", Settings, t("Settings", "设置"))}
+      </aside>
+      <div className="body">
+        <header className="bar">
+          <button className="mobile" aria-label="Menu" onClick={() => M(!menu)}>
+            <PanelLeft />
+          </button>
+          {demo && !preview && (
+            <>
+              <strong className="demo">
+                {t("Demo · fictional data", "演示 · 虚构数据")}
+              </strong>
+              <button
+                title="Reset demo"
+                aria-label="Reset demo"
+                onClick={() => reset(s.demoIndex)}
+              >
+                <RotateCcw />
+              </button>
+              <a href="#/install">{t("Install", "安装")} ↗</a>
+            </>
+          )}
+          <small>{saved}</small>
+          <div className="grow" />
+          <button aria-label="Search" onClick={() => go("search")}>
+            <Search />
+            <span className="wide">
+              {t("Search workspace", "搜索工作台")}　⌘ K
+            </span>
+          </button>
+          {!preview && (
+            <>
+              <button onClick={toggle}>{zh ? "EN" : "中"}</button>
+              <button aria-label="Theme" onClick={theme}>
+                {dark ? <Sun /> : <Moon />}
+              </button>
+            </>
+          )}
+          <button
+            aria-label="Tasks"
+            className="plain"
+            onClick={() => go("tasks")}
+          >
+            <Bell />
+          </button>
+          <button
+            aria-label="Profile"
+            className="avatar"
+            onClick={() => go("profile")}
+          >
+            {title?.[0] || "+"}
+          </button>
+        </header>
+        <main className="work" key={page + id}>
+          {error && (
+            <div role="alert" className="warning">
+              {error}{" "}
+              <button onClick={() => save(s)}>
+                {t("Retry save", "重试保存")}
+              </button>
+            </div>
+          )}
+          {busy && <p role="status">{t("Working…", "处理中…")}</p>}
+          {guide && (
+            <div className="notice spread">
+              <span>
+                {t(
+                  "Try the 3-minute tour. Start with a remote role that has a location restriction.",
+                  "三分钟体验。从一个有地域限制的远程岗位开始。",
+                )}
+              </span>
+              <button className="primary" onClick={() => go("job/demo1")}>
+                {t("Start tour", "开始体验")} →
+              </button>
+              <button onClick={() => save({ ...s, hideGuide: true })}>
+                {t("Explore freely", "自由体验")}
+              </button>
+            </div>
+          )}
+          {!demo && !s.started && page === "today" ? (
+            <div className="welcome">
+              <h1>{t("Start your job search", "开始求职")}</h1>
+              <p>
+                {t(
+                  "Bring a résumé and one role you like. You can connect other services later.",
+                  "准备一份简历和一个感兴趣的岗位，其他服务可以稍后连接。",
+                )}
+              </p>
+              <button className="primary" onClick={() => go("profile")}>
+                {t("Build my profile", "建立档案")}
+              </button>{" "}
+              <a className="btn" href="#/demo">
+                {t("Try fictional data", "体验虚构案例")}
+              </a>
+            </div>
+          ) : page === "today" ? (
+            today
+          ) : page === "job" && job ? (
+            <Detail {...ctx} j={job} />
+          ) : page === "profile" ? (
+            <Profile {...ctx} />
+          ) : page === "sources" ? (
+            <Sources {...ctx} />
+          ) : page === "ai" && !demo ? (
+            <React.Suspense fallback="…">
+              <AI {...ctx} />
+            </React.Suspense>
+          ) : page === "settings" ? (
+            <SettingsPage {...ctx} />
+          ) : page === "assistant" ? (
+            <Assistant {...ctx} />
+          ) : page === "growth" ? (
+            <Growth {...ctx} />
+          ) : page === "library" ? (
+            <Library {...ctx} />
+          ) : page === "connections" && !demo ? (
+            <React.Suspense fallback="…">
+              <Connections state={s} save={save} zh={zh} />
+            </React.Suspense>
+          ) : page === "applications" ? (
+            <>
+              <div className="spread">
+                <h1>{t("Applications", "申请管理")}</h1>
+                <button onClick={() => F("")}>
+                  {t("All stages", "全部阶段")}
+                </button>
+              </div>
+              <p>
+                {t("Confirmed submissions", "确认投递")} ·{" "}
+                {s.jobs.filter((j) => j.submitted).length}　
+                {t("Interviews recorded", "已登记面试")} ·{" "}
+                {s.jobs.filter((j) => j.when).length}　
+                {t("Current offers", "当前 Offer")} ·{" "}
+                {s.jobs.filter((j) => j.status === "Offer").length}
+              </p>
+              <p>
+                {t(
+                  "Open a role for documents, messages, interviews and its timeline.",
+                  "打开职位查看材料、邮件、面试和时间线。",
+                )}
+              </p>
+              <div className="board">
+                {groups.map((g, i) =>
+                  filter === "" || filter === String(i) ? (
+                    <section key={i}>
+                      <h3>{labels[i]}</h3>
+                      {apps
+                        .filter((j) => g.includes(j.status))
+                        .map((j) => row(j, j.title, stage(j.status)))}
+                    </section>
+                  ) : null,
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="spread">
+                <h1>
+                  {page === "tasks"
+                    ? t("Next actions", "下一步")
+                    : page === "search"
+                      ? t("Search", "搜索")
+                      : t("Jobs", "职位")}
+                </h1>
+                <button className="primary" onClick={() => go("sources")}>
+                  <Plus />
+                  {t("Add jobs", "添加职位")}
+                </button>
+              </div>
+              <Field
+                label={t(
+                  "Search by role, company, location or notes",
+                  "搜索岗位、公司、地点或备注",
+                )}
+                value={q}
+                set={Q}
+              />
+              <div className="box rows">
+                {(page === "tasks" ? priorities : s.jobs)
+                  .filter((j) =>
+                    JSON.stringify(j).toLowerCase().includes(q.toLowerCase()),
+                  )
+                  .map((j) => row(j))}
+              </div>
+              {!s.jobs.length && (
+                <p>{t("Add a job to begin.", "请先添加职位。")}</p>
+              )}
+              {page === "tasks" && (
+                <button onClick={() => go("growth")}>
+                  {t("Practice tasks", "练习任务")} ({s.tasks.length})
+                </button>
+              )}
+            </>
+          )}
+        </main>
+        {!preview && page !== "assistant" && (
+          <button className="ask primary" onClick={() => go("assistant")}>
+            <Sparkles />
+            {t("Ask", "助手")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Root />);

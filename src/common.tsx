@@ -1,0 +1,334 @@
+import React, { useState, useEffect } from "react";
+import {
+  ArrowUpRight,
+  Search,
+  ChevronRight,
+  Download,
+  Play,
+  Globe,
+  BookOpen,
+  ShieldCheck,
+  Layers,
+  Compass,
+} from "lucide-react";
+export const repo =
+  import.meta.env.VITE_REPOSITORY_URL ||
+  "https://github.com/fangnster/applytrellis";
+export const local = ["localhost", "127.0.0.1", "[::1]"].includes(
+  location.hostname,
+);
+export async function api(
+  path: string,
+  body?: any,
+  method?: string,
+  blob = false,
+) {
+  if (!local || location.hash.startsWith("#/demo"))
+    throw Error("Local workspace required");
+  const file = body instanceof FormData;
+  const r = await fetch("/api/v1/" + path, {
+    method: method || (body ? "POST" : "GET"),
+    headers: file ? {} : { "Content-Type": "application/json" },
+    body: file ? body : JSON.stringify(body),
+  });
+  if (!r.ok) throw Error((await r.text()).slice(0, 350) || r.statusText);
+  return blob ? r.blob() : r.json();
+}
+export function download(name: string, data: any) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+export const safe = (x: string) =>
+  /^https?:\/\//i.test(x || "") ? x : undefined;
+export function Brand() {
+  return (
+    <a className="brand" href="#/">
+      <img src="./mark.svg" alt="" />
+      ApplyTrellis
+    </a>
+  );
+}
+export function Logo({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden
+      className="logo"
+      style={{
+        background:
+          {
+            O: "#7154de",
+            F: "#148765",
+            E: "#dd642b",
+            B: "#3976eb",
+            P: "#bc4783",
+          }[name[0]] || "#466a86",
+      }}
+    >
+      {name[0]}
+    </span>
+  );
+}
+export function Field({ label, value, set, area = false, ...props }: any) {
+  const Tag = area ? "textarea" : "input";
+  return (
+    <label>
+      {label}
+      <Tag
+        value={value || ""}
+        onChange={(e) => set(e.target.value)}
+        {...props}
+      />
+    </label>
+  );
+}
+export function Library({ t, zh }: any) {
+  const [items, set] = useState<any[]>([]),
+    [cat, C] = useState("Board"),
+    [q, Q] = useState(""),
+    [err, E] = useState("");
+  useEffect(() => {
+    fetch("./library.json")
+      .then((r) => r.json())
+      .then(set)
+      .catch(() => E("Library unavailable"));
+  }, []);
+  return (
+    <>
+      <h1>{t("Resource library", "求职资源库")}</h1>
+      <p>
+        {t(
+          "Public directories, templates and practice prompts. Check eligibility with the employer.",
+          "公开资源、模板与练习。雇佣资格请与雇主核实。",
+        )}
+      </p>
+      <div className="line">
+        <select
+          aria-label="Category"
+          value={cat}
+          onChange={(e) => C(e.target.value)}
+        >
+          {[...new Set(items.map((i) => i.category))].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <input
+          aria-label="Search library"
+          placeholder={t("Search this collection", "搜索本分类")}
+          value={q}
+          onChange={(e) => Q(e.target.value)}
+        />
+      </div>
+      {err}
+      {items
+        .filter(
+          (i) =>
+            i.category === cat &&
+            JSON.stringify(i).toLowerCase().includes(q.toLowerCase()),
+        )
+        .map((i, k) => (
+          <details key={k}>
+            <summary>{(zh && i.zhTitle) || i.title}</summary>
+            <pre>{(zh && i.zhBody) || i.body}</pre>
+            {safe(i.url) && (
+              <a href={i.url} target="_blank" rel="noreferrer">
+                {i.url} ↗
+              </a>
+            )}{" "}
+            <button
+              onClick={() =>
+                navigator.clipboard.writeText((zh && i.zhBody) || i.body)
+              }
+            >
+              {t("Copy", "复制")}
+            </button>
+          </details>
+        ))}
+    </>
+  );
+}
+export function Site({ t, zh, toggle, route, preview }: any) {
+  const demo = "#/demo",
+    install = "#/install";
+  return (
+    <div className="site">
+      <header>
+        <Brand />
+        <nav>
+          <a href="#/features">{t("Features", "功能")}</a>
+          <a href="#/library">{t("Resources", "资源")}</a>
+          <a href={install}>{t("Quick start", "快速开始")}</a>
+        </nav>
+        <div className="line">
+          <button className="plain" onClick={toggle}>
+            <Globe />
+            {zh ? "EN" : "中文"}
+          </button>
+          <a className="btn" href={repo}>
+            GitHub <ArrowUpRight />
+          </a>
+        </div>
+      </header>
+      {route === "library" ? (
+        <main className="reading">
+          <Library {...{ t, zh }} />
+        </main>
+      ) : route === "install" ? (
+        <main className="reading">
+          <h1>{t("Run it on your computer", "在本机运行")}</h1>
+          <p>
+            {t(
+              "The interactive demo needs no installation. Your real workspace runs on your computer.",
+              "在线演示免安装。真实工作台在本机运行。",
+            )}
+          </p>
+          <a className="btn primary" href={demo}>
+            {t("Try live demo", "在线体验")}
+          </a>
+          <h2>1 · {t("Get the source", "获取源码")}</h2>
+          <p>
+            <a href={repo}>GitHub ↗</a> ·{" "}
+            {t(
+              "Download the source archive and open a terminal in the extracted folder. We publish source only and do not endorse other installers.",
+              "下载源码并在解压目录中打开终端。本项目仅提供源码，不为其他安装包背书。",
+            )}
+          </p>
+          <h2>2 · {t("Start the workspace", "启动工作台")}</h2>
+          <p>
+            {t(
+              "Use Node.js 22.13+ and Python 3.11+ on macOS or Linux. Setup downloads dependencies.",
+              "在 macOS 或 Linux 上准备 Node.js 22.13+ 和 Python 3.11+。首次安装需要下载依赖。",
+            )}
+          </p>
+          <pre className="box">bash start.sh</pre>
+          <a href="http://127.0.0.1:8765/#/app">
+            {t("Open local workspace", "打开本地工作台")} ↗
+          </a>
+          <h2>3 · {t("Start with one job", "从一个职位开始")}</h2>
+          <p>
+            {t(
+              "Add a résumé, confirm your experience and paste a job description. Rule-based checks work offline. Optional AI, mail and calendar require separate configuration. See the included local and integration guides.",
+              "导入简历，确认经历，粘贴岗位描述。规则检查可离线使用。模型、邮箱和日历需额外配置，详见随附指南。",
+            )}
+          </p>
+        </main>
+      ) : (
+        <>
+          <section className="hero">
+            <h1>
+              {t("Your job search,", "你的求职进程，")}
+              <br />
+              {t("in ", "")}
+              <em>{t("one place.", "一处掌握。")}</em>
+            </h1>
+            <p>
+              {t(
+                "An open-source, local-first workspace to find the right jobs, tailor applications and prepare for interviews.",
+                "开源求职工作台，帮你筛选职位、定制申请材料、准备面试。数据保存在本地，你决定何时分享。",
+              )}
+            </p>
+            <div className="actions">
+              <a className="btn primary" href={demo}>
+                <Play fill="currentColor" />
+                {t("Try live demo", "在线体验")}
+              </a>
+              <a className="btn" href={install}>
+                <Download />
+                {t("Install locally", "本地安装")}
+              </a>
+            </div>
+            {local && !import.meta.env.DEV && (
+              <a className="openlocal" href="#/app">
+                {t("Open local workspace", "打开本地工作台")} →
+              </a>
+            )}
+          </section>
+          <div className="frame">
+            <div inert>{preview}</div>
+            <a aria-label="Open interactive demo" href={demo} />
+          </div>
+          <section className="features" id="features">
+            <h2>
+              {t("From a job post to an interview", "从一条招聘信息到一场面试")}
+            </h2>
+            <div className="three">
+              {[
+                [
+                  Compass,
+                  t("Check the fine print", "核实限制"),
+                  t(
+                    "Separate skill overlap from location and sponsorship. Flag questions before spending time on an application.",
+                    "分开判断技能、地域与签证，先处理不确定的条件。",
+                  ),
+                ],
+                [
+                  Layers,
+                  t("Show your work", "用经历证明能力"),
+                  t(
+                    "Connect job requirements to projects you can explain. Keep the exact résumé you submitted.",
+                    "把要求关联到真实项目，保留每次提交的准确版本。",
+                  ),
+                ],
+                [
+                  ShieldCheck,
+                  t("Stay in control", "自己掌握进度"),
+                  t(
+                    "Review outgoing messages, keep track of interviews and turn missing evidence into a practice plan.",
+                    "审核外发信息、安排面试，把能力缺口变成实践任务。",
+                  ),
+                ],
+              ].map(([I, h, p]: any) => (
+                <article key={h}>
+                  <I />
+                  <h3>{h}</h3>
+                  <p>{p}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+          <section className="reading">
+            <h2>{t("Before you start", "开始之前")}</h2>
+            {[
+              [
+                t("Can I try it without an account?", "体验需要账号吗？"),
+                t(
+                  "Yes. The demo uses fictional data and scripted results. No email is sent. Use the local app for your own documents.",
+                  "演示使用虚构数据和预设结果，不会发送邮件。真实资料请使用本地应用。",
+                ),
+              ],
+              [
+                t("Where does my data go?", "数据会去哪里？"),
+                t(
+                  "The workspace stores records locally. Live job sources, connected Google services and an optional model receive data when you use them. No usage analytics by default.",
+                  "工作台本地存储。使用在线招聘源、Google 服务或模型时，会向相应服务发送必要数据。默认无使用追踪。",
+                ),
+              ],
+              [
+                t("What does it cost?", "如何收费？"),
+                t(
+                  "The source is MIT licensed. A model provider may charge separately. The demo and local rule checks need no paid key.",
+                  "使用 MIT 许可。模型服务可能单独收费。演示和本地规则检查无需付费密钥。",
+                ),
+              ],
+            ].map(([a, b]) => (
+              <details key={a}>
+                <summary>{a}</summary>
+                <p>{b}</p>
+              </details>
+            ))}
+          </section>
+        </>
+      )}
+      <footer>
+        <Brand />
+        <a href="#/library">
+          <BookOpen />
+          {t("Resources", "资源")}
+        </a>
+        <a href={repo}>GitHub ↗</a>
+      </footer>
+    </div>
+  );
+}

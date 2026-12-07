@@ -1,0 +1,1715 @@
+[
+  {
+    "category": "Board",
+    "title": "LinkedIn",
+    "body": "Set separate alerts for title variants. Check reposts against the employer requisition.",
+    "zhTitle": "LinkedIn",
+    "zhBody": "按职位别名分别订阅，核对重复发布的编号。",
+    "url": "https://www.linkedin.com/jobs/"
+  },
+  {
+    "category": "Board",
+    "title": "Indeed",
+    "body": "Search by city and date. Aggregated copies may outlive the original.",
+    "zhTitle": "Indeed",
+    "zhBody": "按城市和日期搜索，回官网确认仍在招。",
+    "url": "https://www.indeed.com"
+  },
+  {
+    "category": "Board",
+    "title": "Glassdoor",
+    "body": "Compare role descriptions with reviews. Reviews may describe another team.",
+    "zhTitle": "Glassdoor",
+    "zhBody": "评价可能来自不同团队。",
+    "url": "https://www.glassdoor.com/Job/"
+  },
+  {
+    "category": "Board",
+    "title": "Wellfound",
+    "body": "Filter startups by stage. Ask how equity figures are expressed.",
+    "zhTitle": "Wellfound",
+    "zhBody": "按融资阶段筛选，确认股权口径。",
+    "url": "https://wellfound.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Y Combinator",
+    "body": "Browse portfolio companies. Confirm hiring plans directly with the team.",
+    "zhTitle": "Y Combinator",
+    "zhBody": "浏览投资组合，确认团队招聘计划。",
+    "url": "https://www.ycombinator.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Hacker News Jobs",
+    "body": "Read founder posts for scope. Check the posting date before writing.",
+    "zhTitle": "Hacker News Jobs",
+    "zhBody": "阅读创始人帖，先查日期。",
+    "url": "https://news.ycombinator.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Built In",
+    "body": "Compare tech hubs. Check office attendance for hybrid openings.",
+    "zhTitle": "Built In",
+    "zhBody": "比较科技城市，确认到岗要求。",
+    "url": "https://builtin.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Dice",
+    "body": "Search by stack. Distinguish agency contracts from direct employment.",
+    "zhTitle": "Dice",
+    "zhBody": "按技术栈查找，区分外包和直聘。",
+    "url": "https://www.dice.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "ZipRecruiter",
+    "body": "Use location filters. Verify the hiring entity on syndicated listings.",
+    "zhTitle": "ZipRecruiter",
+    "zhBody": "核对转载职位的雇佣主体。",
+    "url": "https://www.ziprecruiter.com"
+  },
+  {
+    "category": "Board",
+    "title": "Handshake",
+    "body": "Explore graduate roles. Some access depends on school affiliation.",
+    "zhTitle": "Handshake",
+    "zhBody": "校招资源可能需要院校资格。",
+    "url": "https://joinhandshake.com"
+  },
+  {
+    "category": "Board",
+    "title": "USAJOBS",
+    "body": "Read eligibility and required documents before preparing a federal application.",
+    "zhTitle": "USAJOBS",
+    "zhBody": "先看联邦岗位资格和材料要求。",
+    "url": "https://www.usajobs.gov"
+  },
+  {
+    "category": "Board",
+    "title": "EURES",
+    "body": "Compare European vacancies by country. Check language and work rights separately.",
+    "zhTitle": "EURES",
+    "zhBody": "按国家比较，单独确认语言和工作许可。",
+    "url": "https://eures.europa.eu"
+  },
+  {
+    "category": "Board",
+    "title": "Job Bank Canada",
+    "body": "Check who can apply. Search explicitly for roles open to international applicants.",
+    "zhTitle": "Job Bank Canada",
+    "zhBody": "查看是否接受海外申请。",
+    "url": "https://www.jobbank.gc.ca"
+  },
+  {
+    "category": "Board",
+    "title": "SEEK Australia",
+    "body": "Compare contract and permanent roles. Clarify whether pay includes superannuation.",
+    "zhTitle": "SEEK Australia",
+    "zhBody": "确认薪酬是否含养老金。",
+    "url": "https://www.seek.com.au"
+  },
+  {
+    "category": "Board",
+    "title": "SEEK New Zealand",
+    "body": "Check the exact work region and relocation terms before applying.",
+    "zhTitle": "SEEK New Zealand",
+    "zhBody": "确认地区和搬迁条件。",
+    "url": "https://www.seek.co.nz"
+  },
+  {
+    "category": "Board",
+    "title": "JobsDB Hong Kong",
+    "body": "Search bilingual titles. Check spoken and written language requirements.",
+    "zhTitle": "JobsDB Hong Kong",
+    "zhBody": "中英文搜索，区分口语和书写要求。",
+    "url": "https://hk.jobsdb.com"
+  },
+  {
+    "category": "Board",
+    "title": "JobStreet Singapore",
+    "body": "Compare local openings. Ask whether the role supports a work pass.",
+    "zhTitle": "JobStreet Singapore",
+    "zhBody": "确认是否支持工作准证。",
+    "url": "https://sg.jobstreet.com"
+  },
+  {
+    "category": "Board",
+    "title": "MyCareersFuture",
+    "body": "Use Singapore listings for scope research. Check application access and eligibility.",
+    "zhTitle": "MyCareersFuture",
+    "zhBody": "核对新加坡申请资格。",
+    "url": "https://www.mycareersfuture.gov.sg"
+  },
+  {
+    "category": "Board",
+    "title": "Reed",
+    "body": "Filter UK roles by contract type. Confirm the end client with agencies.",
+    "zhTitle": "Reed",
+    "zhBody": "英国岗位先确认合同类型和实际雇主。",
+    "url": "https://www.reed.co.uk/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Welcome to the Jungle",
+    "body": "Explore employer profiles. Check which office owns the opening.",
+    "zhTitle": "Welcome to the Jungle",
+    "zhBody": "确认所属办公室。",
+    "url": "https://www.welcometothejungle.com"
+  },
+  {
+    "category": "Board",
+    "title": "We Work Remotely",
+    "body": "Read regional tags alongside the full description. Remote may be country limited.",
+    "zhTitle": "We Work Remotely",
+    "zhBody": "远程岗位也可能限国家。",
+    "url": "https://weworkremotely.com"
+  },
+  {
+    "category": "Board",
+    "title": "Remote OK",
+    "body": "Search skill tags. Validate location and compensation on the original listing.",
+    "zhTitle": "Remote OK",
+    "zhBody": "核对地区和薪酬。",
+    "url": "https://remoteok.com"
+  },
+  {
+    "category": "Board",
+    "title": "Remote.co",
+    "body": "Filter by function. Check required hours and employment arrangement.",
+    "zhTitle": "Remote.co",
+    "zhBody": "核对工时和雇佣方式。",
+    "url": "https://remote.co/remote-jobs/"
+  },
+  {
+    "category": "Board",
+    "title": "FlexJobs",
+    "body": "Browse flexible work categories. Check paid access terms before signing up.",
+    "zhTitle": "FlexJobs",
+    "zhBody": "注册前检查付费条款。",
+    "url": "https://www.flexjobs.com"
+  },
+  {
+    "category": "Board",
+    "title": "Remotive",
+    "body": "Compare remote roles by region. Verify time zone overlap in writing.",
+    "zhTitle": "Remotive",
+    "zhBody": "书面确认重叠工时。",
+    "url": "https://remotive.com"
+  },
+  {
+    "category": "Board",
+    "title": "Working Nomads",
+    "body": "Use category alerts. Confirm whether travel while employed is permitted.",
+    "zhTitle": "Working Nomads",
+    "zhBody": "确认能否跨境办公。",
+    "url": "https://www.workingnomads.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Dynamite Jobs",
+    "body": "Look for distributed teams. Ask about core hours and contractor status.",
+    "zhTitle": "Dynamite Jobs",
+    "zhBody": "确认核心工时与承包关系。",
+    "url": "https://dynamitejobs.com"
+  },
+  {
+    "category": "Board",
+    "title": "Dribbble",
+    "body": "Look for design briefs. Check portfolio rights before sharing samples.",
+    "zhTitle": "Dribbble",
+    "zhBody": "先确认作品展示权限。",
+    "url": "https://dribbble.com/jobs"
+  },
+  {
+    "category": "Board",
+    "title": "Behance",
+    "body": "Compare creative briefs. Agree on usage rights for trial assignments.",
+    "zhTitle": "Behance",
+    "zhBody": "提前约定试稿使用权。",
+    "url": "https://www.behance.net/joblist"
+  },
+  {
+    "category": "Board",
+    "title": "Idealist",
+    "body": "Filter mission roles by paid status. Separate volunteer placements.",
+    "zhTitle": "Idealist",
+    "zhBody": "区分有薪和志愿岗位。",
+    "url": "https://www.idealist.org"
+  },
+  {
+    "category": "Board",
+    "title": "80,000 Hours",
+    "body": "Explore impact roles. Assess fit independently of editorial selection.",
+    "zhTitle": "80,000 Hours",
+    "zhBody": "独立判断公益岗位匹配度。",
+    "url": "https://jobs.80000hours.org"
+  },
+  {
+    "category": "Board",
+    "title": "Climatebase",
+    "body": "Search climate functions. Check domain depth expected beyond mission interest.",
+    "zhTitle": "Climatebase",
+    "zhBody": "核对气候领域经验要求。",
+    "url": "https://climatebase.org"
+  },
+  {
+    "category": "Board",
+    "title": "foorilla",
+    "body": "Search model and data roles. Read duties to distinguish research from deployment.",
+    "zhTitle": "foorilla",
+    "zhBody": "区分研究与部署职责。",
+    "url": "https://foorilla.com/"
+  },
+  {
+    "category": "Board",
+    "title": "The Muse",
+    "body": "Explore openings alongside employer profiles. Confirm location and team directly.",
+    "zhTitle": "The Muse",
+    "zhBody": "逐条确认雇主与地点。",
+    "url": "https://www.themuse.com/search"
+  },
+  {
+    "category": "Board",
+    "title": "Open Source Jobs",
+    "body": "Check project licenses and whether work is funded or voluntary.",
+    "zhTitle": "Open Source Jobs",
+    "zhBody": "核对开源许可和报酬。",
+    "url": "https://www.fossjobs.net"
+  },
+  {
+    "category": "Board",
+    "title": "Web3.career",
+    "body": "Search protocol or function. Verify the official hiring domain independently.",
+    "zhTitle": "Web3.career",
+    "zhBody": "独立核验招聘域名。",
+    "url": "https://web3.career"
+  },
+  {
+    "category": "Board",
+    "title": "CryptoJobsList",
+    "body": "Compare ecosystem roles. Ask for the cash and token split.",
+    "zhTitle": "CryptoJobsList",
+    "zhBody": "确认现金与代币比例。",
+    "url": "https://cryptojobslist.com"
+  },
+  {
+    "category": "Board",
+    "title": "Cryptocurrency Jobs",
+    "body": "Browse by discipline. Never share seed phrases or sign wallet prompts to apply.",
+    "zhTitle": "Cryptocurrency Jobs",
+    "zhBody": "求职不提供助记词，不签钱包请求。",
+    "url": "https://cryptocurrencyjobs.co"
+  },
+  {
+    "category": "Board",
+    "title": "eFinancialCareers",
+    "body": "Search by desk or product. Check regional credentials and bonus terms.",
+    "zhTitle": "eFinancialCareers",
+    "zhBody": "核对地区资质与奖金条款。",
+    "url": "https://www.efinancialcareers.com"
+  },
+  {
+    "category": "Board",
+    "title": "HigherEdJobs",
+    "body": "Search academic and administrative roles. Check appointment duration and funding.",
+    "zhTitle": "HigherEdJobs",
+    "zhBody": "高校岗位需核对聘期和经费。",
+    "url": "https://www.higheredjobs.com/"
+  },
+  {
+    "category": "Track",
+    "title": "Product management",
+    "body": "Target [level] in [market]. Define the customer, decision and adoption metric. Show a prioritization memo and one feature you declined. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "产品经理",
+    "zhBody": "目标 [级别、市场]。列出用户、决策和采用指标，展示一次取舍。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Engineering",
+    "body": "Target [level] in [market]. Name the system boundary, reliability target and constraint. Bring a design note with a rollback decision. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "工程开发",
+    "zhBody": "目标 [级别、市场]。说明系统边界、可靠性目标与回滚决策。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Data and AI",
+    "body": "Target [level] in [market]. State the prediction or decision, baseline and error cost. Include a reproducible evaluation with limitations. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "数据与人工智能",
+    "zhBody": "目标 [级别、市场]。给出基线、错误成本与可复现评估。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Design",
+    "body": "Target [level] in [market]. Identify a user barrier, a tested alternative and an accessibility check. Share a permitted before-and-after flow. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "设计",
+    "zhBody": "目标 [级别、市场]。展示障碍、备选方案和无障碍验证。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Growth",
+    "body": "Target [level] in [market]. Pick a funnel stage, audience and guardrail. Show an experiment with denominators and a stopping rule. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "增长",
+    "zhBody": "目标 [级别、市场]。展示漏斗、样本分母和停止条件。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Partnerships and sales",
+    "body": "Target [level] in [market]. Define buyer, deal stage and personal ownership. Bring a fictional account plan and explain qualification criteria. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "商务与销售",
+    "zhBody": "目标 [级别、市场]。用虚构客户展示商机判断和个人贡献。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Operations and support",
+    "body": "Target [level] in [market]. Describe queue volume, failure mode and escalation owner. Show a sanitized runbook and service measure. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "运营与支持",
+    "zhBody": "目标 [级别、市场]。展示脱敏流程、升级责任和服务指标。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Track",
+    "title": "Risk and compliance",
+    "body": "Target [level] in [market]. Map a business process to a control, reviewer and exception route. Use a fictional control test with evidence limits. Gap [missing skill]. Next proof [artifact and date].",
+    "zhTitle": "风险与合规",
+    "zhBody": "目标 [级别、市场]。用虚构案例展示控制测试与例外处理。待补 [技能、作品、日期]。"
+  },
+  {
+    "category": "Resume",
+    "title": "Early career",
+    "body": "[Preferred contact] · [target role]\nEducation [relevant study]\nProject [problem → method → observable result]\nExperience [responsibility and teamwork]\nSkills [tools demonstrated above]\nRemove unused fields. Use verified figures only.",
+    "zhTitle": "初入职场",
+    "zhBody": "[联系方式] · [目标岗位]。教育、项目、实践、技能。注明项目方法和可观察结果。仅使用可核实数据。"
+  },
+  {
+    "category": "Resume",
+    "title": "Experienced specialist",
+    "body": "[Preferred contact] · [target role]\nSummary [scope and specialty]\nExperience, newest first [role and dates] [decision → result with baseline → contribution]\nSelected work [permitted link]\nSkills and education\nRemove unused fields. Use verified figures only.",
+    "zhTitle": "资深专业岗",
+    "zhBody": "[联系方式] · [目标岗位]。概述、倒序经历、作品、技能与教育。写明基线和个人贡献。仅使用可核实数据。"
+  },
+  {
+    "category": "Resume",
+    "title": "Career change",
+    "body": "[Preferred contact] · [target role]\nBridge [prior skill → target need]\nRelevant work [new domain project and feedback]\nEmployment [chronology and transferable outcomes]\nTraining [completed study]\nRemove unused fields. Use verified figures only.",
+    "zhTitle": "转行",
+    "zhBody": "[联系方式] · [目标岗位]。转行动机、相关项目、完整经历、已完成培训。展示迁移能力。仅使用可核实数据。"
+  },
+  {
+    "category": "Letter",
+    "title": "Direct fit",
+    "body": "Dear hiring team,\n\nYour posting emphasizes [need]. I tackled a similar constraint in [project], where I owned [decision] and observed [result].\n\nI would welcome a chance to compare approaches to [priority]. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "直接匹配",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。说明相似问题、本人决策及结果。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Career switch",
+    "body": "Dear hiring team,\n\nI am moving from [field] into [role] because [reason]. I applied [transferable skill] in [new project] and learned [lesson].\n\nI would welcome a chance to walk through the work and the gap I am closing. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "转行",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。说明原因、迁移能力和待补差距。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Graduate",
+    "body": "Dear hiring team,\n\nIn [course or project] I investigated [problem]. Feedback from [audience] changed my approach from [A] to [B].\n\nI would welcome a chance to show the revision and discuss mentoring. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "应届",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。展示反馈如何改变方案。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Leadership",
+    "body": "Dear hiring team,\n\nI helped [team scope] resolve [conflict] by changing [process]. We tracked [measure] and saw [outcome], with [limitation].\n\nI would welcome a chance to discuss decision rights on your team. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "管理",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。说明冲突、流程变化及局限。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Mission",
+    "body": "Dear hiring team,\n\nYour work on [specific initiative] matters to me because [reason]. In [related work] I contributed [action] for [audience].\n\nI would welcome a chance to learn how you measure impact. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "使命驱动",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。关联具体项目和受益者。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Return to work",
+    "body": "Dear hiring team,\n\nI am returning to [field] and recently refreshed [skill] through [work]. My earlier experience with [problem] informs [decision].\n\nI would welcome a chance to share a current sample. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "重返职场",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。展示近期作品，无需披露私人原因。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Distributed team",
+    "body": "Dear hiring team,\n\nI coordinate across [zones] using [handoff method]. During [project], that helped [observable outcome]. I can overlap [hours and zone].\n\nI would welcome a chance to compare team routines. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "分布式团队",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。展示交接方法和重叠工时。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Letter",
+    "title": "Speculative",
+    "body": "Dear hiring team,\n\nI am interested in future [function] work on [product]. I noticed [public observation] and would test [hypothesis] using [measure].\n\nI would welcome a chance to ask whether this fits upcoming needs. Thank you for considering my interest in [team].\n\n[Signature]",
+    "zhTitle": "主动自荐",
+    "zhBody": "招聘团队您好，我关注贵团队的 [方向]。用公开观察提出可验证假设。期待交流 [议题]，感谢考虑。"
+  },
+  {
+    "category": "Email",
+    "title": "Introduction",
+    "body": "Subject — Introduction · [role]\n\nHello [team],\n\nYour work on [topic] caught my attention. Would you have ten minutes to discuss [specific question]?\n\nThank you,\n[signature]",
+    "zhTitle": "初次联系",
+    "zhBody": "主题 — 初次联系 · [岗位]\n\n您好，我关注到 [项目]，方便用十分钟聊聊 [问题] 吗？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Referral request",
+    "body": "Subject — Referral request · [role]\n\nHello [team],\n\nI am considering [opening]. If you know my work well enough, would you feel comfortable referring me? No pressure.\n\nThank you,\n[signature]",
+    "zhTitle": "请求内推",
+    "zhBody": "主题 — 请求内推 · [岗位]\n\n您好，我考虑申请 [岗位]。若了解我的工作且方便，能否推荐？不方便也没关系。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Referral thanks",
+    "body": "Subject — Referral thanks · [role]\n\nHello [team],\n\nThank you for the introduction to [team]. I have [next step] and will keep you posted.\n\nThank you,\n[signature]",
+    "zhTitle": "感谢内推",
+    "zhBody": "主题 — 感谢内推 · [岗位]\n\n您好，感谢介绍 [团队]。我已 [进展]，后续会同步。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Application",
+    "body": "Subject — Application · [role]\n\nHello [team],\n\nPlease consider my application for [opening]. My work on [proof] relates to [need]. Materials are at [link].\n\nThank you,\n[signature]",
+    "zhTitle": "提交申请",
+    "zhBody": "主题 — 提交申请 · [岗位]\n\n您好，申请 [岗位]，相关经历为 [证据]，材料见 [链接]。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Receipt check",
+    "body": "Subject — Receipt check · [role]\n\nHello [team],\n\nI submitted [materials] on [date]. Could you confirm receipt or let me know if anything is missing?\n\nThank you,\n[signature]",
+    "zhTitle": "确认收件",
+    "zhBody": "主题 — 确认收件 · [岗位]\n\n您好，我于 [日期] 提交材料，能否确认收悉及是否需补充？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Availability",
+    "body": "Subject — Availability · [role]\n\nHello [team],\n\nI can meet [slot A] or [slot B], both in [zone]. Which works for the panel?\n\nThank you,\n[signature]",
+    "zhTitle": "预约时间",
+    "zhBody": "主题 — 预约时间 · [岗位]\n\n您好，我在 [时区] 的 [时间一或二] 均可，哪段方便？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Reschedule",
+    "body": "Subject — Reschedule · [role]\n\nHello [team],\n\nI apologize for the change. Could we move [meeting] to [alternatives with zone]?\n\nThank you,\n[signature]",
+    "zhTitle": "改期",
+    "zhBody": "主题 — 改期 · [岗位]\n\n您好，抱歉需改期，可否改到 [时间及时区]？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Access request",
+    "body": "Subject — Access request · [role]\n\nHello [team],\n\nFor [stage], could you arrange [adjustment]? Please tell me who coordinates access.\n\nThank you,\n[signature]",
+    "zhTitle": "无障碍安排",
+    "zhBody": "主题 — 无障碍安排 · [岗位]\n\n您好，在 [环节] 能否安排 [便利措施]？请告知对接人。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Interview agenda",
+    "body": "Subject — Interview agenda · [role]\n\nHello [team],\n\nCould you share the format, duration and preparation expected for [stage]?\n\nThank you,\n[signature]",
+    "zhTitle": "面试安排",
+    "zhBody": "主题 — 面试安排 · [岗位]\n\n您好，请问 [环节] 的形式、时长和准备要求是什么？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Interview thanks",
+    "body": "Subject — Interview thanks · [role]\n\nHello [team],\n\nThank you for discussing [topic]. Your point about [constraint] reminded me of [relevant experience].\n\nThank you,\n[signature]",
+    "zhTitle": "面试致谢",
+    "zhBody": "主题 — 面试致谢 · [岗位]\n\n您好，感谢交流 [议题]，您提到的限制让我想到 [经历]。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Correction",
+    "body": "Subject — Correction · [role]\n\nHello [team],\n\nI want to correct my answer about [topic]. The accurate detail is [fact]. Apologies for the confusion.\n\nThank you,\n[signature]",
+    "zhTitle": "更正信息",
+    "zhBody": "主题 — 更正信息 · [岗位]\n\n您好，更正有关 [事项] 的回答，准确信息为 [事实]，抱歉造成困扰。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Work sample",
+    "body": "Subject — Work sample · [role]\n\nHello [team],\n\nHere is the permitted sample we discussed [link]. My contribution was [scope]. Please see [section].\n\nThank you,\n[signature]",
+    "zhTitle": "补充作品",
+    "zhBody": "主题 — 补充作品 · [岗位]\n\n您好，附上可分享的作品 [链接]，我负责 [范围]，请看 [章节]。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Timeline",
+    "body": "Subject — Timeline · [role]\n\nHello [team],\n\nWe discussed an update around [date]. Is there a revised timeline for [opening]?\n\nThank you,\n[signature]",
+    "zhTitle": "询问进度",
+    "zhBody": "主题 — 询问进度 · [岗位]\n\n您好，此前预计 [日期] 有进展，请问时间有调整吗？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Competing deadline",
+    "body": "Subject — Competing deadline · [role]\n\nHello [team],\n\nI have a decision due [date and zone]. I remain interested. Is an update possible before then?\n\nThank you,\n[signature]",
+    "zhTitle": "其他截止日期",
+    "zhBody": "主题 — 其他截止日期 · [岗位]\n\n您好，我需在 [日期及时区] 前回复另一机会，仍很感兴趣，届时能否同步进展？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Work location",
+    "body": "Subject — Work location · [role]\n\nHello [team],\n\nCan the team employ someone based in [region]? What overlap and travel are required?\n\nThank you,\n[signature]",
+    "zhTitle": "工作地点",
+    "zhBody": "主题 — 工作地点 · [岗位]\n\n您好，能否在 [地区] 雇佣？有何重叠工时与差旅要求？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Offer details",
+    "body": "Subject — Offer details · [role]\n\nHello [team],\n\nCould you send the written terms covering entity, currency, benefits and start date?\n\nThank you,\n[signature]",
+    "zhTitle": "录用细节",
+    "zhBody": "主题 — 录用细节 · [岗位]\n\n您好，请提供包含主体、币种、福利及入职日的书面条款。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Counteroffer",
+    "body": "Subject — Counteroffer · [role]\n\nHello [team],\n\nGiven [scope and evidence], could we discuss [specific change]? I am open to [alternative].\n\nThank you,\n[signature]",
+    "zhTitle": "协商薪酬",
+    "zhBody": "主题 — 协商薪酬 · [岗位]\n\n您好，基于 [职责和依据]，能否调整 [条款]？也可讨论 [替代方案]。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Extension",
+    "body": "Subject — Extension · [role]\n\nHello [team],\n\nThank you for the offer. Could I respond by [date and zone] to allow time to review [term]?\n\nThank you,\n[signature]",
+    "zhTitle": "延期答复",
+    "zhBody": "主题 — 延期答复 · [岗位]\n\n您好，感谢录用，为核对 [条款]，可否在 [日期及时区] 前答复？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Withdrawal",
+    "body": "Subject — Withdrawal · [role]\n\nHello [team],\n\nPlease withdraw my application for [opening]. I appreciate the time the team invested.\n\nThank you,\n[signature]",
+    "zhTitle": "退出流程",
+    "zhBody": "主题 — 退出流程 · [岗位]\n\n您好，请撤回我对 [岗位] 的申请，感谢团队投入时间。\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Email",
+    "title": "Feedback request",
+    "body": "Subject — Feedback request · [role]\n\nHello [team],\n\nThank you for letting me know. If possible, what is one area I could strengthen for similar roles?\n\nThank you,\n[signature]",
+    "zhTitle": "请求反馈",
+    "zhBody": "主题 — 请求反馈 · [岗位]\n\n您好，感谢告知结果。若方便，能否指出一项值得改进的能力？\n\n谢谢！[署名]"
+  },
+  {
+    "category": "Application",
+    "title": "Why this role?",
+    "body": "Connect one duty to a demonstrated skill and a goal.",
+    "zhTitle": "为何申请？",
+    "zhBody": "职责、证据、目标。"
+  },
+  {
+    "category": "Application",
+    "title": "Why this company?",
+    "body": "Name a public initiative and explain your interest.",
+    "zhTitle": "为何选公司？",
+    "zhBody": "列举公开项目和原因。"
+  },
+  {
+    "category": "Application",
+    "title": "What do you know about the product?",
+    "body": "Describe one user, task and unresolved question.",
+    "zhTitle": "如何理解产品？",
+    "zhBody": "用户、任务、疑问。"
+  },
+  {
+    "category": "Application",
+    "title": "Why change roles now?",
+    "body": "Explain the scope you seek without disclosing private conflicts.",
+    "zhTitle": "为何现在换岗？",
+    "zhBody": "说明期望职责。"
+  },
+  {
+    "category": "Application",
+    "title": "Which requirement fits best?",
+    "body": "Quote a short criterion and supply one result.",
+    "zhTitle": "哪项最匹配？",
+    "zhBody": "用结果对应要求。"
+  },
+  {
+    "category": "Application",
+    "title": "Where is your largest gap?",
+    "body": "State current proficiency and a concrete learning step.",
+    "zhTitle": "最大差距？",
+    "zhBody": "现状和补足行动。"
+  },
+  {
+    "category": "Application",
+    "title": "How much relevant experience do you have?",
+    "body": "Count non-overlapping periods and label part-time work.",
+    "zhTitle": "相关经验多久？",
+    "zhBody": "避免重复计算。"
+  },
+  {
+    "category": "Application",
+    "title": "What is your current focus?",
+    "body": "Describe the work you do or study you pursue today.",
+    "zhTitle": "当前方向？",
+    "zhBody": "说明近期工作或学习。"
+  },
+  {
+    "category": "Application",
+    "title": "What is your strongest achievement?",
+    "body": "Give baseline, period, result and your specific action.",
+    "zhTitle": "最大成果？",
+    "zhBody": "基线、周期、结果、行动。"
+  },
+  {
+    "category": "Application",
+    "title": "What is your portfolio?",
+    "body": "Provide a permitted link and point to a relevant section.",
+    "zhTitle": "作品集在哪？",
+    "zhBody": "附授权链接及章节。"
+  },
+  {
+    "category": "Application",
+    "title": "Which sample is yours?",
+    "body": "Separate individual decisions from team delivery.",
+    "zhTitle": "作品贡献？",
+    "zhBody": "区分个人与团队。"
+  },
+  {
+    "category": "Application",
+    "title": "What certification do you hold?",
+    "body": "List relevant credentials and status, including expiry if needed.",
+    "zhTitle": "持有何种认证？",
+    "zhBody": "注明有效状态。"
+  },
+  {
+    "category": "Application",
+    "title": "What did you study?",
+    "body": "Summarize relevant training and one practical use.",
+    "zhTitle": "学习背景？",
+    "zhBody": "学习与应用。"
+  },
+  {
+    "category": "Application",
+    "title": "Which tools do you use?",
+    "body": "Pair each requested tool with a task and recency.",
+    "zhTitle": "常用工具？",
+    "zhBody": "对应任务和使用时间。"
+  },
+  {
+    "category": "Application",
+    "title": "How fluent are you?",
+    "body": "Describe tasks you can perform in each requested language.",
+    "zhTitle": "语言熟练度？",
+    "zhBody": "按语言描述可完成任务。"
+  },
+  {
+    "category": "Application",
+    "title": "Where can you work?",
+    "body": "Give regions needed for eligibility, omitting street details.",
+    "zhTitle": "可工作地区？",
+    "zhBody": "只提供必要地区。"
+  },
+  {
+    "category": "Application",
+    "title": "Can you relocate?",
+    "body": "State feasible locations, timing and dependencies.",
+    "zhTitle": "能否搬迁？",
+    "zhBody": "地区、时间、前提。"
+  },
+  {
+    "category": "Application",
+    "title": "Can you travel?",
+    "body": "Specify frequency, notice and any practical limits.",
+    "zhTitle": "能否出差？",
+    "zhBody": "频率、通知期、限制。"
+  },
+  {
+    "category": "Application",
+    "title": "What schedule works?",
+    "body": "Give windows with time zone and seasonal changes.",
+    "zhTitle": "工时安排？",
+    "zhBody": "注明时区和季节变化。"
+  },
+  {
+    "category": "Application",
+    "title": "Can you work shifts?",
+    "body": "Name feasible shifts and required advance notice.",
+    "zhTitle": "能否轮班？",
+    "zhBody": "班次及通知期。"
+  },
+  {
+    "category": "Application",
+    "title": "When can you start?",
+    "body": "Give earliest realistic date and any dependencies.",
+    "zhTitle": "何时入职？",
+    "zhBody": "可行日期与前提。"
+  },
+  {
+    "category": "Application",
+    "title": "What is your notice period?",
+    "body": "State the applicable period and whether flexibility is confirmed.",
+    "zhTitle": "通知期多久？",
+    "zhBody": "注明是否确定可调整。"
+  },
+  {
+    "category": "Application",
+    "title": "Are you authorized to work?",
+    "body": "Answer for the stated location. Verify uncertainty with a qualified adviser.",
+    "zhTitle": "是否有工作许可？",
+    "zhBody": "按地区核实。"
+  },
+  {
+    "category": "Application",
+    "title": "Will you need sponsorship?",
+    "body": "Distinguish current and future needs without document numbers.",
+    "zhTitle": "是否需要担保？",
+    "zhBody": "分清现在与未来。"
+  },
+  {
+    "category": "Application",
+    "title": "What employment type do you seek?",
+    "body": "Rank acceptable arrangements and clarify any conditions.",
+    "zhTitle": "期望用工形式？",
+    "zhBody": "排序并说明条件。"
+  },
+  {
+    "category": "Application",
+    "title": "What pay do you expect?",
+    "body": "Specify currency, period and base versus total compensation.",
+    "zhTitle": "薪资预期？",
+    "zhBody": "币种、周期、底薪与总包。"
+  },
+  {
+    "category": "Application",
+    "title": "What benefits matter?",
+    "body": "Prioritize two terms and ask about eligibility.",
+    "zhTitle": "重视哪些福利？",
+    "zhBody": "列两项并核对资格。"
+  },
+  {
+    "category": "Application",
+    "title": "What level are you targeting?",
+    "body": "Describe ownership and complexity alongside the title.",
+    "zhTitle": "期望级别？",
+    "zhBody": "说明责任和复杂度。"
+  },
+  {
+    "category": "Application",
+    "title": "Do you prefer management?",
+    "body": "Describe the balance of coaching and individual delivery you want.",
+    "zhTitle": "是否偏好管理？",
+    "zhBody": "说明辅导与执行比例。"
+  },
+  {
+    "category": "Application",
+    "title": "How large a team have you led?",
+    "body": "Separate direct reports from cross-functional coordination.",
+    "zhTitle": "带队规模？",
+    "zhBody": "区分直属与协作。"
+  },
+  {
+    "category": "Application",
+    "title": "Which markets have you served?",
+    "body": "Identify region, audience and depth of responsibility.",
+    "zhTitle": "服务过哪些市场？",
+    "zhBody": "地区、受众、责任。"
+  },
+  {
+    "category": "Application",
+    "title": "What customers do you understand?",
+    "body": "Describe a segment and evidence behind your understanding.",
+    "zhTitle": "熟悉哪些客户？",
+    "zhBody": "细分群体与证据。"
+  },
+  {
+    "category": "Application",
+    "title": "Have you worked remotely?",
+    "body": "Give one handoff routine and how you checked understanding.",
+    "zhTitle": "远程经验？",
+    "zhBody": "交接与确认方式。"
+  },
+  {
+    "category": "Application",
+    "title": "How do you organize work?",
+    "body": "Show how you choose priorities and track commitments.",
+    "zhTitle": "如何安排工作？",
+    "zhBody": "优先级与承诺跟踪。"
+  },
+  {
+    "category": "Application",
+    "title": "How do you collaborate?",
+    "body": "Name partners, shared artifact and decision process.",
+    "zhTitle": "如何协作？",
+    "zhBody": "协作者、材料、决策。"
+  },
+  {
+    "category": "Application",
+    "title": "What motivates you?",
+    "body": "Link a recurring task you enjoy to the role.",
+    "zhTitle": "动力是什么？",
+    "zhBody": "喜爱的任务与岗位关联。"
+  },
+  {
+    "category": "Application",
+    "title": "What environment suits you?",
+    "body": "Specify feedback cadence and autonomy with an example.",
+    "zhTitle": "适合何种环境？",
+    "zhBody": "反馈频率和自主度。"
+  },
+  {
+    "category": "Application",
+    "title": "What are you learning?",
+    "body": "Name a skill, practice method and progress signal.",
+    "zhTitle": "正在学什么？",
+    "zhBody": "技能、练习、进展。"
+  },
+  {
+    "category": "Application",
+    "title": "What are your goals?",
+    "body": "Describe a capability you want to build and why.",
+    "zhTitle": "职业目标？",
+    "zhBody": "能力及原因。"
+  },
+  {
+    "category": "Application",
+    "title": "How do you handle ambiguity?",
+    "body": "Give an assumption you tested before investing further.",
+    "zhTitle": "如何面对模糊需求？",
+    "zhBody": "举例验证假设。"
+  },
+  {
+    "category": "Application",
+    "title": "What would you improve?",
+    "body": "Offer a tentative product hypothesis and a validation step.",
+    "zhTitle": "想改进什么？",
+    "zhBody": "产品假设和验证。"
+  },
+  {
+    "category": "Application",
+    "title": "What is a recent setback?",
+    "body": "Own a decision and describe the change that followed.",
+    "zhTitle": "近期挫折？",
+    "zhBody": "承担责任和改进。"
+  },
+  {
+    "category": "Application",
+    "title": "How do you measure success?",
+    "body": "Define an outcome, time horizon and adverse side effect to watch.",
+    "zhTitle": "如何衡量成功？",
+    "zhBody": "结果、周期、副作用。"
+  },
+  {
+    "category": "Application",
+    "title": "Who referred you?",
+    "body": "Name a referrer only with permission. Otherwise state the actual source.",
+    "zhTitle": "谁推荐了你？",
+    "zhBody": "经许可再署名。"
+  },
+  {
+    "category": "Application",
+    "title": "How did you hear about us?",
+    "body": "Identify the actual board, event or employer page.",
+    "zhTitle": "从何得知？",
+    "zhBody": "填写真实来源。"
+  },
+  {
+    "category": "Application",
+    "title": "Have you applied before?",
+    "body": "Check your records for the role and approximate date.",
+    "zhTitle": "此前申请过吗？",
+    "zhBody": "核对岗位和日期。"
+  },
+  {
+    "category": "Application",
+    "title": "Can you provide references?",
+    "body": "Confirm availability and obtain consent before sharing details.",
+    "zhTitle": "能否提供推荐人？",
+    "zhBody": "征得同意后提供。"
+  },
+  {
+    "category": "Application",
+    "title": "Do you have a conflict?",
+    "body": "Use the designated private channel for relevant disclosures.",
+    "zhTitle": "是否存在利益冲突？",
+    "zhBody": "通过指定私密渠道说明。"
+  },
+  {
+    "category": "Application",
+    "title": "Do you need interview adjustments?",
+    "body": "Request the practical arrangement through an appropriate channel.",
+    "zhTitle": "需要面试便利吗？",
+    "zhBody": "只说明必要安排。"
+  },
+  {
+    "category": "Application",
+    "title": "Anything else to add?",
+    "body": "Offer one missing piece of evidence or leave optional space blank.",
+    "zhTitle": "其他补充？",
+    "zhBody": "补充证据或选填留空。"
+  },
+  {
+    "category": "Interview",
+    "title": "When did you reverse a decision?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — What evidence changed your mind?",
+    "zhTitle": "何时推翻过自己的决定？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How did you repair lost trust?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — Who confirmed trust had returned?",
+    "zhTitle": "如何修复信任？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "When did you challenge a deadline?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — What did you offer to cut?",
+    "zhTitle": "何时质疑过截止日期？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How did you handle conflicting feedback?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — Which source carried more weight?",
+    "zhTitle": "如何处理矛盾反馈？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "When did you decline extra scope?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — What did you protect?",
+    "zhTitle": "何时拒绝扩大范围？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How did you support a struggling peer?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — How did you preserve their ownership?",
+    "zhTitle": "如何帮助遇到困难的同事？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "When did you admit an error publicly?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — Who needed a correction first?",
+    "zhTitle": "何时公开承认错误？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How did you respond to an unfair outcome?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — What remedy was within your control?",
+    "zhTitle": "如何面对不公平结果？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "When did you change your communication style?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — How did you check understanding?",
+    "zhTitle": "何时调整沟通方式？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How did you recover a stalled project?",
+    "body": "Behavior · Explain your decision, its effect and what you would change. Follow-up — Which dependency moved first?",
+    "zhTitle": "如何重启停滞项目？",
+    "zhBody": "行为 · 说明决策、影响和改进。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you delegate a critical launch?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — What authority travels with the task?",
+    "zhTitle": "如何委派关键发布？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you detect burnout across time zones?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — Which signal requires a private conversation?",
+    "zhTitle": "如何发现跨时区团队过劳？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you allocate one open headcount?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — What happens if nobody joins?",
+    "zhTitle": "如何分配唯一名额？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "What would you stop after a budget cut?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — Which commitment must survive?",
+    "zhTitle": "预算削减后停止什么？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you coach without taking over?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — What question would you ask first?",
+    "zhTitle": "如何辅导又保留自主性？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you calibrate performance across teams?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — How do you account for unequal opportunity?",
+    "zhTitle": "如何跨团队校准绩效？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a disagreement escalate?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — What requires immediate escalation?",
+    "zhTitle": "何时升级分歧？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you make dissent safe?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — How can junior voices participate?",
+    "zhTitle": "如何鼓励异议？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you merge overlapping teams?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — Who resolves duplicate ownership?",
+    "zhTitle": "如何合并职责重叠的团队？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "What belongs in a succession plan?",
+    "body": "Leadership · Identify stakeholders, decision rights and one follow-up signal. Follow-up — How will the backup practice?",
+    "zhTitle": "交接计划应包含什么？",
+    "zhBody": "管理 · 说明相关方、决策权和跟踪信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you diagnose falling activation?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — Which cohort changed first?",
+    "zhTitle": "如何诊断激活率下降？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "Which customer would you interview first?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — Whose perspective is missing?",
+    "zhTitle": "先访谈哪类客户？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you validate willingness to pay?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — What behavior signals real intent?",
+    "zhTitle": "如何验证付费意愿？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "When would you retire a popular feature?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — How will existing users migrate?",
+    "zhTitle": "何时下线热门功能？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you prioritize accessibility debt?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — Which barrier blocks completion?",
+    "zhTitle": "如何排序无障碍改进？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "What makes a useful beta cohort?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — Who might drop out?",
+    "zhTitle": "如何选测试群体？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you cut scope for a pilot?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — What must remain testable?",
+    "zhTitle": "如何缩减试点范围？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "Which signal would justify expansion?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — What guardrail could veto growth?",
+    "zhTitle": "何种信号支持扩张？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you handle contradictory research?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — Which method would resolve uncertainty?",
+    "zhTitle": "如何处理冲突调研结果？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a roadmap stay private?",
+    "body": "Product · Name the user, alternative and measurable decision threshold. Follow-up — What can customers safely rely on?",
+    "zhTitle": "何时不公开路线图？",
+    "zhBody": "产品 · 说明用户、备选方案和决策阈值。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you migrate a database without downtime?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — How will you compare both stores?",
+    "zhTitle": "如何不停机迁移数据库？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you prevent duplicate retries?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — Where does the operation key live?",
+    "zhTitle": "如何避免重试重复执行？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "Where would you cache a slow query?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — What invalidates stale entries?",
+    "zhTitle": "如何缓存慢查询？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you isolate an intermittent test?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — Can you reproduce the timing?",
+    "zhTitle": "如何定位偶发测试失败？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "What should trigger a rollback?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — Which symptom merits an immediate halt?",
+    "zhTitle": "何时回滚？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you bound queue growth?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — What happens under sustained load?",
+    "zhTitle": "如何限制队列增长？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "When would you split a service?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — What new coordination cost appears?",
+    "zhTitle": "何时拆分服务？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you version a public API?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — How long should old clients work?",
+    "zhTitle": "如何管理接口版本？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you investigate tail latency?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — Which percentile hides the issue?",
+    "zhTitle": "如何排查长尾延迟？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "What belongs in a blameless incident review?",
+    "body": "Engineering · Sketch the failure mode, trade-off and verification strategy. Follow-up — Who verifies corrective actions?",
+    "zhTitle": "无责复盘包含什么？",
+    "zhBody": "工程 · 说明故障、取舍和验证。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you spot label leakage?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Was the feature available at prediction time?",
+    "zhTitle": "如何发现标签泄漏？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "When is precision more important than recall?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Who bears a false alarm?",
+    "zhTitle": "何时更重视精确率？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you evaluate generated summaries?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — How will reviewers check factual support?",
+    "zhTitle": "如何评估生成摘要？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "What would reveal distribution drift?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Could seasonality explain it?",
+    "zhTitle": "如何发现分布漂移？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you handle missing outcomes?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Whose records are missing?",
+    "zhTitle": "如何处理结果缺失？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you reconcile inconsistent dashboards?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Are time windows aligned?",
+    "zhTitle": "如何核对看板差异？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "When would you choose a simpler model?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — What maintenance burden disappears?",
+    "zhTitle": "何时选择简单模型？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you sample rare errors?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — How will you reweight estimates?",
+    "zhTitle": "如何抽样罕见错误？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "What should route to human review?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — What if the review queue fills?",
+    "zhTitle": "哪些情况转人工？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you compare latency against quality?",
+    "body": "Data and AI · Specify baseline, evaluation slice and the cost of a wrong conclusion. Follow-up — Which users experience the delay?",
+    "zhTitle": "如何权衡延迟与质量？",
+    "zhBody": "数据与人工智能 · 说明基线、评估分组和误判成本。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you simplify a long form?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — Which fields can wait?",
+    "zhTitle": "如何简化长表单？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you test keyboard navigation?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — Where should focus return?",
+    "zhTitle": "如何测试键盘导航？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "What makes an empty state useful?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — What first action is possible?",
+    "zhTitle": "空状态如何提供帮助？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you design error recovery?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — Which input must survive?",
+    "zhTitle": "如何设计错误恢复？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a pattern become a component?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — How many contexts need it?",
+    "zhTitle": "何时沉淀为组件？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you test comprehension of consent?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — Can users explain how to withdraw?",
+    "zhTitle": "如何验证用户理解授权？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you adapt a layout for translation?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — What happens to long labels?",
+    "zhTitle": "如何让布局适应翻译？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "What would you observe in a usability session?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — How will you avoid leading prompts?",
+    "zhTitle": "可用性测试观察什么？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you handle conflicting brand constraints?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — Which rule protects readability?",
+    "zhTitle": "如何应对品牌限制冲突？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you communicate motion to developers?",
+    "body": "Design · Describe a prototype, participants and an observable usability signal. Follow-up — What is the reduced-motion alternative?",
+    "zhTitle": "如何交付动效说明？",
+    "zhBody": "设计 · 说明原型、参与者和可用性信号。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you distinguish churn from seasonality?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — Which historical cohort is comparable?",
+    "zhTitle": "如何区分流失与季节性？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you qualify an inbound lead?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — Who controls the budget?",
+    "zhTitle": "如何判断线索质量？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a pilot become paid?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — What success condition was agreed?",
+    "zhTitle": "试点何时转付费？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you diagnose a stalled deal?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — Which stakeholder is absent?",
+    "zhTitle": "如何诊断交易停滞？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you attribute a partner referral?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — How do you handle duplicate claims?",
+    "zhTitle": "如何归因合作推荐？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "Which channel would you pause first?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — What is the marginal cost?",
+    "zhTitle": "优先暂停哪个渠道？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you test a pricing page?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — What protects downstream retention?",
+    "zhTitle": "如何测试定价页？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "What signals unhealthy discounting?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — Are renewal margins changing?",
+    "zhTitle": "如何识别过度折扣？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you forecast uncertain renewals?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — How would you show uncertainty?",
+    "zhTitle": "如何预测续约？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you measure incremental lift?",
+    "body": "Growth and sales · Define the segment, denominator and a reason to stop. Follow-up — What defines the comparison group?",
+    "zhTitle": "如何衡量增量？",
+    "zhBody": "增长与销售 · 说明分群、分母和停止理由。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you triage an overnight backlog?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — Which cases age fastest?",
+    "zhTitle": "如何处理隔夜积压？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a support reply be automated?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — How can users reach a person?",
+    "zhTitle": "何时自动回复？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you plan holiday coverage?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — What if a backup is absent?",
+    "zhTitle": "如何安排假期值班？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you improve a broken handoff?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — Who acknowledges receipt?",
+    "zhTitle": "如何修复交接问题？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "What would you audit in a vendor transition?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — How will you check continuity?",
+    "zhTitle": "供应商交接检查什么？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you measure resolution quality?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — What do reopened cases reveal?",
+    "zhTitle": "如何衡量解决质量？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "What belongs in a shift report?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — Which unresolved risks carry forward?",
+    "zhTitle": "交班报告包含什么？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you retire an obsolete runbook?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — What replaces inbound links?",
+    "zhTitle": "如何停用过期手册？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "When do you revise a service target?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — What demand pattern changed?",
+    "zhTitle": "何时调整服务目标？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you communicate a delayed resolution?",
+    "body": "Operations · Identify the owner, escalation path and service indicator. Follow-up — When will the next update arrive?",
+    "zhTitle": "如何沟通解决延期？",
+    "zhBody": "运营 · 说明负责人、升级路径和服务指标。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you distinguish wallets from people?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — How do shared accounts affect counts?",
+    "zhTitle": "如何区分钱包和人数？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you explain finality to a merchant?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — When can the order ship?",
+    "zhTitle": "如何向商家解释最终性？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "What makes governance participation meaningful?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — How concentrated is voting power?",
+    "zhTitle": "如何判断治理参与质量？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you assess grant outcomes?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — What persists after funding?",
+    "zhTitle": "如何评估资助成果？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you account for chain reorganizations in reporting?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — Which reports need correction?",
+    "zhTitle": "报表如何处理链重组？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you communicate variable fees?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — When does an estimate expire?",
+    "zhTitle": "如何沟通浮动费用？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "What matters when comparing custody options?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — Who handles recovery?",
+    "zhTitle": "托管方案如何比较？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you measure retention after incentives end?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — How do you account for market cycles?",
+    "zhTitle": "激励结束后如何衡量留存？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you document protocol dependencies?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — Who monitors upstream changes?",
+    "zhTitle": "如何记录协议依赖？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "What should a migration notice explain to users?",
+    "body": "Web3 · Separate public observations from assumptions. Name a user risk and an independent check. Follow-up — Where can users verify the notice?",
+    "zhTitle": "迁移通知需解释什么？",
+    "zhBody": "区块链 · 区分观察与假设，列出用户风险及核验方式。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you reconcile a settlement mismatch?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — Which ledger entries should match?",
+    "zhTitle": "如何处理结算差异？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "What makes a dispute workflow fair?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — How can customers appeal?",
+    "zhTitle": "争议流程如何保障公平？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you explain pending versus posted funds?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — What can the customer spend?",
+    "zhTitle": "如何解释待处理与入账？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you measure payment reliability?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — Are retries counted separately?",
+    "zhTitle": "如何衡量支付可靠性？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "What belongs in a fee disclosure?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — When is the final amount visible?",
+    "zhTitle": "费用披露包含什么？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you handle delayed bank files?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — How do you avoid double processing?",
+    "zhTitle": "如何处理银行文件延迟？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "When should a refund be escalated?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — What timeline was promised?",
+    "zhTitle": "退款何时升级？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you document a manual adjustment?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — Who independently approves it?",
+    "zhTitle": "如何记录手工调账？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How do you investigate regional decline rates?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — Does issuer mix explain the difference?",
+    "zhTitle": "如何分析地区拒付率？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Interview",
+    "title": "How would you test a reconciliation change?",
+    "body": "Fintech · Trace the customer impact, record of truth and exception owner. Follow-up — Which boundary dates need coverage?",
+    "zhTitle": "如何测试对账变更？",
+    "zhBody": "金融科技 · 追踪客户影响、权威记录和异常负责人。"
+  },
+  {
+    "category": "Practice",
+    "title": "One evening",
+    "body": "Spend 15 minutes mapping the posting to two stories, 20 recording answers and 10 reviewing unsupported claims. Repeat the weaker answer in 90 seconds.",
+    "zhTitle": "一晚冲刺",
+    "zhBody": "15 分钟匹配两个故事，20 分钟录音，10 分钟核实事实，再用 90 秒重答弱项。"
+  },
+  {
+    "category": "Practice",
+    "title": "Three days",
+    "body": "Day 1 inventory evidence. Day 2 solve a role case aloud under a 25-minute limit. Day 3 run a mock and revise the least clear decision.",
+    "zhTitle": "三天练习",
+    "zhBody": "首日整理证据，次日限时口述案例，第三天模拟并改进决策说明。"
+  },
+  {
+    "category": "Practice",
+    "title": "One week",
+    "body": "Days 1–2 research users and requirements. Days 3–4 rehearse four stories. Day 5 practice a case. Day 6 request feedback. Day 7 retest clarity and prepare two questions.",
+    "zhTitle": "一周计划",
+    "zhBody": "前两天调研，接着两天练四个故事，第五天案例，第六天反馈，第七天复测并准备提问。"
+  },
+  {
+    "category": "Practice",
+    "title": "Four weeks",
+    "body": "Week 1 record a baseline mock. Week 2 build a sample for the largest gap. Week 3 practice follow-ups with a peer. Week 4 repeat the mock. Compare specificity, ownership and evidence on a 0–2 scale.",
+    "zhTitle": "四周计划",
+    "zhBody": "首周模拟，次周补作品，第三周练追问，末周复测。按具体性、责任、证据各打 0 至 2 分。"
+  },
+  {
+    "category": "Guide",
+    "title": "General search",
+    "body": "Start with two role hypotheses and five postings each. Mark recurring duties, evidence and unknowns. Confirm openings on employer sites. Review replies by cohort before changing your positioning.",
+    "zhTitle": "通用求职",
+    "zhBody": "每个方向收集五个岗位，整理共性职责、证据和未知项。回官网核实，按批次复盘。"
+  },
+  {
+    "category": "Guide",
+    "title": "Cross-border checklist",
+    "body": "Confirm hiring entity, permitted work location, sponsorship now and later, employee or contractor status, payroll currency, benefits, overlap including daylight saving and equipment costs in writing. Check immigration and tax questions with current official agencies and qualified local advisers. Share documents only through verified private channels.",
+    "zhTitle": "跨境求职",
+    "zhBody": "书面核实主体、办公地区、签证支持、合同、发薪币种、福利、夏令时与设备费用。移民税务请查官方信息并咨询当地专业人士。证件只走已核实的私密渠道。"
+  },
+  {
+    "category": "Guide",
+    "title": "AI roles",
+    "body": "Separate research, evaluation and deployment responsibilities. Bring a public or synthetic evaluation with a baseline, failure slices, latency, cost and human review policy. Ask who owns regressions.",
+    "zhTitle": "人工智能行业",
+    "zhBody": "区分研究、评估和部署。用公开或合成数据展示基线、失败分组、延迟、成本与人工复核。"
+  },
+  {
+    "category": "Guide",
+    "title": "Web3 roles",
+    "body": "Check the legal employer independently of protocol branding. Ask about funding horizon, cash, vesting and liquidity separately. Decline wallet signatures, deposits and untrusted downloads during hiring.",
+    "zhTitle": "区块链行业",
+    "zhBody": "独立核验主体，分别询问资金期限、现金、归属和流动性。拒绝签名、押金和不可信下载。"
+  },
+  {
+    "category": "Guide",
+    "title": "Fintech roles",
+    "body": "Map the product from initiation to settlement and exceptions. Ask which entity operates in each market and who reviews changes. Demonstrate reconciliation using fictional records only.",
+    "zhTitle": "金融科技行业",
+    "zhBody": "梳理发起、结算和异常流程。确认各市场运营主体与审核职责。仅用虚构记录演示对账。"
+  },
+  {
+    "category": "Guide",
+    "title": "Library provenance",
+    "body": "Edition 0.1, assembled 2026-12-07. Original prompts and guidance are MIT licensed. Board URLs point to third parties with separate terms. Availability, pricing and listings are unverified. Recheck before applying.",
+    "zhTitle": "资料来源与版本",
+    "zhBody": "0.1 版，整理于 2026-12-07。原创内容采用 MIT 许可。外站另有条款，访问、价格及岗位状态需自行核实。"
+  }
+]

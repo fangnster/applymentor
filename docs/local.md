@@ -1,0 +1,37 @@
+# Run ApplyTrellis locally
+
+Use Python 3.11 or newer, Node.js 22.13 or newer, and npm. From the project root, run `./start.sh` on macOS or Linux. The first run downloads dependencies and builds the web app if needed. Open [the workspace](http://127.0.0.1:8765/#/app) or [the landing page](http://127.0.0.1:8765/). Stop the server with Ctrl+C. After updating frontend code, run `npm ci && npm run build` and refresh.
+
+For manual setup, create a virtual environment, install `requirements.txt`, and build the frontend as above. In that environment run
+
+```sh
+python -m uvicorn server.main:app --host 127.0.0.1 --port 8765 --no-access-log --no-proxy-headers
+```
+
+Use one worker. Keep this service on loopback. It checks browser origins and hostnames, with a state-validated OAuth callback exception. Other processes and users on this machine may still call the API. There is no account login or database encryption. Use a trusted machine and disk encryption.
+
+## Storage and deletion
+
+The default data directory is `~/.applytrellis`. Set `APPLYTRELLIS_HOME` before starting to choose another private directory outside the repository. Stop the server before backing up this directory. Treat backups as sensitive.
+
+All endpoints below use the prefix `/api/v1`.
+
+- `GET /health` reports service availability and whether a model URL and name are configured.
+- `GET /state` returns the saved JSON object or an empty object. `PUT /state` replaces the whole object. Every successful read, replacement and deletion returns an `ETag` header. Supply its exact value, including quotation marks, in `If-Match` on each replacement or deletion. Retain the new tag after every successful change. Missing tags return HTTP 428. Stale tags return HTTP 409 without changing the workspace. If two tabs conflict, copy or export unsaved edits, reload and reconcile them before saving.
+- `DELETE /state` clears the saved workspace, schedules and local connection records. Close other tabs first to avoid stale writes. This does not revoke remote grants, remove browser storage, erase backups or delete previously exported files.
+- `POST /import` accepts a multipart field named `file` up to 10 MB. PDF needs selectable text and at most 100 pages. DOCX, UTF-8 TXT and Markdown are supported. Review reading order and formatting after extraction.
+- `POST /export` takes JSON fields `text` and `format` (pdf or docx). It creates a new text-based document. PDF uses standard Latin or Chinese fonts. Glyph support varies by viewer, especially for emoji. Use DOCX to adjust typography.
+
+## Job sources and schedules
+
+`POST /scan` accepts a source and query. For greenhouse, lever or ashby use a board slug or a standard board URL. For url use a public HTTPS job page. The three built-in providers use fixed HTTPS API hosts and reject redirects. Custom URLs require publicly routable DNS results at every redirect. A VPN or DNS proxy returning synthetic private addresses can block custom scans. In that case use a built-in provider or paste the description. The reader checks JobPosting structured data and falls back to page text. It cannot sign in, execute page scripts or bypass access restrictions. Review imported details. Each scan makes outbound requests and returns up to 500 jobs from one response, with descriptions capped at 30,000 characters each. Respect each source’s terms.
+
+`POST /schedules` saves the same fields plus optional `intervalHours` (1–720, default 24). The server checks for due work every 30 seconds and runs sources sequentially. A new schedule is due immediately. Leave the server running for unattended checks. Overdue scans run once on restart. `GET /schedules` returns the latest successful jobs, last error and UTC timestamps for each schedule. Failed checks retry at the next interval. `DELETE /schedules/{id}` removes a schedule and its cached results. A request already underway may finish. Its result is discarded if the schedule was deleted while it ran. Scans never submit applications.
+
+## Restore and scheduled results
+
+Export workspace JSON before experimenting. Restore validates the document, requires the current revision and saves a local snapshot before replacing existing records. Finish or cancel AI batches first. Exports omit connections, scan schedules, provider credentials and AI history. A complete recovery also needs the private data directory and fresh authorization where necessary. Clear snapshots and external copies separately. Scheduled results enter a durable inbox. Pause, resume or run individual sources from the workspace.
+
+## Optional model
+
+Open AI settings in the local app to configure your endpoint, model, key storage and budgets. Read the [AI guide](ai.md) before testing. See [experimental connections](integrations.md) for separate permissions.
