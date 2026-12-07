@@ -16,7 +16,7 @@ This is a proposed campaign. No publication or outreach is implied.
 
 ## Campaign
 
-Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Try ApplyTrellis with fictional job descriptions. Which step made it hardest to connect a requirement to evidence?” Include the verified release link.
+Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Try ApplyMentor with fictional job descriptions. Which step made it hardest to connect a requirement to evidence?” Include the verified release link.
 
 Days 1–3 adapt the walkthrough for developer and bilingual job-search communities that permit project posts. Disclose maintainer affiliation. Follow each community's rules. Avoid bulk messages and requests for artificial stars.
 
@@ -51,7 +51,7 @@ Place a live demo link above the README screenshot once Pages is verified in a s
 
 ### Show HN draft
 
-**Show HN: ApplyTrellis – a local job search workspace with an interactive demo**
+**Show HN: ApplyMentor – a local job search workspace with an interactive demo**
 
 I built this to answer two questions before spending time on an application. Can I actually work from my location? Which projects can I use to back up the claims on my résumé?
 
@@ -61,13 +61,13 @@ Source and limitations are at [repo](https://github.com/fangnster/applytrellis).
 
 ### Short English post
 
-A job says “remote.” Can you actually apply from where you live? Try that question in ApplyTrellis, an open-source job search workspace I built. Trace skills to project evidence, review a tailored draft and prepare from the version you sent. Try the fictional demo [demo](https://fangnster.github.io/applytrellis/#/demo). Code [repo](https://github.com/fangnster/applytrellis).
+A job says “remote.” Can you actually apply from where you live? Try that question in ApplyMentor, an open-source job search workspace I built. Trace skills to project evidence, review a tailored draft and prepare from the version you sent. Try the fictional demo [demo](https://fangnster.github.io/applytrellis/#/demo). Code [repo](https://github.com/fangnster/applytrellis).
 
 ### 中文发布草稿
 
 **我做了一个开源求职工作台，从判断远程岗位是否适合自己，到用投递过的简历准备面试。**
 
-找工作时，职位条件、简历版本和面试记录很容易散落在不同地方。我把这些步骤整理进 ApplyTrellis。你可以先试一个虚构案例，看看一份写着 Remote 的工作为什么需要再核实地域，再对照项目经历准备另一份申请。
+找工作时，职位条件、简历版本和面试记录很容易散落在不同地方。我把这些步骤整理进 ApplyMentor。你可以先试一个虚构案例，看看一份写着 Remote 的工作为什么需要再核实地域，再对照项目经历准备另一份申请。
 
 在线演示免注册、免密钥，请勿上传真实资料。正式使用可以在本机运行。岗位规则初筛、简历整理和申请记录可以离线使用。在线搜索、模型和 Google 服务按需连接。欢迎反馈最耗时的一步，提交问题时请删去简历和私人信息。
 

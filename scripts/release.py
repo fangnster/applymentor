@@ -103,7 +103,7 @@ def collect(root, names, denied):
 def write_archive(target, files):
     with ZipFile(target, "x", compression=ZIP_DEFLATED) as archive:
         for name, data in sorted(files.items()):
-            info = ZipInfo("ApplyTrellis/" + name)
+            info = ZipInfo("ApplyMentor/" + name)
             info.create_system = 3
             info.external_attr = (0o100755 if name == "start.sh" else 0o100644) << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED)

@@ -1,3 +1,4 @@
+import { Progress } from "./Mentor";
 import { Capabilities } from "./Capabilities";
 import React, { useState as use, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -100,8 +101,8 @@ function Root() {
   useEffect(() => {
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.title = zh
-      ? "千里策 · 做自己的伯乐 | ApplyTrellis"
-      : "ApplyTrellis · Open-source job search workspace";
+      ? "千里策 · 做自己的伯乐 | ApplyMentor"
+      : "ApplyMentor · Open-source job search workspace";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (route === "features" || route === "capabilities")
       document.getElementById(route)?.scrollIntoView();
@@ -469,6 +470,10 @@ function Workspace(props: any) {
     .map((j) => normalizeInterviews(j))
     .filter(
       (j) =>
+        (j.decision !== "pass" ||
+          j.submitted ||
+          nextAction(j) ||
+          !["New", "Saved", "Preparing", "Review"].includes(j.status)) &&
         !["Archived", "Rejected", "Withdrawn", "Accepted"].includes(j.status),
     )
     .sort(
@@ -531,6 +536,17 @@ function Workspace(props: any) {
           : t("Your next move", "下一步")}
       </h1>
       <p>{t("Here’s what to focus on today.", "今天优先处理这些事项。")}</p>
+      {!preview && (
+        <Progress
+          jobs={s.jobs}
+          t={t}
+          demo={demo}
+          open={(group) => {
+            setFilters({ ...filters, jobs: { group, q: "", status: "" } });
+            go("jobs");
+          }}
+        />
+      )}
       <div className="grid">
         <section>
           <h3>
@@ -690,6 +706,11 @@ function Workspace(props: any) {
         {!preview && nav("assistant", Sparkles, t("Ask", "助手"))}
         {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
         {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
+        {!preview && (
+          <a className="community-link" href="#/community">
+            {t("Community & roadmap", "社区与计划")} →
+          </a>
+        )}
         <div className="grow" />
         {!preview && (
           <div className="rail-support">
@@ -803,13 +824,22 @@ function Workspace(props: any) {
                   "简历留在本机，无需上传给我们。先选一个岗位，准备投递材料，再跟踪进度、练习面试。全程可以不配 AI 密钥。",
                 )}
               </p>
+              <button className="primary" onClick={() => go("sources")}>
+                {t("Check one posting", "先判断一个岗位值不值得投")}
+              </button>
+              <p>
+                {t(
+                  "Paste a posting you already have. Check restrictions first, then add one real example. No résumé file is needed to start.",
+                  "粘贴你正在考虑的招聘信息，先核对硬性条件，再补充一段真实经历。开始时无需导入整份简历。",
+                )}
+              </p>
               <Capabilities t={t} compact />
               {!demo && (
                 <button onClick={() => go("discover")}>
                   {t("Find live jobs", "在线找职位")}
                 </button>
               )}{" "}
-              <button className="primary" onClick={() => go("profile")}>
+              <button onClick={() => go("profile")}>
                 {t("Build my profile", "建立档案")}
               </button>{" "}
               <a className="btn" href="#/demo">

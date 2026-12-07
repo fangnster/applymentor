@@ -1,3 +1,4 @@
+import { Community } from "./Mentor";
 import { Capabilities } from "./Capabilities";
 import { matches } from "./match";
 import React, { useState, useEffect } from "react";
@@ -142,10 +143,10 @@ export function Brand({ zh = false }) {
       <img src="./mark.svg" alt="" />
       {zh ? (
         <span className="brand-cn">
-          千里策<small>ApplyTrellis</small>
+          千里策<small>ApplyMentor</small>
         </span>
       ) : (
-        "ApplyTrellis"
+        "ApplyMentor"
       )}
     </a>
   );
@@ -343,6 +344,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <a href="#/features">{t("Features", "功能")}</a>
           <a href="#/examples">{t("Résumés", "简历样例")}</a>
           <a href="#/library">{t("Resources", "资源")}</a>
+          <a href="#/community">{t("Community", "社区")}</a>
           <a href={install}>{t("Quick start", "快速开始")}</a>
         </nav>
         <div className="line">
@@ -353,7 +355,9 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <Support t={t} />
         </div>
       </header>
-      {route === "examples" ? (
+      {route === "community" ? (
+        <Community t={t} />
+      ) : route === "examples" ? (
         <main className="reading">
           <h1>{t("Résumé examples", "中英文简历样例")}</h1>
           <ResumeExample {...{ t, zh }} />
@@ -379,6 +383,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </a>
           <h2>1 · {t("Get the source", "获取源码")}</h2>
           <p>
+            <a href="#/community">{t("Community & roadmap", "社区与计划")}</a>
             <a href={repo}>GitHub ↗</a> ·{" "}
             {t(
               "Download the source archive and open a terminal in the extracted folder. We publish source only and do not endorse other installers.",
@@ -468,6 +473,27 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               )}
             </span>
             <SupportLinks t={t} />
+          </div>
+          <div className="first-role">
+            <strong>
+              {t("Would you apply to this job?", "这份工作，值得投吗？")}
+            </strong>
+            <p>
+              {t(
+                "Try one fictional posting. Check what the employer requires, choose a reason to apply or pass, then see your decision in Jobs.",
+                "用一个虚构岗位试一次。先看硬性条件，再对照自己的经历，记下值得投或暂不投的理由。回到「职位」就能按决定筛选。",
+              )}
+            </p>
+            <a
+              className="btn primary"
+              href={
+                zh
+                  ? "?lang=zh&case=retail#/demo/job/demo0"
+                  : "?lang=en&case=tech#/demo/job/demo0"
+              }
+            >
+              {t("Review one job", "用一个岗位试试")} →
+            </a>
           </div>
           <div className="frame">
             <div inert>{preview}</div>

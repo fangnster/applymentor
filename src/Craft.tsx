@@ -1,4 +1,4 @@
-import { answerProbe } from "./application";
+import { attempts, answerProbe } from "./application";
 import { Field } from "./common";
 import { proofMap } from "./domain";
 import "./craft.css";
@@ -306,7 +306,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
         ),
       )
     )
-      edit(j, { practice: fresh(focus, claim) });
+      edit(j, { practiceCount: attempts(j), practice: fresh(focus, claim) });
   }
   const select = (label, options, value, set) => (
     <label>
@@ -454,6 +454,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           edit(
             j,
             {
+              practiceCount: attempts(j) + 1,
               practice: {
                 ...p,
                 answer: "",

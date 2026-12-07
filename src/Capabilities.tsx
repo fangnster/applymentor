@@ -51,7 +51,7 @@ export function Capabilities({ t, compact = false }) {
     <>
       <p>
         {t(
-          "Start without a key. No résumé upload to ApplyTrellis is required. Live job searches contact the selected sites. Mail, calendar and assisted filling have separate permissions.",
+          "Start without a key. No résumé upload to ApplyMentor is required. Live job searches contact the selected sites. Mail, calendar and assisted filling have separate permissions.",
           "可以先不配密钥。简历在自己的电脑上导入和保存，无需上传给我们。在线找职位会访问所选招聘网站。邮箱、日历和辅助填表需另行配置。",
         )}
       </p>

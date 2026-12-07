@@ -105,3 +105,39 @@ export function answerProbe(
     );
   return "";
 }
+
+export function decisions(t: (en: string, zh: string) => string) {
+  return {
+    apply: t("Worth applying", "值得投"),
+    verify: t("Check first", "先核实"),
+    pass: t("Pass for now", "暂不投"),
+  };
+}
+export const attempts = (j: any) =>
+  j.practiceCount ?? (j.practice?.previous ? 1 : 0);
+export function inGroup(j: any, group: string) {
+  switch (group) {
+    case "decided":
+      return !!j.decision;
+    case "undecided":
+      return !j.decision;
+    case "sent":
+      return !!j.submitted;
+    case "interviews":
+      return j.status === "Interview" || !!j.interviews?.length || !!j.when;
+    case "practiced":
+      return attempts(j) > 0;
+    default:
+      return !group || j.decision === group;
+  }
+}
+export function progressCounts(jobs: any[]) {
+  const count = (group: string) => jobs.filter((j) => inGroup(j, group)).length;
+  return {
+    decided: count("decided"),
+    apply: count("apply"),
+    sent: count("sent"),
+    interviews: count("interviews"),
+    rounds: jobs.reduce((total, j) => total + attempts(j), 0),
+  };
+}

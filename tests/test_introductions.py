@@ -44,6 +44,7 @@ def test_readme_destinations_and_media(lang):
                     "/demo/discover",
                     "/examples",
                     "/library",
+                    "/community",
                     "/capabilities",
                 )
     tours = ROOT / "public/tours"

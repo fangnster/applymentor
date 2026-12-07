@@ -649,6 +649,7 @@ export function merge(old: any[], incoming: any[]) {
           at: new Date().toISOString(),
         },
       ];
+      if (updated.decision) updated.decision = "verify";
       updated.verified = false;
       updated.eligibility = "";
       if (j.aiSuggestions)
@@ -675,7 +676,7 @@ export function ics(
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//ApplyTrellis//EN",
+    "PRODID:-//ApplyMentor//EN",
     "BEGIN:VEVENT",
     "UID:" + id.replace(/[^a-z0-9-]/gi, "") + "@applytrellis.invalid",
     "DTSTAMP:" + date(new Date()),
@@ -1029,6 +1030,9 @@ const jobRecord = record(
     submittedDocuments: list(documentVersion),
     submittedEvidence: list(evidence),
     resumeEvidence: list(evidence),
+    decision: (v) => v === "" || options("apply verify pass")(v),
+    decisionNote: str,
+    practiceCount: count,
     resumeChinese: bool,
     includeOriginal: bool,
     practice: record(

@@ -1,4 +1,4 @@
-# Contributing to ApplyTrellis
+# Contributing to ApplyMentor
 
 Start with a small reproducible issue or one library entry. Use invented examples throughout. Remove names, contact details, identifiers, private links, local paths, tracking parameters and metadata. Never upload resumes, screenshots of real sessions or copied recruiter conversations. See [security guidance](SECURITY.md) for sensitive reports.
 

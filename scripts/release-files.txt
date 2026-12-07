@@ -1,4 +1,5 @@
 .github/ISSUE_TEMPLATE/bug.md
+.github/ISSUE_TEMPLATE/experience.md
 .github/ISSUE_TEMPLATE/resource.md
 .github/workflows/ci.yml
 .github/workflows/pages.yml
@@ -78,6 +79,7 @@ src/Connections.tsx
 src/Craft.tsx
 src/Discover.tsx
 src/Interviews.tsx
+src/Mentor.tsx
 src/Review.tsx
 src/Search.tsx
 src/application.ts

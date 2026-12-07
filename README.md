@@ -1,4 +1,4 @@
-# ApplyTrellis · 千里策
+# ApplyMentor · 千里策
 
 **[简体中文 · 做自己的伯乐](README.zh-CN.md)** · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)
 
@@ -10,9 +10,13 @@ Shortlist jobs, tailor a résumé to a real posting and rehearse from the versio
 
 Sign in to select **Star**, react to the feedback post or leave a comment. All three are optional and public. Please keep personal documents and keys private.
 
+Try one fictional role, then revisit decisions, submissions and practice in Today. Formerly ApplyTrellis. The repository URL and local data directory stay the same.
+
+[Community](https://fangnster.github.io/applytrellis/?lang=en#/community) · [Share a redacted story](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [Vote on future services](https://github.com/fangnster/applytrellis/discussions/2)
+
 **[Watch the English walkthrough](https://fangnster.github.io/applytrellis/tours/en.html) · [Try the English demo](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover) · [中文介绍](README.zh-CN.md) · [中文视频](https://fangnster.github.io/applytrellis/tours/zh.html)**
 
-The video and animation predate the Chinese branding. The 49-second silent video has English captions, a downloadable MP4 and seven illustrated steps. You can also [view the English animation on GitHub](docs/tour.gif). All demo records are fictional.
+The video and animation predate the rename. The 49-second silent video has English captions, a downloadable MP4 and seven illustrated steps. You can also [view the English animation on GitHub](docs/tour.gif). All demo records are fictional.
 
 ![Alex’s job search dashboard with upcoming actions and application stages](docs/preview.png)
 
@@ -74,7 +78,7 @@ python scripts/release.py
 For a fresh source ZIP, run the following with a private UTF-8 file containing one sensitive literal per line. Keep both files outside the project. Omit `--deny-file` to run only built-in checks.
 
 ```sh
-python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyTrellis.zip
+python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMentor.zip
 ```
 
 The [allowlist](scripts/release-files.txt) controls archive contents. The check rejects missing files, symlinks, unexpected tracked files and some common secrets, addresses and machine paths. Unlisted untracked files stay out of the ZIP. Review every frame of the [tour](docs/tour.gif), screenshot, metadata, staged files and Git history before sharing. Automated checks cannot recognize all personal data or read text in pixels. Run the private check **before** pushing. CI sees only the public rules.

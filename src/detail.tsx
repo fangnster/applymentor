@@ -1,3 +1,4 @@
+import { Decision } from "./Mentor";
 import { draftWarnings } from "./application";
 import { Practice, Sources, resumePlan } from "./Craft";
 import { currentProvider } from "./Review";
@@ -306,6 +307,19 @@ export function Detail({
           </button>
         ))}
       </nav>
+      {!submitted && (
+        <Decision
+          j={j}
+          r={r}
+          t={t}
+          edit={edit}
+          go={go}
+          hasEvidence={
+            !!(s.profile.confirmed && s.profile.resume.trim()) ||
+            s.evidence.some((e) => e.confirmed && e.text.trim())
+          }
+        />
+      )}
       {demo && j.id === "demo1" && (
         <div className="notice">
           {t(

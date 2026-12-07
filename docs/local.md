@@ -1,4 +1,4 @@
-# Run ApplyTrellis locally
+# Run ApplyMentor locally
 
 Use Python 3.11 or newer, Node.js 22.13 or newer, and npm. From the project root, run `./start.sh` on macOS or Linux. The first run downloads dependencies and builds the web app if needed. Open [the workspace](http://127.0.0.1:8765/#/app) or [the landing page](http://127.0.0.1:8765/). Stop the server with Ctrl+C. After updating frontend code, run `npm ci && npm run build` and refresh.
 

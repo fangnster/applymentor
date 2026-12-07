@@ -1,3 +1,4 @@
+import { decisions, inGroup } from "./application";
 import React from "react";
 import { Field } from "./common";
 import { matches, compileSearch, rankPosting } from "./match";
@@ -16,14 +17,17 @@ export function SearchPage({
 }: any) {
   const global = page === "search",
     tasks = page === "tasks";
-  const { q = "", status = "" } = filters[page] || {};
+  const { q = "", status = "", group = "" } = filters[page] || {};
   const update = (patch: any) =>
-    setFilters({ ...filters, [page]: { q, status, ...patch } });
+    setFilters({ ...filters, [page]: { q, status, group, ...patch } });
   const list = tasks ? priorities : s.jobs;
   const relevance = compileSearch(q, "", "all");
   const jobs = list
     .filter(
-      (j) => (!status || j.status === status) && matches(q, j, stage(j.status)),
+      (j) =>
+        inGroup(j, group) &&
+        (!status || j.status === status) &&
+        matches(q, j, stage(j.status)),
     )
     .map((j) => {
       const hit = relevance(j);
@@ -162,8 +166,31 @@ export function SearchPage({
             ))}
           </select>
         </label>
-        {(q || status) && (
-          <button onClick={() => update({ q: "", status: "" })}>
+        {page === "jobs" && (
+          <label>
+            {t("Decision or outcome", "筛选决定或结果")}
+            <select
+              value={group}
+              onChange={(e) => update({ group: e.target.value })}
+            >
+              {Object.entries({
+                "": t("All records", "全部记录"),
+                undecided: t("Not decided", "还没判断"),
+                decided: t("Decided", "已判断"),
+                ...decisions(t),
+                sent: t("Submission recorded", "已记录投递"),
+                interviews: t("Interview recorded", "有面试记录"),
+                practiced: t("Practiced", "练习过"),
+              }).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {(q || status || group) && (
+          <button onClick={() => update({ q: "", status: "", group: "" })}>
             {t("Clear filters", "清除筛选")}
           </button>
         )}
@@ -174,7 +201,17 @@ export function SearchPage({
       {jobs.length ? (
         <div className="box rows">
           {jobs.map((j) =>
-            row(j, [j.location, stage(j.status)].filter(Boolean).join(" · ")),
+            row(
+              j,
+              [
+                j.location,
+                stage(j.status),
+                decisions(t)[j.decision],
+                j.decisionNote,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            ),
           )}
         </div>
       ) : (

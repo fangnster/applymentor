@@ -78,7 +78,7 @@ def fetch(url, *, fixed_board=False):
                 target,
                 headers={
                     "Host": host,
-                    "User-Agent": "ApplyTrellis/1",
+                    "User-Agent": "ApplyMentor/1",
                     "Accept-Encoding": "identity",
                 },
                 redirect=False,

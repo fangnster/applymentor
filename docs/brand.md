@@ -1,10 +1,12 @@
-# 千里策 · ApplyTrellis name and domain review
+# 千里策 · 做自己的伯乐 | ApplyMentor
 
-Use 千里策 in Simplified Chinese and ApplyTrellis in English. Pair the two names in distribution listings. The Chinese tagline is 做自己的伯乐, inviting candidates to recognize their own strengths and choose where to develop them. The repository and source package keep the English name. The Chinese name is a working product name with no trademark clearance or registration claimed.
+Use ApplyMentor in English. Keep the original repository URL, local paths and credential identifiers for upgrades. Distribute source only. We do not endorse third-party installers.
 
-Reviewed 2026-12-07. This preliminary public search does not establish legal clearance, ownership or availability.
+Neither name has trademark clearance. [Applymentor](https://applymentor.substack.com/) is already used in application writing. [Apply Coach](https://www.apply.coach/?lang=en) also serves applicants. Before paid promotion, check both names and similar marks in target markets, verify current domain ownership and seek professional review.
 
-The source preview retains ApplyTrellis with an explicit source-only notice. We do not endorse other installers. Recheck confusion and obtain professional clearance before investing in domains, paid promotion or registration.
+## Historical research for the retired name ApplyTrellis
+
+The following findings concern the old name only. They provide no evidence of availability for ApplyMentor.
 
 ## Public use
 
@@ -50,7 +52,7 @@ If the name survives review, prefer **applytrellis.com** for a general audience 
 
 ## Brand use
 
-- Write **ApplyTrellis** in both languages. Use lowercase for domains and repository slugs. Do not imply registration, affiliation with a hiring platform or endorsement by an employer.
+- Use the current display names above. Use lowercase for domains and repository slugs. Do not imply registration, affiliation with a hiring platform or endorsement by an employer.
 - Describe it as “A local-first job search workspace” or “本地优先的求职工作台”. Explain that people review evidence, edit materials and decide when to submit. Identify optional network connections wherever privacy is discussed.
 - Use the [two-wave SVG](../public/mark.svg) at its original 48 by 44 proportions. Keep both strokes intact and leave clear space of at least one stroke width. Pair it with the full name on first use. Give a standalone image the accessible name ApplyTrellis.
 - Follow the [interface styles](../src/style.css). The mark uses blue `#3349EC`, controls use `#293FE2`, and light surfaces use ink `#13151B` on white. Use Inter with system sans-serif fallbacks. Check contrast on dark backgrounds and pair status colors with text.

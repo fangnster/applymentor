@@ -138,3 +138,29 @@ test("brand, optional model comparison and voluntary support work on desktop and
   await expect(p.getByRole("dialog")).toBeHidden();
   expect(sent).toEqual([]);
 });
+test("one decision survives reload, filters Today and stays out of public links", async ({
+  page: p,
+}) => {
+  const base = "/?lang=zh&case=retail#/";
+  await p.goto(base + "demo/job/demo0");
+  await p.getByRole("button", { name: "值得投", exact: true }).click();
+  const note = p.getByLabel("理由或下一步想问的问题");
+  await note.fill("private-test-note");
+  await expect(p.getByLabel("申请阶段")).toHaveValue("Saved");
+  await p.reload();
+  await expect(note).toHaveValue("private-test-note");
+  await p.goto(base + "demo/today");
+  await p
+    .locator(".progress-card")
+    .getByRole("button", { name: /值得投/ })
+    .click();
+  await expect(p.getByLabel("筛选决定或结果")).toHaveValue("apply");
+  await expect(p.getByText(/private-test-note/)).toBeVisible();
+  await p.goto(base + "community");
+  await expect(
+    p.locator(
+      'a[href="https://github.com/fangnster/applytrellis/discussions/2"]',
+    ),
+  ).toBeVisible();
+  await expect(p.locator('a[href*="private-test-note"]')).toHaveCount(0);
+});

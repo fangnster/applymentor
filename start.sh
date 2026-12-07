@@ -15,5 +15,5 @@ if [ ! -x node_modules/.bin/vite ] || ! cmp -s package-lock.json node_modules/.i
 fi
 # Rebuild even when an extracted update preserves older source timestamps.
 npm run build
-echo 'ApplyTrellis workspace at http://127.0.0.1:8765/#/app'
+echo 'ApplyMentor workspace at http://127.0.0.1:8765/#/app'
 exec .venv/bin/python -m uvicorn server.main:app --host 127.0.0.1 --port 8765 --no-access-log --no-proxy-headers

@@ -180,6 +180,7 @@ job = record(
     submittedDocuments=array(document),
     submittedEvidence=array(evidence),
     resumeEvidence=array(evidence),
+    decision=lambda v: v=="" or one_of("apply verify pass")(v), decisionNote=string,practiceCount=count,
     resumeChinese=boolean,
     includeOriginal=boolean,
     practice=record(

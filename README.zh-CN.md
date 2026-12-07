@@ -1,6 +1,6 @@
 # 千里策 · 做自己的伯乐
 
-**千里策（ApplyTrellis）是你的私人求职助手。** 简历留在自己的电脑上，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，都在一处。你决定把哪一版简历投给谁。
+**千里策（ApplyMentor）是你的私人求职助手。** 简历留在自己的电脑上，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，都在一处。你决定把哪一版简历投给谁。
 
 **免费开源，无需 AI 密钥即可开始。如果千里策帮到了你，欢迎在 GitHub 支持我们。**
 
@@ -8,9 +8,13 @@
 
 登录后点击仓库右上角 **Star**，或在反馈帖点赞、留言。互动完全自愿，内容公开，请勿上传个人简历或密钥。
 
+先用虚构岗位做一次判断，再到「今天」看筛选、投递和练习记录。原名 ApplyTrellis，仓库地址和本机数据目录沿用旧名。
+
+[社区与计划](https://fangnster.github.io/applytrellis/?lang=zh#/community) · [分享脱敏经历](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [选择最想省下的工作](https://github.com/fangnster/applytrellis/discussions/2)
+
 **[观看中文视频](https://fangnster.github.io/applytrellis/tours/zh.html) · [试用中文演示](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover) · [第一次使用](docs/first-application.zh-CN.md) · [English](README.md)**
 
-视频和动图录制于中文定名前，部分界面与当前版本略有不同。视频长 49 秒，无声，配中文字幕。播放页提供 MP4 下载和七步图文。也可以直接在 GitHub [看中文动图](docs/tour-zh.gif)。所有演示资料均为虚构。
+视频和动图录制于更名前，部分界面与当前版本略有不同。视频长 49 秒，无声，配中文字幕。播放页提供 MP4 下载和七步图文。也可以直接在 GitHub [看中文动图](docs/tour-zh.gif)。所有演示资料均为虚构。
 
 ![林晓的求职工作台，显示待核实岗位和申请进度](docs/preview-zh.png)
 
@@ -76,7 +80,7 @@ python scripts/release.py
 如需生成新的源码压缩包，可在仓库外准备 UTF-8 私密词表，每行一项。省略 `--deny-file` 时仅执行内置检查。
 
 ```sh
-python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyTrellis.zip
+python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMentor.zip
 ```
 
 压缩包仅收录[白名单](scripts/release-files.txt)内的文件。检查会拦截缺失项、符号链接、清单外已跟踪文件及部分密钥、邮箱和本机路径。清单外未跟踪文件不会打包。推送前务必在本机检查私密词表，并人工核对暂存内容、历史、元数据、截图和[中文动图](docs/tour-zh.gif)每一帧。自动检测无法识别所有个人信息或画面文字。持续集成仅使用公开规则。

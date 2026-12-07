@@ -28,3 +28,27 @@ test("follow up on team ownership, percentages and time savings", () => {
   assert.match(answerProbe("我缩短了处理时间", zh), /返工/);
   assert.equal(answerProbe("我核对了订单", zh), "");
 });
+import { progressCounts, inGroup } from "../src/application.ts";
+test("decisions, actual submissions, interview roles and saved attempts remain distinct", () => {
+  const jobs = [
+    { decision: "apply", status: "Applied" },
+    {
+      decision: "pass",
+      submitted: {},
+      status: "Interview",
+      interviews: [{}, {}],
+      practiceCount: 2,
+      practice: { previous: "one" },
+    },
+    { practice: { previous: "old" } },
+  ];
+  assert.deepEqual(progressCounts(jobs), {
+    decided: 2,
+    apply: 1,
+    sent: 1,
+    interviews: 1,
+    rounds: 3,
+  });
+  assert.equal(inGroup(jobs[0], "sent"), false);
+  assert.equal(inGroup(jobs[2], "practiced"), true);
+});

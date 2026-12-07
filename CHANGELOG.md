@@ -2,6 +2,7 @@
 
 ## 0.3.0-preview.3
 
+- Rename the display brand to ApplyMentor. Keep the repository, local data and keychain identifiers stable. Decide whether to apply, record why, filter by outcome and revisit saved practice counts in Today. Invite voluntary, anonymized feedback through the community page.
 - Introduce the Chinese name 千里策 and tagline 做自己的伯乐. Compare local features with optional model calls. Star, react or share feedback through voluntary GitHub links.
 
 - Separate Chinese and English walkthroughs, screenshots, animations and demo sessions. Both players include a download and illustrated fallback.

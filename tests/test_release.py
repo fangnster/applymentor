@@ -24,7 +24,7 @@ def test_archive(tmp_path):
     target = tmp_path / "source.zip"
     write_archive(target, files)
     with ZipFile(target) as archive:
-        assert archive.namelist() == ["ApplyTrellis/start.sh"]
+        assert archive.namelist() == ["ApplyMentor/start.sh"]
         assert archive.getinfo(archive.namelist()[0]).external_attr >> 16 & 0o111
     (tmp_path / "link").symlink_to("secret")
     with pytest.raises(ValueError):
