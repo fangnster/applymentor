@@ -51,6 +51,11 @@ export default function AI({ s, t }: any) {
       ),
     );
   const sequence = useRef(0);
+  const modelRequest = useRef(0);
+  function clearModels() {
+    modelRequest.current++;
+    list([]);
+  }
   async function refresh(init = false) {
     const id = ++sequence.current;
     const [providers, usage, budgets, batches, tasks] = await Promise.all(
@@ -98,8 +103,10 @@ export default function AI({ s, t }: any) {
       wait(false);
     }
   }
-  const change = (key: string, value: any) =>
+  const change = (key: string, value: any) => {
+    if (key === "base") clearModels();
     edit({ ...form, [key]: value, ...(key === "base" ? { key: "" } : {}) });
+  };
   function choose(p: any = blank) {
     edit({
       ...blank,
@@ -108,7 +115,7 @@ export default function AI({ s, t }: any) {
       storage: p.storage === "keyring" ? "keyring" : "session",
       default: !p.id || data.default === p.id,
     });
-    list([]);
+    clearModels();
   }
   const spec = { jobs: ids, instruction, resume };
   const states: any = {
@@ -134,9 +141,29 @@ export default function AI({ s, t }: any) {
     })[k];
   if (!data)
     return (
-      <p role="status">
-        {message || t("Loading AI settings…", "正在读取 AI 设置…")}
-      </p>
+      <>
+        <h1>{t("AI & budget", "模型与预算")}</h1>
+        <p role="status">
+          {message || t("Loading AI settings…", "正在读取 AI 设置…")}
+        </p>
+        {message && (
+          <button
+            onClick={() => {
+              note("");
+              refresh(true).catch(() =>
+                note(
+                  t(
+                    "Check the local service and retry.",
+                    "请检查本地服务后重试。",
+                  ),
+                ),
+              );
+            }}
+          >
+            {t("Retry", "重试")}
+          </button>
+        )}
+      </>
     );
   const current = data.providers.find((p: any) => p.id === data.default);
   const priced =
@@ -147,7 +174,7 @@ export default function AI({ s, t }: any) {
   const ready = capped && (!moneyCap || priced);
   return (
     <>
-      <h1>{t("AI settings & batches", "AI 设置与批处理")}</h1>
+      <h1>{t("AI & budget", "模型与预算")}</h1>
       <p>
         {t(
           "Calls start only when requested. Review the provider’s data policy and prices first.",
@@ -205,10 +232,12 @@ export default function AI({ s, t }: any) {
                     onClick={() =>
                       run(async () => {
                         choose(p.id === "environment" ? blank : p);
+                        const request = modelRequest.current;
                         const r = await api("providers/models", {
                           id: p.id,
                           revision: p.revision,
                         });
+                        if (request !== modelRequest.current) return "";
                         list(r.models);
                         return (
                           t("Available models", "可用模型") +
@@ -389,66 +418,9 @@ export default function AI({ s, t }: any) {
         <aside>
           <section className="box">
             <h2>{t("Usage & limits", "用量与限额")}</h2>
-            {["day", "month"].map((period, i) => {
-              const u = data.usage[period],
-                k = i ? "monthly" : "daily";
-              return (
-                <div key={period}>
-                  <h3>
-                    {i ? t("This month", "本月") : t("Today", "今日")} · UTC
-                  </h3>
-                  <strong>
-                    {usd(u.cost)} / {usd(data.budgets[k])}
-                  </strong>
-                  <small>
-                    {u.calls} {t("calls", "次请求")} · {u.input}{" "}
-                    {t("in", "输入")} / {u.output} {t("out", "输出")} tokens
-                  </small>
-                  <small>
-                    {u.estimated} {t("estimated or reserved", "估算或预留")} ·{" "}
-                    {u.unknown}{" "}
-                    {t("unpriced, excluded from total", "未定价，未计入金额")}
-                  </small>
-                  <label>
-                    {i
-                      ? t("Monthly limit (USD)", "每月限额（美元）")
-                      : t("Daily limit (USD)", "每日限额（美元）")}
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      placeholder={t("No limit", "无限额")}
-                      value={limits[k] ?? ""}
-                      onChange={(e) =>
-                        budget({ ...limits, [k]: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {i
-                      ? t("Monthly token limit", "每月 token 限额")
-                      : t("Daily token limit", "每日 token 限额")}
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder={t("No limit", "无限额")}
-                      value={limits[k + "Tokens"] ?? ""}
-                      onChange={(e) =>
-                        budget({ ...limits, [k + "Tokens"]: e.target.value })
-                      }
-                    />
-                  </label>
-                  <small>
-                    {u.input + u.output} / {data.budgets[k + "Tokens"] ?? "—"}{" "}
-                    tokens · {u.uncertain} {t("need verification", "条待核对")}
-                  </small>
-                </div>
-              );
-            })}
-            <button
-              disabled={busy}
-              onClick={() =>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
                 run(async () => {
                   await api(
                     "budgets",
@@ -461,11 +433,69 @@ export default function AI({ s, t }: any) {
                     "PUT",
                   );
                   show(null);
-                })
-              }
+                });
+              }}
             >
-              {t("Save limits", "保存限额")}
-            </button>
+              {["day", "month"].map((period, i) => {
+                const u = data.usage[period],
+                  k = i ? "monthly" : "daily";
+                return (
+                  <div key={period}>
+                    <h3>
+                      {i ? t("This month", "本月") : t("Today", "今日")} · UTC
+                    </h3>
+                    <strong>
+                      {usd(u.cost)} / {usd(data.budgets[k])}
+                    </strong>
+                    <small>
+                      {u.calls} {t("calls", "次请求")} · {u.input}{" "}
+                      {t("in", "输入")} / {u.output} {t("out", "输出")} tokens
+                    </small>
+                    <small>
+                      {u.estimated} {t("estimated or reserved", "估算或预留")} ·{" "}
+                      {u.unknown}{" "}
+                      {t("unpriced, excluded from total", "未定价，未计入金额")}
+                    </small>
+                    <label>
+                      {i
+                        ? t("Monthly limit (USD)", "每月限额（美元）")
+                        : t("Daily limit (USD)", "每日限额（美元）")}
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder={t("No limit", "无限额")}
+                        value={limits[k] ?? ""}
+                        onChange={(e) =>
+                          budget({ ...limits, [k]: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {i
+                        ? t("Monthly token limit", "每月 token 限额")
+                        : t("Daily token limit", "每日 token 限额")}
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        placeholder={t("No limit", "无限额")}
+                        value={limits[k + "Tokens"] ?? ""}
+                        onChange={(e) =>
+                          budget({ ...limits, [k + "Tokens"]: e.target.value })
+                        }
+                      />
+                    </label>
+                    <small>
+                      {u.input + u.output} / {data.budgets[k + "Tokens"] ?? "—"}{" "}
+                      tokens · {u.uncertain}{" "}
+                      {t("need verification", "条待核对")}
+                    </small>
+                  </div>
+                );
+              })}
+              <button disabled={busy}>{t("Save limits", "保存限额")}</button>
+            </form>
             <p>
               {t(
                 "Limits cover this workspace. Unknown costs block monetary limits. Verify missing usage against the provider invoice in request history before continuing with limits.",

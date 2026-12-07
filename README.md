@@ -12,6 +12,10 @@ For developers comparing remote roles, start with one question. Can you work the
 
 Organize a job search on your own computer. Compare openings against work you can substantiate, prepare application materials, and keep the next interview or follow-up in view. The core workflow runs without a model key.
 
+## After upgrading
+
+Run `bash start.sh`, save any drafts in older tabs and refresh. Open [AI & budget](http://127.0.0.1:8765/#/app/ai) locally. Press Cmd/Ctrl+K for workspace search. To search outside your saved jobs, use [Find live jobs](http://127.0.0.1:8765/#/app/discover). Choose public company boards, filter locally and save individual results. Add jobs also supports pasted descriptions, whole-board imports and daily watches.
+
 ![ApplyTrellis workspace with fictional job-search data](docs/preview.png)
 
 ## Try a fictional search

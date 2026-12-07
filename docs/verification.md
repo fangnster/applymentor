@@ -1,13 +1,28 @@
-# Preview verification
+# Preview 2 verification · 第二版逐页验收
 
-Local checks on macOS with Python 3.14 passed for this preview. Reproduce with the commands in the README. GitHub Actions checks Linux separately.
+2026-12-07 · macOS · Chromium desktop and 390 px mobile layout · isolated local database. See the [browser tests](../tests), [Linux checks](../.github/workflows/ci.yml) and reproduction commands in the README.
 
-| Area | Evidence | Limits |
-| --- | --- | --- |
-| Python service | 80 tests including recovery, validation, credential handling, schedules, budget reservations and integration controls | External services simulated |
-| Matching and records | 24 Node tests including region, date and duplicate cases | Rules can miss context |
-| Browser | Seven Chromium scenarios including session isolation, mobile navigation, PDF, stale edits, selected versions, separate interview rounds and reviewed practice | No Safari or Firefox certification |
-| Optional AI | Additional narrow-screen smoke with a simulated model | No paid calls or real keyring certification |
-| Distribution | TypeScript check, production build, allowlist, private literal check and fictional media review | Automated scans cannot guarantee anonymity |
+82 Python tests, 24 Node tests and 26 browser scenarios passed locally. One scenario usually includes several actions and assertions. Counts describe automated checks, not the percentage of all possible interactions covered.
 
-Before enabling real integrations, test with a dedicated account and invented data. Confirm the destination, permissions, cost, revocation and error recovery. No live Gmail send, Calendar write, employer submission, comparative user study or hiring outcome is claimed. External library links can change. Report issues with synthetic examples only.
+| 页面 | 实际操作与判定 |
+| --- | --- |
+| 官网、安装、演示 | 打开功能区和常见问题，进入演示，切换三个虚构档案，完成模拟申请、约面、重置。演示中的模型入口显示本地使用说明。 |
+| 今天、申请、下一步 | 从进度卡进入对应阶段，再恢复全部阶段。打开待办、近期面试及成长练习。核对刷新后的记录。 |
+| 模型与预算 | 分别从直达地址、设置、手机菜单和快捷键进入。模拟接口失败后重试。新增、修改、移除服务，切换默认模型、列出模型、测试调用、移除密钥。验证预算保存、超限拦截、失败核账、审核、暂停、继续、取消和结果。使用本机模拟模型。 |
+| 工作台搜索 | 用多个词、全角英文、中文别名、项目经历及功能名查询。检查无结果提示、清除筛选、阶段筛选和浏览器返回。档案和任务命中后打开对应页面。 |
+| 在线找职位 | 实测四个公开招聘板。按关键词筛选，展开描述，查看更多，选择一项加入，打开并刷新。另用模拟响应检查部分来源失败、自选招聘板和关键词不外发。 |
+| 添加职位、订阅 | 手动添加，扫描真实招聘板，开启每日关注，暂停、继续、立即排队、刷新、再次导入和停止关注。用记录数核对去重。 |
+| 职位详情 | 检查资格、阶段、证据、简历、求职信和问答。编辑、保存、重载版本，下载 PDF、DOCX、TXT，记录附件、回执和不确定状态。 |
+| 邮件、面试、外部连接 | 切换关联职位、查看模拟来信、拟稿、审核、取消或确认，检查断开后的状态。增加和修改多轮面试，检查时区、无效夏令时、ICS 和模拟日历操作。表单辅助仅验证模拟授权流程。 |
+| 档案、网站 | 上传 PDF、DOCX、TXT、Markdown，核对提取文本、放弃或追加。维护证据和网站记录，确认删除后不会由残留表单重新创建。 |
+| 成长、助手 | 根据证据检查缺口，生成或手动添加练习，更新任务，检查助手跳转和模型建议审核。 |
+| 资源库 | 切换分类、跨分类查找、展开、核对样例链接、复制并读取剪贴板、清空筛选。 |
+| 设置与恢复 | 切换语言和主题，导出 JSON，尝试无效备份、取消和确认恢复，核对服务端数据。验证清空确认和多标签页冲突保护。 |
+
+## Live source check
+
+One run returned 607 postings across four selected boards. The Chinese query 工程师 matched 408 records including descriptions. After saving one result and importing the same 32-role board twice, the isolated workspace contained 33 records. Counts change with listings. Search covers selected sources and a small bilingual vocabulary. Check each original posting.
+
+## Limits
+
+No real paid model, OS credential vault, Google OAuth grant, outgoing email, remote calendar write, employer form fill or application submission was exercised. No comprehensive external link audit, Safari, Firefox or physical phone certification. Tests do not cover every combination of fields, failures and permissions. Use fictional examples in reports and never share keys, personal records or raw logs.

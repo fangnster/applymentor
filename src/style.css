@@ -798,3 +798,14 @@ dialog textarea {
 .preview .rail .brand {
   margin-left: 3px;
 }
+.rail {
+  overflow-y: auto;
+}
+
+@media (max-width: 740px) {
+  .bar .save-status:not(:empty) {
+    display: block;
+    order: 10;
+    flex-basis: 100%;
+  }
+}

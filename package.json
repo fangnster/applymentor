@@ -11,7 +11,7 @@
     "vite": "^7.3.8"
   },
   "name": "applytrellis",
-  "version": "0.2.0-preview.1",
+  "version": "0.2.0-preview.2",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./",

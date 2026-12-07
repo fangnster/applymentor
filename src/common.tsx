@@ -1,3 +1,4 @@
+import { matches } from "./match";
 import React, { useState, useEffect } from "react";
 import {
   ArrowUpRight,
@@ -86,7 +87,8 @@ export function Field({ label, value, set, area = false, ...props }: any) {
 }
 export function Library({ t, zh }: any) {
   const [items, set] = useState<any[]>([]),
-    [cat, C] = useState("Board"),
+    [cat, C] = useState(""),
+    [copied, notify] = useState(""),
     [q, Q] = useState(""),
     [err, E] = useState("");
   useEffect(() => {
@@ -95,6 +97,11 @@ export function Library({ t, zh }: any) {
       .then(set)
       .catch(() => E("Library unavailable"));
   }, []);
+  const found = items.filter(
+    (i) =>
+      (!cat || i.category === cat) &&
+      matches(q, i.title, i.zhTitle, i.body, i.zhBody, i.url, i.category),
+  );
   return (
     <>
       <h1>{t("Resource library", "求职资源库")}</h1>
@@ -110,42 +117,66 @@ export function Library({ t, zh }: any) {
           value={cat}
           onChange={(e) => C(e.target.value)}
         >
+          <option value="">{t("All categories", "全部分类")}</option>
           {[...new Set(items.map((i) => i.category))].map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
         <input
           aria-label="Search library"
-          placeholder={t("Search this collection", "搜索本分类")}
+          placeholder={t("Search resources", "搜索资源")}
           value={q}
           onChange={(e) => Q(e.target.value)}
         />
       </div>
-      {err}
-      {items
-        .filter(
-          (i) =>
-            i.category === cat &&
-            JSON.stringify(i).toLowerCase().includes(q.toLowerCase()),
-        )
-        .map((i, k) => (
-          <details key={k}>
-            <summary>{(zh && i.zhTitle) || i.title}</summary>
-            <pre>{(zh && i.zhBody) || i.body}</pre>
-            {safe(i.url) && (
-              <a href={i.url} target="_blank" rel="noreferrer">
-                {i.url} ↗
-              </a>
-            )}{" "}
-            <button
-              onClick={() =>
-                navigator.clipboard.writeText((zh && i.zhBody) || i.body)
+      {err && <p role="alert">{err}</p>}
+      <p role="status">
+        {found.length} / {items.length} {copied}
+      </p>
+      {!found.length && items.length > 0 && (
+        <p>{t("No matching resources", "没有匹配的资源")}</p>
+      )}
+      {(q || cat) && (
+        <button
+          onClick={() => {
+            Q("");
+            C("");
+            notify("");
+          }}
+        >
+          {t("Clear filters", "清除筛选")}
+        </button>
+      )}
+      {found.map((i) => (
+        <details key={i.category + i.title}>
+          <summary>{(zh && i.zhTitle) || i.title}</summary>
+          <pre>{(zh && i.zhBody) || i.body}</pre>
+          {safe(i.url) && (
+            <a href={i.url} target="_blank" rel="noreferrer">
+              {i.url} ↗
+            </a>
+          )}{" "}
+          <button
+            onClick={async (e) => {
+              const button = e.currentTarget;
+              try {
+                await navigator.clipboard.writeText((zh && i.zhBody) || i.body);
+                notify(t("Copied", "已复制"));
+                button.focus();
+              } catch {
+                notify(
+                  t(
+                    "Copy unavailable. Select the text manually.",
+                    "无法访问剪贴板，请手动选择文字。",
+                  ),
+                );
               }
-            >
-              {t("Copy", "复制")}
-            </button>
-          </details>
-        ))}
+            }}
+          >
+            {t("Copy", "复制")}
+          </button>
+        </details>
+      ))}
     </>
   );
 }

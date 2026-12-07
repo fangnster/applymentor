@@ -669,7 +669,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
                 </button>
                 {!demo && (
                   <>
-                    <button onClick={() => go("connections")}>
+                    <button onClick={() => go("connections/" + j.id)}>
                       {t("Browser & email tools", "浏览器和邮件工具")}
                     </button>
                     <button

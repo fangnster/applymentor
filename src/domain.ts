@@ -232,7 +232,7 @@ function identity(j: any) {
     id = String(j.requisitionId ?? "").trim();
   return platform && id ? JSON.stringify([platform, id]) : "";
 }
-function samePosting(a: any, b: any) {
+export function samePosting(a: any, b: any) {
   const x = identity(a),
     y = identity(b);
   if (x && y) return x === y;

@@ -8,7 +8,7 @@ import re
 import socket
 from datetime import date, datetime, timezone
 from typing import Literal
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 import urllib3
 from bs4 import BeautifulSoup
@@ -113,7 +113,36 @@ def endpoint(spec):
     if "://" in query:
         parsed = public_url(query)
         parts = parsed.path.strip("/").split("/")
-        query = parts[1] if parts[0] == "embed" and len(parts) > 1 else parts[0]
+        hosts = {
+            "greenhouse": {
+                "boards.greenhouse.io",
+                "job-boards.greenhouse.io",
+                "boards-api.greenhouse.io",
+            },
+            "lever": {"jobs.lever.co", "api.lever.co"},
+            "ashby": {"jobs.ashbyhq.com", "api.ashbyhq.com"},
+        }
+        if parsed.hostname not in hosts[spec.source]:
+            raise HTTPException(
+                400,
+                "This URL does not match the selected board. For a job page choose url, or enter the company board identifier.",
+            )
+        if spec.source == "greenhouse" and parts[0] == "embed":
+            query = parse_qs(parsed.query).get("for", [""])[0]
+        elif parsed.hostname in {
+            "boards-api.greenhouse.io",
+            "api.lever.co",
+            "api.ashbyhq.com",
+        }:
+            marker = {
+                "greenhouse": "boards",
+                "lever": "postings",
+                "ashby": "job-board",
+            }[spec.source]
+            index = parts.index(marker) + 1 if marker in parts else len(parts)
+            query = parts[index] if index < len(parts) else ""
+        else:
+            query = parts[0]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", query):
         raise HTTPException(400, "Enter the company’s job board slug or board URL.")
     return BOARDS[spec.source].format(query)
@@ -260,6 +289,9 @@ def board_jobs(source, company, raw):
                     ),
                 )
             )
+            mode = label(row.get("workplaceType"))
+            if mode and mode.lower() not in location.lower():
+                location = ", ".join(filter(None, [location, mode]))
             yield (
                 row.get("text"),
                 company,
@@ -274,10 +306,16 @@ def board_jobs(source, company, raw):
                     row.get("location"),
                     *(x.get("location") for x in row.get("secondaryLocations") or []),
                 ]
+                location = ", ".join(filter(None, map(label, locations)))
+                mode = label(row.get("workplaceType")) or (
+                    "Remote" if row.get("isRemote") is True else ""
+                )
+                if mode and mode.lower() not in location.lower():
+                    location = ", ".join(filter(None, [location, mode]))
                 yield (
                     row.get("title"),
                     company,
-                    ", ".join(filter(None, map(label, locations))),
+                    location,
                     row.get("descriptionPlain") or plain(row.get("descriptionHtml")),
                     row.get("jobUrl"),
                     meta,

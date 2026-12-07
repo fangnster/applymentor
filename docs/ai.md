@@ -1,6 +1,6 @@
 # Local AI settings and reviewed batches
 
-Open **AI settings & batches** in the local app. No provider is required for ordinary tracking. Saving settings, opening this page and previewing a batch make no model requests.
+Open **AI & budget** in the local app. No provider is required for ordinary tracking. Saving settings, opening this page and previewing a batch make no model requests.
 
 ## Connect your own model
 
@@ -31,7 +31,7 @@ Under `/api/v1`, use `GET /providers`, `POST /providers`, `POST /providers/defau
 
 ## 中文速览
 
-在本地应用的「AI 设置与批处理」中添加自己的模型和密钥。默认仅保存在服务内存，重启后需重新输入，也可选择系统密钥环。更换接口地址会移除旧密钥。列出模型会访问服务商，测试会发送一条可能收费的请求。
+在本地应用的「模型与预算」中添加自己的模型和密钥。默认仅保存在服务内存，重启后需重新输入，也可选择系统密钥环。更换接口地址会移除旧密钥。列出模型会访问服务商，测试会发送一条可能收费的请求。
 
 按每百万 token 的美元价格填写输入、输出单价。空白表示未知，免费才填零。日限额和月限额按 UTC 计算，跨模型共享。可设置 token 或金额限额。启用金额限额后，当前周期存在未知费用时会阻止新请求。用量不确定时请在请求记录中按账单核对。缺少用量、请求失败或中断时保留估算。账单以服务商为准，建议同时设置服务商侧限额。
 

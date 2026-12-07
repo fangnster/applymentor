@@ -34,6 +34,8 @@ export function Profile({ s, save, go, run, demo, t }: any) {
               accept=".pdf,.docx,.txt,.md"
               onChange={(e) => {
                 const f = e.target.files?.[0];
+                // Allow selecting the same file again after cancelling or retrying.
+                e.currentTarget.value = "";
                 if (f)
                   run(async () => {
                     const data = new FormData();
@@ -280,9 +282,10 @@ export function Profile({ s, save, go, run, demo, t }: any) {
             </span>
             <button onClick={() => P(a)}>{t("Edit", "编辑")}</button>
             <button
-              onClick={() =>
-                save({ ...s, portals: s.portals.filter((_, k) => i !== k) })
-              }
+              onClick={() => {
+                save({ ...s, portals: s.portals.filter((_, k) => i !== k) });
+                if (portal.id === a.id) P({});
+              }}
             >
               {t("Remove", "移除")}
             </button>
@@ -368,6 +371,9 @@ export function Sources({ s, save, go, run, demo, t }: any) {
   return (
     <>
       <h1>{t("Add jobs", "添加职位")}</h1>
+      <button onClick={() => go("discover")}>
+        {t("Find live jobs", "在线找职位")}
+      </button>
       <div className="box">
         <h2>{t("Paste a job description", "粘贴岗位描述")}</h2>
         <div className="two">
@@ -407,6 +413,12 @@ export function Sources({ s, save, go, run, demo, t }: any) {
       </div>
       <div className="box">
         <h2>{t("Scan public listings", "扫描公开职位")}</h2>
+        <p>
+          {t(
+            "Scan imports the whole board. Enter a board identifier such as coinbase for Greenhouse, or choose url for one public job page. For keywords use Find live jobs.",
+            "扫描会导入整个招聘板。Greenhouse 可填 coinbase 等公司标识，单个公开职位请选择 url。按关键词查找请用「在线找职位」。",
+          )}
+        </p>
         <select
           aria-label="Source"
           value={source}
@@ -580,6 +592,8 @@ export function SettingsPage({
               accept=".json"
               onChange={(e) => {
                 const f = e.target.files?.[0];
+                // Allow selecting the same file again after cancelling or retrying.
+                e.currentTarget.value = "";
                 if (f)
                   run(async () => {
                     const x = JSON.parse(await f.text());

@@ -40,15 +40,38 @@ import { blank, seed, evaluate, merge, pack, ics, nextAction } from "./domain";
 import { Profile, Sources, SettingsPage, Assistant, Growth } from "./panels";
 import { Detail } from "./detail";
 import "./style.css";
+import { SearchPage, Discover, initialOnline } from "./Search";
 import { normalizeInterviews } from "./Interviews";
-const AI = React.lazy(() => import("./AI"));
-const Connections = React.lazy(() => import("./Connections"));
+import AI from "./AI";
+import Connections from "./Connections";
 const pages = ["today", "jobs", "applications", "profile", "growth"],
   icons = [House, BriefcaseBusiness, Columns3, UserRound, Sprout];
 const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
   cn = ["今天", "职位", "申请", "档案", "成长"];
 const now = () => new Date().toISOString();
 function Root() {
+  const [outdated, flag] = use(false);
+  useEffect(() => {
+    if (!local) return;
+    const script = document
+      .querySelector('script[type="module"][src*="assets/index-"]')
+      ?.getAttribute("src");
+    if (!script) return;
+    const check = async () => {
+      try {
+        const r = await fetch("/", { cache: "no-store" });
+        if (r.ok && !(await r.text()).includes(script)) flag(true);
+      } catch {
+        /* Keep the open workspace usable while offline. */
+      }
+    };
+    addEventListener("focus", check);
+    addEventListener("hashchange", check);
+    return () => {
+      removeEventListener("focus", check);
+      removeEventListener("hashchange", check);
+    };
+  }, []);
   const [hash, H] = use(location.hash),
     [zh, Z] = use(localStorage.language === "zh"),
     [dark, D] = use(localStorage.theme === "dark");
@@ -57,7 +80,8 @@ function Root() {
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, []);
-  const [, route = "", page = "today", id] = hash.split("/");
+  const [, route = "", rawPage, id] = hash.split("/");
+  const page = (rawPage || "today").split("?")[0].toLowerCase();
   useEffect(() => {
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -83,7 +107,37 @@ function Root() {
       id,
     };
   if (route === "demo" || (route === "app" && local))
-    return <Workspace key={route} {...props} demo={route === "demo"} />;
+    return (
+      <>
+        {outdated && (
+          <div role="alert" className="warning">
+            {t(
+              "Update available. Save drafts before reloading.",
+              "发现新版本，请保存草稿后刷新。",
+            )}{" "}
+            <button onClick={() => location.reload()}>
+              {t("Reload", "刷新")}
+            </button>
+          </div>
+        )}
+        <Workspace key={route} {...props} demo={route === "demo"} />
+      </>
+    );
+  if (route === "app" && !local)
+    return (
+      <main className="reading">
+        <Brand />
+        <h1>{t("Local workspace required", "请使用本地工作台")}</h1>
+        <p>
+          {t(
+            "Real records and model keys belong in your local installation.",
+            "请在本机管理真实资料和模型密钥。",
+          )}
+        </p>
+        <a href="#/install">{t("Install locally", "本地安装")}</a> ·{" "}
+        <a href="#/demo">{t("Try demo", "体验演示")}</a>
+      </main>
+    );
   return (
     <Site
       {...props}
@@ -103,7 +157,8 @@ function Workspace(props: any) {
     [error, E] = use(""),
     [busy, B] = use(false),
     [menu, M] = use(false),
-    [q, Q] = use(""),
+    [filters, setFilters] = use({}),
+    [online, setOnline] = use(initialOnline),
     [filter, F] = use(""),
     [saved, V] = use("");
   const queue = useRef(Promise.resolve()),
@@ -146,7 +201,10 @@ function Workspace(props: any) {
   };
   const go = (p: string) => {
     M(false);
-    if (!p.startsWith("job/")) Q("");
+    if (p === "search")
+      document
+        .querySelector<HTMLInputElement>('main input[type="search"]')
+        ?.focus();
     location.hash = "/" + (demo ? "demo" : "app") + "/" + p;
   };
   useEffect(() => {
@@ -318,6 +376,8 @@ function Workspace(props: any) {
       await queue.current;
       const result = await stateRequest("RESTORE", { version: 1, state: v });
       epoch.current++;
+      setFilters({});
+      setOnline(initialOnline());
       current.current = v;
       S(v);
       V(t("Saved locally", "已保存在本机"));
@@ -363,6 +423,7 @@ function Workspace(props: any) {
       interview: t("Interview within 24 hours", "24 小时内有面试"),
     })[nextAction(j)];
   const priorities = s.jobs
+    .map((j) => normalizeInterviews(j))
     .filter(
       (j) =>
         !["Archived", "Rejected", "Withdrawn", "Accepted"].includes(j.status),
@@ -405,6 +466,7 @@ function Workspace(props: any) {
   const nav = (p: string, I: any, label: string) => (
     <button
       key={p}
+      aria-current={page === p ? "page" : undefined}
       className={page === p ? "active" : ""}
       onClick={() => {
         F("");
@@ -500,7 +562,13 @@ function Workspace(props: any) {
                 {t("Job pipeline", "申请进度")}{" "}
                 <span className="count">{apps.length}</span>
               </b>
-              <button className="link" onClick={() => go("applications")}>
+              <button
+                className="link"
+                onClick={() => {
+                  F("");
+                  go("applications");
+                }}
+              >
                 {t("View all", "全部")} →
               </button>
             </div>
@@ -571,7 +639,7 @@ function Workspace(props: any) {
         {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
         <hr />
         {nav("library", BookOpen, t("Resources", "资源库"))}
-        {!demo && nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
+        {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
         {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
         <div className="grow" />
         {nav("settings", Settings, t("Settings", "设置"))}
@@ -596,7 +664,9 @@ function Workspace(props: any) {
               <a href="#/install">{t("Install", "安装")} ↗</a>
             </>
           )}
-          <small>{saved}</small>
+          <small className="save-status" aria-live="polite">
+            {saved}
+          </small>
           <div className="grow" />
           <button aria-label="Search" onClick={() => go("search")}>
             <Search />
@@ -631,9 +701,13 @@ function Workspace(props: any) {
           {error && (
             <div role="alert" className="warning">
               {error}{" "}
-              <button onClick={() => save(s)}>
-                {t("Retry save", "重试保存")}
-              </button>
+              {["Unsaved · keep this tab open", "未保存，请勿关闭"].includes(
+                saved,
+              ) && (
+                <button onClick={() => save(s)}>
+                  {t("Retry save", "重试保存")}
+                </button>
+              )}
             </div>
           )}
           {busy && <p role="status">{t("Working…", "处理中…")}</p>}
@@ -662,6 +736,11 @@ function Workspace(props: any) {
                   "准备一份简历和一个感兴趣的岗位，其他服务可以稍后连接。",
                 )}
               </p>
+              {!demo && (
+                <button onClick={() => go("discover")}>
+                  {t("Find live jobs", "在线找职位")}
+                </button>
+              )}{" "}
               <button className="primary" onClick={() => go("profile")}>
                 {t("Build my profile", "建立档案")}
               </button>{" "}
@@ -678,9 +757,7 @@ function Workspace(props: any) {
           ) : page === "sources" ? (
             <Sources {...ctx} />
           ) : page === "ai" && !demo ? (
-            <React.Suspense fallback="…">
-              <AI {...ctx} />
-            </React.Suspense>
+            <AI {...ctx} />
           ) : page === "settings" ? (
             <SettingsPage {...ctx} />
           ) : page === "assistant" ? (
@@ -690,9 +767,7 @@ function Workspace(props: any) {
           ) : page === "library" ? (
             <Library {...ctx} />
           ) : page === "connections" && !demo ? (
-            <React.Suspense fallback="…">
-              <Connections state={s} save={save} zh={zh} />
-            </React.Suspense>
+            <Connections initialJobId={id} state={s} save={save} zh={zh} />
           ) : page === "applications" ? (
             <>
               <div className="spread">
@@ -705,8 +780,11 @@ function Workspace(props: any) {
                 {t("Confirmed submissions", "确认投递")} ·{" "}
                 {s.jobs.filter((j) => j.submitted).length}　
                 {t("Interviews recorded", "已登记面试")} ·{" "}
-                {s.jobs.filter((j) => j.when).length}　
-                {t("Current offers", "当前 Offer")} ·{" "}
+                {s.jobs.reduce(
+                  (n, j) => n + normalizeInterviews(j).interviews.length,
+                  0,
+                )}
+                　{t("Current offers", "当前 Offer")} ·{" "}
                 {s.jobs.filter((j) => j.status === "Offer").length}
               </p>
               <p>
@@ -728,44 +806,59 @@ function Workspace(props: any) {
                 )}
               </div>
             </>
+          ) : page === "discover" && !demo ? (
+            <Discover {...ctx} online={online} setOnline={setOnline} />
+          ) : ["jobs", "tasks", "search"].includes(page) ? (
+            <SearchPage
+              {...ctx}
+              page={page}
+              row={row}
+              stage={stage}
+              priorities={priorities}
+              setOnline={setOnline}
+              filters={filters}
+              setFilters={setFilters}
+            />
+          ) : demo && ["ai", "connections", "discover"].includes(page) ? (
+            <>
+              <h1>
+                {page === "ai"
+                  ? t("AI & budget", "模型与预算")
+                  : page === "connections"
+                    ? t("Connections", "外部连接")
+                    : t("Find live jobs", "在线找职位")}
+              </h1>
+              <p>
+                {t(
+                  "The fictional demo cannot use credentials or live services. Open the local workspace to continue.",
+                  "虚构演示不接收密钥，也不连接真实服务。请进入本地工作台。",
+                )}
+              </p>
+              <a
+                className="btn primary"
+                href={"http://127.0.0.1:8765/#/app/" + page}
+              >
+                {t("Open local workspace", "打开本地工作台")}
+              </a>{" "}
+              <a href="#/install">{t("Install locally", "本地安装")}</a>
+            </>
           ) : (
             <>
-              <div className="spread">
-                <h1>
-                  {page === "tasks"
-                    ? t("Next actions", "下一步")
-                    : page === "search"
-                      ? t("Search", "搜索")
-                      : t("Jobs", "职位")}
-                </h1>
-                <button className="primary" onClick={() => go("sources")}>
-                  <Plus />
-                  {t("Add jobs", "添加职位")}
-                </button>
-              </div>
-              <Field
-                label={t(
-                  "Search by role, company, location or notes",
-                  "搜索岗位、公司、地点或备注",
+              <h1>
+                {page === "job"
+                  ? t("Job unavailable", "找不到该职位")
+                  : t("Page unavailable", "找不到该页面")}
+              </h1>
+              <p>
+                {t(
+                  "Check the address or reload to get the latest interface.",
+                  "请检查地址，或刷新以加载最新界面。",
                 )}
-                value={q}
-                set={Q}
-              />
-              <div className="box rows">
-                {(page === "tasks" ? priorities : s.jobs)
-                  .filter((j) =>
-                    JSON.stringify(j).toLowerCase().includes(q.toLowerCase()),
-                  )
-                  .map((j) => row(j))}
-              </div>
-              {!s.jobs.length && (
-                <p>{t("Add a job to begin.", "请先添加职位。")}</p>
-              )}
-              {page === "tasks" && (
-                <button onClick={() => go("growth")}>
-                  {t("Practice tasks", "练习任务")} ({s.tasks.length})
-                </button>
-              )}
+              </p>
+              <button onClick={() => go("today")}>{t("Today", "今天")}</button>
+              <button onClick={() => location.reload()}>
+                {t("Reload", "刷新")}
+              </button>
             </>
           )}
         </main>

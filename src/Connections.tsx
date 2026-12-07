@@ -25,17 +25,19 @@ async function api(path = "", data?: unknown) {
 
 export default function Connections({
   state,
+  initialJobId,
   save,
   zh,
 }: {
   state: any;
+  initialJobId?: string;
   save: (next: any) => void;
   zh: boolean;
 }) {
   const t = (a: string, b: string) => (zh ? b : a);
   const jobs = state.jobs || [],
     profile = state.profile || {};
-  const [id, select] = useState(""),
+  const [id, select] = useState(initialJobId || jobs[0]?.id || ""),
     job = jobs.find((j: any) => j.id === id) || jobs[0];
   const [info, set] = useState<any>({}),
     [message, note] = useState(""),
@@ -83,8 +85,9 @@ export default function Connections({
             : ""),
       );
     } finally {
+      // Keep controls locked until they reflect the latest connection state.
+      await refresh().catch(() => {});
       wait(false);
-      refresh().catch(() => {});
     }
   }
   const field = (key: string, label: string, type = "text", fallback = "") => (
@@ -231,7 +234,7 @@ export default function Connections({
   const rows = state.mailByJob?.[job?.id] || [];
   function unlink(id?: string) {
     display(null);
-    if (!id || reply?.id === id) {
+    if (reply && (!id || reply.id === id)) {
       responding(null);
       attach(undefined);
       edit({ ...form, to: "", subject: "", body: "" });
@@ -290,6 +293,7 @@ export default function Connections({
   );
   return (
     <div className="connections">
+      <h1>{t("Connections", "外部连接")}</h1>
       {reviewing && (
         <dialog
           className="cx-review"
@@ -332,8 +336,11 @@ export default function Connections({
               run(async () => {
                 await api("/enable/" + s, { enabled });
                 link("");
-                display(null);
-                candidates([]);
+                if (s === "calendar") slots(null);
+                if (s === "gmail") {
+                  display(null);
+                  candidates([]);
+                }
                 return "";
               });
             }}
@@ -362,8 +369,18 @@ export default function Connections({
                         "删除本机令牌？已保存的匹配结果将保留。",
                       ),
                     )
-                  )
+                  ) {
                     await api("/disconnect/" + s, {});
+                    if (s === "gmail") {
+                      candidates([]);
+                      display(null);
+                      if (reply) {
+                        responding(null);
+                        attach(undefined);
+                        edit({ ...form, to: "", subject: "", body: "" });
+                      }
+                    } else slots(null);
+                  }
                   return "";
                 }
                 link((await api("/connect/" + s, {})).url);

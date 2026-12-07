@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-preview.2
+
+- Open AI & budget directly, from Settings or through workspace search. Unknown routes show recovery actions. Save drafts and refresh older tabs after upgrading.
+- Search across workspace pages and job records using multiple terms, common Chinese and English aliases, and stage filters. Search resources across categories.
+- Find live roles on selected public boards, inspect results and save individual postings. Search terms stay local.
+- Fixed budget validation, stale provider lists, job context in communications, repeated file selection and remote location metadata.
+- Expanded browser coverage from seven to 26 scenarios. See [verification and limits](docs/verification.md).
+
 ## 0.2.0-preview.1
 
 Source only. We do not endorse third-party installers. 本项目仅提供源码，不为其他安装包背书。

@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="applytrellis-test-") as home:
 
 export default defineConfig({
   testDir: "tests",
-  testMatch: "workspace.spec.ts",
+  testMatch: "*.spec.ts",
   workers: 1,
   use: {
     baseURL,

@@ -355,7 +355,7 @@ export default function Interviews({ j, edit, t, demo, go }: any) {
             "Save locally, then optionally sync a round. Enable and connect Calendar in ",
             "先保存至本地，再按需同步。启用并连接日历请前往 ",
           )}
-          <button onClick={() => go("connections")}>
+          <button onClick={() => go("connections/" + j.id)}>
             {t("Connections", "外部连接")}
           </button>
         </p>
