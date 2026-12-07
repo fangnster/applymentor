@@ -798,3 +798,74 @@ dialog textarea {
     flex-basis: 100%;
   }
 }
+:root:lang(zh) {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+  line-height: 1.65;
+}
+:lang(zh) .hero h1,
+:lang(zh) .hero em {
+  font: inherit;
+  font-size: clamp(32px, 5.4vw, 72px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+}
+:lang(zh) .hero p {
+  max-width: 32em;
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+:lang(zh) .reading p,
+:lang(zh) .features p {
+  line-height: 1.9;
+}
+.intro-links {
+  margin-top: 18px;
+  color: var(--muted);
+  line-height: 2;
+}
+.intro-links a,
+.resume-example a:not(.btn) {
+  color: var(--tint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.resume-example {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  margin: 22px 0;
+}
+.resume-example img {
+  width: 100%;
+  display: block;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 24px #15244312;
+}
+.resume-example h3 {
+  font-size: 1.35rem;
+  line-height: 1.45;
+}
+.resume-example .actions {
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.craft-editor .resume-example {
+  grid-template-columns: 1fr;
+}
+.craft-editor details {
+  margin: 12px 0;
+}
+.craft-editor textarea {
+  line-height: 1.7;
+}
+@media (max-width: 740px) {
+  .resume-example {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

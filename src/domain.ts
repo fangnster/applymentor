@@ -15,6 +15,60 @@ export const blank = () => ({
   companies: [] as string[],
 });
 export function seed(n = 0): any {
+  if (n === 3)
+    return {
+      ...blank(),
+      demoIndex: 3,
+      profile: {
+        name: "林晓",
+        location: "杭州",
+        email: "lin@example.invalid",
+        tracks: "电商运营",
+        visa: "unknown",
+        confirmed: true,
+        resume:
+          "工作经历\n青屿生活（虚构）    电商运营专员    2024.07 至 2026.06\n负责家居类目 60 款商品的活动、库存核对和售后分析。\n\n教育背景\n海川学院（虚构）    电子商务本科    2020.09 至 2024.06",
+      },
+      evidence: [
+        {
+          text: "用 Excel 整理 240 条售后记录，发现买家混淆内外尺寸，与设计同事改版商品详情页。改版前后各四周，尺寸相关退货占比从 4.8% 降至 3.1%。同期有促销，另按渠道核对。",
+          source: "退货复盘（虚构）",
+          confirmed: true,
+        },
+        {
+          text: "用 SQL 核对三个渠道的订单，统一对账表字段，把每周整理时间从两小时缩短至四十分钟。",
+          source: "周报（虚构）",
+          confirmed: true,
+        },
+      ],
+      jobs: [
+        {
+          id: "demo0",
+          company: "白榆家居",
+          title: "电商运营专员",
+          location: "杭州",
+          jd: "必备：熟练使用 Excel 分析订单和退货原因。\n负责活动复盘，协同客服优化商品详情页。\n加分：能用 SQL 独立核对数据。",
+          status: "Saved",
+          includeOriginal: true,
+        },
+        {
+          id: "cn-data",
+          company: "溪桥零售",
+          title: "零售数据分析师",
+          location: "上海",
+          jd: "要求熟悉 SQL 和 Python，能独立分析会员复购情况。",
+          status: "New",
+        },
+        {
+          id: "cn-intern",
+          company: "松野文创",
+          title: "内容运营实习生",
+          location: "杭州",
+          jd: "面向在校生，每周到岗三天。请附一份内容策划作品。",
+          status: "New",
+        },
+      ].map((j) => ({ ...j, verified: true, events: [] })),
+    };
   const [name, location, role, skill, project] = [
     [
       "Alex Rowan",
@@ -113,6 +167,8 @@ export function seed(n = 0): any {
   };
 }
 const skills = [
+  "Excel",
+  "Power Query",
   "Python",
   "PostgreSQL",
   "APIs",
@@ -973,6 +1029,7 @@ const jobRecord = record(
     submittedDocuments: list(documentVersion),
     submittedEvidence: list(evidence),
     resumeEvidence: list(evidence),
+    resumeChinese: bool,
     includeOriginal: bool,
     practice: record({
       ...strings("focus claim answer response previous"),

@@ -547,7 +547,12 @@ export function SettingsPage({
               "切换案例将重置演示。未连接任何外部账户。",
             )}
           </p>
-          {["Alex · Backend", "Sam · Frontend", "Mika · Data"].map((n, i) => (
+          {[
+            "Alex · Backend",
+            "Sam · Frontend",
+            "Mika · Data",
+            "林晓 · 电商运营",
+          ].map((n, i) => (
             <button key={i} onClick={() => reset(i)}>
               {n}
             </button>

@@ -1,5 +1,7 @@
 """Check explicit public inputs and optionally package exactly the checked bytes."""
 import argparse
+import hashlib
+import struct
 import re
 import subprocess
 from pathlib import Path
@@ -9,6 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "scripts/release-files.txt"
 MEDIA = {"docs/preview.png": b"\x89PNG\r\n\x1a\n", "docs/tour.gif": b"GIF8", "docs/social.png": b"\x89PNG\r\n\x1a\n", "docs/demo.mp4": b"ftyp", "docs/demo-zh.mp4": b"ftyp"}
 MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang in ("en", "zh")})
+# Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
+REVIEWED = {
+    "public/examples/resume-en.docx": "5817e5159028199ff3461484ee06f8b54f006b39d262f52998a4505b51cf9c60",
+    "public/examples/resume-en.pdf": "3b9fabcd22cefef37ef3ff1f5d498b0aac0592e0a68b8ac6caff6bd06cafa03a",
+    "public/examples/resume-en.png": "fe596d8c1974ee2874cfaa97cfd8c74ab7b807ade21c847040956b3ce5abf263",
+    "public/examples/resume-zh.docx": "28b8a52c349aaee416168f0eb47299a3c25cddac1fec0fe01974f2e4f54ad098",
+    "public/examples/resume-zh.pdf": "bd2a53f0654badcd39514f986094c64820c9f5ab8fa6efe6e10fb8d8750175de",
+    "public/examples/resume-zh.png": "3955272fce69f6bd379f04da61d15cd5c8ce79a5ca7d2c15535354e3b3627c58",
+    "server/fonts/regular.ttf": "558ef72ae64f908553a553ede7f3c3935978d0a04f245e45c401d9a2a7f4e34a",
+}
+MEDIA["server/fonts/regular.ttf"] = b"\x00\x01\x00\x00"
+for lang in ("zh", "en"):
+    for ext, header in {"pdf": b"%PDF-", "docx": b"PK\x03\x04", "png": MEDIA["docs/preview.png"]}.items():
+        MEDIA[f"public/examples/resume-{lang}.{ext}"] = header
 RULES = {
     "home directory": r"(?i)(?:/(?:Users(?!/me/)|home)/[^/\s]+|[a-z]:[\\/]+Users[\\/]+)",
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
@@ -18,7 +34,28 @@ RULES = {
 }
 
 
+def font_names(data):
+    # Scan actual TrueType metadata. Glyph instructions contain random ASCII
+    # runs that can look like addresses. The entire file is also hash-pinned.
+    count = struct.unpack_from(">H", data, 4)[0]
+    for i in range(count):
+        tag, _, offset, length = struct.unpack_from(">4sIII", data, 12 + i * 16)
+        if tag != b"name":
+            continue
+        table = data[offset:offset + length]
+        _, records, base = struct.unpack_from(">HHH", table)
+        names = []
+        for j in range(records):
+            platform, _, _, _, size, start = struct.unpack_from(">6H", table, 6 + j * 12)
+            encoding = "utf-16-be" if platform in (0, 3) else "mac_roman"
+            names.append(table[base + start:base + start + size].decode(encoding))
+        return "\n".join(names)
+    raise ValueError("Missing font metadata")
+
+
 def scan(name, data, denied):
+    if name in REVIEWED and hashlib.sha256(data).hexdigest() != REVIEWED[name]:
+        raise ValueError(f"Review changed binary before release: {name}")
     if name in MEDIA:
         header = data[4:] if name.endswith(".mp4") else data
         if not header.startswith(MEDIA[name]):
@@ -27,7 +64,7 @@ def scan(name, data, denied):
             raw = data.decode("utf8", errors="replace").casefold()
             if any(term.casefold() in raw for term in denied):
                 raise ValueError("Private denylist match. Review inputs locally.")
-        text = "\n".join(chunk.decode("ascii") for chunk in re.findall(rb"[ -~]{12,}", data))
+        text = font_names(data) if name == "server/fonts/regular.ttf" else "\n".join(chunk.decode("ascii") for chunk in re.findall(rb"[ -~]{12,}", data))
     else:
         text = data.decode("utf8")
         if "\0" in text:

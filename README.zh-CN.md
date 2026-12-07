@@ -1,26 +1,28 @@
-# ApplyTrellis
+# ApplyTrellis 开源求职工作台
 
-[免注册体验虚构案例](https://fangnster.github.io/applytrellis/#/demo) · [AI 设置与预算](docs/ai.md) · [商业化验证计划](docs/commercial.md)
+**选好岗位，讲清你的经历。** 把招聘要求和自己的经历放在一起看，按岗位写简历，面试前找回实际投递的版本。资料保存在本机，核心流程免费，不需要模型密钥。
 
-**本项目仅提供源码，请从本仓库下载。我们不为其他账号发布的桌面安装包背书。**
+[中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh#/demo) · [第一次使用](docs/first-application.zh-CN.md) · [本地安装](#更新后从哪里开始) · [English](README.md)
 
-## [从找职位到练面试，试一次完整流程](https://fangnster.github.io/applytrellis/#/demo/discover)
+本项目仅提供源码，不为其他账号发布的安装包背书。在线演示只用虚构资料。
 
-1. 搜 `后端 Python -实习`，把虚构的 Maple Harbor 岗位加入我的职位并打开。
-2. 对照岗位要求挑选能说明能力的项目，修改简历，保存这一版。
-3. 练习解释一次技术决策，回答追问，记下下次要补充的细节。
+## 先看一份完整简历
 
-本机版可按需查询 [34 个公开来源](docs/sources.md)，默认选中 4 个。搜索、匹配、简历和练习都无需模型密钥。下方视频展示早期版本。
+[中文高清图](public/examples/resume-zh.png) · [中文 PDF](public/examples/resume-zh.pdf) · [中文 Word](public/examples/resume-zh.docx) · [中英文对照与下载](https://fangnster.github.io/applytrellis/?lang=zh#/examples)
 
-![虚构职位搜索与项目证据](docs/discovery-zh.png)
+同一段电商运营经历，分别用中文和英文写成一页。示例展示怎样交代问题、行动和结果，以及哪些结论还需要核实。所有人物、机构和数字均为虚构。
 
-同时申请多个远程技术岗位时，先核实地域限制，再用项目经历逐条对照要求。投递时记录材料版本，面试时就能找回当时的说法。可选 AI 使用自己的接口和密钥，每批最多审核五个岗位，可设置 token 和费用限额。模型费用由服务商收取。
+## 从一条招聘信息开始
 
-[90 秒演示](docs/demo-zh.mp4) · [GIF](docs/tour.gif) · [MIT](LICENSE)
+1. **筛岗位**。在中文演示里搜「运营 -实习」，地点填「杭州」。已经有目标职位时，可直接打开「白榆家居」。
+2. **写简历**。挑选与岗位有关的经历，补齐时间和个人贡献，核对后保存版本。
+3. **练面试**。解释退货占比为什么变化。试着回答追问，保存后再练一次。
 
-[English](README.md) · [操作动图](docs/tour.gif) · [本地配置](docs/local.md) · [求职资料库](docs/resources.md)
+如果看到的是早先的英文案例，可在演示设置中选择「林晓 · 电商运营」。切换案例会重置本次演示。
 
-在自己的电脑上管理求职。用能核实的经历对照岗位要求，准备申请材料，跟踪面试和后续沟通。核心流程无需模型密钥。
+本机版可查询 [34 个来源](docs/sources.md)，主要覆盖海外职位。国内招聘平台的职位可通过「职位 → 添加职位」手动粘贴。暂不提供国内平台自动登录、全站搜索或代投。
+
+[可选 AI 与预算](docs/ai.md) · [早期版本演示视频](docs/demo-zh.mp4) · [求职资料库](docs/resources.md) · [商业化验证计划](docs/commercial.md)
 
 ## 更新后从哪里开始
 
@@ -85,3 +87,5 @@ python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyTre
 [参与贡献](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [发布清单](docs/launch.md) · [Career-Ops 对比测试计划](docs/benchmark.md) · [MIT 许可](LICENSE)
 
 [测试范围与限制](docs/verification.md) · [发布推广素材](docs/launch.md)
+
+随附的 Noto Sans SC 字体按 [SIL OFL 1.1](server/fonts/OFL.txt) 分发。

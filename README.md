@@ -1,5 +1,9 @@
 # ApplyTrellis
 
+[中文产品介绍](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh#/demo) · [English and Chinese résumé examples](https://fangnster.github.io/applytrellis/?lang=en#/examples)
+
+Shortlist roles, write an application you can defend and practice from the version you sent. The local app embeds fonts in PDFs and keeps Word exports editable. See the [English sample](public/examples/resume-en.png) or [Chinese sample](public/examples/resume-zh.png). The bundled font uses the [SIL OFL](server/fonts/OFL.txt).
+
 [Try the fictional demo](https://fangnster.github.io/applytrellis/#/demo) · [AI setup and budgets](docs/ai.md) · [中文视频](docs/demo-zh.mp4)
 
 **Source only.** Download from this repository. We do not distribute or endorse desktop installers from other accounts.

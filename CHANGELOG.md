@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.2
+
+- Embed Noto Sans SC subsets in local PDF exports. Re-export older documents to get the fix. Unsupported glyphs now trigger an actionable error.
+- Improve A4 section hierarchy, wrapping and spacing. Offer matching Chinese and English examples as images, PDF and editable Word files.
+- Start in the browser language, preserve manual choices and change generated résumé headings independently. Original facts stay in their original language.
+- Add a fictional Hangzhou retail case, bilingual city search and interview follow-ups on returns. See the [Chinese guide](docs/first-application.zh-CN.md).
+
 ## 0.3.0-preview.1
 
 - Choose among 34 public sources, see partial results, retry failures and remember a search locally.

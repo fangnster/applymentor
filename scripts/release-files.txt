@@ -17,6 +17,7 @@ docs/demo-zh.mp4
 docs/demo.mp4
 docs/discovery-en.png
 docs/discovery-zh.png
+docs/first-application.zh-CN.md
 docs/integrations.md
 docs/launch.md
 docs/local.md
@@ -30,6 +31,12 @@ index.html
 package-lock.json
 package.json
 playwright.config.ts
+public/examples/resume-en.docx
+public/examples/resume-en.pdf
+public/examples/resume-en.png
+public/examples/resume-zh.docx
+public/examples/resume-zh.pdf
+public/examples/resume-zh.png
 public/library.json
 public/mark.svg
 requirements.txt
@@ -39,6 +46,9 @@ server/ai.py
 server/backup.py
 server/core_files.py
 server/core_scan.py
+server/fonts/OFL.txt
+server/fonts/README.md
+server/fonts/regular.ttf
 server/google_local.py
 server/integrations.py
 server/main.py

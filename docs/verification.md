@@ -1,3 +1,11 @@
+# 0.3.0-preview.2 · Bilingual exports and first use
+
+The old sample referenced a non-embedded Chinese font. It opened on the test Mac, so the exact viewer failure was not reproduced. New PDF exports embed TrueType subsets with Unicode maps. The regression suite checks multi-page embedding and explicit errors for unsupported characters.
+
+We exported both fictional retail résumés through the local API, compared extracted text ignoring whitespace, and inspected macOS PDFKit and Poppler renders. Poppler used a font configuration with no system directories. Both Word documents rendered on one A4 page in LibreOffice. Other Word viewers can substitute fonts. Re-export previously downloaded PDFs to apply the fix.
+
+The production build passed 91 Python tests, 36 Node tests and 33 browser scenarios locally. The new Chinese flow covers city filtering, résumé editing, interview follow-up and reopening a saved practice record. We also checked both languages at 320, 390 and 1280 pixels. [Real-world validation questions](first-application.zh-CN.md) still need feedback from applicants.
+
 # 0.3.0-preview.1 verification · 搜索与申请准备
 
 On 2026-12-07 the production build passed locally with 89 Python tests, 36 Node tests and 32 Chromium scenarios in isolated workspaces. Browser checks include navigation at desktop and mobile widths, settings, search recovery, evidence selection, saved versions and practice. External AI and account actions use fixtures. No paid calls or real applications were required.

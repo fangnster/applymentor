@@ -180,6 +180,60 @@ export function Library({ t, zh }: any) {
     </>
   );
 }
+export function ResumeExample({ t, zh }) {
+  const [choice, choose] = useState("");
+  const lang = choice || (zh ? "zh" : "en");
+  const base = "./examples/resume-" + lang;
+  return (
+    <div className="resume-example">
+      <div>
+        <h3>
+          {t("One application in two languages", "同一段经历，两种简历写法")}
+        </h3>
+        <p>
+          {t(
+            "A fictional retail specialist investigated returns. Notice how the résumé separates the problem, the candidate’s contribution and the limits of the results.",
+            "这份虚构的电商运营简历，写的是一次退货分析。先交代为什么查，再写自己做了什么，最后说明结果怎样统计，以及促销可能带来的影响。",
+          )}
+        </p>
+        <p>
+          {t(
+            "Use the Word file as a starting point. Replace all examples with your own facts. If you lack a metric, describe what changed and how you checked it.",
+            "可下载 Word 作为底稿。请替换所有示例内容。没有可靠数字时，写清交付了什么、谁在使用、怎么验证即可。",
+          )}
+        </p>
+        <label>
+          {t("Sample language", "样例语言")}
+          <select value={lang} onChange={(e) => choose(e.target.value)}>
+            <option value="zh">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <div className="actions left">
+          <a className="btn primary" href={base + ".pdf"} download>
+            {t("Download PDF", "下载 PDF")}
+          </a>
+          <a className="btn" href={base + ".docx"} download>
+            {t("Edit in Word", "下载 Word")}
+          </a>
+        </div>
+        <a href={base + ".png"} target="_blank" rel="noreferrer">
+          {t("Open full-size image", "查看高清图片")} ↗
+        </a>
+      </div>
+      <a href={base + ".png"} target="_blank" rel="noreferrer">
+        <img
+          loading="lazy"
+          src={base + ".png"}
+          alt={t(
+            "Fictional e-commerce résumé",
+            "电商运营简历样例，仅含虚构资料",
+          )}
+        />
+      </a>
+    </div>
+  );
+}
 export function Site({ t, zh, toggle, route, preview }: any) {
   const demo = "#/demo",
     install = "#/install";
@@ -189,6 +243,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
         <Brand />
         <nav>
           <a href="#/features">{t("Features", "功能")}</a>
+          <a href="#/examples">{t("Résumés", "简历样例")}</a>
           <a href="#/library">{t("Resources", "资源")}</a>
           <a href={install}>{t("Quick start", "快速开始")}</a>
         </nav>
@@ -202,7 +257,15 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </a>
         </div>
       </header>
-      {route === "library" ? (
+      {route === "examples" ? (
+        <main className="reading">
+          <h1>{t("Résumé examples", "中英文简历样例")}</h1>
+          <ResumeExample {...{ t, zh }} />
+          <a href="#/demo/discover">
+            {t("Try with a fictional job", "选一个虚构职位试写简历")} →
+          </a>
+        </main>
+      ) : route === "library" ? (
         <main className="reading">
           <Library {...{ t, zh }} />
         </main>
@@ -241,7 +304,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <p>
             {t(
               "Add a résumé, confirm your experience and paste a job description. Rule-based checks work offline. Optional AI, mail and calendar require separate configuration. See the included local and integration guides.",
-              "导入简历，确认经历，粘贴岗位描述。规则检查可离线使用。模型、邮箱和日历需额外配置，详见随附指南。",
+              "在「个人档案」导入简历，核对经历。打开「职位 → 添加职位」，粘贴一条招聘信息。进入该职位，挑选经历、编辑简历并保存版本。收到面试邀请后，再回到同一职位练习。以上步骤无需模型、邮箱或日历。",
             )}
           </p>
         </main>
@@ -249,15 +312,15 @@ export function Site({ t, zh, toggle, route, preview }: any) {
         <>
           <section className="hero">
             <h1>
-              {t("Your job search,", "你的求职进程，")}
+              {t("Find a role.", "选好岗位，")}
               <br />
-              {t("in ", "")}
-              <em>{t("one place.", "一处掌握。")}</em>
+
+              <em>{t("Tell your story.", "讲清你的经历。")}</em>
             </h1>
             <p>
               {t(
-                "An open-source, local-first workspace to find the right jobs, tailor applications and prepare for interviews.",
-                "开源求职工作台，帮你筛选职位、定制申请材料、准备面试。数据保存在本地，你决定何时分享。",
+                "Compare jobs against your experience, tailor a résumé and rehearse with the version you sent.",
+                "把招聘要求和你的经历放在一起看，选出值得投的岗位，写一份有针对性的简历。收到面试邀请后，用投出去的那一版练习追问。",
               )}
             </p>
             <div className="actions">
@@ -268,6 +331,16 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               <a className="btn" href={install}>
                 <Download />
                 {t("Install locally", "本地安装")}
+              </a>
+            </div>
+            <div className="intro-links">
+              {t(
+                "Open source · Local storage · Optional AI",
+                "开源免费 · 资料存在本机 · 无需配置 AI",
+              )}
+              <br />
+              <a href="#/examples">
+                {t("See Chinese and English résumés", "先看中英文简历样例")} →
               </a>
             </div>
             {local && !import.meta.env.DEV && (
@@ -288,26 +361,26 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               {[
                 [
                   Compass,
-                  t("Check the fine print", "核实限制"),
+                  t("Which jobs deserve time?", "哪些岗位值得投？"),
                   t(
-                    "Separate skill overlap from location and sponsorship. Flag questions before spending time on an application.",
-                    "分开判断技能、地域与签证，先处理不确定的条件。",
+                    "Check location and essential skills first. Save a shortlist and mark questions for the recruiter.",
+                    "先看工作地点和硬性要求，再对照自己的经历。把值得投的岗位留下，拿不准的条件记下来问招聘方。",
                   ),
                 ],
                 [
                   Layers,
-                  t("Show your work", "用经历证明能力"),
+                  t("What can you show?", "简历该写什么？"),
                   t(
                     "Connect job requirements to projects you can explain. Keep the exact résumé you submitted.",
-                    "把要求关联到真实项目，保留每次提交的准确版本。",
+                    "挑一两件和岗位最相关的事，写清你做了什么、结果如何。核对事实，保存实际投递的版本。",
                   ),
                 ],
                 [
                   ShieldCheck,
-                  t("Stay in control", "自己掌握进度"),
+                  t("What will they ask?", "面试会怎么追问？"),
                   t(
-                    "Review outgoing messages, keep track of interviews and turn missing evidence into a practice plan.",
-                    "审核外发信息、安排面试，把能力缺口变成实践任务。",
+                    "Reopen the résumé you sent. Explain a decision, answer a follow-up and try again after reviewing your first answer.",
+                    "打开当时投递的简历，练习解释一次选择。回答追问后，对照上次记录，把没讲清的地方再练一遍。",
                   ),
                 ],
               ].map(([I, h, p]: any) => (
@@ -320,8 +393,19 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </div>
           </section>
           <section className="reading">
+            <ResumeExample {...{ t, zh }} />
             <h2>{t("Before you start", "开始之前")}</h2>
             {[
+              [
+                t(
+                  "Can I use a posting from another site?",
+                  "在国内招聘网站看到职位，怎么用？",
+                ),
+                t(
+                  "In the local app, open Jobs, then Add jobs. Paste a description you may use, keep the original link and remove private contact details. Built-in feeds mainly cover international roles.",
+                  "本机版打开「职位 → 添加职位」，粘贴你有权使用的岗位描述，保留原链接，去掉招聘方私人联系方式。内置来源以海外岗位为主，目前不自动登录或抓取国内招聘平台。",
+                ),
+              ],
               [
                 t("Can I try it without an account?", "体验需要账号吗？"),
                 t(

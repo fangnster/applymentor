@@ -64,6 +64,13 @@ export function fromPreset(value: any) {
 const empty: any[] = [];
 const sample = [
   {
+    id: "sample-retail",
+    company: "晴川百货",
+    title: "店铺运营专员",
+    location: "杭州",
+    jd: "要求能用 Excel 核对销售和退款数据。负责促销复盘，与客服一起排查退货原因。加分项为 SQL。",
+  },
+  {
     id: "sample-api",
     title: "Backend Engineer",
     company: "Maple Harbor",
@@ -441,16 +448,38 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
           : t("Find live jobs", "在线找职位")}
       </h1>
       <p>
-        {demo
+        {demo && s.demoIndex === 3
           ? t(
-              "Fictional roles and evidence. Try backend, then compare a location restriction with a skill gap.",
-              "这里使用虚构岗位和经历。试搜「后端」，对比地域限制和技能缺口。",
+              "Search for 运营 in 杭州. Compare the retail role with the internship and check the original requirements.",
+              "试搜「运营」，地点填「杭州」。比较两个正式岗位和一个实习岗位，看看哪些要求能用自己的经历说明。",
             )
-          : t(
-              "Read public listings, then refine them here. Your keywords and résumé stay on this device during search.",
-              "从公开招聘板读取职位，再在本机筛选。搜索时不会发送你的关键词或简历。",
-            )}
+          : demo
+            ? t(
+                "Fictional roles and evidence. Try backend, then compare a location restriction with a skill gap.",
+                "这里使用虚构岗位和经历。试搜「后端」，对比地域限制和技能缺口。",
+              )
+            : t(
+                "Read public listings, then refine them here. Your keywords and résumé stay on this device during search.",
+                "从公开招聘板读取职位，再在本机筛选。搜索时不会发送你的关键词或简历。",
+              )}
       </p>
+      {!demo && (
+        <p>
+          {t(
+            "Already found a posting? Built-in feeds mainly cover international roles.",
+            "内置来源以海外岗位为主。在国内招聘网站看到合适的职位，可以直接添加。",
+          )}{" "}
+          <button onClick={() => go("sources")}>
+            {t("Paste a posting", "粘贴国内或其他职位")}
+          </button>
+        </p>
+      )}
+      {demo && zh && s.demoIndex !== 3 && (
+        <p>
+          想练习中文求职？可在<a href="#/demo/settings">演示设置</a>选择「林晓 ·
+          电商运营」。切换会重置本次虚构练习。
+        </p>
+      )}
       <form
         className="box search-form"
         onSubmit={(e) => {
@@ -462,7 +491,11 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
           <Field
             label={t("Role, company or skill", "职位、公司或技能")}
             type="search"
-            placeholder={t("Backend Python -intern", "后端 Python -实习")}
+            placeholder={
+              demo && s.demoIndex === 3
+                ? "运营 Excel -实习"
+                : t("Backend Python -intern", "后端 Python -实习")
+            }
             value={query}
             set={(query) => change({ query, limit: 20 })}
           />

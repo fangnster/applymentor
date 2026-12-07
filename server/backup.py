@@ -180,6 +180,7 @@ job = record(
     submittedDocuments=array(document),
     submittedEvidence=array(evidence),
     resumeEvidence=array(evidence),
+    resumeChinese=boolean,
     includeOriginal=boolean,
     practice=record(
         dict(

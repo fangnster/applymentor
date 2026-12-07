@@ -196,6 +196,11 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
   const update = (patch) => edit(j, { practice: { ...p, ...patch } });
   const prompts: [RegExp, string, string][] = [
     [
+      /excel|power query|退货|电商|对账/i,
+      "Walk me through a discrepancy in orders or returns. How did you check the records and decide what to change?",
+      "讲一次你发现订单或退货数据异常的经历。你怎样核对原始记录，最后推动了什么改动？",
+    ],
+    [
       /sql|postgres|database|数据库/i,
       "Tell me about a slow query or a data consistency problem. How did you isolate the cause and verify your fix?",
       "讲一次慢查询或数据一致性问题。你如何定位原因，又如何确认修复有效？",
@@ -236,7 +241,10 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       "你如何判断一次模型改动是否值得上线？讲一个原先评估没有发现的失败案例。",
     ],
   ];
-  const prompt = prompts.find(([pattern]) => pattern.test(p.focus));
+  const prompt =
+    /运营|retail|e-commerce/i.test(j.title) && /^sql$/i.test(p.focus)
+      ? prompts[0]
+      : prompts.find(([pattern]) => pattern.test(p.focus));
   const question =
     j.company +
     " · " +
@@ -250,24 +258,30 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           "Describe a project decision related to this requirement. What did you personally change, and how did you check the result?",
           "结合这项要求讲一次项目决策。你本人改变了什么？如何核实结果？",
         ));
-  const follow = /collaborat|team|stakeholder|沟通|团队|协作/i.test(p.focus)
-    ? t(
-        "Who disagreed with that decision, and what did you change after hearing their concerns?",
-        "当时谁有不同意见？听过对方的顾虑后，你调整了什么？",
-      )
-    : /data|metric|analyt|sql|数据|指标/i.test(p.focus)
+  const follow =
+    /退货|退款/.test(j.jd) && /excel|sql|退货|退款/i.test(p.focus)
       ? t(
-          "What comparison helped you check the result, and what else could explain it?",
-          "你用什么对照来验证结果？还有哪些因素可能造成同样的变化？",
+          "What was the denominator? How would you separate the effect of a promotion from the listing change?",
+          "你算退货占比时，分母是什么？如果同期还有促销，你会怎样判断详情页改版起了多大作用？",
         )
-      : t(
-          "Which alternative did you rule out for “" +
-            p.focus +
-            "”, and what evidence would make you reconsider?",
-          "围绕「" +
-            p.focus +
-            "」，你排除了哪个方案？出现什么证据时，你会重新考虑？",
-        );
+      : /collaborat|team|stakeholder|沟通|团队|协作/i.test(p.focus)
+        ? t(
+            "Who disagreed with that decision, and what did you change after hearing their concerns?",
+            "当时谁有不同意见？听过对方的顾虑后，你调整了什么？",
+          )
+        : /data|metric|analyt|sql|数据|指标/i.test(p.focus)
+          ? t(
+              "What comparison helped you check the result, and what else could explain it?",
+              "你用什么对照来验证结果？还有哪些因素可能造成同样的变化？",
+            )
+          : t(
+              "Which alternative did you rule out for “" +
+                p.focus +
+                "”, and what evidence would make you reconsider?",
+              "围绕「" +
+                p.focus +
+                "」，你排除了哪个方案？出现什么证据时，你会重新考虑？",
+            );
   const tips = criteria
     .filter((_, i) => !p.checks.includes(String(i)))
     .map((c) => c[1]);

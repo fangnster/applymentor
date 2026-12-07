@@ -1,9 +1,12 @@
+import re
 from io import BytesIO
 from pathlib import Path
 from typing import Literal
 from zipfile import ZipFile
 
 from docx import Document
+from threading import Lock
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor, Mm
 from reportlab.lib.colors import HexColor
@@ -12,10 +15,15 @@ from pydantic import BaseModel, Field
 from pypdf import PdfReader
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
-pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+FONT = "ResumeSC"
+pdfmetrics.registerFont(
+    TTFont(FONT, str(Path(__file__).parent / "fonts" / "regular.ttf"))
+)
+# ReportLab keeps per-document subset state on its registered font.
+_pdf_lock = Lock()
 
 
 def read_file(file: UploadFile):
@@ -84,7 +92,29 @@ def layout(text, resume):
         "技能",
         "项目经历",
         "个人简介",
+        "个人优势",
+        "核心能力",
+        "实习经历",
+        "工作经验",
+        "项目经验",
+        "专业证书",
+        "荣誉奖项",
+        "校园经历",
+        "语言能力",
+        "自我评价",
+        "技能特长",
+        "个人总结",
+        "职业概述",
+        "培训经历",
+        "awards",
+        "languages",
+        "internships",
+        "professional summary",
+        "selected projects",
+        "core skills",
+        "profile",
     }
+    chinese = any("\u4e00" <= c <= "\u9fff" for c in text)
     first = True
     gap = False
     for line in text.expandtabs().splitlines():
@@ -93,7 +123,9 @@ def layout(text, resume):
             continue
         key = line.strip().lower().rstrip(":：")
         section = resume and key in headings
-        target = resume and key.startswith(("target role ·", "目标职位 ·"))
+        target = resume and key.startswith(
+            ("target role ·", "目标职位 ·", "求职意向", "目标岗位", "target role:")
+        )
         bullet = resume and line.lstrip().startswith(("- ", "• "))
         kind = (
             "section"
@@ -101,14 +133,24 @@ def layout(text, resume):
             else "target"
             if target
             else "name"
-            if first and len(line) < 90
+            if resume and first and not bullet and len(line) < 90
             else "bullet"
             if bullet
             else "body"
         )
-        size = {"name": 21, "section": 13, "target": 12}.get(kind, 11)
+        if (
+            resume
+            and kind == "body"
+            and "    " in line.strip()
+            and re.search(r"(?:19|20)\d{2}", line)
+            and len(line) < 120
+        ):
+            kind = "entry"
+        size = {"name": 23, "section": 14, "target": 12}.get(
+            kind, 12 if chinese and resume else 11
+        )
         color = "214878" if kind in ("section", "target") else "182331"
-        before = 0 if first else 13 if section else 9 if gap else 4
+        before = 0 if first else 17 if section else 9 if gap else 5
         yield line, kind, size, color, before
         first = gap = False
 
@@ -123,73 +165,131 @@ def word_file(text, out, resume):
     for line, kind, size, color, before in layout(text, resume):
         para = doc.add_paragraph(style="Heading 1" if kind == "section" else "Normal")
         fmt = para.paragraph_format
-        fmt.keep_with_next = kind in ("name", "section", "target")
+        fmt.keep_with_next = kind in ("name", "section", "target", "entry")
         fmt.widow_control = True
         fmt.space_before = Pt(before)
         fmt.space_after = Pt(0)
-        fmt.line_spacing = 1.18
+        fmt.line_spacing = Pt(size * 1.52)
+        if kind == "section":
+            fmt.space_after = Pt(5)
+            borders = OxmlElement("w:pBdr")
+            edge = OxmlElement("w:bottom")
+            for key, value in {
+                "val": "single",
+                "sz": "5",
+                "space": "3",
+                "color": "BCD0DC",
+            }.items():
+                edge.set(qn("w:" + key), value)
+            borders.append(edge)
+            props = para._p.get_or_add_pPr()
+            props.insert_element_before(borders, "w:spacing", "w:ind", "w:jc")
         if kind == "bullet":
             fmt.left_indent = Pt(12)
             fmt.first_line_indent = Pt(-12)
         run = para.add_run(line)
         run.font.name = "Arial"
         # Give East Asian text its own font. Readers can substitute a local CJK face.
-        run._element.rPr.rFonts.set(qn("w:eastAsia"), "Arial Unicode MS")
+        run._element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
         run.font.size = Pt(size)
-        run.font.bold = kind in ("name", "section")
+        run.font.bold = kind in ("name", "section", "entry")
         run.font.color.rgb = RGBColor.from_string(color)
     doc.core_properties.author = ""
     doc.core_properties.last_modified_by = ""
     doc.save(out)
 
 
+def wrapped(line, size, bullet, width):
+    # Measure once per character. Keep Latin words together where possible
+    # and avoid starting Chinese lines with closing punctuation.
+    widths = [pdfmetrics.stringWidth(c, FONT, size) for c in line]
+    start = 0
+    while start < len(line):
+        indent = 12 if start and bullet else 0
+        end = start
+        used = 0
+        while end < len(line) and used + widths[end] <= width - indent:
+            used += widths[end]
+            end += 1
+        if end < len(line):
+            if line[end].isascii() and line[end].isalnum():
+                split = end
+                while (
+                    split > start
+                    and line[split - 1].isascii()
+                    and line[split - 1].isalnum()
+                ):
+                    split -= 1
+                if split > start:
+                    end = split
+            while end > start + 1 and (
+                line[end] in "，。、；：？！）》】”’％" or line[end - 1] in "（《【“‘"
+            ):
+                end -= 1
+        end = max(start + 1, end)
+        yield line[start:end].rstrip(), indent
+        start = end
+        while start < len(line) and line[start] == " ":
+            start += 1
+
+
 def pdf_file(text, out, resume=False):
+    text = text.replace("\ufeff", "").replace("\u200b", "").replace("\ufe0f", "")
+    widths = pdfmetrics.getFont(FONT).face.charToGlyph
+    missing = sorted(
+        ord(c)
+        for c in set(text)
+        if not c.isspace() and (ord(c) > 65535 or not widths.get(ord(c)))
+    )
+    if missing:
+        codes = ", ".join(f"U+{n:04X}" for n in missing[:6])
+        raise HTTPException(
+            422,
+            f"PDF 缺少字形（{codes}）。请替换这些字符或导出 Word。 "
+            "Replace unsupported characters or export DOCX.",
+        )
+    if not text.strip():
+        raise HTTPException(422, "请先填写正文。 Enter text before exporting.")
     width, height = A4
-    canvas = Canvas(out, pagesize=A4)
+    canvas = Canvas(out, pagesize=A4, initialFontName=FONT)
     canvas.setTitle("Resume" if resume else "Application")
     canvas.setAuthor("")
-    y = height - 54
+    y = height - 51
     for line, kind, size, color, before in layout(text, resume):
-        try:
-            line.encode("cp1252")
-            font = "Helvetica-Bold" if kind in ("name", "section") else "Helvetica"
-        except UnicodeEncodeError:
-            font = "STSong-Light"
-        y -= before
-        indent = 0
-        reserve = 28 if kind in ("name", "section", "target") else 0
-        while line:
-            if y - size - reserve < 48:
+        rows = list(wrapped(line, size, kind == "bullet", width - 108))
+        leading = size * 1.53
+        keep = (
+            len(rows)
+            if kind in ("name", "section", "target", "entry")
+            else min(2, len(rows))
+        )
+        reserve = 33 if kind in ("name", "section", "target", "entry") else 0
+        if y - before - keep * leading - reserve < 44 and y < height - 51:
+            canvas.showPage()
+            y = height - 51
+        else:
+            y -= before
+        for i, (part, indent) in enumerate(rows):
+            if y - leading * (2 if len(rows) - i == 2 else 1) < 44:
                 canvas.showPage()
-                y = height - 54
-            reserve = 0
-            count = 0
-            used = 0
-            for char in line:
-                used += pdfmetrics.stringWidth(char, font, size)
-                if used > width - 108 - indent:
-                    break
-                count += 1
-            if count < len(line):
-                space = line.rfind(" ", 0, count)
-                if space > 0 and (font != "STSong-Light" or space > count // 2):
-                    count = space + 1
-            canvas.setFont(font, size)
-            canvas.setFillColor(HexColor("#" + color))
-            text_line = canvas.beginText(54 + indent, y - size)
-            for i, segment in enumerate(line[:count].split("·")):
-                if i:
-                    text_line.setFont("Helvetica", size)
-                    text_line.textOut("·")
-                if segment:
-                    text_line.setFont(font, size)
-                    text_line.textOut(segment)
-            canvas.drawText(text_line)
-            y -= size + 4
-            indent = 12 if kind == "bullet" else 0
-            line = line[count:]
-            if not line:
-                break
+                y = height - 51
+            ink = HexColor("#" + color)
+            canvas.setFillColor(ink)
+            canvas.setStrokeColor(ink)
+            canvas.setLineWidth(size * 0.023)
+            obj = canvas.beginText(54 + indent, y - size)
+            obj.setFont(FONT, size)
+            if kind in ("name", "section", "entry"):
+                obj.setTextRenderMode(2)
+            obj.textOut(part)
+            obj.setTextRenderMode(0)
+            canvas.drawText(obj)
+            y -= leading
+        if kind == "section":
+            canvas.setStrokeColor(HexColor("#BCD0DC"))
+            canvas.setLineWidth(0.65)
+            canvas.line(54, y, width - 54, y)
+            y -= 4
     canvas.save()
 
 
@@ -199,7 +299,8 @@ def export_file(body: Export):
         word_file(body.text, out, body.resume)
         mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     else:
-        pdf_file(body.text, out, body.resume)
+        with _pdf_lock:
+            pdf_file(body.text, out, body.resume)
         mime = "application/pdf"
     return Response(
         out.getvalue(),

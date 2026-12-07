@@ -73,8 +73,19 @@ function Root() {
       removeEventListener("hashchange", check);
     };
   }, []);
+  const requestedLanguage = new URLSearchParams(location.search).get("lang");
   const [hash, H] = use(location.hash),
-    [zh, Z] = use(localStorage.language === "zh"),
+    [zh, Z] = use(
+      (
+        (requestedLanguage === "zh" || requestedLanguage === "en"
+          ? requestedLanguage
+          : null) ||
+        localStorage.language ||
+        navigator.language
+      )
+        .toLowerCase()
+        .startsWith("zh"),
+    ),
     [dark, D] = use(localStorage.theme === "dark");
   useEffect(() => {
     const change = () => H(location.hash);
@@ -85,6 +96,9 @@ function Root() {
   const page = (rawPage || "today").split("?")[0].toLowerCase();
   useEffect(() => {
     document.documentElement.lang = zh ? "zh-CN" : "en";
+    document.title = zh
+      ? "ApplyTrellis · 开源求职工作台"
+      : "ApplyTrellis · Open-source job search workspace";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (route === "features")
       document.querySelector("#features")?.scrollIntoView();
@@ -96,6 +110,11 @@ function Root() {
       zh,
       toggle: () => {
         localStorage.language = zh ? "en" : "zh";
+        const url = new URL(location.href);
+        if (url.searchParams.has("lang")) {
+          url.searchParams.set("lang", localStorage.language);
+          history.replaceState(history.state, "", url);
+        }
         Z(!zh);
       },
       dark,
@@ -142,7 +161,15 @@ function Root() {
   return (
     <Site
       {...props}
-      preview={<Workspace {...props} demo preview page="today" />}
+      preview={
+        <Workspace
+          key={zh ? "zh" : "en"}
+          {...props}
+          demo
+          preview
+          page="today"
+        />
+      }
     />
   );
 }
@@ -151,8 +178,9 @@ function Workspace(props: any) {
   const [s, S] = use<any>(() =>
       demo
         ? preview
-          ? seed()
-          : JSON.parse(sessionStorage.getItem("fiction") || "null") || seed()
+          ? seed(zh ? 3 : 0)
+          : JSON.parse(sessionStorage.getItem("fiction") || "null") ||
+            seed(zh ? 3 : 0)
         : null,
     ),
     [error, E] = use(""),
@@ -724,12 +752,22 @@ function Workspace(props: any) {
           {guide && (
             <div className="notice spread">
               <span>
-                {t(
-                  "Try the 3-minute tour. Start with a remote role that has a location restriction.",
-                  "三分钟体验。从一个有地域限制的远程岗位开始。",
-                )}
+                {s.demoIndex === 3
+                  ? t(
+                      "Try the retail case. Select evidence, save a résumé and practice explaining a change in returns.",
+                      "用林晓的虚构经历试一次。挑选与电商运营相关的经历，保存简历，再练习解释退货率为什么变化。",
+                    )
+                  : t(
+                      "Try the 3-minute tour. Start with a remote role that has a location restriction.",
+                      "三分钟体验。从一个有地域限制的远程岗位开始。",
+                    )}
               </span>
-              <button className="primary" onClick={() => go("job/demo1")}>
+              <button
+                className="primary"
+                onClick={() =>
+                  go(s.demoIndex === 3 ? "job/demo0" : "job/demo1")
+                }
+              >
                 {t("Start tour", "开始体验")} →
               </button>
               <button onClick={() => save({ ...s, hideGuide: true })}>

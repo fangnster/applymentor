@@ -280,7 +280,7 @@ test("each Chinese destination has its own visible heading and fits desktop and 
       "app/tasks": "下一步",
       "demo/jobs": "职位",
       "demo/applications": "申请管理",
-      "demo/job/demo0": "Backend Engineer",
+      "demo/job/demo0": "电商运营专员",
       library: "求职资源库",
       install: "在本机运行",
     })) {

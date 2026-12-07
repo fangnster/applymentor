@@ -2,7 +2,7 @@ import { Practice, Sources, resumePlan } from "./Craft";
 import { currentProvider } from "./Review";
 import Interviews from "./Interviews";
 import React, { useState as use } from "react";
-import { api, Field, Logo, safe, download } from "./common";
+import { api, Field, Logo, safe, download, ResumeExample } from "./common";
 import {
   evaluate,
   pack,
@@ -24,8 +24,17 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
     submitted = !!j.submitted,
     version = (j.versions || []).length + 1;
   const evidence = s.evidence.filter((e) => e.confirmed);
-  const plan = resumePlan(j, s, t);
+  const chinese =
+    j.resumeChinese ??
+    (draft.match(/^目标职位 · /m)
+      ? true
+      : draft.match(/^Target role · /m)
+        ? false
+        : zh);
+  const headings = (en, cn) => (chinese ? cn : en);
+  const plan = resumePlan(j, s, headings);
   const references = {
+    resumeChinese: chinese,
     resumeEvidence: plan.chosen,
     includeOriginal: plan.includeOriginal,
   };
@@ -592,7 +601,7 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             <Sources
               {...{ j, s, t, plan, go }}
               edit={(job, patch) => {
-                const next = resumePlan({ ...job, ...patch }, s, t);
+                const next = resumePlan({ ...job, ...patch }, s, headings);
                 edit(job, {
                   ...patch,
                   ...(draft === plan.text
@@ -614,6 +623,58 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
             </details>
           )}
           <div className="craft-editor">
+            {kind === "Resume" && (
+              <>
+                <label>
+                  {t("Résumé headings", "简历标题语言")}
+                  <select
+                    value={chinese ? "zh" : "en"}
+                    onChange={(e) => {
+                      const cn = e.target.value === "zh";
+                      const updated = draft
+                        .replace(
+                          /^(Target role · |目标职位 · )/m,
+                          cn ? "目标职位 · " : "Target role · ",
+                        )
+                        .replace(
+                          /^(Selected work|代表经历)$/m,
+                          cn ? "代表经历" : "Selected work",
+                        );
+                      edit(j, {
+                        resumeChinese: cn,
+                        ...(draft
+                          ? { drafts: { ...j.drafts, Resume: updated } }
+                          : {}),
+                      });
+                    }}
+                  >
+                    <option value="zh">简体中文</option>
+                    <option value="en">English</option>
+                  </select>
+                </label>
+                <small>
+                  {t(
+                    "Changes the generated headings only. Write the job title and your experience in the language of the posting.",
+                    "只切换自动生成的标题。职位名和经历保留原文，请按招聘方要求自行改写。",
+                  )}
+                </small>
+                <details>
+                  <summary>
+                    {t(
+                      "Writing and layout tips with examples",
+                      "怎么写、怎么排版？查看中英文样例",
+                    )}
+                  </summary>
+                  <p>
+                    {t(
+                      "Put your name first. Give Experience, Projects, Education and Skills their own lines. Start each contribution with a dash and a space. Save the exact version you send.",
+                      "第一行写姓名，下一行写城市和联系方式。「工作经历」「项目经历」「教育背景」「专业技能」等标题单独占一行，导出时自动分节。每条经历用短横线和空格开头。应届生可以把实习和项目放在前面。投递前保存最终版本。",
+                    )}
+                  </p>
+                  <ResumeExample t={t} zh={chinese} />
+                </details>
+              </>
+            )}
             <Field
               area
               rows={14}
@@ -725,7 +786,14 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
         {(j.versions || []).map((v, i) => (
           <details key={i}>
             <summary>
-              v{i + 1} · {v.kind} · {v.at}
+              v{i + 1} ·{" "}
+              {t(
+                v.kind,
+                { Resume: "简历", Letter: "求职信", Answers: "申请短答" }[
+                  v.kind
+                ] || v.kind,
+              )}{" "}
+              · {v.at}
             </summary>
             <pre>{v.text}</pre>
             {v.kind === "Resume" && v.evidence?.length > 0 && (
@@ -766,6 +834,11 @@ export function Detail({ s, j, edit, go, run, grade, t, demo, zh, save }: any) {
                   drafts: { ...j.drafts, [v.kind]: v.text },
                   ...(v.kind === "Resume" && v.evidence
                     ? {
+                        resumeChinese: /^目标职位 · /m.test(v.text)
+                          ? true
+                          : /^Target role · /m.test(v.text)
+                            ? false
+                            : chinese,
                         resumeEvidence: v.evidence,
                         ...(v.includeOriginal !== undefined
                           ? { includeOriginal: v.includeOriginal }

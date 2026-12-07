@@ -356,3 +356,33 @@ def test_resume_exports_keep_text_and_section_structure(client):
     assert len(pdf.pages) == 1
     for line in text.splitlines():
         assert line in pdf.pages[0].extract_text()
+
+
+def test_chinese_pdf_embeds_readable_glyphs_on_every_page(client):
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    line = "负责订单对账，核对退款记录。Python 与 SQL"
+    text = "林晓\n求职意向：数据分析师\n项目经历\n" + (line + "\n") * 90
+    result = client.post(
+        "/api/v1/export", json={"text": text, "format": "pdf", "resume": True}
+    )
+    pdf = PdfReader(BytesIO(result.content))
+    assert len(pdf.pages) > 1
+    for page in pdf.pages:
+        assert line in page.extract_text()
+        fonts = [f.get_object() for f in page["/Resources"]["/Font"].values()]
+        assert all("STSong" not in f["/BaseFont"] for f in fonts)
+        assert any(
+            "/ToUnicode" in f
+            and "/FontFile2" in f["/FontDescriptor"].get_object()
+            and f["/FontDescriptor"]["/FontFile2"].get_data()
+            for f in fonts
+            if "/FontDescriptor" in f
+        )
+
+
+def test_missing_glyph_is_reported_instead_of_blank_export(client):
+    result = client.post("/api/v1/export", json={"text": "姓名\u0378", "format": "pdf"})
+    assert result.status_code == 422
+    assert "U+0378" in result.text

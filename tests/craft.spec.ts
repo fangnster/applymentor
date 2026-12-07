@@ -91,7 +91,7 @@ test("Chinese résumé and practice protect edits when restoring or changing top
   ).toHaveLength(1);
   await click(/保存版本/);
   await draft.fill("手动修改的正文");
-  await p.getByText(/^v1 · Resume/).click();
+  await p.getByText(/^v1 · 简历/).click();
   p.once("dialog", (d) => d.dismiss());
   await click("载入编辑器");
   await expect(draft).toHaveValue("手动修改的正文");
@@ -173,3 +173,86 @@ test(
     }
   },
 );
+
+test("Chinese browser gets readable samples and can keep English headings without losing edits", async ({
+  page: p,
+  browser,
+}) => {
+  const cn = await browser.newContext({
+    locale: "zh-CN",
+    viewport: { width: 390, height: 844 },
+    baseURL: test.info().project.use.baseURL,
+  });
+  try {
+    const page = await cn.newPage();
+    await page.goto("/#/examples");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await expect(
+      page.getByRole("heading", { name: "中英文简历样例" }),
+    ).toBeVisible();
+    for (const lang of ["zh", "en"]) {
+      await page.getByLabel("样例语言").selectOption(lang);
+      const img = page.locator(".resume-example img");
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          img.evaluate(
+            (i: HTMLImageElement, lang: string) =>
+              i.complete &&
+              i.naturalWidth > 800 &&
+              i.src.endsWith("resume-" + lang + ".png"),
+            lang,
+          ),
+        )
+        .toBe(true);
+      for (const [name, ext] of [
+        ["下载 PDF", "pdf"],
+        ["下载 Word", "docx"],
+      ]) {
+        const ready = page.waitForEvent("download");
+        await page.getByRole("link", { name }).click();
+        const d = await ready;
+        expect(d.suggestedFilename()).toBe("resume-" + lang + "." + ext);
+        expect(await d.failure()).toBeNull();
+      }
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.goto("/#/demo/discover");
+    await page.getByLabel("职位、公司或技能").fill("运营 -实习");
+    await page.getByLabel("地点或远程").fill("Hangzhou");
+    await expect(page.locator("article")).toHaveCount(2);
+    await page.goto("/#/demo/job/demo0");
+    await page.getByRole("button", { name: "生成简历", exact: true }).click();
+    await expect(page.getByLabel(/可编辑草稿/)).toHaveValue(
+      /林晓[\s\S]*240 条售后记录/,
+    );
+    await page.getByRole("button", { name: /保存版本/ }).click();
+    await page.getByLabel("你的回答").fill("我先核对订单。");
+    await expect(page.getByText(/分母是什么/)).toBeVisible();
+    await page.getByLabel("追问回答").fill("我按渠道对比同款订单。");
+    await page.getByRole("button", { name: "保存练习" }).click();
+    await page.reload();
+    await expect(page.locator(".craft-practice")).toContainText(
+      "按渠道对比同款订单",
+    );
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  } finally {
+    await cn.close();
+  }
+  await p.goto("/#/app/job/sample");
+  await p.getByRole("button", { name: "Create résumé", exact: true }).click();
+  const draft = p.getByLabel(/Editable draft/);
+  await draft.fill((await draft.inputValue()) + "\n保留手写内容");
+  await p.getByLabel("Résumé headings").selectOption("zh");
+  await p.reload();
+  await expect(p.getByLabel("Résumé headings")).toHaveValue("zh");
+  await expect(draft).toHaveValue(/目标职位 · Engineer[\s\S]*保留手写内容/);
+  await p.getByLabel("Résumé headings").selectOption("en");
+  await expect(draft).toHaveValue(/Target role · Engineer[\s\S]*保留手写内容/);
+});
