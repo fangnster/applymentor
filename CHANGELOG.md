@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.4
+
+- Review a Gmail subject or paste a short notice from any channel. Local rules explain suggested stages. Confirm changes yourself without a model. Preserve offers and closed stages when saving interview rounds.
+- Browse public experience posts on request, discuss them on GitHub and turn ideas into private practice tasks with a link back to the source.
+- Explain manual steps, zero-token checks and optional model usage in both languages.
+
 ## 0.3.0-preview.3
 
 - Rename the display brand to ApplyMentor. Keep the repository, local data and keychain identifiers stable. Decide whether to apply, record why, filter by outcome and revisit saved practice counts in Today. Invite voluntary, anonymized feedback through the community page.

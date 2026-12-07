@@ -1,3 +1,4 @@
+import { canSuggest } from "./noticeRules";
 import { useState } from "react";
 import { api, download } from "./common";
 import { ics } from "./domain";
@@ -152,7 +153,10 @@ export default function Interviews({ j, edit, t, demo, go }: any) {
       {
         interviews,
         when,
-        ...(schedule ? { status: "Interview", followPaused: true } : {}),
+        ...(schedule &&
+        (j.status === "Interview" || canSuggest(j.status, "Interview"))
+          ? { status: "Interview", followPaused: true }
+          : {}),
       },
       [
         action,
@@ -349,6 +353,12 @@ export default function Interviews({ j, edit, t, demo, go }: any) {
         </dialog>
       )}
       <h3>{t("Interview rounds", "面试轮次")}</h3>
+      <small>
+        {t(
+          "Enter the time yourself. Saving a local round advances an earlier stage to Interview. Offers and closed outcomes stay unchanged. No AI tokens.",
+          "请自行填写时间。保存本机轮次会把较早阶段推进到面试，已有录用或已结束的结果保持不变。无需 AI token。",
+        )}
+      </small>
       {!demo && (
         <p>
           {t(

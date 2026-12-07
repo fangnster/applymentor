@@ -1122,3 +1122,13 @@ dialog.support-dialog {
     gap: 12px;
   }
 }
+
+.notice-review,.mail-signal,.stories article {overflow-wrap:anywhere}
+.notice-review {margin:12px 0;line-height:1.6}
+.notice-review summary,.stories summary {cursor:pointer;font-weight:600}
+.mail-signal,.stories article {padding:14px;margin:12px 0;border:1px solid currentColor;border-radius:12px}
+.mail-signal button,.stories button {margin:8px 8px 4px 0;white-space:normal;max-width:100%}
+.mail-signal small {display:block}
+.stories .excerpt {white-space:pre-wrap;max-height:19rem;overflow:auto;line-height:1.65}
+.stories input,.stories textarea,.notice-review textarea {width:100%;min-width:0;box-sizing:border-box}
+.token-note {display:block;margin:6px 0 14px;line-height:1.55}

@@ -1,3 +1,7 @@
+# 0.3.0-preview.4 · Notices and community practice
+
+Local coverage includes 93 Python tests, 42 Node tests and 40 Chrome scenarios. Gmail and model scenarios use fixtures. They check review and state transitions without real mail or model charges. The community test uses fictional posts, simulates a rate limit, and follows a private task back to its original thread. Local notice tests cover ambiguity, closed stages and temporary text. These checks do not establish accuracy on every employer message.
+
 # 0.3.0-preview.3 · 千里策
 
 Local checks covered 93 Python tests, 40 Node tests and 38 Chrome scenarios. The video test requires H.264 and skips on browser builds without that codec. We checked playback, seeking, completion, file downloads and all seven illustrated scenes in both languages. The README screenshots show the current brand. The captioned tours and animations were made before the rename.

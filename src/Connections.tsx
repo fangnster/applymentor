@@ -1,3 +1,4 @@
+import { Suggestion } from "./MailStage";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./connections.css";
 import { instant } from "./Interviews";
@@ -25,11 +26,13 @@ async function api(path = "", data?: unknown) {
 
 export default function Connections({
   state,
+  stage,
   initialJobId,
   save,
   zh,
 }: {
   state: any;
+  stage: (x: string) => string;
   initialJobId?: string;
   save: (next: any) => void;
   zh: boolean;
@@ -232,6 +235,31 @@ export default function Connections({
     ? 'newer_than:90d "' + job.company + '"'
     : "";
   const rows = state.mailByJob?.[job?.id] || [];
+  const suggest = (m: any) =>
+    m.confirmed &&
+    job && (
+      <Suggestion
+        text={m.subject}
+        job={job}
+        t={t}
+        stage={stage}
+        apply={(status, event) =>
+          updateJob((current) => ({
+            job:
+              current.status !== job.status
+                ? current
+                : {
+                    ...current,
+                    status,
+                    events: [
+                      ...(current.events || []),
+                      new Date().toISOString() + " · Gmail · " + event,
+                    ],
+                  },
+          }))
+        }
+      />
+    );
   function unlink(id?: string) {
     display(null);
     if (reply && (!id || reply.id === id)) {
@@ -471,8 +499,8 @@ export default function Connections({
           <summary>{t("Match Gmail messages", "匹配 Gmail 邮件")}</summary>
           <p>
             {t(
-              "Search up to 15 message headers. Only messages you confirm are saved. Labels are guesses. Confirming contact pauses follow-ups and keeps the job stage.",
-              "最多搜索 15 封邮件的邮件头。仅保存手动确认的邮件。分类仅供参考，确认联系后暂停跟进，职位阶段不变。",
+              "Search up to 15 message headers. Only messages you confirm are saved. Linking pauses follow-ups. Check the subject suggestion separately before changing the stage. No background polling or AI tokens. Body access is separate.",
+              "最多搜索 15 封邮件的邮件头。仅保存手动确认的邮件。关联后暂停跟进。请再核对主题建议，单独确认才改阶段。不后台轮询，不消耗 AI token。读取正文需另行确认。",
             )}
           </p>
           {field(
@@ -499,11 +527,16 @@ export default function Connections({
           {matches.map((m) => (
             <article key={m.id}>
               <p>
-                {m.category} · {m.subject}
+                {m.subject}
                 <br />
                 {m.sender} · {m.date}
               </p>
               {readBody(m)}
+              {rows
+                .filter((row: any) => row.id === m.id && row.confirmed)
+                .map((row: any) => (
+                  <div key={row.id}>{suggest(row)}</div>
+                ))}
               <button
                 disabled={rows.some((r: any) => r.id === m.id && r.confirmed)}
                 onClick={() =>
@@ -555,6 +588,7 @@ export default function Connections({
                 <br />
                 {m.sender} · {m.date}
               </p>
+              {!matches.some((x) => x.id === m.id) && suggest(m)}
               {!matches.some((x) => x.id === m.id) && readBody(m)}
               <button onClick={() => unlink(m.id)}>
                 {t("Unlink", "取消关联")}

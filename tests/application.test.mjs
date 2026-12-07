@@ -52,3 +52,42 @@ test("decisions, actual submissions, interview roles and saved attempts remain d
   assert.equal(inGroup(jobs[0], "sent"), false);
   assert.equal(inGroup(jobs[2], "practiced"), true);
 });
+import { mailSignal, canSuggest } from "../src/noticeRules.ts";
+test("explicit notices give one reviewable stage and receipts never imply acceptance", () => {
+  for (const [text, status] of [
+    ["二面面试邀请", "Interview"],
+    ["录用通知书", "Offer"],
+    ["笔试邀请", "Assessment"],
+    ["Phone screen invitation", "Screen"],
+    ["We are not moving forward", "Rejected"],
+    ["很遗憾，未能通过", "Rejected"],
+    ["Application received", "Receipt"],
+  ])
+    assert.equal(mailSignal(text)?.status, status);
+  for (const text of [
+    "没有回复",
+    "Re: Offer letter",
+    "面试邀请已取消",
+    "笔试邀请和面试安排",
+    "尚未收到录用通知",
+    "Is this an offer letter?",
+    "Offer letter withdrawn",
+    "Interview invitation cancelled",
+    "Thanks",
+  ])
+    assert.equal(mailSignal(text), null);
+});
+test("notice shortcuts protect final outcomes, later stages and actual submission history", () => {
+  for (const status of [
+    "Archived",
+    "Accepted",
+    "Offer",
+    "Rejected",
+    "Withdrawn",
+  ])
+    assert.equal(canSuggest(status, "Interview"), false);
+  assert.equal(canSuggest("Interview", "Screen"), false);
+  assert.equal(canSuggest("Applied", "Offer"), true);
+  assert.equal(canSuggest("New", "Accepted"), false);
+  assert.equal(canSuggest("Saved", "Receipt"), false);
+});

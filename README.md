@@ -30,6 +30,13 @@ The video and animation predate the rename. The 49-second silent video has Engli
 
 ## What does an API key add?
 
+**Tracking can use zero AI tokens throughout.** Gmail authorization and model credentials are independent. Adding a model never turns on mailbox monitoring, submission or offer acceptance. Silence never counts as rejection.
+
+1. Review local matches and choose where to apply. Submit yourself and record the exact version sent to mark Applied.
+2. In a job, open **Check a notice locally** under Track stage. Paste one redacted sentence from any mailbox or job platform. The excerpt stays temporary. Check the wording, role and date before confirming a suggested stage. Set ambiguous cases manually.
+3. Optionally [authorize Gmail](docs/integrations.md), select the job in Connections, search up to 15 headers and link the right message. Linking stores metadata and pauses default follow-ups. Review the subject suggestion separately. Bodies need separate approval. A receipt cannot identify the version you sent.
+4. Enter interview times yourself. Saving a local round advances earlier stages. Confirm explicit rejections. Receiving an offer and accepting it are separate. Acceptance, withdrawal and archiving remain manual.
+
 | Task | Free without a model | With your own model |
 | --- | --- | --- |
 | Find roles | Search supported boards, paste listings and check requirements locally | Review fit, risks and questions for up to five jobs per batch |
@@ -38,6 +45,14 @@ The video and animation predate the rename. The 49-second silent video has Engli
 | Rehearse | Practice rule-based follow-ups and compare saved attempts | Get feedback and a suggested revision |
 
 You never need to upload your résumé to us. A remote model receives the text you approve, which can include the full résumé. Review it first. Add a compatible endpoint, model ID and credentials under AI & budget. Some local models need no key. Tokens measure usage. Tests and calls may cost money. Set limits and check provider invoices. [Compare features](https://fangnster.github.io/applytrellis/?lang=en#/capabilities).
+
+**To control usage**, shortlist locally first. Screening 30 roles locally and asking the model once about each of three finalists means three analysis requests. Token totals depend on input and output length. Long résumés, repeated drafts and batches add up. Saving settings, previewing prompts, using templates and confirming stages use zero model tokens. Testing a model can cost money.
+
+### Turn a story into practice
+
+[Load public stories](https://fangnster.github.io/applytrellis/?lang=en#/community) on request. Browse recent or much discussed posts, react and ask follow-ups on GitHub. Keep `[Experience]` in the title. Describe the context, action, result and limitations without identifying details. Your GitHub account is public.
+
+In Growth, turn an idea into a private practice task. Return to the original thread to share what happened. Nothing is posted automatically. Starter exercises work without GitHub. Stories never automatically change rankings or train models.
 
 ## Résumé examples
 

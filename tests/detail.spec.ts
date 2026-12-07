@@ -203,7 +203,7 @@ test("connections retain the related job and clear temporary account data", asyn
       json = [
         {
           id: "msg",
-          subject: "Invitation",
+          subject: "Interview invitation",
           sender: "Team",
           replyTo: "test@example.invalid",
           threadId: "thread",
@@ -235,6 +235,8 @@ test("connections retain the related job and clear temporary account data", asyn
   await expect(p.getByText("Temporary body")).toBeVisible();
   await click(p, "Hide");
   await click(p, /Confirm contact and link/);
+  await click(p, /Confirm stage.*New → Interview/);
+  await expect(p.getByText("Already at this stage.")).toBeVisible();
   await click(p, "Reply in thread below");
   await p.getByLabel("Message", { exact: true }).fill("Thanks");
   await p.getByLabel(/^PDF ≤/).setInputFiles(pdf);
@@ -341,4 +343,35 @@ test("job model actions send only reviewed text and keep suggestions editable", 
         p.getByText("Suggested " + category, { exact: true }),
       ).toBeVisible();
   }
+});
+test("local notice needs confirmation and saves no excerpt or submission", async ({
+  page: p,
+}) => {
+  await p.locator(".notice-review summary").click();
+  const input = p.getByLabel("Notice excerpt"),
+    stage = p.getByLabel("Track stage");
+  await input.fill("Application received");
+  await expect(p.getByText(/Possible receipt/)).toBeVisible();
+  await expect(stage).toHaveValue("New");
+  await input.fill("Interview invitation private-unique-detail");
+  await expect(stage).toHaveValue("New");
+  await click(p, /Confirm stage/);
+  await expect(stage).toHaveValue("Interview");
+  await expect
+    .poll(async () =>
+      p.evaluate(async () => await (await fetch("/api/v1/state")).text()),
+    )
+    .toContain("Confirmed from notice");
+  const saved = await p.evaluate(
+    async () => await (await fetch("/api/v1/state")).json(),
+  );
+  expect(JSON.stringify(saved)).not.toContain("private-unique-detail");
+  expect(saved.jobs[1].submitted).toBeUndefined();
+  await input.fill("Formal job offer");
+  await click(p, /Confirm stage/);
+  await expect(stage).toHaveValue("Offer");
+  await input.fill("Interview invitation");
+  await expect(p.getByRole("button", { name: /Confirm stage/ })).toHaveCount(0);
+  await p.reload();
+  await expect(stage).toHaveValue("Offer");
 });

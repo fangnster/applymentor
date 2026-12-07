@@ -36,6 +36,12 @@ export function ModelReview({
       >
         {label}
       </button>
+      <small className="token-note">
+        {t(
+          "Optional AI · preview first. Sending uses tokens.",
+          "可选 AI · 先预览，确认发送才消耗 token。",
+        )}
+      </small>
       {review && (
         <dialog
           ref={(el) => {

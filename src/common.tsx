@@ -344,7 +344,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <a href="#/features">{t("Features", "功能")}</a>
           <a href="#/examples">{t("Résumés", "简历样例")}</a>
           <a href="#/library">{t("Resources", "资源")}</a>
-          <a href="#/community">{t("Community", "社区")}</a>
+          <a href="#/community">{t("Stories", "经验广场")}</a>
           <a href={install}>{t("Quick start", "快速开始")}</a>
         </nav>
         <div className="line">
@@ -356,7 +356,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
         </div>
       </header>
       {route === "community" ? (
-        <Community t={t} />
+        <Community t={t} local={local} />
       ) : route === "examples" ? (
         <main className="reading">
           <h1>{t("Résumé examples", "中英文简历样例")}</h1>

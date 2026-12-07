@@ -36,6 +36,28 @@ export function Capabilities({ t, compact = false }) {
       ),
     ],
     [
+      t("Mailbox and outcomes", "邮箱与结果"),
+      t(
+        "Paste a short notice from any channel or manually search authorized Gmail and link a header. Local rules suggest stages. Check the role and confirm. Record receipt versions, times, acceptance or withdrawal yourself. No reply is not a rejection.",
+        "粘贴任意渠道的通知摘句，或授权 Gmail 后主动搜索、关联邮件。规则识别初筛、笔试、面试、录用、未通过，你核实后改阶段。自行核对投递版本、填写时间、确认接受或撤回。没回复不算失败。",
+      ),
+      t(
+        "No extra automation here. A key never enables mailbox polling, automatic stage changes or automatic acceptance.",
+        "此项不需要模型。配置密钥也不会后台读信、自动按邮件改阶段或替你接受录用。",
+      ),
+    ],
+    [
+      t("Community", "经验广场"),
+      t(
+        "Load public stories on request, react or reply on GitHub and turn a tip into a task in Growth.",
+        "主动加载公开经验，在 GitHub 点赞或追问，到「成长」把方法保存为练习任务。",
+      ),
+      t(
+        "No model needed. Stories do not train a model or change your ranking.",
+        "无需模型。投稿不会自动训练模型或改变匹配排序。",
+      ),
+    ],
+    [
       t("Practice", "面试陪练"),
       t(
         "Practice with the saved role and résumé. Answer rule-based follow-ups, self-review and compare attempts.",
@@ -53,6 +75,18 @@ export function Capabilities({ t, compact = false }) {
         {t(
           "Start without a key. No résumé upload to ApplyMentor is required. Live job searches contact the selected sites. Mail, calendar and assisted filling have separate permissions.",
           "可以先不配密钥。简历在自己的电脑上导入和保存，无需上传给我们。在线找职位会访问所选招聘网站。邮箱、日历和辅助填表需另行配置。",
+        )}
+      </p>
+      <p>
+        <b>
+          {t(
+            "Everyday tracking uses 0 AI tokens, even with a key.",
+            "从找职位到记录结果，基础流程全程可以用 0 个 AI token，即使已配置密钥。",
+          )}
+        </b>{" "}
+        {t(
+          "Save the version actually sent to mark Applied. Saving a local interview advances earlier stages. Check other changes yourself. Gmail authorization is separate from AI. A model test, an approved request or each job in an approved batch can incur usage.",
+          "登记实际投递版本会转为已申请，保存本机面试安排会把较早阶段推进到面试。其余进展请自行核实。邮箱授权和 AI 密钥相互独立。测试模型、确认调用、执行已批准的批量任务才可能产生模型用量。",
         )}
       </p>
       <table className="capabilities">

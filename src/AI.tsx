@@ -183,6 +183,21 @@ export default function AI({ s, t }: any) {
           "仅在明确操作后发起请求。请先核对服务商的数据政策和价格。",
         )}
       </p>
+      <p className="notice">
+        {data.providers.length
+          ? t(
+              "Model settings saved. Tracking still uses 0 AI tokens.",
+              "已保存模型配置。日常跟踪仍消耗 0 个 AI token。",
+            )
+          : t(
+              "No model configured. Local matching, notice checks and practice still work.",
+              "尚未配置模型。本机匹配、通知识别和练习照常可用。",
+            )}{" "}
+        {t(
+          "Tests and approved calls use input and output tokens. Each role in a batch is a separate call.",
+          "测试连接和确认调用会用到输入、输出 token。批量分析每个岗位单独调用。",
+        )}
+      </p>
       <Capabilities t={t} compact />
       {message && (
         <div

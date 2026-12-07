@@ -79,9 +79,11 @@ src/Connections.tsx
 src/Craft.tsx
 src/Discover.tsx
 src/Interviews.tsx
+src/MailStage.tsx
 src/Mentor.tsx
 src/Review.tsx
 src/Search.tsx
+src/Stories.tsx
 src/application.ts
 src/boards.ts
 src/common.tsx
@@ -93,6 +95,7 @@ src/domain.ts
 src/fit.worker.ts
 src/main.tsx
 src/match.ts
+src/noticeRules.ts
 src/panels.tsx
 src/style.css
 start.sh

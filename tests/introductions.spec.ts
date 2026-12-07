@@ -164,3 +164,52 @@ test("one decision survives reload, filters Today and stays out of public links"
   ).toBeVisible();
   await expect(p.locator('a[href*="private-test-note"]')).toHaveCount(0);
 });
+test("opt-in story feed, private practice, return to original and offline fallback", async ({
+  page: p,
+}) => {
+  const calls: string[] = [];
+  await p.route("https://api.github.com/**", async (route) => {
+    calls.push(route.request().url());
+    if (calls.length > 1) return route.fulfill({ status: 403, json: {} });
+    await route.fulfill({
+      json: {
+        total_count: 1,
+        items: [
+          {
+            number: 42,
+            title: "[Experience] 面试复盘",
+            html_url: "https://github.com/fangnster/applytrellis/issues/42",
+            body: "<img src=x> 练习案例",
+            comments: 2,
+            reactions: { "+1": 3 },
+          },
+        ],
+      },
+    });
+  });
+  await p.setViewportSize({ width: 360, height: 820 });
+  await p.goto("/?lang=zh&case=retail#/demo/growth");
+  const btn = (name: string) => p.getByRole("button", { name, exact: true });
+  await expect(btn("加载公开经验")).toBeVisible();
+  expect(calls).toEqual([]);
+  await btn("加载公开经验").click();
+  await expect(p.getByText("<img src=x> 练习案例")).toBeVisible();
+  await p.getByLabel("在本页搜索").fill("private-query");
+  await expect(p.getByText("本页没有匹配内容。")).toBeVisible();
+  await p.getByLabel("在本页搜索").fill("");
+  await btn("写下我准备怎么试").click();
+  await p.getByLabel("我的私人练习计划").fill("private-exercise");
+  await btn("保存为练习任务").click();
+  await btn("刷新经验").click();
+  await expect(p.getByText(/加载失败，可能/)).toBeVisible();
+  expect(calls).toHaveLength(2);
+  expect(calls.join("")).not.toContain("private-");
+  await p.reload();
+  await p.getByRole("checkbox", { name: "private-exercise" }).check();
+  await expect(
+    p.getByRole("link", { name: "回 GitHub 原帖说说效果" }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/fangnster/applytrellis/issues/42",
+  );
+});

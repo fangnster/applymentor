@@ -708,7 +708,7 @@ function Workspace(props: any) {
         {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
         {!preview && (
           <a className="community-link" href="#/community">
-            {t("Community & roadmap", "社区与计划")} →
+            {t("Stories & roadmap", "经验广场与计划")} →
           </a>
         )}
         <div className="grow" />
@@ -865,7 +865,13 @@ function Workspace(props: any) {
           ) : page === "library" ? (
             <Library {...ctx} />
           ) : page === "connections" && !demo ? (
-            <Connections initialJobId={id} state={s} save={save} zh={zh} />
+            <Connections
+              stage={stage}
+              initialJobId={id}
+              state={s}
+              save={save}
+              zh={zh}
+            />
           ) : page === "applications" ? (
             <>
               <div className="spread">

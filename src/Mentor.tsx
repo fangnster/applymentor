@@ -1,3 +1,4 @@
+import { Stories } from "./Stories";
 import React from "react";
 import { decisions, progressCounts } from "./application";
 const github = "https://github.com/fangnster/applytrellis";
@@ -141,28 +142,26 @@ export function Progress({ jobs, t, demo, open }) {
     </section>
   );
 }
-export function Community({ t }) {
+export function Community({ t, local }) {
   return (
     <main className="reading community">
       <h1>{t("Help shape ApplyMentor", "一起改进千里策")}</h1>
       <p>
         {t(
-          "The local workflow stays free. No purchase or signup is needed here. The links below open GitHub. Replies are public and never include workspace data automatically.",
-          "本机基础流程继续免费。下面的入口都通往 GitHub，反馈公开，不会自动附带工作台数据。请勿填写姓名、公司、简历、私信或密钥。",
+          "The local workflow stays free. No purchase or signup is needed here. Replies are public and never include workspace data automatically.",
+          "本机基础流程继续免费。GitHub 上的反馈公开，不会自动附带工作台数据。请勿填写姓名、公司、简历、私信或密钥。",
         )}
       </p>
-      <h2>
-        {t("What happened with one real role?", "说说一个岗位的真实经历")}
-      </h2>
-      <p>
-        {t(
-          "What made you apply or pass? What did you change before sending? Did you come back to practice? An honest rejection or a confusing result is useful too.",
-          "是什么让你决定投或不投？简历最后改了哪里？面试前有没有回来练习？没通过、匹配不准或中途放弃也值得分享。",
-        )}
-      </p>
-      <a {...external} className="btn" href={story}>
-        {t("Open the GitHub story template", "打开 GitHub 经历模板")}
+      <a className="btn" href={local ? "#/app/growth" : "#/demo/growth"}>
+        {local
+          ? t("Save ideas in Growth", "进入本机成长页保存练习")
+          : t(
+              "Try turning a story into a task in the demo",
+              "在演示版体验把经验变成练习任务",
+            )}{" "}
+        →
       </a>
+      <Stories t={t} />
       <h2>
         {t(
           "Which service would save you time?",

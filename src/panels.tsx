@@ -1,3 +1,4 @@
+import { Stories } from "./Stories";
 import { postingFields } from "./application";
 import { ModelReview } from "./Review";
 import React, { useState as use, useEffect } from "react";
@@ -696,6 +697,13 @@ export function Growth({ s, save, go, t, run, demo }: any) {
   return (
     <>
       <h1>{t("Growth", "成长")}</h1>
+      <button
+        onClick={() =>
+          document.getElementById("growth-stories")?.scrollIntoView()
+        }
+      >
+        {t("Learn from community stories", "去经验广场找练习方法")} ↓
+      </button>
       <p>
         {t(
           "Terms in active roles that are missing from confirmed evidence. Check the actual requirement before planning practice.",
@@ -762,21 +770,40 @@ export function Growth({ s, save, go, t, run, demo }: any) {
         {t("Add task", "添加任务")}
       </button>
       {s.tasks.map((a, i) => (
-        <label className="line" key={i}>
-          <input
-            type="checkbox"
-            checked={a.done}
-            onChange={() =>
-              save({
-                ...s,
-                tasks: s.tasks.map((x, k) =>
-                  i === k ? { ...x, done: !x.done } : x,
-                ),
-              })
-            }
-          />
-          {a.text}
-        </label>
+        <div key={i}>
+          <label className="line">
+            <input
+              type="checkbox"
+              checked={a.done}
+              onChange={() =>
+                save({
+                  ...s,
+                  tasks: s.tasks.map((x, k) =>
+                    i === k ? { ...x, done: !x.done } : x,
+                  ),
+                })
+              }
+            />
+            {a.text}
+          </label>
+          {/^story:[1-9][0-9]*$/.test(a.source || "") && (
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={
+                "https://github.com/fangnster/applytrellis/issues/" +
+                a.source.slice(6)
+              }
+            >
+              {a.done
+                ? t(
+                    "Share what worked on the original GitHub post",
+                    "回 GitHub 原帖说说效果",
+                  )
+                : t("Revisit the original GitHub story", "查看 GitHub 原帖")}
+            </a>
+          )}
+        </div>
       ))}
       <h2>{t("Put it into practice", "应用成果")}</h2>
       <p>
@@ -795,6 +822,17 @@ export function Growth({ s, save, go, t, run, demo }: any) {
         <button onClick={() => go("library")}>
           {t("Question bank & plans", "题库与计划")}
         </button>
+      </div>
+      <div id="growth-stories">
+        <Stories
+          t={t}
+          add={(text, source) =>
+            save((latest) => ({
+              ...latest,
+              tasks: [...latest.tasks, { text, source, done: false }],
+            }))
+          }
+        />
       </div>
     </>
   );
