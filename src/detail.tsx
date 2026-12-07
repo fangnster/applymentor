@@ -283,12 +283,38 @@ export function Detail({
       )}
       <button onClick={() => go("jobs")}>← {t("Jobs", "职位")}</button>
       <div className="line spaced">
-        <Logo name={j.company} />
+        <Logo name={j.company || "?"} />
         <div>
           <h1>{j.title}</h1>
           {j.company} · {j.location}
         </div>
       </div>
+      {j.platform === "v2ex" && (
+        <section className="box">
+          <b>V2EX · {j.sourceStatus}</b>
+          <p>
+            {t(
+              "One thread may cover multiple roles. Verify the employer, title and location before preparing materials.",
+              "一个帖子可能包含多个职位。请先核实实际雇主、具体职位和地点，再准备材料。",
+            )}
+          </p>
+          <Field
+            label={t("Employer in the original post", "原帖实际雇主")}
+            value={j.company}
+            set={(company) => edit(j, { company })}
+          />
+          <Field
+            label={t("Role to apply for", "准备申请的职位")}
+            value={j.title}
+            set={(title) => edit(j, { title })}
+          />
+          <Field
+            label={t("Hiring location", "招聘地点")}
+            value={j.location}
+            set={(location) => edit(j, { location, eligibility: "" })}
+          />
+        </section>
+      )}
       <nav
         className="actions left section-nav"
         aria-label={t("Job sections", "职位详情导航")}

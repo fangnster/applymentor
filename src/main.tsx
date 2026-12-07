@@ -104,6 +104,15 @@ function Root() {
       ? "千里策 · 做自己的伯乐 | ApplyMentor"
       : "ApplyMentor · Open-source job search workspace";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (
+      hash === "#/demo/job/demo0" &&
+      new URLSearchParams(location.search).get("exercise") === "retry"
+    ) {
+      const section = document.getElementById("section-practice");
+      section?.focus();
+      section?.scrollIntoView();
+      return;
+    }
     if (route === "features" || route === "capabilities")
       document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
@@ -177,22 +186,38 @@ function Root() {
     />
   );
 }
+function retryExample(n: number) {
+  const sample = seed(n === 4 ? 4 : 0);
+  sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;
+  return sample;
+}
 function Workspace(props: any) {
   const { demo, preview, page, id, t, zh, toggle, dark, theme } = props;
   // Explicit public tours keep independent drafts even when opened in the same tab.
   const scenario = new URLSearchParams(location.search).get("case");
-  const slot =
-    scenario === "retail" || scenario === "tech"
+  const challenge =
+    new URLSearchParams(location.search).get("exercise") === "retry";
+  const slot = challenge
+    ? "fiction.retry." + scenario
+    : scenario === "developer" || scenario === "retail" || scenario === "tech"
       ? "fiction." + scenario
       : "fiction";
   const initialCase =
-    scenario === "retail" ? 3 : scenario === "tech" ? 0 : zh ? 3 : 0;
+    scenario === "developer"
+      ? 4
+      : scenario === "retail"
+        ? 3
+        : scenario === "tech"
+          ? 0
+          : zh
+            ? 3
+            : 0;
   const [s, S] = use<any>(() =>
       demo
         ? preview
-          ? seed(zh ? 3 : 0)
+          ? seed(zh ? 4 : 0)
           : JSON.parse(sessionStorage.getItem(slot) || "null") ||
-            seed(initialCase)
+            (challenge ? retryExample(initialCase) : seed(initialCase))
         : null,
     ),
     [error, E] = use(""),
@@ -792,15 +817,20 @@ function Workspace(props: any) {
           {guide && (
             <div className="notice spread">
               <span>
-                {s.demoIndex === 3
+                {s.demoIndex === 4
                   ? t(
-                      "Try the retail case. Select evidence, save a résumé and practice explaining a change in returns.",
-                      "用林晓的虚构经历试一次。挑选与电商运营相关的经历，保存简历，再练习解释退货率为什么变化。",
+                      "Compare two remote Go jobs. Check eligibility before rehearsing the retry question in English.",
+                      "同样写 Go，为什么一个远程岗位不适合住在深圳的陈屿？核对地域后，用英语练一次接口重试题。",
                     )
-                  : t(
-                      "Try the 3-minute tour. Start with a remote role that has a location restriction.",
-                      "三分钟体验。从一个有地域限制的远程岗位开始。",
-                    )}
+                  : s.demoIndex === 3
+                    ? t(
+                        "Try the retail case. Select evidence, save a résumé and practice explaining a change in returns.",
+                        "用林晓的虚构经历试一次。挑选与电商运营相关的经历，保存简历，再练习解释退货率为什么变化。",
+                      )
+                    : t(
+                        "Try the 3-minute tour. Start with a remote role that has a location restriction.",
+                        "三分钟体验。从一个有地域限制的远程岗位开始。",
+                      )}
               </span>
               <button
                 className="primary"
@@ -820,11 +850,14 @@ function Workspace(props: any) {
               <h1>{t("Start your job search", "开始求职")}</h1>
               <p>
                 {t(
-                  "Bring a résumé and one role you like. You can connect other services later.",
-                  "简历留在本机，无需上传给我们。先选一个岗位，准备投递材料，再跟踪进度、练习面试。全程可以不配 AI 密钥。",
+                  "Start with recent V2EX threads or international employer boards. You can also paste one role you already found. No résumé or AI key is needed to start.",
+                  "先搜 V2EX 中文招聘帖或海外开发团队，也可以直接粘贴已找到的岗位。开始时无需导入简历或配置 AI 密钥。",
                 )}
               </p>
-              <button className="primary" onClick={() => go("sources")}>
+              <button className="primary" onClick={() => go("discover")}>
+                {t("Find live jobs", "在线找职位")}
+              </button>{" "}
+              <button onClick={() => go("sources")}>
                 {t("Check one posting", "先判断一个岗位值不值得投")}
               </button>
               <p>
@@ -834,11 +867,6 @@ function Workspace(props: any) {
                 )}
               </p>
               <Capabilities t={t} compact />
-              {!demo && (
-                <button onClick={() => go("discover")}>
-                  {t("Find live jobs", "在线找职位")}
-                </button>
-              )}{" "}
               <button onClick={() => go("profile")}>
                 {t("Build my profile", "建立档案")}
               </button>{" "}

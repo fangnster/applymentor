@@ -77,6 +77,13 @@ export function Stories({
   }
   const tips = [
     [
+      t("Cross-border engineering interviews", "出海开发面试"),
+      t(
+        "Explain one public or fictional change in English. Name a constraint, an alternative you rejected and the test that could prove you wrong. Ask a peer to challenge your reasoning.",
+        "用英语讲一次公开或虚构的代码改动。说清一个限制、一个放弃的方案，以及哪项测试能推翻你的判断。请同行追问一次。",
+      ),
+    ],
+    [
       t("Screening", "筛选"),
       t(
         "Before editing my résumé, ask which office days are mandatory. Record the answer against the posting.",
@@ -101,6 +108,25 @@ export function Stories({
   return (
     <section className="stories">
       <h2>{t("Learn from other searches", "求职经验广场")}</h2>
+      <p>
+        <a
+          target="_blank"
+          rel="noreferrer"
+          href={t(
+            "?lang=en&case=tech&exercise=retry#/demo/job/demo0",
+            "?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
+          )}
+        >
+          {t(
+            "Try the retry interview question",
+            "一起练题 · 请求超时，怎样避免重复预订？",
+          )}
+        </a>
+        {" · "}
+        <a {...external} href={browse + "%20Retry"}>
+          {t("Compare public approaches", "看同行公开解法")}
+        </a>
+      </p>
       <p>
         {t(
           "Read a public story, ask a follow-up or react on GitHub. Try one idea and return to the thread with what changed. Include the role type and limits of the advice. Remove identifying details. Public replies show your GitHub account. Keep [Experience] at the start of the title to appear here.",

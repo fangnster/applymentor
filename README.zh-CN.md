@@ -1,30 +1,43 @@
 # 千里策 · 做自己的伯乐
 
-**千里策（ApplyMentor）是你的私人求职助手。** 简历留在自己的电脑上，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，都在一处。你决定把哪一版简历投给谁。
+[English](README.md) · [源码下载](https://github.com/fangnster/applytrellis/releases) · [本机安装](#在自己电脑上使用)
 
-**免费开源，无需 AI 密钥即可开始。如果千里策帮到了你，欢迎在 GitHub 支持我们。**
+**给找国内开发岗、海外远程岗的软件工程师。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
+
+**[试搜 Go 后端岗位](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
+
+公开演示使用虚构数据。真实搜索需安装本机版。请勿在演示中填写私人资料。
+
+## 三分钟，帮住在深圳的陈屿选一个岗位
+
+1. 搜 `Go 后端 -实习`。对比深圳混合办公、全球远程和仅限美国的岗位。再核实签约地、工作许可和时区。
+2. 打开 Orbit Grove。用预约服务的并发测试说明你做过什么。没有 Kubernetes 的实际经验，就保留为待补项。
+3. 点「模拟面试」，将提问语言切到 English。回答请求超时后如何安全重试，再解释数据库已提交时怎么办。保存后可以对照上次回答。
+
+![中文开发岗搜索，比较技术依据与地域限制](docs/discovery-zh.png)
+
+## 安装后能搜到哪里
+
+| 渠道 | 实际用法 |
+| --- | --- |
+| V2EX 酷工作 | 在「找新职位」点中文开发岗快捷按钮，再点搜索。读取近期公开帖，打开原帖核实雇主、地点和时效。多岗帖子可改用全文搜索 |
+| BOSS 直聘、猎聘、电鸭 | 在产品中打开原站，自行筛选，粘贴有权使用的描述和链接。需要时在原站登录 |
+| 海外雇主 | 内置 33 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
+| LinkedIn、Remote OK | 打开原站搜索，手动带回岗位 |
+
+搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[覆盖范围和实测限制](docs/sources.md)
+
+![陈屿的本机求职进度示例](docs/preview-zh.png)
+
+## 邀请同行练同一道题
+
+[中文重试题](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)只打开虚构项目。可以在练习区复制固定链接发给朋友，各自答一次，再到[经验广场](https://fangnster.github.io/applytrellis/?lang=zh#/community)讨论解法。欢迎带一个反例、一次失败测试或一条搜错的职位反馈。请用虚构数据。
 
 [⭐ 给项目加星](https://github.com/fangnster/applytrellis)　[👍 点赞](https://github.com/fangnster/applytrellis/discussions/1#discussion-11494747)　[💬 留言反馈](https://github.com/fangnster/applytrellis/discussions/1#issue-comment-box)
 
-登录后点击仓库右上角 **Star**，或在反馈帖点赞、留言。互动完全自愿，内容公开，请勿上传个人简历或密钥。
+GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享脱敏经历](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [参与产品规划](https://github.com/fangnster/applytrellis/discussions/2)
 
-先用虚构岗位做一次判断，再到「今天」看筛选、投递和练习记录。原名 ApplyTrellis，仓库地址和本机数据目录沿用旧名。
-
-[社区与计划](https://fangnster.github.io/applytrellis/?lang=zh#/community) · [分享脱敏经历](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [选择最想省下的工作](https://github.com/fangnster/applytrellis/discussions/2)
-
-**[观看中文视频](https://fangnster.github.io/applytrellis/tours/zh.html) · [试用中文演示](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover) · [第一次使用](docs/first-application.zh-CN.md) · [English](README.md)**
-
-视频和动图录制于更名前，部分界面与当前版本略有不同。视频长 49 秒，无声，配中文字幕。播放页提供 MP4 下载和七步图文。也可以直接在 GitHub [看中文动图](docs/tour-zh.gif)。所有演示资料均为虚构。
-
-![林晓的求职工作台，显示待核实岗位和申请进度](docs/preview-zh.png)
-
-## 跟林晓准备一次电商运营面试
-
-1. **筛岗位**。在演示中搜「运营 -实习」，地点填「杭州」。打开白榆家居，展开技能依据。
-2. **写简历**。选择订单核对和退货分析经历，编辑草稿，查看投递前提醒并保存版本。演示中请保留虚构信息。
-3. **练追问**。试着回答「我们重新标注了商品尺寸」。系统会追问你本人做了什么。保存后再练一次，补上判断依据。
-
-![搜索杭州运营岗位，排除实习](docs/discovery-zh.png)
+保留[运营案例](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)和[首次使用指南](docs/first-application.zh-CN.md)。[中文视频](https://fangnster.github.io/applytrellis/tours/zh.html)和[中文动图](docs/tour-zh.gif)演示更名前的运营流程。播放页提供下载与图文步骤。ApplyMentor 原名 ApplyTrellis，仓库地址和本机数据目录保持兼容。
 
 ## 不配密钥能做什么？接入 AI 后有什么不同？
 
@@ -66,10 +79,18 @@
 
 在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 
+也可直接从 GitHub 安装。
+
+```sh
+git clone https://github.com/fangnster/applytrellis.git
+cd applytrellis
+bash start.sh
+```
+
 启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/app`。公开演示不能访问你的本机工作台。
 
 - **国内职位**。进入「职位 → 添加职位」，粘贴有权使用的招聘内容。把职位、公司、工作地点和链接各写一行，点击「从描述补全空栏」，核对后再保存。无需提供招聘平台密码。
-- **海外职位**。「找新职位」支持按需查询 [34 个公开来源（英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
+- **海外职位**。「找新职位」支持按需查询 [35 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
 [本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applytrellis/?lang=zh#/library)

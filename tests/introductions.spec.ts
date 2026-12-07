@@ -213,3 +213,41 @@ test("opt-in story feed, private practice, return to original and offline fallba
     "https://github.com/fangnster/applytrellis/issues/42",
   );
 });
+test("developer path checks country, rehearses in English and shares only an isolated example", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/?lang=zh&case=developer#/demo/discover");
+  await p.getByLabel("职位、公司或技能").fill("Go 后端 -实习");
+  await expect(p.locator("article.posting")).toHaveCount(3);
+  await expect(
+    p.locator("article.posting").filter({ hasText: "Fern Atlas" }),
+  ).toContainText("地域冲突");
+  await p
+    .locator("article.posting")
+    .filter({ hasText: "Orbit Grove" })
+    .getByRole("button")
+    .first()
+    .click();
+  await p.getByLabel("面试提问语言").selectOption("en");
+  await expect(p.getByText(/Walk me through a request/)).toBeVisible();
+  await p
+    .getByLabel("你的回答", { exact: true })
+    .fill("I used an idempotency key for retries. private-marker");
+  await expect(p.getByText(/database committed/)).toBeVisible();
+  await p.reload();
+  await expect(p.getByLabel("面试提问语言")).toHaveValue("en");
+  await p.locator(".share-practice summary").click();
+  const link = await p
+    .locator(".share-practice a")
+    .first()
+    .getAttribute("href");
+  expect(link).toBe(
+    "https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
+  );
+  await p.goto("/" + link!.split("applytrellis/")[1]);
+  await expect(p.getByLabel("你的回答", { exact: true })).toHaveValue("");
+  await expect(p.getByText(/如何重试/)).toBeVisible();
+  await p.goto("/?lang=en&case=tech&exercise=retry#/demo/job/demo0");
+  await expect(p.getByText(/Walk me through a request/)).toBeVisible();
+});

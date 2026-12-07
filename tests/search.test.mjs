@@ -70,3 +70,57 @@ test("workspace matching keeps phrases and excludes internal metadata", () => {
   );
   assert.equal(matches("secret", { id: "secret", history: ["secret"] }), false);
 });
+test("developer search bridges Chinese titles, stacks and common English abbreviations", () => {
+  for (const [q, title, jd] of [
+    ["后端开发工程师 Go", "Backend Engineer", "Go, Redis"],
+    ["后端开发", "Server-side Developer", ""],
+    ["frontend developer", "前端工程师", ""],
+    ["全栈开发", "Full-Stack Engineer", ""],
+    ["软件工程师", "Senior SWE", ""],
+    ["运维开发", "Site Reliability Engineer", ""],
+    ["Vue 前端", "Frontend Developer", "VueJS"],
+    ["Node.js 后端", "后端开发", "Node JS"],
+    ["Golang", "Go工程师", ""],
+    ["Go", "Backend", "experience with go and SQL"],
+    ["后端研发", "Backend Software Engineer", ""],
+  ])
+    assert.ok(find(q, "", "smart", { title, jd }), q + " / " + title);
+  for (const jd of [
+    "go-to-market",
+    "We go beyond",
+    "Go live with customers",
+    "let go.",
+    "Go to our website",
+    "ready to go",
+    "go through reviews",
+  ])
+    assert.equal(find("Go", "", "smart", { title: "Sales", jd }), null, jd);
+  assert.equal(
+    find("后端开发", "", "smart", {
+      title: "Frontend Engineer",
+      jd: "work with backend developers",
+    }),
+    null,
+  );
+  assert.ok(
+    find("后端", "中国", "smart", {
+      title: "后端工程师",
+      location: "Shenzhen",
+    }),
+  );
+  assert.ok(
+    find("SRE", "亚太", "smart", {
+      title: "Site Reliability Engineer",
+      location: "APAC",
+    }),
+  );
+});
+test("literal phrases stay intact and explicit non-remote titles do not match remote", () => {
+  assert.ok(find('"Go engineer"', "", "smart", { title: "Go Engineer" }));
+  assert.equal(find('"Golang"', "", "smart", { title: "Go Engineer" }), null);
+  assert.equal(
+    find("远程", "", "smart", { title: "Go 后端（不支持远程）" }),
+    null,
+  );
+  assert.equal(find("remote", "", "smart", { location: "Non-remote" }), null);
+});

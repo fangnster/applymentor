@@ -1,32 +1,42 @@
 # ApplyMentor · 千里策
 
-**[简体中文 · 做自己的伯乐](README.zh-CN.md)** · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)
+[简体中文](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover) · [Download source](https://github.com/fangnster/applytrellis/releases) · [Local setup](#start-a-private-workspace)
 
-Shortlist jobs, tailor a résumé to a real posting and rehearse from the version you sent. The core workflow runs locally without an AI key.
+**A local job search workspace for software engineers applying across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
 
-**Free and open source. If it helped, support the project on GitHub.**
+**[Try a backend search](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applytrellis/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
+
+The browser demo uses fictional records. Install locally for live searches. Keep personal details out of the demo.
+
+## Try one application with Alex
+
+1. Search for `backend Python -intern`. Compare the evidence behind each result. A remote job can still require local residence.
+2. Open Orbit Grove. Select the reservation project and explain how you tested simultaneous requests. Check every claim before saving a résumé version.
+3. In Rehearse, choose APIs. Explain what happens if a client retries after a timeout. Save your attempt and compare your next answer.
+
+![Backend results with Python evidence](docs/discovery-en.png)
+
+## Where you can search
+
+| Source | What happens |
+| --- | --- |
+| Employer boards | Search 33 built-in company boards or supply another supported Greenhouse, Lever or Ashby board. Arbeitnow adds a first page of European listings |
+| V2EX | Load recent Chinese community threads on demand. A thread may cover multiple roles. Verify the employer, location and date in the original |
+| LinkedIn, Remote OK, BOSS 直聘, Liepin and Eleduck | Open the site separately, sign in there if needed and paste an authorized description and link |
+
+Source shortcuts replace your selection. Run the search after choosing sources. Save one search to repeat later. Try `frontend React`, `后端 Go -实习` or a location such as `Singapore`. Confirm hiring country, work authorization and overlap hours. [Coverage and search checks](docs/sources.md)
+
+![Alex’s local progress and next actions](docs/preview.png)
+
+## Practice with a peer
+
+Copy the fixed exercise link in Rehearse. It opens a fictional project without your answer or profile. Compare failure cases in [community stories](https://fangnster.github.io/applytrellis/?lang=en#/community). A counterexample, a failed test or a reproducible search miss is useful.
 
 [⭐ Star the repository](https://github.com/fangnster/applytrellis)　[👍 Like the project](https://github.com/fangnster/applytrellis/discussions/1#discussion-11494747)　[💬 Leave feedback](https://github.com/fangnster/applytrellis/discussions/1#issue-comment-box)
 
-Sign in to select **Star**, react to the feedback post or leave a comment. All three are optional and public. Please keep personal documents and keys private.
+GitHub interactions are public and optional. Remove identifying details. [Share a redacted story](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [Discuss priorities](https://github.com/fangnster/applytrellis/discussions/2)
 
-Try one fictional role, then revisit decisions, submissions and practice in Today. Formerly ApplyTrellis. The repository URL and local data directory stay the same.
-
-[Community](https://fangnster.github.io/applytrellis/?lang=en#/community) · [Share a redacted story](https://github.com/fangnster/applytrellis/issues/new?template=experience.md) · [Vote on future services](https://github.com/fangnster/applytrellis/discussions/2)
-
-**[Watch the English walkthrough](https://fangnster.github.io/applytrellis/tours/en.html) · [Try the English demo](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover) · [中文介绍](README.zh-CN.md) · [中文视频](https://fangnster.github.io/applytrellis/tours/zh.html)**
-
-The video and animation predate the rename. The 49-second silent video has English captions, a downloadable MP4 and seven illustrated steps. You can also [view the English animation on GitHub](docs/tour.gif). All demo records are fictional.
-
-![Alex’s job search dashboard with upcoming actions and application stages](docs/preview.png)
-
-## Prepare one application with Alex
-
-1. Search for `backend Python -intern`. Open the saved Orbit Grove role and trace each skill to its source.
-2. Choose relevant work, edit the résumé and check for placeholders before saving a version. Keep real details out of the demo.
-3. Try answering with “We tested two simultaneous reservations.” Explain your own decision in the follow-up, save the attempt and rehearse again.
-
-![Search results for backend roles with Python evidence](docs/discovery-en.png)
+The [English walkthrough](https://fangnster.github.io/applytrellis/tours/en.html) and [animation](docs/tour.gif) show the earlier interface. The player includes a download and illustrated steps. Formerly ApplyTrellis. Repository and local storage paths are unchanged.
 
 ## What does an API key add?
 
@@ -64,10 +74,18 @@ Download and extract the [source release](https://github.com/fangnster/applytrel
 
 On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 
+Alternatively, clone the repository.
+
+```sh
+git clone https://github.com/fangnster/applytrellis.git
+cd applytrellis
+bash start.sh
+```
+
 Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/app` in your browser. Refresh older tabs after upgrading.
 
 - Add a profile and confirm examples you can explain. Verify imported text, especially multi-column résumés.
-- In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [34 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
+- In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [35 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
 - Use Cmd/Ctrl+K to search your workspace. Configure optional models under AI & budget. Save the version you actually submit and return to the same job for practice.
 
 [Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://fangnster.github.io/applytrellis/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)

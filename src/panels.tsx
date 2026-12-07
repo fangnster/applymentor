@@ -595,6 +595,7 @@ export function SettingsPage({
             "Sam · Frontend",
             "Mika · Data",
             "林晓 · 电商运营",
+            "陈屿 · Go / Backend",
           ].map((n, i) => (
             <button key={i} onClick={() => reset(i)}>
               {n}

@@ -334,7 +334,7 @@ export function ResumeExample({ t, zh }) {
   );
 }
 export function Site({ t, zh, toggle, route, preview }: any) {
-  const demo = "#/demo",
+  const demo = zh ? "?lang=zh&case=developer#/demo" : "#/demo",
     install = "#/install";
   return (
     <div className="site">
@@ -424,8 +424,8 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </h1>
             <p>
               {t(
-                "Find roles, prepare applications, track replies and rehearse interviews. Keep your résumé on your computer. You decide what to send and when.",
-                "简历留在本机，无需上传给我们。找职位、准备投递、跟踪进度、面试陪练，在一处完成。看清自己的长处，找到能施展所长的岗位。",
+                "Try a backend search. Check where a remote team can hire, turn a project into résumé evidence and rehearse a technical follow-up. Track applications on your computer. No AI key required.",
+                "用一个 Go 项目试试。搜国内和海外岗位，核对远程地域限制，把项目写进简历，再用英语练一次技术追问。投递进度在本机跟踪，简历无需上传给我们。",
               )}
             </p>
             <div className="actions">
@@ -480,15 +480,15 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </strong>
             <p>
               {t(
-                "Try one fictional posting. Check what the employer requires, choose a reason to apply or pass, then see your decision in Jobs.",
-                "用一个虚构岗位试一次。先看硬性条件，再对照自己的经历，记下值得投或暂不投的理由。回到「职位」就能按决定筛选。",
+                "Try a fictional backend role. Check hiring restrictions, select project evidence and explain how you prevent duplicate bookings.",
+                "用虚构的预约服务项目试一次。核对招聘范围，挑选简历依据，再回答「请求超时重试时，怎样避免重复预订？」",
               )}
             </p>
             <a
               className="btn primary"
               href={
                 zh
-                  ? "?lang=zh&case=retail#/demo/job/demo0"
+                  ? "?lang=zh&case=developer#/demo/job/demo0"
                   : "?lang=en&case=tech#/demo/job/demo0"
               }
             >
@@ -549,8 +549,8 @@ export function Site({ t, zh, toggle, route, preview }: any) {
                   "在国内招聘网站看到职位，怎么用？",
                 ),
                 t(
-                  "In the local app, open Jobs, then Add jobs. Paste a description you may use, keep the original link and remove private contact details. Built-in feeds mainly cover international roles.",
-                  "本机版打开「职位 → 添加职位」，粘贴你有权使用的岗位描述，保留原链接，去掉招聘方私人联系方式。内置来源以海外岗位为主，目前不自动登录或抓取国内招聘平台。",
+                  "In the local app, open Jobs, then Add jobs. Paste a description you may use, keep the original link and remove private contact details. Discover can also read recent public V2EX threads. Other Chinese platforms open separately.",
+                  "本机版打开「职位 → 添加职位」，粘贴你有权使用的岗位描述，保留原链接，去掉招聘方私人联系方式。「找新职位」也可直接读取 V2EX 酷工作近期公开帖。BOSS 直聘、猎聘和电鸭需要到原站查看。",
                 ),
               ],
               [

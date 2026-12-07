@@ -1,3 +1,7 @@
+# 0.3.0-preview.5 · Developer search and interview practice
+
+Local checks covered 94 Python tests, 45 Node tests and 42 Chrome scenarios. The new cases cover V2EX topic identity and source restrictions, bilingual developer queries, regional exclusions, an English rehearsal in a Chinese interface and an isolated public exercise link. [Source checks and sampling limits](sources.md) describe the live snapshot. The tests do not measure applicant retention, interview success or access across mainland networks.
+
 # 0.3.0-preview.4 · Notices and community practice
 
 Local coverage includes 93 Python tests, 42 Node tests and 40 Chrome scenarios. Gmail and model scenarios use fixtures. They check review and state transitions without real mail or model charges. The community test uses fictional posts, simulates a rate limit, and follows a private task back to its original thread. Local notice tests cover ambiguity, closed stages and temporary text. These checks do not establish accuracy on every employer message.

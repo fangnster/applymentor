@@ -391,3 +391,18 @@ test("a trailing negation covers the coordinated list, not another clause", () =
     assert.deepEqual(fit.gaps, []);
   }
 });
+test("mainland city profiles catch explicit overseas exclusions without guessing from remote alone", () => {
+  for (const location of ["北京", "Shenzhen", "杭州"]) {
+    const user = { ...s, profile: { ...s.profile, location } };
+    assert.ok(
+      evaluate({ ...j, location: "Remote · US only" }, user).reasons.includes(
+        "location_conflict",
+      ),
+    );
+    assert.ok(
+      !evaluate({ ...j, location: "Remote · APAC" }, user).reasons.includes(
+        "location_conflict",
+      ),
+    );
+  }
+});

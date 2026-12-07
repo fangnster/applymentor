@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.5
+
+- Add an opt-in V2EX feed, external platform shortcuts and developer source groups. Improve bilingual title matching, Go disambiguation and mainland residence checks.
+- Try the Shenzhen developer case, switch interview language independently and share a fixed fictional retry exercise without applicant data.
+- Refresh both README guides and document search limitations and the sample audit.
+
 ## 0.3.0-preview.4
 
 - Review a Gmail subject or paste a short notice from any channel. Local rules explain suggested stages. Confirm changes yourself without a model. Preserve offers and closed stages when saving interview rounds.

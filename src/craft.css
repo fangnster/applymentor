@@ -62,3 +62,7 @@
 h2[id^="section-"] {
   scroll-margin-top: 24px;
 }
+
+.share-practice {overflow-wrap:anywhere;padding:10px 0}
+.share-practice summary {cursor:pointer;font-weight:600}
+.share-practice button {margin:6px 0}

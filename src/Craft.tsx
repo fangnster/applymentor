@@ -195,6 +195,16 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       ? old
       : fresh();
   const update = (patch) => edit(j, { practice: { ...p, ...patch } });
+  const challenge =
+    "https://fangnster.github.io/applytrellis/?lang=" +
+    (zh ? "zh&case=developer" : "en&case=tech") +
+    "&exercise=retry#/demo/job/demo0";
+  const askText = (en: string, cn: string) =>
+    p.questionLanguage === "en"
+      ? en
+      : p.questionLanguage === "zh"
+        ? cn
+        : t(en, cn);
   const prompts: [RegExp, string, string][] = [
     [
       /excel|power query|退货|电商|对账/i,
@@ -254,28 +264,28 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
     p.focus +
     "\n" +
     (prompt
-      ? t(prompt[1], prompt[2])
-      : t(
+      ? askText(prompt[1], prompt[2])
+      : askText(
           "Describe a project decision related to this requirement. What did you personally change, and how did you check the result?",
           "结合这项要求讲一次项目决策。你本人改变了什么？如何核实结果？",
         ));
   const fallback =
     /退货|退款/.test(j.jd) && /excel|sql|退货|退款/i.test(p.focus)
-      ? t(
+      ? askText(
           "What was the denominator? How would you separate the effect of a promotion from the listing change?",
           "你算退货占比时，分母是什么？如果同期还有促销，你会怎样判断详情页改版起了多大作用？",
         )
       : /collaborat|team|stakeholder|沟通|团队|协作/i.test(p.focus)
-        ? t(
+        ? askText(
             "Who disagreed with that decision, and what did you change after hearing their concerns?",
             "当时谁有不同意见？听过对方的顾虑后，你调整了什么？",
           )
         : /data|metric|analyt|sql|数据|指标/i.test(p.focus)
-          ? t(
+          ? askText(
               "What comparison helped you check the result, and what else could explain it?",
               "你用什么对照来验证结果？还有哪些因素可能造成同样的变化？",
             )
-          : t(
+          : askText(
               "Which alternative did you rule out for “" +
                 p.focus +
                 "”, and what evidence would make you reconsider?",
@@ -285,8 +295,13 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
             );
   const follow =
     (p.response.trim() && p.followQuestion) ||
-    answerProbe(p.answer, t) ||
-    fallback;
+    answerProbe(p.answer, askText) ||
+    (/retry|retries|幂等|重试|唯一约束|idempoten/i.test(p.answer)
+      ? askText(
+          "The database committed, but the client timed out. What does a retry return, and which concurrent test would catch a duplicate?",
+          "数据库已提交，但客户端超时。再次请求应该返回什么？你会怎样写并发测试来发现重复操作？",
+        )
+      : fallback);
   const tips = criteria
     .filter((_, i) => !p.checks.includes(String(i)))
     .map((c) => c[1]);
@@ -306,7 +321,13 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
         ),
       )
     )
-      edit(j, { practiceCount: attempts(j), practice: fresh(focus, claim) });
+      edit(j, {
+        practiceCount: attempts(j),
+        practice: {
+          ...fresh(focus, claim),
+          questionLanguage: p.questionLanguage || "auto",
+        },
+      });
   }
   const select = (label, options, value, set) => (
     <label>
@@ -364,7 +385,54 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           "没有直接经历时，请明确说明，再讲你会怎么处理。",
         )}
       </small>
+      <label>
+        {t("Interview question language", "面试提问语言")}
+        <select
+          value={p.questionLanguage || "auto"}
+          disabled={!!p.response.trim()}
+          onChange={(e) => update({ questionLanguage: e.target.value })}
+        >
+          <option value="auto">{t("Match the interface", "跟随界面")}</option>
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <small>
+        {t(
+          "Switch the built-in question and follow-up without translating your project or sending it anywhere. Finish or clear a follow-up answer before switching.",
+          "切换内置题目和追问，不翻译项目原文，不发送资料。已开始回答追问时，先保存或清空追问回答再切换。",
+        )}
+      </small>
       <h3 style={{ whiteSpace: "pre-line", lineHeight: 1.5 }}>{question}</h3>
+      <details className="share-practice">
+        <summary>
+          {t(
+            "Invite a developer to try a sample interview",
+            "邀请同行练一道技术题",
+          )}
+        </summary>
+        <p>
+          {t(
+            "Share the fictional retry exercise. Compare answers about timeouts, duplicate requests and tests. This fixed link includes no profile, employer or answers.",
+            "把虚构的接口重试题发给朋友，各自回答，再比较超时、重复请求和测试方案。固定链接不含你的资料、雇主和回答。",
+          )}
+        </p>
+        <a target="_blank" rel="noreferrer" href={challenge}>
+          {challenge}
+        </a>{" "}
+        <button
+          onClick={() => run(() => navigator.clipboard.writeText(challenge))}
+        >
+          {t("Copy public exercise link", "复制公开练习链接")}
+        </button>{" "}
+        <a
+          href="https://github.com/fangnster/applytrellis/issues/new?template=experience.md&title=%5BExperience%5D%20%5BRetry%5D%20"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("Share a redacted approach on GitHub", "去 GitHub 分享脱敏解法")}
+        </a>
+      </details>
       {p.previous && (
         <details open>
           <summary>{t("Previous attempt", "上次回答")}</summary>

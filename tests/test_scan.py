@@ -210,3 +210,29 @@ def test_structured_fields_and_legacy_provider_id(monkeypatch):
     (job,) = scan.scan(scan.Scan(source="greenhouse", query="demo"))["jobs"]
     assert job["platform"] == "greenhouse"
     assert job["id"] == hashlib.sha256(b'["greenhouse", "123"]').hexdigest()[:24]
+
+
+def test_v2ex_fixed_feed_untrusted_text_and_topic_identity(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    spec = scan.Scan(source="v2ex", query="latest")
+    def read(url, *, fixed_board):
+        assert fixed_board and url == "https://www.v2ex.com/feed/jobs.xml"
+        return """<feed xmlns="http://www.w3.org/2005/Atom">
+          <entry><title>[深圳] Go 后端</title><link href="https://www.v2ex.com/t/123#reply9"/>
+          <published>2026-12-01T11:00:00Z</published>
+          <content type="html">&lt;p&gt;Go / Redis&lt;/p&gt;</content></entry>
+          <entry><title>Bad</title><link href="https://www.v2ex.com.invalid/t/124"/></entry>
+          <entry><title>Bad</title><link href="https://www.v2ex.com/go/jobs"/></entry>
+          </feed>"""
+    monkeypatch.setattr(scan,"fetch",read)
+    jobs=scan.scan(spec)["jobs"]
+    assert len(jobs)==1
+    j=jobs[0]
+    assert j["url"]=="https://www.v2ex.com/t/123" and j["location"]=="深圳"
+    assert "Redis" in j["jd"] and j["requisitionId"]=="123"
+    with pytest.raises(HTTPException):
+        scan.endpoint(scan.Scan(source="v2ex",query="https://example.org"))
+    monkeypatch.setattr(scan,"fetch",lambda *a,**k:'<!DOCTYPE feed [<!ENTITY x "bad">]><feed/>')
+    with pytest.raises(HTTPException):
+        scan.scan(spec)

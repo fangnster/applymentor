@@ -1,3 +1,4 @@
+import { mainlandCities, isGoLanguage } from "./vocabulary.js";
 export const blank = () => ({
   profile: {
     name: "",
@@ -15,6 +16,56 @@ export const blank = () => ({
   companies: [] as string[],
 });
 export function seed(n = 0): any {
+  if (n === 4) {
+    const s = seed(0);
+    const project =
+      "为虚构预约系统实现 Go API 接口，用 PostgreSQL 唯一约束处理并发重试。写了两个请求同时预订同一时段的集成测试。";
+    return {
+      ...s,
+      demoIndex: 4,
+      profile: {
+        ...s.profile,
+        name: "陈屿",
+        location: "深圳",
+        tracks: "Go 后端开发 · 跨境远程",
+        resume: "后端开发工程师 · Go / PostgreSQL",
+        visa: "unknown",
+      },
+      evidence: [
+        { text: project, source: "虚构项目 · 预约服务", confirmed: true },
+      ],
+      jobs: [
+        {
+          ...s.jobs[0],
+          title: "Backend Engineer · Go",
+          location: "Worldwide remote",
+          jd: "Required: APIs, Go and PostgreSQL. Design a booking endpoint that handles retries safely. Explain your trade-offs in English. Preferred: Kubernetes. Confirm hiring arrangements and overlap hours with the team.",
+          eligibility: "",
+        },
+        {
+          ...s.jobs[1],
+          title: "Backend Developer · Golang",
+          jd: "Required: Go and PostgreSQL. Must be based in the US.",
+        },
+        {
+          ...s.jobs[2],
+          company: "云汀软件",
+          title: "Go 后端开发工程师",
+          location: "深圳 · 混合办公",
+          jd: "必备：Go、SQL、接口测试。负责跨境订单服务，需能用英文写故障复盘。加分：Redis。",
+        },
+        {
+          id: "dev-intern",
+          title: "后端开发实习生",
+          location: "上海",
+          company: "星岸科技",
+          jd: "使用 Go 编写测试。",
+          status: "New",
+          events: [],
+        },
+      ],
+    };
+  }
   if (n === 3)
     return {
       ...blank(),
@@ -319,15 +370,7 @@ function requirements(text: string) {
         ? line.slice(matches[i - 1].index + matches[i - 1][0].length, m.index)
         : before;
       if (
-        (/^go$/i.test(m[0]) &&
-          (/^(?:[- ]to\b|[- ]live\b|\s+(?:ahead|above|beyond|through|into|out|from|faster|far|well)\b)/i.test(
-            after,
-          ) ||
-            (m[0] === "go" &&
-              !/languages?|stack|skills?|required|experience|using|with|in\s*$/i.test(
-                before,
-              ) &&
-              matches.length === 1))) ||
+        (/^go$/i.test(m[0]) && !isGoLanguage(m[0], before, after)) ||
         (term === "React" &&
           /^\s+(?:to|quickly|promptly|appropriately|swiftly)\b/i.test(after))
       )
@@ -837,8 +880,12 @@ function geography(text: string, home: string, preferences = "") {
       .replace(/\bU\.S\.(?:A\.)?/gi, "US")
       .replace(/欧盟/g, " EU ")
       .replace(/欧洲/g, " Europe ");
+  // Infer only a reported residence, never work authorization or willingness to move.
+  const residenceText = mainlandCities.some((city) => has(home, city))
+    ? home + " China"
+    : home;
   const residence = countries.filter((names) =>
-    names.some((n) => has(normalize(home), n)),
+    names.some((n) => has(normalize(residenceText), n)),
   );
   const restrictions: { name: string; exclude: boolean; allowed: string[] }[] =
     [];
@@ -1041,7 +1088,7 @@ const jobRecord = record(
         submitted: bool,
         checks: list(str),
       },
-      { followQuestion: str },
+      { followQuestion: str, questionLanguage: options("en zh auto") },
     ),
     submittedVersion: count,
     activeDraft: kind,

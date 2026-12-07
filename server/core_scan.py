@@ -6,6 +6,7 @@ import ipaddress
 import json
 import re
 import socket
+import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime
 from typing import Literal
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -17,7 +18,7 @@ from pydantic import BaseModel, Field
 
 
 class Scan(BaseModel):
-    source: Literal["greenhouse", "lever", "ashby", "arbeitnow", "url"]
+    source: Literal["greenhouse", "lever", "ashby", "arbeitnow", "v2ex", "url"]
     query: str = Field(min_length=1, max_length=2048)
 
 
@@ -99,6 +100,7 @@ def fetch(url, *, fixed_board=False):
 
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 BOARDS = {
+    "v2ex": "https://www.v2ex.com/feed/jobs.xml",
     "arbeitnow": "https://www.arbeitnow.com/api/job-board-api",
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
@@ -111,10 +113,10 @@ def endpoint(spec):
     if spec.source == "url":
         public_url(query)
         return query
-    if spec.source == "arbeitnow":
+    if spec.source in ("arbeitnow", "v2ex"):
         if query != "latest":
-            raise HTTPException(400, "Use latest for the public Arbeitnow feed.")
-        return BOARDS["arbeitnow"]
+            raise HTTPException(400, "Use latest for this public feed.")
+        return BOARDS[spec.source]
     if "://" in query:
         parsed = public_url(query)
         parts = parsed.path.strip("/").split("/")
@@ -346,7 +348,37 @@ def ashby_location(item):
     return ", ".join(filter(None, parts))
 
 
+def v2ex_jobs(raw):
+    # Only consume the fixed public Atom feed. Never follow embedded links or load XML entities.
+    if re.search(r"<!\s*(?:DOCTYPE|ENTITY)", raw, re.I):
+        raise ValueError("Unexpected XML declaration")
+    root = ET.fromstring(raw)
+    atom = "{http://www.w3.org/2005/Atom}"
+    if root.tag != atom + "feed":
+        raise ValueError("Expected Atom feed")
+    for entry in root.findall(atom + "entry"):
+        title = entry.findtext(atom + "title", "").strip()
+        links = (a.get("href", "") for a in entry.findall(atom + "link")
+                 if a.get("rel", "alternate") == "alternate")
+        topic = next((m[1] for url in links
+                      if (m := re.fullmatch(r"https://(?:www\.)?v2ex\.com/t/([0-9]+)(?:#reply[0-9]+)?", url))), None)
+        if not topic or not title:
+            continue
+        body = plain(entry.findtext(atom + "content", ""))
+        published = entry.findtext(atom + "published", "")[:10]
+        # Title hints only. A forum poster need not be the employer.
+        places = re.findall(r"北京|上海|广州|深圳|杭州|南京|苏州|成都|武汉|西安|重庆|厦门|长沙|天津|香港|新加坡|日本|东京|远程|混合办公|\b(?:remote|hybrid|APAC|Singapore|Tokyo|Shanghai|Shenzhen|Beijing)\b", title, re.I)
+        location = " · ".join(dict.fromkeys(places))
+        meta = {"requisitionId": topic}
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", published):
+            meta["sourceStatus"] = published
+        yield title, "", location, body, "https://www.v2ex.com/t/" + topic, meta
+
+
 def board_jobs(source, company, raw):
+    if source == "v2ex":
+        yield from v2ex_jobs(raw)
+        return
     data = json.loads(raw)
     if source == "arbeitnow":
         for row in data["data"]:

@@ -6,7 +6,13 @@ This is a proposed campaign. No publication or outreach is implied.
 
 [Try the fictional case](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
 
-[试试虚构案例](https://fangnster.github.io/applytrellis/?lang=zh&case=retail#/demo/discover)。找一个杭州运营职位，挑一段能证明能力的经历写进简历，再试着回答面试官的追问。本机运行，无需模型密钥。你觉得哪条结果排错了？欢迎用虚构示例反馈，请勿公开真实简历或密钥。
+[试试开发者案例](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover)。同样是 Go 后端，人在深圳能投哪一个？筛完岗位，用英语回答一次请求重试题。欢迎指出误匹配，或分享一种能测出重复预订的测试。
+
+## First developer cohort
+
+Invite engineers already comparing mainland and cross-border roles. Start with one technical task. Share the fixed retry link after practice. Invite a counterexample or a reproducible search failure with fictional inputs. Ask permission before quoting anyone. Mark corrected cases in release notes and add regression tests.
+
+For the first ten voluntary walkthroughs, record how many people found one plausible role, rejected an ineligible one, saved evidence, repeated practice within seven days and voluntarily shared an exercise. Report the denominator and unanswered follow-ups. Ask where installation or network access failed. Fix the most common failure first. No background tracking, rewards for stars or automated outreach.
 
 ## Before release
 

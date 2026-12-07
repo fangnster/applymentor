@@ -1,11 +1,28 @@
+import { mainlandCities, isGoLanguage } from "./vocabulary.js";
 // Search vocabulary is deliberately separate from qualification evidence.
 // A translated query can retrieve a posting without proving a candidate skill.
 const roles = [
-  ["backend", "back end", "后端"],
+  ["backend", "back end", "server side", "后端", "服务端"],
   ["frontend", "front end", "前端"],
   ["fullstack", "full stack", "全栈"],
-  ["engineer", "engineers", "engineering", "工程师"],
-  ["developer", "developers", "开发", "开发者"],
+  [
+    "engineer",
+    "engineers",
+    "engineering",
+    "developer",
+    "developers",
+    "swe",
+    "工程师",
+    "开发",
+    "开发者",
+    "研发",
+  ],
+  ["software engineer", "software developer", "swe", "软件工程师", "软件开发"],
+  ["sre", "site reliability", "站点可靠性", "运维开发"],
+  ["devops", "dev ops", "开发运维"],
+  ["platform engineer", "平台工程师"],
+  ["android", "安卓"],
+  ["ios", "苹果开发"],
   ["designer", "designers", "设计师"],
   ["design", "designer", "designers", "设计", "设计师"],
   ["manager", "managers", "经理"],
@@ -33,7 +50,11 @@ const places = [
   ["uk", "united kingdom", "英国"],
   ["canada", "加拿大"],
   ["singapore", "新加坡"],
-  ["china", "中国"],
+  ["china", "中国", "中国大陆"],
+  ["apac", "asia pacific", "亚太"],
+  ["asia", "亚洲"],
+  ["tokyo", "东京"],
+  ["taipei", "台北"],
   ["beijing", "北京"],
   ["shanghai", "上海"],
   ["hangzhou", "杭州"],
@@ -57,8 +78,12 @@ const other = [
   ["web3", "web 3"],
   ["postgres", "postgresql"],
   ["k8s", "kubernetes"],
-  ["golang", "go"],
-  ["node.js", "nodejs"],
+  ["golang", "go", "go语言"],
+  ["node.js", "nodejs", "node js"],
+  ["vue", "vuejs", "vue.js"],
+  ["nextjs", "next.js", "next js"],
+  ["spring boot", "springboot"],
+  ["dotnet", ".net"],
   ["react", "react.js", "reactjs"],
   ["javascript", "js"],
   ["typescript", "ts"],
@@ -97,10 +122,29 @@ function words(v: any): string {
     .join(" ");
 }
 const literal = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Preserve literal quoted searches. Mark technical Go references before lowercasing.
+function searchable(raw: string) {
+  const value = raw.normalize("NFKC");
+  const tech = [...value.matchAll(/(?<![a-z0-9])go(?![a-z0-9])/gi)].some((m) =>
+    isGoLanguage(
+      m[0],
+      value.slice(Math.max(0, m.index - 50), m.index),
+      value.slice(m.index + 2, m.index + 50),
+    ),
+  );
+  // Keep phrases intact. A separate marker is only matched by unquoted technology queries.
+  return normalize(value) + (tech ? " \uE000" : "");
+}
 function token(raw: string, negative: boolean, quoted: boolean) {
   const word = normalize(raw);
   const group = groups.find((g) => g.includes(word));
-  const variants = quoted ? [word] : group || [word];
+  const variants = quoted
+    ? [word]
+    : group?.includes("golang")
+      ? ["golang", "\uE000"]
+      : group?.includes("中国")
+        ? [...group, ...mainlandCities]
+        : group || [word];
   const re = new RegExp(
     variants
       .map((x) => {
@@ -119,7 +163,15 @@ function token(raw: string, negative: boolean, quoted: boolean) {
     negative,
     role: roles.includes(group!),
     place: places.includes(group!),
-    test: (text: string) => re.test(text),
+    test: (text: string) =>
+      re.test(
+        !quoted && group?.includes("remote")
+          ? text.replace(
+              /\b(?:no|not|non) remote\b|(?:非|不支持|不接受|不可|不提供)远程|远程(?:不支持|不可)/g,
+              " ",
+            )
+          : text,
+      ),
   };
 }
 function parse(q: string) {
@@ -129,7 +181,12 @@ function parse(q: string) {
     .replace(/[“”]/g, '"')
     .matchAll(/(-?)(?:"([^"]+)"|([^\s"]+))/g)) {
     const quoted = m[2] != null;
-    const raw = m[2] ?? m[3];
+    const raw =
+      m[2] ??
+      m[3].replace(
+        /(后端|前端|全栈|服务端)(?:开发|研发)(?:工程师)?/g,
+        "$1工程师",
+      );
     const split = quoted
       ? [raw]
       : raw.replace(chinese, " $1 ").trim().split(/\s+/);
@@ -140,15 +197,15 @@ function parse(q: string) {
 }
 export function matches(q: string, ...fields: any[]) {
   if (!q.trim()) return true;
-  const text = normalize(words(fields));
+  const text = searchable(words(fields));
   return parse(q).every((term) => term.test(text) !== term.negative);
 }
 export function indexPosting(j: any) {
   return {
-    title: normalize(j.title || ""),
-    company: normalize(j.company || ""),
-    location: normalize(j.location || ""),
-    body: normalize(j.jd || ""),
+    title: searchable(j.title || ""),
+    company: searchable(j.company || ""),
+    location: searchable(j.location || ""),
+    body: searchable(j.jd || ""),
   };
 }
 export type Explanation = {

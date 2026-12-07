@@ -422,3 +422,54 @@ test("source scans stream results, retry only failures and keep finished rows on
   await expect(p.getByText(/Stopped/)).toBeVisible();
   await expect(p.locator("article")).toHaveCount(3);
 });
+test("Chinese source shortcut requests only V2EX and lets the reader verify the employer", async ({
+  page: p,
+  request,
+}) => {
+  const state = () => request.get("/api/v1/state");
+  const original = await (await state()).json();
+  try {
+    const requests: any[] = [];
+    await p.route("**/api/v1/scan", (r) => {
+      requests.push(r.request().postDataJSON());
+      return r.fulfill({
+        json: {
+          jobs: [
+            {
+              id: "thread1",
+              platform: "v2ex",
+              company: "",
+              title: "深圳 Go 后端",
+              location: "深圳",
+              jd: "Go and SQL",
+              url: "https://www.v2ex.com/t/123",
+              requisitionId: "123",
+            },
+          ],
+        },
+      });
+    });
+    await p.goto("/#/app/discover");
+    await btn(p, "Chinese developer posts").click();
+    await btn(p, "Search selected boards").click();
+    await btn(p, "Add to my jobs").click();
+    expect(requests).toEqual([{ source: "v2ex", query: "latest" }]);
+    await btn(p, "Open saved job").click();
+    await p.getByLabel("Employer in the original post").fill("Fictional team");
+    await expect(p.getByText("Saved locally").first()).toBeVisible();
+    await p.reload();
+    await expect(p.getByLabel("Employer in the original post")).toHaveValue(
+      "Fictional team",
+    );
+  } finally {
+    await p.close();
+    expect(
+      (
+        await request.put("/api/v1/state", {
+          headers: { "If-Match": (await state()).headers().etag },
+          data: original,
+        })
+      ).ok(),
+    ).toBeTruthy();
+  }
+});

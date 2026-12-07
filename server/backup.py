@@ -190,6 +190,7 @@ job = record(
             checks=array(string),
         ),
         followQuestion=string,
+        questionLanguage=one_of("en zh auto"),
     ),
     submittedVersion=count,
     activeDraft=kind,

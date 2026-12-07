@@ -18,6 +18,7 @@ const labels: Record<string, string> = {
   Web3: "Web3",
   AI: "人工智能",
   Engineering: "工程技术",
+  China: "中文开发社区",
   Remote: "远程团队",
   "Product & Design": "产品与设计",
   Europe: "欧洲",
@@ -145,7 +146,7 @@ function Sources({ online, change, t, zh }: any) {
   const visible = boards.filter(
     (b) =>
       (!group || b.group === group) &&
-      [b.name, b.query, b.source]
+      [b.name, b.query, b.source, b.group, labels[b.group]]
         .join(" ")
         .toLowerCase()
         .includes(filter.trim().toLowerCase()),
@@ -448,20 +449,25 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
           : t("Find live jobs", "在线找职位")}
       </h1>
       <p>
-        {demo && s.demoIndex === 3
+        {demo && s.demoIndex === 4
           ? t(
-              "Search for 运营 in 杭州. Compare the retail role with the internship and check the original requirements.",
-              "试搜「运营」，地点填「杭州」。比较两个正式岗位和一个实习岗位，看看哪些要求能用自己的经历说明。",
+              "Fictional data. Search for Go 后端 -实习. Compare Shenzhen, worldwide remote and US-only roles. Open Orbit Grove and rehearse in English.",
+              "虚构案例。搜「Go 后端 -实习」，比较深圳、全球远程和仅限美国的岗位。打开 Orbit Grove，试一次英文技术追问。",
             )
-          : demo
+          : demo && s.demoIndex === 3
             ? t(
-                "Fictional roles and evidence. Try backend, then compare a location restriction with a skill gap.",
-                "这里使用虚构岗位和经历。试搜「后端」，对比地域限制和技能缺口。",
+                "Search for 运营 in 杭州. Compare the retail role with the internship and check the original requirements.",
+                "试搜「运营」，地点填「杭州」。比较两个正式岗位和一个实习岗位，看看哪些要求能用自己的经历说明。",
               )
-            : t(
-                "Read public listings, then refine them here. Your keywords and résumé stay on this device during search.",
-                "从公开招聘板读取职位，再在本机筛选。搜索时不会发送你的关键词或简历。",
-              )}
+            : demo
+              ? t(
+                  "Fictional roles and evidence. Try backend, then compare a location restriction with a skill gap.",
+                  "这里使用虚构岗位和经历。试搜「后端」，对比地域限制和技能缺口。",
+                )
+              : t(
+                  "Read public listings, then refine them here. Your keywords and résumé stay on this device during search.",
+                  "从公开招聘板读取职位，再在本机筛选。搜索时不会发送你的关键词或简历。",
+                )}
       </p>
       {!demo && (
         <p>
@@ -474,7 +480,46 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
           </button>
         </p>
       )}
-      {demo && zh && s.demoIndex !== 3 && (
+      {!demo && (
+        <details className="box external-boards">
+          <summary>
+            {t(
+              "Search other sites · China and international",
+              "去其他平台找 · 国内招聘与出海",
+            )}
+          </summary>
+          <p>
+            {t(
+              "These sites open separately and may require sign-in. No keywords are sent by these links. Search there, then paste one posting here and check the employer, location and original URL.",
+              "以下平台单独打开，可能需要登录。链接不携带搜索词。请在原站搜索，把职位描述粘贴回来，核对公司、地点和原链接。",
+            )}
+          </p>
+          <div className="actions left">
+            {[
+              ["BOSS 直聘", "https://www.zhipin.com/"],
+              ["猎聘", "https://www.liepin.com/"],
+              ["电鸭 · 远程", "https://eleduck.com/"],
+              ["V2EX · 酷工作", "https://www.v2ex.com/go/jobs"],
+              ["LinkedIn Jobs", "https://www.linkedin.com/jobs/"],
+              ["Remote OK", "https://remoteok.com/"],
+            ].map(([name, url]) => (
+              <a
+                className="btn"
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {name} ↗
+              </a>
+            ))}
+          </div>
+          <button onClick={() => go("sources")}>
+            {t("Bring a posting back", "粘贴原站职位")}
+          </button>
+        </details>
+      )}
+      {demo && zh && s.demoIndex !== 3 && s.demoIndex !== 4 && (
         <p>
           想练习中文求职？可在<a href="#/demo/settings">演示设置</a>选择「林晓 ·
           电商运营」。切换会重置本次虚构练习。
@@ -535,7 +580,55 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
         </small>
         {!demo && (
           <>
+            <div className="actions left">
+              {[
+                [t("Chinese developer posts", "中文开发岗 · V2EX"), ["v2ex"]],
+                [t("Remote teams", "海外远程团队"), ["Remote"]],
+                [t("Engineering teams", "软件开发团队"), ["Engineering"]],
+              ].map(([name, groups]: [string, string[]]) => (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    change({
+                      selected: boards
+                        .filter(
+                          (b) =>
+                            groups.includes(b.source) ||
+                            groups.includes(b.group),
+                        )
+                        .map(idOf),
+                      board: "",
+                      results: null,
+                      errors: [],
+                      truncated: [],
+                      stopped: false,
+                      limit: 20,
+                      hideBlocked: false,
+                      unsaved: false,
+                    })
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <small>
+              {t(
+                "Shortcuts replace the source selection, including custom boards. Check your filters and run the search. Remote teams may hire only in specific countries.",
+                "快捷按钮会替换来源选择并清空自定义招聘板。核对关键词后点击搜索。远程团队也可能只在指定国家招聘。",
+              )}
+            </small>
             <Sources {...{ online, change, t, zh }} />
+            {targets.some((x) => x.source === "v2ex") && (
+              <p>
+                {t(
+                  "V2EX shows recent community threads, including referrals and non-jobs. Location hints come from titles. Verify employer, date and eligibility in the original post.",
+                  "V2EX 只读近期公开帖，含内推和非职位内容。地点来自标题线索，可能不完整。请打开原帖核实雇主、日期和招聘范围。",
+                )}
+              </p>
+            )}
             <small className="chosen">
               {targets.map((x) => x.name).join(" · ") ||
                 t("Choose at least one source.", "请至少选择一个来源。")}
@@ -634,7 +727,18 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
             {t(
               "Title matches and confirmed evidence rank higher. Known conflicts move down. Always verify eligibility.",
               "标题命中和已确认的证据会提高排序，明确冲突的职位靠后。申请前仍需核实资格。",
-            )}
+            )}{" "}
+            <a
+              href="https://github.com/fangnster/applytrellis/issues/new?template=search.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(
+                "Report a mismatch with a fictional example",
+                "用虚构例子反馈漏搜或误判",
+              )}{" "}
+              ↗
+            </a>
           </small>
           {!failed && fits.size < jobs.length && (
             <small>
@@ -706,10 +810,18 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
               <div className="posting-head">
                 <Logo name={j.company || "?"} />
                 <div className="grow">
-                  <h3>{j.title}</h3>
+                  <h3>{(j.platform === "v2ex" && saved?.title) || j.title}</h3>
                   <div>
-                    {j.company} ·{" "}
-                    {j.location || t("Location unspecified", "地点未注明")}
+                    {j.platform === "v2ex"
+                      ? "V2EX · " +
+                        (j.sourceStatus || "") +
+                        " · " +
+                        (saved?.company || t("Verify employer", "雇主待核实"))
+                      : j.company}{" "}
+                    ·{" "}
+                    {saved?.location ||
+                      j.location ||
+                      t("Location unspecified", "地点未注明")}
                   </div>
                 </div>
                 {saved ? (
@@ -732,6 +844,16 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
                   </button>
                 )}
               </div>
+              {/(remote|远程|worldwide|apac)/i.test(
+                j.location + " " + j.title,
+              ) && (
+                <small>
+                  {t(
+                    "Check hiring country, time overlap and contract type before applying.",
+                    "跨境投递前请核实可雇用地区、时区重叠和签约方式。",
+                  )}
+                </small>
+              )}
               <FitLine fit={fit} t={t} />
               {!!hit.body.length && (
                 <small>
@@ -752,9 +874,11 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
                 </details>
                 {!demo && safe(j.url) && (
                   <a target="_blank" rel="noreferrer" href={j.url}>
-                    {j.platform === "arbeitnow"
-                      ? "Arbeitnow"
-                      : t("Employer posting", "查看原职位")}{" "}
+                    {j.platform === "v2ex"
+                      ? t("Original V2EX thread", "查看 V2EX 原帖")
+                      : j.platform === "arbeitnow"
+                        ? "Arbeitnow"
+                        : t("Employer posting", "查看原职位")}{" "}
                     <ArrowUpRight />
                   </a>
                 )}

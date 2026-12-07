@@ -25,7 +25,10 @@ def test_readme_destinations_and_media(lang):
         assert url.hostname != "127.0.0.1"
         if not url.scheme:
             assert not url.path.endswith((".mp4", ".docx", ".pdf"))
-            assert (ROOT / url.path).is_file()
+            if url.path:
+                assert (ROOT / url.path).is_file()
+            else:
+                assert url.fragment in {heading.lower().replace(" ", "-") for heading in re.findall(r"^## (.+)$", text, re.M)}
         elif (
             url.hostname
             == urlsplit("https://fangnster.github.io/applytrellis/").hostname
@@ -37,10 +40,11 @@ def test_readme_destinations_and_media(lang):
             else:
                 assert f"lang={lang}" in url.query or (
                     not zh
-                    and url.query == "lang=zh&case=retail"
+                    and url.query == "lang=zh&case=developer"
                     and "[中文在线体验](" + link + ")" in text
                 )
                 assert url.fragment in (
+                    "/demo/job/demo0",
                     "/demo/discover",
                     "/examples",
                     "/library",

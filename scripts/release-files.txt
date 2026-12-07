@@ -1,6 +1,7 @@
 .github/ISSUE_TEMPLATE/bug.md
 .github/ISSUE_TEMPLATE/experience.md
 .github/ISSUE_TEMPLATE/resource.md
+.github/ISSUE_TEMPLATE/search.md
 .github/workflows/ci.yml
 .github/workflows/pages.yml
 .gitignore
@@ -98,6 +99,7 @@ src/match.ts
 src/noticeRules.ts
 src/panels.tsx
 src/style.css
+src/vocabulary.js
 start.sh
 tests/application.test.mjs
 tests/craft.spec.ts

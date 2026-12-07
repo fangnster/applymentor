@@ -5,6 +5,7 @@ export const boards: {
   name: string;
   group: string;
 }[] = [
+  { source: "v2ex", query: "latest", name: "V2EX · 酷工作", group: "China" },
   { source: "greenhouse", query: "coinbase", name: "Coinbase", group: "Web3" },
   { source: "greenhouse", query: "ripple", name: "Ripple", group: "Web3" },
   {
