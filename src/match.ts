@@ -1,7 +1,11 @@
-import { mainlandCities, isGoLanguage } from "./vocabulary.js";
+import { mainlandCities, isGoLanguage, trackMatch } from "./vocabulary.js";
 // Search vocabulary is deliberately separate from qualification evidence.
 // A translated query can retrieve a posting without proving a candidate skill.
 const roles = [
+  ["data analyst", "数据分析师"],
+  ["data scientist", "数据科学家"],
+  ["machine learning engineer", "机器学习工程师", "ml engineer"],
+  ["applied ai", "ai applications", "ai 应用", "ai应用"],
   ["backend", "back end", "server side", "后端", "服务端"],
   ["frontend", "front end", "前端"],
   ["fullstack", "full stack", "全栈"],
@@ -72,6 +76,13 @@ const places = [
   ["australia", "澳大利亚"],
 ];
 const other = [
+  ["rag", "检索增强生成", "retrieval augmented generation"],
+  ["ai agent", "ai agents", "智能体"],
+  ["fine tuning", "微调"],
+  ["pretraining", "预训练"],
+  ["distributed training", "分布式训练"],
+  ["inference", "推理优化", "推理"],
+  ["business intelligence", "商业智能", "bi"],
   ["data", "数据"],
   ["security", "安全"],
   ["blockchain", "区块链"],
@@ -215,6 +226,19 @@ export type Explanation = {
   body: string[];
 };
 export function compileSearch(q: string, where = "", scope = "smart") {
+  const broad = new Map([
+    ["ai应用", "apps"],
+    ["人工智能应用", "apps"],
+    ["aiapplications", "apps"],
+    ["ai底层", "core"],
+    ["人工智能底层", "core"],
+    ["aiinfrastructure", "core"],
+    ["数据分析", "data"],
+    ["dataanalytics", "data"],
+  ]);
+  const track =
+    scope === "smart" &&
+    broad.get(q.normalize("NFKC").toLowerCase().replace(/\s+/g, ""));
   const terms = parse(q),
     locations = parse(where);
   return (job: any, index = indexPosting(job)): Explanation | null => {
@@ -227,6 +251,14 @@ export function compileSearch(q: string, where = "", scope = "smart") {
     for (const part of locations) {
       if (part.test(index.location) === part.negative) return null;
       if (!part.negative) found.location.push(part.word);
+    }
+    if (track) {
+      const word = trackMatch(track, job);
+      if (!word) return null;
+      found[trackMatch(track, { title: job.title }) ? "title" : "body"].push(
+        word,
+      );
+      return found;
     }
     for (const part of terms) {
       const allowed: (keyof Explanation)[] =

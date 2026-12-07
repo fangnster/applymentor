@@ -224,7 +224,13 @@ function Workspace(props: any) {
     [busy, B] = use(false),
     [menu, M] = use(false),
     [filters, setFilters] = use({}),
-    [online, setOnline] = use(initialOnline),
+    [online, setOnline] = use(() => {
+      const track = new URLSearchParams(location.search).get("focus") || "";
+      return {
+        ...initialOnline(),
+        track: demo && ["data", "apps", "core"].includes(track) ? track : "",
+      };
+    }),
     [filter, F] = use(""),
     [saved, V] = use("");
   const queue = useRef(Promise.resolve()),

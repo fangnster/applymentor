@@ -1,7 +1,22 @@
+import { jobRisks } from "./signals";
+import { Safety } from "./FieldNotes";
 import React, { useState } from "react";
 import { mailSignal, canSuggest } from "./noticeRules";
 export function Suggestion({ text, job, t, stage, apply }) {
   const signal = mailSignal(text);
+  const codes = jobRisks(job, text);
+  if (codes.length)
+    return (
+      <>
+        <Safety t={t} codes={codes} />
+        <p>
+          {t(
+            "Stage suggestions paused. Verify independently and update manually.",
+            "已暂停阶段建议，请独立核实后手动更新。",
+          )}
+        </p>
+      </>
+    );
   if (!signal)
     return (
       <small>

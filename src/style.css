@@ -1123,12 +1123,103 @@ dialog.support-dialog {
   }
 }
 
-.notice-review,.mail-signal,.stories article {overflow-wrap:anywhere}
-.notice-review {margin:12px 0;line-height:1.6}
-.notice-review summary,.stories summary {cursor:pointer;font-weight:600}
-.mail-signal,.stories article {padding:14px;margin:12px 0;border:1px solid currentColor;border-radius:12px}
-.mail-signal button,.stories button {margin:8px 8px 4px 0;white-space:normal;max-width:100%}
-.mail-signal small {display:block}
-.stories .excerpt {white-space:pre-wrap;max-height:19rem;overflow:auto;line-height:1.65}
-.stories input,.stories textarea,.notice-review textarea {width:100%;min-width:0;box-sizing:border-box}
-.token-note {display:block;margin:6px 0 14px;line-height:1.55}
+.notice-review,
+.mail-signal,
+.stories article {
+  overflow-wrap: anywhere;
+}
+.notice-review {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.notice-review summary,
+.stories summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mail-signal,
+.stories article {
+  padding: 14px;
+  margin: 12px 0;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.mail-signal button,
+.stories button {
+  margin: 8px 8px 4px 0;
+  white-space: normal;
+  max-width: 100%;
+}
+.mail-signal small {
+  display: block;
+}
+.stories .excerpt {
+  white-space: pre-wrap;
+  max-height: 19rem;
+  overflow: auto;
+  line-height: 1.65;
+}
+.stories input,
+.stories textarea,
+.notice-review textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.token-note {
+  display: block;
+  margin: 6px 0 14px;
+  line-height: 1.55;
+}
+
+.field-note,
+.safety-check {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #8591a066;
+  border-radius: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.field-note summary,
+.safety-check summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.field-note textarea,
+.field-note select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.field-note label {
+  margin: 10px 0;
+}
+.field-note button,
+.safety-check button {
+  margin: 6px 6px 6px 0;
+  white-space: normal;
+}
+.public-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.safety-check.flagged {
+  border: 2px solid #b86a16;
+  background: #ffad2815;
+}
+.safety-check p {
+  margin: 6px 0;
+}
+.safety-check .line,
+.field-note .line {
+  align-items: flex-start;
+  white-space: normal;
+}
+.field-note input[type="checkbox"],
+.safety-check input[type="checkbox"] {
+  width: auto;
+  flex: none;
+}

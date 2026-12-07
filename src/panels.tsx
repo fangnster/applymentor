@@ -1,3 +1,5 @@
+import { jobRisks } from "./signals";
+import { Safety } from "./FieldNotes";
 import { Stories } from "./Stories";
 import { postingFields } from "./application";
 import { ModelReview } from "./Review";
@@ -441,6 +443,7 @@ export function Sources({ s, save, go, run, demo, t }: any) {
           ))}
         </div>
 
+        <Safety t={t} codes={jobRisks(j)} />
         <button
           className="primary"
           disabled={!j.title?.trim() || !j.company?.trim() || !j.jd?.trim()}

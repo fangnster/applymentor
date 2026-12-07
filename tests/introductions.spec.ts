@@ -251,3 +251,57 @@ test("developer path checks country, rehearses in English and shares only an iso
   await p.goto("/?lang=en&case=tech&exercise=retry#/demo/job/demo0");
   await expect(p.getByText(/Walk me through a request/)).toBeVisible();
 });
+test("AI discovery, safety drill and practice work without a model", async ({
+  page: p,
+}) => {
+  await p.goto("/?lang=en&case=tech&focus=apps#/demo/discover");
+  const filter = p.getByLabel("Role focus");
+  await expect(filter).toHaveValue("apps");
+  await expect(p.getByText("Pause and verify independently")).toBeVisible();
+  await filter.selectOption("core");
+  const card = p.locator(".posting").filter({ hasText: "Fictional Lab C" });
+  await card.getByRole("button", { name: "Add to my jobs" }).click();
+  await card.getByRole("button", { name: "Open saved job" }).click();
+  await p.getByLabel("Role requirement").selectOption({ label: "CUDA" });
+  await expect(p.getByText(/Throughput rose/)).toBeVisible();
+});
+test("opted-in observations become reusable checks without account identifiers", async ({
+  page: p,
+}) => {
+  const { publicDraft } = await import("../src/signals");
+  const post = publicDraft(
+    { topic: "exercise", track: "apps", basis: "direct" },
+    true,
+  )!;
+  let n = 0;
+  await p.route("https://api.github.com/**", (r) => {
+    n++;
+    return r.fulfill({
+      json: {
+        total_count: 3,
+        items: [1, 2, 3].map((id) => ({
+          ...post,
+          body: post.body + "\nprivate-canary",
+          state: "open",
+          created_at: new Date(Date.now() - 60000).toISOString(),
+          user: { id, type: "User", login: "private-canary" },
+        })),
+      },
+    });
+  });
+  await p.goto("/?lang=zh&case=developer#/demo/growth");
+  await p.getByText("哪些问题反复出现？").click();
+  expect(n).toBe(0);
+  await p.getByText("查看公开汇总").click();
+  await expect(p.getByText(/亲身参与 · 3 个账号/)).toBeVisible();
+  await p.getByText("把核实建议加入我的任务").click();
+  const pending = p.waitForEvent("download");
+  await p.getByText("导出汇总 JSON 给自己的工具").click();
+  const { readFile } = await import("node:fs/promises");
+  const raw = await readFile(await (await pending).path(), "utf8");
+  expect(raw).not.toContain("private-canary");
+  expect(JSON.parse(raw).groups[0].check.zh).toContain("时长");
+  await p.reload();
+  await expect(p.getByRole("checkbox", { name: /先约定时长/ })).toBeVisible();
+  expect(n).toBe(1);
+});

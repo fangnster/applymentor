@@ -424,8 +424,8 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             </h1>
             <p>
               {t(
-                "Try a backend search. Check where a remote team can hire, turn a project into résumé evidence and rehearse a technical follow-up. Track applications on your computer. No AI key required.",
-                "用一个 Go 项目试试。搜国内和海外岗位，核对远程地域限制，把项目写进简历，再用英语练一次技术追问。投递进度在本机跟踪，简历无需上传给我们。",
+                "Explore software, analytics and AI roles. Check unusual requests, tailor your résumé and rehearse a technical follow-up. Keep applications and private notes on your computer. No AI key required.",
+                "找国内和海外的软件开发、数据分析和 AI 岗位。核实可疑要求，按岗改简历，跟踪投递，练习技术追问。随手记默认留在本机，简历无需上传给我们。",
               )}
             </p>
             <div className="actions">
@@ -465,6 +465,21 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               </a>
             )}
           </section>
+          <p>
+            <a
+              href={
+                "?lang=" +
+                (zh ? "zh&case=developer" : "en&case=tech") +
+                "&focus=apps#/demo/discover"
+              }
+            >
+              {t(
+                "Try AI and data roles · spot a suspicious request",
+                "试搜 AI 和数据岗 · 找出可疑招聘要求",
+              )}{" "}
+              →
+            </a>
+          </p>
           <div className="hero-support">
             <span>
               {t(

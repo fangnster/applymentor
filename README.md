@@ -2,7 +2,13 @@
 
 [简体中文](README.zh-CN.md) · [中文在线体验](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover) · [Download source](https://github.com/fangnster/applytrellis/releases) · [Local setup](#start-a-private-workspace)
 
-**A local job search workspace for software engineers applying across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
+**A local job search workspace for software, data and AI professionals applying locally or across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
+
+[Data analytics](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=data#/demo/discover) · [AI apps and safety drill](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=apps#/demo/discover) · [Training and inference](https://fangnster.github.io/applytrellis/?lang=en&case=tech&focus=core#/demo/discover)
+
+Save a fictional opening and rehearse one requirement. Install locally and select AI and data teams for live search. Check the actual responsibilities when only the description matches.
+
+**Something off about a posting?** Keep a private note or share three tags. GitHub shows your account publicly. Counts require separate consent. Pause sending and filling while you verify unusual requests. No model key needed. [Sharing, withdrawal and safety](docs/community.md#how-observations-work)
 
 **[Try a backend search](https://fangnster.github.io/applytrellis/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applytrellis/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
 
@@ -20,7 +26,7 @@ The browser demo uses fictional records. Install locally for live searches. Keep
 
 | Source | What happens |
 | --- | --- |
-| Employer boards | Search 33 built-in company boards or supply another supported Greenhouse, Lever or Ashby board. Arbeitnow adds a first page of European listings |
+| Employer boards | Search 43 built-in company boards or supply another supported Greenhouse, Lever or Ashby board. Arbeitnow adds a first page of European listings |
 | V2EX | Load recent Chinese community threads on demand. A thread may cover multiple roles. Verify the employer, location and date in the original |
 | LinkedIn, Remote OK, BOSS 直聘, Liepin and Eleduck | Open the site separately, sign in there if needed and paste an authorized description and link |
 
@@ -85,7 +91,7 @@ bash start.sh
 Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/app` in your browser. Refresh older tabs after upgrading.
 
 - Add a profile and confirm examples you can explain. Verify imported text, especially multi-column résumés.
-- In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [35 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
+- In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [45 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
 - Use Cmd/Ctrl+K to search your workspace. Configure optional models under AI & budget. Save the version you actually submit and return to the same job for practice.
 
 [Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://fangnster.github.io/applytrellis/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)

@@ -1,3 +1,9 @@
+# 0.3.0-preview.6 · AI roles, community observations and recruitment safety
+
+The [source snapshot](sources.md) covers 699 records. The first description-only approach surfaced account executives because of employer boilerplate. Adding title constraints to description matches reduced AI application candidates from 403 to 222 in that sample. There is no labeled accuracy estimate. Verify actual duties and location.
+
+Local verification passed 94 Python tests, 52 Node tests and 46 Chrome scenarios. Tests use invented opt-ins, withdrawals, duplicate accounts, suspicious messages and connected actions. Live public counts can be empty. No real Gmail messages, applications or community posts are required. See [limits](community.md).
+
 # 0.3.0-preview.5 · Developer search and interview practice
 
 Local checks covered 94 Python tests, 45 Node tests and 42 Chrome scenarios. The new cases cover V2EX topic identity and source restrictions, bilingual developer queries, regional exclusions, an English rehearsal in a Chinese interface and an isolated public exercise link. [Source checks and sampling limits](sources.md) describe the live snapshot. The tests do not measure applicant retention, interview success or access across mainland networks.

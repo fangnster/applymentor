@@ -125,6 +125,10 @@ export function inGroup(j: any, group: string) {
       return !!j.submitted;
     case "interviews":
       return j.status === "Interview" || !!j.interviews?.length || !!j.when;
+    case "notes":
+      return !!(j.fieldNote || j.noteTopic || j.noteTrack || j.noteBasis);
+    case "held":
+      return !!j.safetyHold;
     case "practiced":
       return attempts(j) > 0;
     default:

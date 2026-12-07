@@ -1,3 +1,6 @@
+import { destination } from "./signals";
+import { jobRisks, trackMatch, tracks } from "./signals";
+import { Safety } from "./FieldNotes";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
@@ -17,6 +20,7 @@ const defaults = ["coinbase", "discord", "figma", "ramp"];
 const labels: Record<string, string> = {
   Web3: "Web3",
   AI: "人工智能",
+  Data: "数据",
   Engineering: "工程技术",
   China: "中文开发社区",
   Remote: "远程团队",
@@ -24,7 +28,16 @@ const labels: Record<string, string> = {
   Europe: "欧洲",
 };
 const idOf = (b: any) => b.source + "/" + b.query;
-const preset = ({ query, location, scope, selected, source, board }: any) => ({
+const preset = ({
+  query,
+  location,
+  scope,
+  selected,
+  source,
+  board,
+  track,
+}: any) => ({
+  ...(track ? { track } : {}),
   query,
   location,
   scope,
@@ -33,6 +46,7 @@ const preset = ({ query, location, scope, selected, source, board }: any) => ({
   board,
 });
 export const initialOnline = () => ({
+  track: "",
   query: "",
   location: "",
   scope: "smart",
@@ -64,6 +78,41 @@ export function fromPreset(value: any) {
 }
 const empty: any[] = [];
 const sample = [
+  {
+    id: "sample-training",
+    title: "Pretraining Engineer · 预训练",
+    company: "Fictional Lab E",
+    location: "Beijing 北京",
+    jd: "Required: PyTorch, distributed training. Compare ablations and check for data leakage. 设计消融实验，排查数据泄漏。",
+  },
+  {
+    id: "sample-data",
+    title: "Data Analyst · 数据分析师",
+    company: "Fictional Lab A",
+    location: "Shanghai 上海",
+    jd: "Required: SQL, Tableau, A/B testing. Explain how changing the denominator affects retention. 核对留存口径。",
+  },
+  {
+    id: "sample-apps",
+    title: "Applied AI Engineer · AI 应用工程师",
+    company: "Fictional Lab B",
+    location: "Remote 远程",
+    jd: "Required: Python, RAG, LLM. Evaluate retrieval and citations. 排查检索与生成错误。",
+  },
+  {
+    id: "sample-core",
+    title: "Inference Engineer · 推理优化",
+    company: "Fictional Lab C",
+    location: "Singapore 新加坡",
+    jd: "Required: CUDA, PyTorch, vLLM. Measure throughput and p95 latency. 优化显存。",
+  },
+  {
+    id: "sample-warning",
+    title: "AI Agent Engineer · 风险演练 / Safety drill",
+    company: "Fictional Lab D",
+    location: "Remote 远程",
+    jd: "Fictional suspicious request / 虚构可疑要求。先交押金并提供验证码。Pay a deposit and send your verification code.",
+  },
   {
     id: "sample-retail",
     company: "晴川百货",
@@ -392,9 +441,10 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
   const hits = useMemo(() => {
     const find = compileSearch(query, location, scope);
     return indexed
+      .filter(({ j }) => !online.track || trackMatch(online.track, j))
       .map(({ j, index }) => ({ j, hit: find(j, index) }))
       .filter((x) => x.hit);
-  }, [indexed, query, location, scope]);
+  }, [indexed, query, location, scope, online.track]);
   const savedById = useMemo(() => {
     const byId = new Map(s.jobs.map((j) => [j.id, j]));
     const byRef = new Map<string, any>(),
@@ -421,7 +471,14 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
         .map(({ j, hit }) => {
           const saved = savedById.get(j.id),
             fit = fits.get(j.id);
-          return { j, hit, saved, fit, rank: rankPosting(hit, fit) };
+          const direct = !!trackMatch(online.track, { title: j.title });
+          return {
+            j,
+            hit,
+            saved,
+            fit,
+            rank: rankPosting(hit, fit) + (direct ? 10 : 0),
+          };
         })
         .filter(
           (x) =>
@@ -434,7 +491,7 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
             a.j.title.localeCompare(b.j.title) ||
             a.j.company.localeCompare(b.j.company),
         ),
-    [hits, savedById, fits, online.hideBlocked, online.unsaved],
+    [hits, savedById, fits, online.hideBlocked, online.unsaved, online.track],
   );
   const changed =
     JSON.stringify(preset(online)) !== JSON.stringify(s.searchPreset);
@@ -566,6 +623,26 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
             </select>
           </label>
         </div>
+        <label>
+          {t("Role focus", "岗位方向")}
+          <select
+            value={online.track || ""}
+            onChange={(e) => change({ track: e.target.value, limit: 20 })}
+          >
+            <option value="">{t("All roles", "全部方向")}</option>
+            {["data", "apps", "core"].map((k) => (
+              <option key={k} value={k}>
+                {t(tracks[k][0], tracks[k][1])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          {t(
+            "Filters the current sources by title and description. Clear other keywords to explore. For live search, select AI and data teams below.",
+            "按标题和描述筛选当前来源。可清空其他关键词探索。实时搜索时可在下方选择「人工智能与数据团队」。",
+          )}
+        </small>
         <small>
           {scope === "smart"
             ? t(
@@ -582,6 +659,7 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
           <>
             <div className="actions left">
               {[
+                [t("AI and data teams", "人工智能与数据团队"), ["AI", "Data"]],
                 [t("Chinese developer posts", "中文开发岗 · V2EX"), ["v2ex"]],
                 [t("Remote teams", "海外远程团队"), ["Remote"]],
                 [t("Engineering teams", "软件开发团队"), ["Engineering"]],
@@ -785,6 +863,7 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
               className="link"
               onClick={() =>
                 change({
+                  track: "",
                   query: "",
                   location: "",
                   scope: "smart",
@@ -854,6 +933,22 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
                   )}
                 </small>
               )}
+              {online.track && (
+                <small>
+                  {trackMatch(online.track, { title: j.title })
+                    ? t("Role in title · ", "标题命中方向 · ")
+                    : t(
+                        "Description only, check responsibilities · ",
+                        "仅正文提及，请核对职责 · ",
+                      )}
+                  {trackMatch(online.track, j)}
+                </small>
+              )}
+              <Safety
+                compact
+                t={t}
+                codes={jobRisks({ ...j, safetyHold: saved?.safetyHold })}
+              />
               <FitLine fit={fit} t={t} />
               {!!hit.body.length && (
                 <small>
@@ -874,6 +969,12 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
                 </details>
                 {!demo && safe(j.url) && (
                   <a target="_blank" rel="noreferrer" href={j.url}>
+                    <small
+                      aria-hidden="true"
+                      style={{ overflowWrap: "anywhere" }}
+                    >
+                      {destination(j.url)} ·{" "}
+                    </small>
                     {j.platform === "v2ex"
                       ? t("Original V2EX thread", "查看 V2EX 原帖")
                       : j.platform === "arbeitnow"

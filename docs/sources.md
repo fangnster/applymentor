@@ -1,6 +1,12 @@
 # Finding jobs
 
-The [source list](../src/boards.ts) contains 33 employer boards, one multi-employer feed and one Chinese developer forum feed. Groups help you choose where to look. A company in Remote may still limit a role to specific countries, time zones or offices. Check the original posting before applying.
+The [source list](../src/boards.ts) contains 43 employer boards, one multi-employer feed and one Chinese developer forum feed. Groups help you choose where to look. A company in Remote may still limit a role to specific countries, time zones or offices. Check the original posting before applying.
+
+## AI and data
+
+Select the AI and data group, run a search, then narrow by role focus. Employer groups determine which boards are fetched. Role filters act locally. Title matches get a ranking boost. Description hints may come from shared boilerplate. One posting can appear under multiple focuses. Try RAG, CUDA, 微调 or 数据分析. The focus filter is independent of keyword and location constraints.
+
+In the preview 6 check, ten added boards returned 699 records before deduplication. Together AI and CoreWeave used Greenhouse. LangChain, Character, Pinecone, Decagon, Airbyte, MotherDuck, Hex and Prefect used Ashby. This snapshot includes nontechnical jobs. It measures connectivity, not relevance, vacancies or accessibility from every region. OpenAI, Anthropic and Databricks exceeded the response limit during checks and were left out. Use a direct posting or paste its text.
 
 | Source | What to enter | Coverage |
 | --- | --- | --- |

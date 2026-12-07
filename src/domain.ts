@@ -218,6 +218,17 @@ export function seed(n = 0): any {
   };
 }
 const skills = [
+  "RAG",
+  "CUDA",
+  "PyTorch",
+  "vLLM",
+  "Tableau",
+  "Power BI",
+  "A/B testing",
+  "fine-tuning",
+  "pretraining",
+  "distributed training",
+  "AI agents",
   "Excel",
   "Power Query",
   "Python",
@@ -275,6 +286,12 @@ function has(s: string, k: string) {
 }
 type Priority = "required" | "preferred" | "other";
 const aliases: Record<string, string[]> = {
+  RAG: ["检索增强生成", "retrieval augmented generation"],
+  "A/B testing": ["A/B 测试"],
+  "fine-tuning": ["微调", "fine tuning"],
+  pretraining: ["预训练"],
+  "distributed training": ["分布式训练"],
+  "AI agents": ["智能体", "AI agent"],
   Vue: ["Vue.js", "VueJS"],
   "Next.js": ["NextJS"],
   GCP: ["Google Cloud", "Google Cloud Platform"],
@@ -1080,6 +1097,11 @@ const jobRecord = record(
     decision: (v) => v === "" || options("apply verify pass")(v),
     decisionNote: str,
     practiceCount: count,
+    safetyHold: bool,
+    fieldNote: str,
+    noteTrack: str,
+    noteTopic: str,
+    noteBasis: str,
     resumeChinese: bool,
     includeOriginal: bool,
     practice: record(
@@ -1129,12 +1151,15 @@ const workspace = record(
     mailByJob: mapping(identified(mail)),
     scanCursors: mapping(str),
     hiddenScans: list(str),
-    searchPreset: record({
-      ...strings("query location board"),
-      scope: options("smart title all"),
-      source: options("greenhouse lever ashby"),
-      selected: list(str),
-    }),
+    searchPreset: record(
+      {
+        ...strings("query location board"),
+        scope: options("smart title all"),
+        source: options("greenhouse lever ashby"),
+        selected: list(str),
+      },
+      { track: str },
+    ),
   },
 );
 export function validBackup(x: any) {

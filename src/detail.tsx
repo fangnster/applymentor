@@ -1,3 +1,6 @@
+import { destination } from "./signals";
+import { jobRisks } from "./signals";
+import { FieldNote, Safety } from "./FieldNotes";
 import { NoticeReview } from "./MailStage";
 import { Decision } from "./Mentor";
 import { draftWarnings } from "./application";
@@ -339,6 +342,20 @@ export function Detail({
           </button>
         ))}
       </nav>
+      <Safety
+        t={t}
+        always
+        codes={jobRisks(
+          j,
+          (s.mailByJob?.[j.id] || [])
+            .filter((m) => m.confirmed)
+            .map((m) => m.subject)
+            .join("\n"),
+        )}
+        job={j}
+        edit={edit}
+      />
+      <FieldNote key={j.id} {...{ t, j, edit, demo }} />
       {!submitted && (
         <Decision
           j={j}
@@ -503,6 +520,9 @@ export function Detail({
         <pre>{j.jd}</pre>
         {safe(j.url) && (
           <a href={j.url} target="_blank" rel="noreferrer">
+            <small aria-hidden="true" style={{ overflowWrap: "anywhere" }}>
+              {destination(j.url)} ·{" "}
+            </small>
             {t("Original posting", "职位原文")} ↗
           </a>
         )}

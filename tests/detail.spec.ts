@@ -240,6 +240,17 @@ test("connections retain the related job and clear temporary account data", asyn
   await click(p, "Reply in thread below");
   await p.getByLabel("Message", { exact: true }).fill("Thanks");
   await p.getByLabel(/^PDF ≤/).setInputFiles(pdf);
+  await p.getByLabel("Message", { exact: true }).fill("Send us your password");
+  await click(p, /Create Gmail draft/);
+  await expect(
+    p.getByRole("button", { name: /Confirm · Create Gmail draft/ }),
+  ).toBeDisabled();
+  await p.getByLabel(/I independently checked/).check();
+  await expect(
+    p.getByRole("button", { name: /Confirm · Create Gmail draft/ }),
+  ).toBeEnabled();
+  await p.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await p.getByLabel("Message", { exact: true }).fill("Thanks");
   await click(p, /Create Gmail draft/);
   await expect(p.getByRole("dialog")).toContainText("sample.pdf");
   await click(p, /Confirm · Create Gmail draft/);
@@ -374,4 +385,54 @@ test("local notice needs confirmation and saves no excerpt or submission", async
   await expect(p.getByRole("button", { name: /Confirm stage/ })).toHaveCount(0);
   await p.reload();
   await expect(stage).toHaveValue("Offer");
+});
+test("private job reaction persists but only approved tags reach the optional public URL", async ({
+  page: p,
+}) => {
+  await p.getByText(/Jot a private reaction/).click();
+  await p.getByLabel("Private note").fill("private-canary");
+  await p.getByLabel("Role family").selectOption("apps");
+  await p.getByLabel("What stood out?").selectOption("unclear");
+  await p.getByLabel("How do you know?").selectOption("impression");
+  await click(p, "Preview public tags");
+  const link = p.getByRole("link", { name: /Review on GitHub/ });
+  expect(await link.getAttribute("href")).not.toMatch(
+    /private-canary|Second|count-ok/,
+  );
+  await p.getByLabel(/Optional. Include these tags/).check();
+  await click(p, "Preview public tags");
+  expect(await link.getAttribute("href")).toContain("count-ok");
+  const saved = p.waitForResponse(
+    (r) =>
+      r.request().method() === "PUT" &&
+      r.request().postData()?.includes('"safetyHold":true') === true,
+  );
+  await p.getByLabel(/Pause Gmail sending/).check();
+  await saved;
+  await p.reload();
+  await expect(p.getByLabel(/Pause Gmail sending/)).toBeChecked();
+  await p.getByText(/Jot a private reaction/).click();
+  await expect(p.getByLabel("Private note")).toHaveValue("private-canary");
+  await expect(p.getByLabel(/Optional. Include these tags/)).not.toBeChecked();
+});
+test("safety pause disables sending and filling even with integrations enabled", async ({
+  page: p,
+}) => {
+  await p.route("**/api/v1/connections**", (r) =>
+    r.fulfill({
+      json: { enabled: { gmail: true, browser: true }, gmail: true },
+    }),
+  );
+  await p.getByLabel(/Pause Gmail sending/).check();
+  await p
+    .locator(".interviews")
+    .getByRole("button", { name: "Connections" })
+    .click();
+  await expect(p.getByText(/Sending and filling paused/)).toBeVisible();
+  await expect(
+    p.locator("button").filter({ hasText: /^Send email/ }),
+  ).toBeDisabled();
+  await expect(
+    p.locator("button").filter({ hasText: /Open and fill/ }),
+  ).toBeDisabled();
 });

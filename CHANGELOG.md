@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.6
+
+- Search ten more boards, filter analytics, applied AI and model infrastructure, and rehearse technical trade-offs.
+- Keep reactions private or preview a three-tag GitHub post. Opt in separately to counts. Export grouped checks for personal agents.
+- Review suspicious requests locally, pause sending and filling per job, and verify flagged actions before confirmation. See [limits and withdrawal](docs/community.md).
+
 ## 0.3.0-preview.5
 
 - Add an opt-in V2EX feed, external platform shortcuts and developer source groups. Improve bilingual title matching, Go disambiguation and mainland residence checks.

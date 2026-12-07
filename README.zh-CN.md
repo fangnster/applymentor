@@ -2,7 +2,13 @@
 
 [English](README.md) · [源码下载](https://github.com/fangnster/applytrellis/releases) · [本机安装](#在自己电脑上使用)
 
-**给找国内开发岗、海外远程岗的软件工程师。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
+**给找国内和海外机会的软件开发、数据分析和 AI 从业者。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
+
+[数据分析](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=data#/demo/discover) · [AI 应用与防骗演练](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=apps#/demo/discover) · [模型训练与推理优化](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&focus=core#/demo/discover)
+
+点开一条虚构职位，加入自己的职位，再选一道技术问题练习。安装后可选「人工智能与数据团队」搜索真实岗位。方向命中可能只来自公司介绍，请核对职责。
+
+**觉得 JD 不靠谱？** 在职位里私下记一句，或只分享三个标签。GitHub 发帖公开显示账号，参与汇总另行选择。遇到押金、验证码或陌生面试脚本，请先暂停发信和填表，独立核实。以上均无需 AI token。[分享边界、撤回和防骗指南](docs/community.md)
 
 **[试搜 Go 后端岗位](https://fangnster.github.io/applytrellis/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applytrellis/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
 
@@ -22,7 +28,7 @@
 | --- | --- |
 | V2EX 酷工作 | 在「找新职位」点中文开发岗快捷按钮，再点搜索。读取近期公开帖，打开原帖核实雇主、地点和时效。多岗帖子可改用全文搜索 |
 | BOSS 直聘、猎聘、电鸭 | 在产品中打开原站，自行筛选，粘贴有权使用的描述和链接。需要时在原站登录 |
-| 海外雇主 | 内置 33 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
+| 海外雇主 | 内置 43 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
 | LinkedIn、Remote OK | 打开原站搜索，手动带回岗位 |
 
 搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[覆盖范围和实测限制](docs/sources.md)
@@ -90,7 +96,7 @@ bash start.sh
 启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/app`。公开演示不能访问你的本机工作台。
 
 - **国内职位**。进入「职位 → 添加职位」，粘贴有权使用的招聘内容。把职位、公司、工作地点和链接各写一行，点击「从描述补全空栏」，核对后再保存。无需提供招聘平台密码。
-- **海外职位**。「找新职位」支持按需查询 [35 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
+- **海外职位**。「找新职位」支持按需查询 [45 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
 [本地配置（英文）](docs/local.md) · [中文资源库](https://fangnster.github.io/applytrellis/?lang=zh#/library)

@@ -212,6 +212,26 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       "讲一次你发现订单或退货数据异常的经历。你怎样核对原始记录，最后推动了什么改动？",
     ],
     [
+      /rag|检索增强|agent|智能体|langchain|llm/i,
+      "A grounded answer cites the wrong document. How would you isolate retrieval from generation errors and test the fix?",
+      "回答引用了错误文档。如何区分检索和生成错误？用什么样本验证修复？",
+    ],
+    [
+      /cuda|vllm|inference|推理优化|triton/i,
+      "Throughput rose but p95 latency doubled. How would you test batching and memory pressure under the same load?",
+      "吞吐提高，P95 延迟却翻倍。怎样在同一负载下排查批量大小和显存压力？",
+    ],
+    [
+      /pytorch|training|训练|微调|fine.tuning/i,
+      "How would you rule out leakage and isolate the effect of a training change?",
+      "怎样排除数据泄漏，用消融实验确认训练改动的贡献？",
+    ],
+    [
+      /tableau|power bi|a.b test|数据分析|analytics/i,
+      "Retention rose after a rollout. Which cohort, denominator and potential biases would you check first?",
+      "上线后留存上升。你会先核对哪些用户分群、分母和潜在偏差？",
+    ],
+    [
       /sql|postgres|database|数据库/i,
       "Tell me about a slow query or a data consistency problem. How did you isolate the cause and verify your fix?",
       "讲一次慢查询或数据一致性问题。你如何定位原因，又如何确认修复有效？",

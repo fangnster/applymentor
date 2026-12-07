@@ -180,7 +180,7 @@ job = record(
     submittedDocuments=array(document),
     submittedEvidence=array(evidence),
     resumeEvidence=array(evidence),
-    decision=lambda v: v=="" or one_of("apply verify pass")(v), decisionNote=string,practiceCount=count,
+    decision=lambda v: v=="" or one_of("apply verify pass")(v), decisionNote=string,practiceCount=count,safetyHold=boolean,fieldNote=string,noteTrack=string,noteTopic=string,noteBasis=string,
     resumeChinese=boolean,
     includeOriginal=boolean,
     practice=record(
@@ -231,7 +231,7 @@ workspace = record(
             scope=one_of("smart title all"),
             source=one_of("greenhouse lever ashby"),
             selected=array(string),
-        )
+        ),track=string
     ),
 )
 

@@ -1,3 +1,4 @@
+import { FieldNote, Patterns } from "./FieldNotes";
 import React, { useState } from "react";
 const repo = "https://github.com/fangnster/applytrellis";
 const query =
@@ -108,6 +109,8 @@ export function Stories({
   return (
     <section className="stories">
       <h2>{t("Learn from other searches", "求职经验广场")}</h2>
+      <FieldNote t={t} />
+      <Patterns t={t} add={add} />
       <p>
         <a
           target="_blank"

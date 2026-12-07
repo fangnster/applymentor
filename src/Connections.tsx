@@ -1,3 +1,5 @@
+import { jobRisks } from "./signals";
+import { Safety, TextSafety } from "./FieldNotes";
 import { Suggestion } from "./MailStage";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./connections.css";
@@ -57,8 +59,10 @@ export default function Connections({
     action: string;
     resolve: (approved: boolean) => void;
   } | null>(null);
+  const [ack, Ack] = useState(false);
   const decide = (ok: boolean) => {
     reviewing?.resolve(ok);
+    Ack(false);
     showReview(null);
   };
   const refresh = async () => set(await api());
@@ -305,6 +309,8 @@ export default function Connections({
       >
         {t("Read body…", "读取正文…")}
       </button>
+      <TextSafety t={t} text={m.subject} />
+      {body?.id === m.id && <TextSafety t={t} text={body.text} />}
       {body?.id === m.id && (
         <>
           <pre>
@@ -319,6 +325,16 @@ export default function Connections({
       )}
     </>
   );
+  const reviewRisks = reviewing
+    ? jobRisks(
+        job,
+        [
+          reviewing.summary,
+          body?.text,
+          ...rows.filter((m) => m.confirmed).map((m) => m.subject),
+        ].join("\n"),
+      )
+    : [];
   return (
     <div className="connections">
       <h1>{t("Connections", "外部连接")}</h1>
@@ -332,11 +348,32 @@ export default function Connections({
           onCancel={() => decide(false)}
         >
           <h3>{labels[reviewing.action]}</h3>
+          <Safety t={t} codes={reviewRisks} />
+          {reviewRisks.length > 0 && (
+            <label>
+              <input
+                type="checkbox"
+                checked={ack}
+                onChange={(e) => Ack(e.target.checked)}
+              />
+              {t(
+                "I independently checked the destination and reviewed what will be shared.",
+                "我已独立核实接收方，并检查将要提供的内容。",
+              )}
+            </label>
+          )}
           <pre>{reviewing.summary}</pre>
           <button autoFocus onClick={() => decide(false)}>
             {t("Cancel", "取消")}
           </button>
-          <button onClick={() => decide(true)}>
+          <button
+            disabled={
+              (reviewRisks.length > 0 && !ack) ||
+              (!!job?.safetyHold &&
+                ["send", "assist"].includes(reviewing.action))
+            }
+            onClick={() => decide(true)}
+          >
             {t("Confirm", "确认")} · {labels[reviewing.action]}
           </button>
         </dialog>
@@ -472,6 +509,24 @@ export default function Connections({
             )
           : message}
       </div>
+      <Safety
+        t={t}
+        codes={jobRisks(
+          job,
+          rows
+            .filter((m) => m.confirmed)
+            .map((m) => m.subject)
+            .join("\n"),
+        )}
+      />
+      {job?.safetyHold && (
+        <p role="status">
+          {t(
+            "Sending and filling paused. Review the safety check on the job page to resume.",
+            "发信和填表已暂停。请在职位详情核实后解除暂停。",
+          )}
+        </p>
+      )}
       <fieldset disabled={working}>
         <label>
           {t("Related job", "关联职位")}
@@ -637,6 +692,7 @@ export default function Connections({
           <label>
             {t("Message", "正文")}
             <textarea
+              aria-label={t("Message", "正文")}
               rows={7}
               value={form.body || ""}
               onChange={(e) => edit({ ...form, body: e.target.value })}
@@ -660,7 +716,11 @@ export default function Connections({
           {["draft", "send"].map((a) => (
             <button
               key={a}
-              disabled={!info.gmail || !info.enabled?.gmail}
+              disabled={
+                !info.gmail ||
+                !info.enabled?.gmail ||
+                (a === "send" && job?.safetyHold)
+              }
               onClick={() => review(a)}
             >
               {labels[a]}…
@@ -732,7 +792,7 @@ export default function Connections({
             />
           </label>
           <button
-            disabled={!info.enabled?.browser}
+            disabled={!info.enabled?.browser || job?.safetyHold}
             onClick={() =>
               run(async () => {
                 const values = {
@@ -749,6 +809,7 @@ export default function Connections({
                     "提交前网站就可能收到这些信息及文件。",
                   ),
                   target,
+                  values.url,
                   t("Name · ", "姓名 · ") + values.name,
                   t("Email · ", "邮箱 · ") + values.email,
                   t("Location · ", "所在地 · ") + values.location,

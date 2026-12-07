@@ -180,6 +180,8 @@ export function SearchPage({
                 ...decisions(t),
                 sent: t("Submission recorded", "已记录投递"),
                 interviews: t("Interview recorded", "有面试记录"),
+                notes: t("Field notes", "有随手记"),
+                held: t("Safety pause", "已暂停待核实"),
                 practiced: t("Practiced", "练习过"),
               }).map(([key, label]) => (
                 <option key={key} value={key}>
