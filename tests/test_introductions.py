@@ -66,3 +66,15 @@ def test_readme_destinations_and_media(lang):
     for link in links:
         if link.startswith("docs/preview") or link.startswith("docs/tour"):
             assert f"{suffix}." in link and ("-zh." in link) == zh
+
+
+@pytest.mark.parametrize("lang,other", [("en", "zh"), ("zh", "en")])
+def test_support_page_language_and_download(lang, other):
+    public = ROOT / "public"
+    page = BeautifulSoup((public / f"support-{lang}.html").read_text(), "html.parser")
+    assert page.html["lang"].split("-")[0] == lang
+    links = {a["href"] for a in page.select("nav a")}
+    assert {f"./?lang={lang}", f"./support-{other}.html"} <= links
+    assert page.img["src"] == page.select_one("a[download]")["href"] == "./alipay.png"
+    assert (public / "alipay.png").read_bytes().startswith(b"\x89PNG")
+    assert not page.select("script, form, iframe")

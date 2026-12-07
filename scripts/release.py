@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "scripts/release-files.txt"
 MEDIA = {"docs/preview.png": b"\x89PNG\r\n\x1a\n", "docs/tour.gif": b"GIF8", "docs/social.png": b"\x89PNG\r\n\x1a\n", "docs/demo.mp4": b"ftyp", "docs/demo-zh.mp4": b"ftyp"}
+MEDIA["public/alipay.png"] = b"\x89PNG\r\n\x1a\n"
 MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang in ("en", "zh")})
 MEDIA["docs/preview-zh.png"] = MEDIA["docs/preview.png"]
 MEDIA["docs/tour-zh.gif"] = b"GIF8"
@@ -19,6 +20,7 @@ for lang in ("zh", "en"):
         MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
 REVIEWED = {
+    "public/alipay.png": "3df9a8ea4d1b4ad04e29f5fe659eeeab47d2727ac43e28d1120de509accc3750",
     "public/examples/resume-en.docx": "5817e5159028199ff3461484ee06f8b54f006b39d262f52998a4505b51cf9c60",
     "public/examples/resume-en.pdf": "3b9fabcd22cefef37ef3ff1f5d498b0aac0592e0a68b8ac6caff6bd06cafa03a",
     "public/examples/resume-en.png": "fe596d8c1974ee2874cfaa97cfd8c74ab7b807ade21c847040956b3ce5abf263",

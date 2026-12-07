@@ -1,6 +1,6 @@
 # 千里策 · 做自己的伯乐
 
-[中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用)
+[中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用) · [支付宝支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 **给找国内和海外机会的软件开发、数据分析和 AI 从业者。** 用项目经历筛职位、改简历、跟踪投递，再用英语练技术面试。简历无需上传给我们，基础流程不需要 AI 密钥。
 

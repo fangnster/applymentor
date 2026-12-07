@@ -2,6 +2,7 @@
 
 ## 0.3.0-preview.8
 
+- Add optional Alipay support pages in both languages, separate from community feedback.
 - Add voluntary no-login question outcomes, withdrawal codes, limited retention and grouped signals. Match checks to jobs locally. Public GitHub posts remain separate.
 - Keep language explicit across setup, local handoff, sample jobs and résumé links. Add English onboarding and Chinese setup guides.
 

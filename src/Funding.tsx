@@ -42,9 +42,13 @@ export function Funding({ t }) {
           className="btn"
           target="_blank"
           rel="noopener noreferrer"
-          href={c.url}
+          href={
+            c.name === "Alipay"
+              ? t("./support-en.html", "./support-zh.html")
+              : c.url
+          }
         >
-          {c.name} ↗
+          {c.name === "Alipay" ? t("Alipay", "支付宝收款码") : c.name} ↗
         </a>
       ))}
     </section>

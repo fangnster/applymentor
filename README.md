@@ -1,6 +1,6 @@
 # ApplyMentor
 
-[Try in English](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace)
+[Try in English](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace) · [Support via Alipay](https://fangnster.github.io/applymentor/support-en.html)
 
 **A local job search workspace for software, data and AI professionals applying locally or across borders.** Check where a team can hire, tailor a résumé from project evidence, track applications and rehearse technical follow-ups. Start without uploading a résumé to us or buying an AI key.
 

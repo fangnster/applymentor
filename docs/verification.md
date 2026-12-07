@@ -1,6 +1,6 @@
 # 0.3.0-preview.8 · No-login feedback and language routing
 
-Local verification covered 94 Python tests, 56 Node tests and 51 Chrome scenarios. Checks include opposite browser language preferences, explicit setup and résumé links, offline next steps, consent, retry, withdrawal, strict payload shape, duplicate receipts, expiry and small-group suppression. An isolated Workers/D1 run published a synthetic ten-response group and suppressed it after withdrawal. A live single-response probe verified storage and deletion. Synthetic results are excluded from public summaries. No test establishes anonymity, regional availability or representative outcomes.
+Local verification covered 96 Python tests, 56 Node tests and 51 Chrome scenarios. Checks include opposite browser language preferences, explicit setup and résumé links, offline next steps, consent, retry, withdrawal, strict payload shape, duplicate receipts, expiry and small-group suppression. An isolated Workers/D1 run published a synthetic ten-response group and suppressed it after withdrawal. A live single-response probe verified storage and deletion. Synthetic results are excluded from public summaries. No test establishes anonymity, regional availability or representative outcomes.
 
 # 0.3.0-preview.6 · AI roles, community observations and recruitment safety
 
