@@ -31,7 +31,7 @@ import {
   Site,
   Brand,
   Support,
-  SupportLinks,
+  WorkspaceSupport,
   Field,
   Library,
   Logo,
@@ -822,13 +822,7 @@ function Workspace(props: any) {
           </a>
         )}
         <div className="grow" />
-        {!preview && (
-          <div className="rail-support">
-            <strong>{t("Support on GitHub", "在 GitHub 支持千里策")}</strong>
-            <SupportLinks t={t} />
-            <small>{t("Public and optional", "公开互动 · 自愿支持")}</small>
-          </div>
-        )}
+        {!preview && <WorkspaceSupport t={t} />}
         {nav("settings", Settings, t("Settings", "设置"))}
       </aside>
       <div className="body">

@@ -125,22 +125,41 @@ test("the online entry offers both demos and recruiter feedback links use fixed 
       .getByRole("link", { name: zh ? "为岗位找人" : "Find people for a role" })
       .click();
     await expect(p).toHaveURL(/#\/demo-recruit\/role\/inference$/);
-    const footer = p
-      .getByRole("contentinfo")
-      .or(p.locator("main footer"))
-      .first();
+    await p.setViewportSize({ width: 1280, height: 900 });
+    const support = p.locator(".rail .rail-support");
+    await expect(support).toBeVisible();
+    const seeker = await p.context().newPage();
+    await seeker.setViewportSize({ width: 1280, height: 900 });
+    await seeker.goto("/?lang=" + lang + "#/demo");
+    const seekerSupport = seeker.locator(".rail .rail-support");
+    await expect(seekerSupport).toBeVisible();
+    // The applicant sidebar may scroll on short screens; compare the common alignment.
+    expect((await seekerSupport.boundingBox())?.x).toBe(
+      (await support.boundingBox())?.x,
+    );
+
     for (const [label, url] of [
       [zh ? "加星" : "Star", ""],
       [zh ? "点赞" : "Like", "/discussions/1#discussion-11494747"],
       [zh ? "留言" : "Comment", "/discussions/1#issue-comment-box"],
     ]) {
       await expect(
-        footer.getByRole("link", { name: label, exact: true }),
+        support.getByRole("link", { name: label, exact: true }),
       ).toHaveAttribute(
         "href",
         "https://github.com/fangnster/applymentor" + url,
       );
     }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await expect(support).toBeHidden();
+    await expect(p.locator(".bar .mobile-support")).toBeVisible();
+    await seeker.setViewportSize({ width: 390, height: 844 });
+    await expect(seeker.locator(".bar .mobile-support")).toBeVisible();
+    expect(await p.locator(".bar .mobile-support").boundingBox()).toEqual(
+      await seeker.locator(".bar .mobile-support").boundingBox(),
+    );
+    await seeker.close();
+
     await p
       .getByRole("button", {
         name: zh ? "在 GitHub 支持千里策" : "Support on GitHub",

@@ -1,5 +1,16 @@
+import {
+  PanelLeft,
+  BriefcaseBusiness,
+  Search,
+  Users,
+  CalendarClock,
+  Settings,
+  Sun,
+  Moon,
+  Bell,
+} from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { Brand, download, safe, Support, SupportLinks } from "./common";
+import { Brand, download, safe, Support, WorkspaceSupport } from "./common";
 import {
   type Contact,
   type Role,
@@ -786,14 +797,20 @@ export default function Recruiter({
   zh,
   demo,
   toggle,
+  theme,
+  dark,
   hash,
 }: {
   t: T;
   zh: boolean;
   demo: boolean;
   toggle: () => void;
+  theme: () => void;
+  dark: boolean;
   hash: string;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [hash]);
   const base = demo ? "#/demo-recruit" : "#/recruit";
   const [, , page = "roles", id, contactId] = hash.split("/");
   const [s, S] = useState<RecruitingState | null>(null),
@@ -892,11 +909,22 @@ export default function Recruiter({
     s?.leads
       .filter((l) => l.stage !== "closed" && l.stage !== "placed" && l.next)
       .sort((a, b) => a.next!.localeCompare(b.next!)) || [];
+  useEffect(() => {
+    function keySearch(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        location.hash = base + "/sourcing";
+      }
+    }
+    window.addEventListener("keydown", keySearch);
+    return () => window.removeEventListener("keydown", keySearch);
+  }, [base]);
   const rolesName = t("Search assignments", "寻访岗位"),
     people = t("Contacts", "联系人"),
     tasks = t("Follow-ups", "待跟进");
-  const nav = (slug: string, label: string) => (
+  const nav = (slug: string, label: string, Icon: typeof Search) => (
     <a
+      className="btn rail-destination"
       aria-current={
         page === slug ||
         (slug === "roles" && ["role", "lead", "new"].includes(page))
@@ -905,29 +933,84 @@ export default function Recruiter({
       }
       href={base + "/" + slug}
     >
+      <Icon aria-hidden="true" />
       {label}
     </a>
   );
   return (
-    <div className="recruit">
-      <header>
+    <div className="shell recruit">
+      <aside
+        className={"rail" + (menuOpen ? " shown" : "")}
+        aria-label={t("Recruiter navigation", "猎头导航")}
+      >
         <Brand zh={zh} />
-        <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
-        <Support t={t} />
-        <a href={lastWorkspace(demo, false)}>
+        <a className="community-link" href={lastWorkspace(demo, false)}>
           {t("Switch to job seeker", "切换到求职工作台")}
         </a>
-        <button onClick={toggle}>{zh ? "EN" : "中文"}</button>
-      </header>
-      <div className="rec-layout">
-        <nav aria-label={t("Recruiter navigation", "猎头导航")}>
-          {nav("roles", rolesName)}
-          {nav("sourcing", t("External search", "外部寻访"))}
-          {nav("contacts", people)}
-          {nav("follow", tasks)}
-          {nav("channels", t("Channels", "渠道连接"))}
-        </nav>
-        <main>
+        {nav("roles", rolesName, BriefcaseBusiness)}
+        {nav("sourcing", t("External search", "外部寻访"), Search)}
+        {nav("contacts", people, Users)}
+        {nav("follow", tasks, CalendarClock)}
+        <div className="grow" />
+        <WorkspaceSupport t={t} />
+        {nav("channels", t("Channels", "渠道连接"), Settings)}
+      </aside>
+      <div className="body">
+        <header className="bar">
+          <button
+            className="mobile"
+            aria-expanded={menuOpen}
+            aria-label={t("Menu", "菜单")}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <PanelLeft />
+          </button>
+          {demo ? (
+            <>
+              <strong className="demo">
+                {t("Demo · fictional data", "演示 · 虚构数据")}
+              </strong>
+              <a href="#/install">{t("Install", "安装")} ↗</a>
+            </>
+          ) : (
+            <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
+          )}
+          <small className="save-status" role="status">
+            {busy ? t("Saving…", "保存中…") : status}
+          </small>
+          <div className="grow" />
+          <Support t={t} mobile />
+          <button
+            aria-label={t("Search", "搜索")}
+            onClick={() => (location.hash = base + "/sourcing")}
+          >
+            <Search />
+            <span className="wide">
+              {t("Search for people", "搜索人选")}　⌘ K
+            </span>
+          </button>
+          <button onClick={toggle} aria-label={zh ? "EN" : "中文"}>
+            {zh ? "EN" : "中"}
+          </button>
+          <button aria-label={t("Theme", "切换主题")} onClick={theme}>
+            {dark ? <Sun /> : <Moon />}
+          </button>
+          <button
+            className="plain"
+            aria-label={t("Follow-up tasks", "跟进待办")}
+            onClick={() => (location.hash = base + "/follow")}
+          >
+            <Bell />
+          </button>
+          <button
+            className="avatar"
+            aria-label={t("Open contacts", "查看联系人")}
+            onClick={() => (location.hash = base + "/contacts")}
+          >
+            <Users />
+          </button>
+        </header>
+        <main className="work rec-layout">
           {demo && (
             <p className="rec-banner">
               {t(
@@ -941,9 +1024,6 @@ export default function Recruiter({
               {error}
             </p>
           )}
-          <small className="rec-status" role="status">
-            {busy ? t("Saving…", "保存中…") : status}
-          </small>
           {!s ? null : (
             <fieldset
               disabled={busy}
@@ -1102,18 +1182,6 @@ export default function Recruiter({
               )}
             </fieldset>
           )}
-          <footer className="rec-feedback">
-            <strong>
-              {t("How did this search go?", "这次寻访体验怎么样？")}
-            </strong>
-            <p>
-              {t(
-                "Tell us which step worked or got in your way. GitHub feedback is public; leave out names, résumés and client details.",
-                "欢迎说说找人、核实或跟进时哪一步有帮助，哪一步卡住了。GitHub 留言公开，请略去姓名、简历和客户资料。",
-              )}
-            </p>
-            <SupportLinks t={t} />
-          </footer>
         </main>
       </div>
     </div>

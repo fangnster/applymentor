@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview.11
+
+- Both workspaces now share the same GitHub support panel at the foot of the desktop sidebar and the same support button in the mobile toolbar.
+- 求职与猎头共用桌面左栏底部的加星、点赞和留言区，手机端都从顶栏进入。
+
 ## 0.3.0-preview.10
 
 - Choose a recruiter or job-seeker demo from the online trial. Try a fictional inference search and give feedback from any recruiter page.

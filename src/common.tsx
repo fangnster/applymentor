@@ -96,6 +96,15 @@ export function SupportLinks({ t, guide = false }) {
     </div>
   );
 }
+export function WorkspaceSupport({ t }) {
+  return (
+    <div className="rail-support">
+      <strong>{t("Support on GitHub", "在 GitHub 支持千里策")}</strong>
+      <SupportLinks t={t} />
+      <small>{t("Public and optional", "公开互动 · 自愿支持")}</small>
+    </div>
+  );
+}
 export function Support({ t, mobile = false }) {
   const ref = React.useRef<HTMLDialogElement>(null);
   const label = t("Support on GitHub", "在 GitHub 支持千里策");

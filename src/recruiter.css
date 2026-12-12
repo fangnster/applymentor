@@ -1,41 +1,19 @@
-.recruit header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 15px max(5vw, 20px);
-  border-bottom: 1px solid var(--line);
-  flex-wrap: wrap;
-}
-.recruit header > a:not(:first-child) {
-  margin-left: auto;
-}
 .rec-layout {
-  max-width: 1140px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: clamp(20px, 4vw, 65px);
-  padding: 32px 24px;
+  min-width: 0;
 }
-.rec-layout nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-self: start;
+.recruit .rail .rail-destination {
+  background: transparent;
+  border: 0;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 11px 15px;
 }
-.rec-layout nav a {
-  padding: 10px 14px;
-  border-radius: 8px;
-  color: var(--ink);
+.recruit .rail .rail-destination:hover {
+  background: var(--bg);
 }
-.rec-layout nav a[aria-current="page"] {
+.recruit .rail .rail-destination[aria-current="page"] {
   background: var(--soft);
   color: var(--tint);
-  font-weight: 650;
-}
-.rec-layout main {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .rec-layout fieldset {
   border: 0;
@@ -73,7 +51,7 @@
 .rec-row {
   padding: 16px 19px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 13px;
   margin: 14px 0;
   background: var(--bg);
 }
@@ -118,21 +96,6 @@
   margin: 40px 0 24px;
 }
 @media (max-width: 720px) {
-  .rec-layout {
-    grid-template-columns: 1fr;
-    padding: 16px;
-    gap: 12px;
-  }
-  .rec-layout nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .recruit header {
-    gap: 10px;
-  }
-  .rec-layout nav a {
-    padding: 8px;
-  }
   .rec-row span {
     width: 100%;
   }
@@ -161,8 +124,16 @@
   white-space: pre-wrap;
 }
 
-.rec-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-.rec-choices .rec-box { display: flex; flex-direction: column; align-items: start; }
-.rec-choices .btn { margin-top: auto; }
-.rec-feedback { margin: 2rem 0 0; padding: 1.5rem 0; border-top: 1px solid var(--line); }
-.rec-feedback p { color: var(--muted); max-width: 65ch; }
+.rec-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.rec-choices .rec-box {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.rec-choices .btn {
+  margin-top: auto;
+}
