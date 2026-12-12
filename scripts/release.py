@@ -15,6 +15,7 @@ MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang i
 MEDIA["docs/preview-zh.png"] = MEDIA["docs/preview.png"]
 MEDIA["docs/tour-zh.gif"] = b"GIF8"
 for lang in ("zh", "en"):
+    MEDIA[f"public/recruiter-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/tours/{lang}.mp4"] = b"ftyp"
     for step in range(1, 8):
         MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]

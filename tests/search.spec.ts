@@ -58,17 +58,15 @@ test("local search combines words, aliases and stages, handles zero and Back", a
   await expect(p.locator("main h1")).toHaveText("Your profile");
 });
 
-test("public site, FAQ, resource categories, search, copy and installation", async ({
+test("public recruiter workflow, resource categories, search, copy and installation", async ({
   page: p,
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await p.goto("/");
-  await p.getByRole("link", { name: "Features", exact: true }).click();
-  for (const item of await p.locator("details").all()) {
-    await item.locator("summary").click();
-    await expect(item.locator("p")).toBeVisible();
-  }
+  await p.getByRole("link", { name: "Recruiter workflow", exact: true }).click();
+  await expect(p.locator("#features")).toBeInViewport();
+  await expect(p.locator("#features li")).toHaveCount(3);
   await p.getByRole("link", { name: "Resources" }).first().click();
   const category = p.getByLabel("Category"),
     query = p.getByLabel("Search library");

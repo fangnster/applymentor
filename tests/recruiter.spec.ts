@@ -417,3 +417,77 @@ test("paper co-authors have distinct leads, source attribution, saved review and
       p.getByRole("link", { name: new RegExp(name + " 待联系") }),
     ).toBeVisible();
 });
+
+for (const lang of ["en", "zh"]) {
+  test(
+    "landing to evidence, outreach and a saved follow-up in " + lang,
+    async ({ page }) => {
+      const zh = lang === "zh",
+        t = (en: string, cn: string) => (zh ? cn : en);
+      await page.setViewportSize(
+        zh ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+      );
+      const requests: string[] = [];
+      page.on("request", (r) => {
+        if (new URL(r.url()).pathname.startsWith("/api/"))
+          requests.push(r.url());
+      });
+      await page.goto("/?lang=" + lang);
+      const img = page.locator(".recruit-hero img");
+      await expect(img).toHaveAttribute("src", "./recruiter-" + lang + ".png");
+      await expect
+        .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
+        .toBeGreaterThan(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page
+        .getByRole("link", {
+          name: t("Try the recruiter workspace", "试用猎头工作台"),
+        })
+        .click();
+      await expect(page).toHaveURL(/#\/demo-recruit\/role\/inference$/);
+      if (zh) await page.getByLabel("寻访方式").selectOption("pr");
+      const button = (en: string, cn: string) =>
+        page.getByRole("button", { name: t(en, cn), exact: true });
+      await button("Explore sample paper", "查看示例代码贡献").click();
+      await button("Review attribution", "查看署名和依据").click();
+      const person = t("Morgan He", "何晏");
+      await page
+        .getByLabel(t("Attributed author", "成果署名"))
+        .selectOption({ label: person });
+      await button(
+        "Confirm person and add to role",
+        "确认人选并加入本岗位",
+      ).click();
+      await expect(
+        page.getByRole("heading", { name: person, exact: true }),
+      ).toBeVisible();
+      await button(
+        "Prepare draft and review plan",
+        "生成话术和复核安排",
+      ).click();
+      await expect(
+        page.getByLabel(t("Message draft", "联系话术"), { exact: true }),
+      ).toHaveValue(new RegExp(person));
+      await page
+        .getByLabel(t("Next follow-up", "下次跟进日期"))
+        .fill("2027-02-01");
+      await button("Save outreach", "保存联系记录").click();
+      if (zh) await button("Menu", "菜单").click();
+      await page
+        .getByRole("link", { name: t("Follow-ups", "待跟进"), exact: true })
+        .click();
+      await expect(
+        page.getByRole("link", { name: new RegExp(person + ".*2027-02-01") }),
+      ).toBeVisible();
+      await page.reload();
+      await expect(
+        page.getByRole("link", { name: new RegExp(person + ".*2027-02-01") }),
+      ).toBeVisible();
+      expect(requests).toEqual([]);
+    },
+  );
+}

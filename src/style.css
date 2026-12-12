@@ -1291,3 +1291,24 @@ dialog.support-dialog {
   cursor: pointer;
   font-weight: 600;
 }
+
+.recruit-home { max-width: 1140px; margin: auto; }
+.recruit-hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(24px, 4vw, 60px); align-items: center; text-align: left; padding: 64px 0 48px; }
+.recruit-hero h1, :lang(zh) .recruit-hero h1 { font-size: clamp(38px, 4.6vw, 70px); line-height: 1.1; margin: 16px 0; }
+.recruit-hero p { margin: 15px 0 23px; }
+.recruit-hero .actions { justify-content: flex-start; }
+.recruit-hero small { display: block; margin-top: 14px; }
+.recruit-hero .local-entry { font-size: 14px; }
+.recruit-hero figure { margin: 0; min-width: 0; }
+.recruit-hero figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
+.recruit-hero figcaption { margin-top: 8px; font-size: 14px; }
+.recruit-home .features { padding: 24px 0; border-top: 1px solid var(--line); }
+.recruit-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; padding-left: 1.5rem; }
+.recruit-steps li { padding-left: 4px; }
+.recruit-steps li::marker { color: var(--blue); font-weight: 700; }
+.recruit-home .reading { margin-left: 0; padding: 18px 0 40px; }
+@media (max-width: 760px) {
+  .recruit-hero, .recruit-steps { grid-template-columns: 1fr; }
+  .recruit-hero { padding: 26px 0; }
+  .recruit-steps { gap: 8px; }
+}

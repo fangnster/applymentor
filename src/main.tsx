@@ -226,20 +226,7 @@ function Root() {
         </a>
       </main>
     );
-  return (
-    <Site
-      {...props}
-      preview={
-        <Workspace
-          key={zh ? "zh" : "en"}
-          {...props}
-          demo
-          preview
-          page="today"
-        />
-      }
-    />
-  );
+  return <Site {...props} />;
 }
 const tDescription = (zh: boolean) =>
   zh

@@ -32,6 +32,37 @@ const peopleSearch = (q: string) =>
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 
 export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
+  const demo = base === "#/demo-recruit";
+  function example(): Work {
+    const paper = kind === "paper";
+    return {
+      source: paper
+        ? t("Sample paper · Orbit Lab", "示例论文 · Orbit 实验室")
+        : t(
+            "Sample merged PR · inference-runtime #42",
+            "示例已合并 PR · inference-runtime #42",
+          ),
+      title: paper
+        ? t("Batch scheduling for lower inference cost", "用批调度降低推理成本")
+        : t(
+            "Batch short requests in the inference scheduler",
+            "在推理调度器中合并短请求",
+          ),
+      excerpt: paper
+        ? t(
+            "The authors compare cost per request at a fixed latency target. Ask who designed the benchmark.",
+            "作者比较了相同延迟目标下的单次请求成本。可以追问谁设计了基准测试。",
+          )
+        : t(
+            "The patch groups short requests. Its benchmark covers synthetic traffic. Ask how production latency was measured.",
+            "这次改动合并了短请求。基准测试使用模拟流量，可以追问线上延迟是怎样测量的。",
+          ),
+      authors: paper
+        ? [t("Alex Yu", "余舟"), t("Morgan He", "何晏")]
+        : [t("Morgan He", "何晏")],
+      date: "2026-04-09",
+    };
+  }
   const keywords = roleKeywords(role);
   const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
   const [query, Q] = useState(contact ? "" : keywords[0] || "");
@@ -214,7 +245,9 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
       return;
     }
     const github =
-      work && kind === "pr" ? "https://github.com/" + work.authors[0] : "";
+      !demo && work && kind === "pr"
+        ? "https://github.com/" + work.authors[0]
+        : "";
     const prev =
       contact ||
       sameProfile ||
@@ -297,95 +330,118 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             <option value="pr">
               {t("Merged GitHub contributions", "GitHub 已合并贡献")}
             </option>
-            <option value="linkedin">
-              {t(
-                "LinkedIn people search and profile capture",
-                "领英站内找人并关联主页",
-              )}
-            </option>
+            {!demo && (
+              <option value="linkedin">
+                {t(
+                  "LinkedIn people search and profile capture",
+                  "领英站内找人并关联主页",
+                )}
+              </option>
+            )}
           </select>
         </label>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (kind !== "linkedin") void search();
-          }}
-        >
-          {kind === "pr" && (
+        {demo ? (
+          <div>
+            <p>
+              {t(
+                "Explore a fictional work sample. Install locally to search live sources.",
+                "试用下列虚构成果。安装到本机后可检索真实来源。",
+              )}
+            </p>
+            <button
+              onClick={() => {
+                reset();
+                W([example()]);
+              }}
+            >
+              {kind === "paper"
+                ? t("Explore sample paper", "查看示例论文")
+                : t("Explore sample pull request", "查看示例代码贡献")}
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (kind !== "linkedin") void search();
+            }}
+          >
+            {kind === "pr" && (
+              <label>
+                {t("GitHub repository", "GitHub 仓库")}
+                <input
+                  required
+                  maxLength={160}
+                  value={repo}
+                  placeholder="vllm-project/vllm"
+                  onChange={(e) => {
+                    reset();
+                    R(e.target.value);
+                  }}
+                />
+              </label>
+            )}
             <label>
-              {t("GitHub repository", "GitHub 仓库")}
+              {t("Public search terms", "公开检索词")}
               <input
-                required
                 maxLength={160}
-                value={repo}
-                placeholder="vllm-project/vllm"
+                value={query}
+                disabled={busy}
                 onChange={(e) => {
                   reset();
-                  R(e.target.value);
+                  Q(e.target.value);
                 }}
               />
             </label>
-          )}
-          <label>
-            {t("Public search terms", "公开检索词")}
-            <input
-              maxLength={160}
-              value={query}
-              disabled={busy}
-              onChange={(e) => {
-                reset();
-                Q(e.target.value);
-              }}
-            />
-          </label>
-          {keywords.length > 0 && (
-            <div className="actions">
-              {keywords.map((k) => (
-                <button
-                  type="button"
-                  disabled={busy}
-                  key={k}
-                  onClick={() => {
-                    reset();
-                    Q(k);
-                  }}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
-          )}
-          {kind === "linkedin" ? (
-            <a
-              href={peopleSearch(contact?.name || query)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("Search people on LinkedIn", "打开领英人才搜索")} ↗
-            </a>
-          ) : (
-            <>
-              <small>
-                {kind === "paper" && contact
-                  ? t("arXiv author query: ", "发送给 arXiv 的作者：") +
-                    contact.name
-                  : t(
-                      "Only the visible query is sent to the selected public source.",
-                      "仅将以上检索条件发送给所选公开来源。",
-                    )}
-              </small>
-              <button
-                disabled={
-                  busy || (!query.trim() && !(contact && kind === "paper"))
-                }
+            {keywords.length > 0 && (
+              <div className="actions">
+                {keywords.map((k) => (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    key={k}
+                    onClick={() => {
+                      reset();
+                      Q(k);
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            )}
+            {kind === "linkedin" ? (
+              <a
+                href={peopleSearch(contact?.name || query)}
+                target="_blank"
+                rel="noreferrer"
               >
-                {busy
-                  ? t("Searching…", "查询中…")
-                  : t("Find contributions", "检索真实成果")}
-              </button>
-            </>
-          )}
-        </form>
+                {t("Search people on LinkedIn", "打开领英人才搜索")} ↗
+              </a>
+            ) : (
+              <>
+                <small>
+                  {kind === "paper" && contact
+                    ? t("arXiv author query: ", "发送给 arXiv 的作者：") +
+                      contact.name
+                    : t(
+                        "Only the visible query is sent to the selected public source.",
+                        "仅将以上检索条件发送给所选公开来源。",
+                      )}
+                </small>
+                <button
+                  disabled={
+                    busy || (!query.trim() && !(contact && kind === "paper"))
+                  }
+                >
+                  {busy
+                    ? t("Searching…", "查询中…")
+                    : t("Find contributions", "检索真实成果")}
+                </button>
+              </>
+            )}
+          </form>
+        )}
         {works && (
           <>
             <p role="status">
@@ -393,9 +449,13 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             </p>
             {works.map((v) => (
               <article key={v.source} className="rec-evidence">
-                <a href={v.source} target="_blank" rel="noreferrer">
-                  {v.title}
-                </a>
+                {demo ? (
+                  <strong>{v.title}</strong>
+                ) : (
+                  <a href={v.source} target="_blank" rel="noreferrer">
+                    {v.title}
+                  </a>
+                )}
                 <p>
                   {v.date} · {v.authors.slice(0, 6).join(", ")}
                   {v.authors.length > 6 ? " …" : ""}
@@ -436,7 +496,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 </label>
               </>
             )}
-            {kind === "pr" && work && (
+            {!demo && kind === "pr" && work && (
               <>
                 <button type="button" onClick={() => void loadGitInfo()}>
                   {t(
@@ -460,7 +520,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 )}
               </>
             )}
-            {work && name && (
+            {!demo && work && name && (
               <a
                 href={peopleSearch(gitInfo?.name || name)}
                 target="_blank"
@@ -469,47 +529,51 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 {t("Check this author on LinkedIn", "去领英核对这位作者")} ↗
               </a>
             )}
-            <label>
-              {t(
-                "Paste or drop one LinkedIn result",
-                "粘贴或拖入一条领英人选结果",
-              )}
-              <input
-                placeholder={t(
-                  "Review the extracted name, profile and selected text below",
-                  "在下方核对提取的姓名、主页和选中内容",
+            {!demo && (
+              <>
+                <label>
+                  {t(
+                    "Paste or drop one LinkedIn result",
+                    "粘贴或拖入一条领英人选结果",
+                  )}
+                  <input
+                    placeholder={t(
+                      "Review the extracted name, profile and selected text below",
+                      "在下方核对提取的姓名、主页和选中内容",
+                    )}
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      importSelection(e.clipboardData);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      importSelection(e.dataTransfer);
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                  />
+                </label>
+                {kind === "linkedin" && !contact && (
+                  <label>
+                    {t("Name shown on profile", "主页显示的姓名")}
+                    <input
+                      value={name}
+                      maxLength={240}
+                      onChange={(e) => N(e.target.value)}
+                    />
+                  </label>
                 )}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  importSelection(e.clipboardData);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  importSelection(e.dataTransfer);
-                }}
-                onDragOver={(e) => e.preventDefault()}
-              />
-            </label>
-            {kind === "linkedin" && !contact && (
-              <label>
-                {t("Name shown on profile", "主页显示的姓名")}
-                <input
-                  value={name}
-                  maxLength={240}
-                  onChange={(e) => N(e.target.value)}
-                />
-              </label>
+                <label>
+                  {t("Verified LinkedIn profile URL", "已核对的领英主页链接")}
+                  <input
+                    type="url"
+                    maxLength={600}
+                    value={link}
+                    placeholder="https://www.linkedin.com/in/…"
+                    onChange={(e) => L(e.target.value)}
+                  />
+                </label>
+              </>
             )}
-            <label>
-              {t("Verified LinkedIn profile URL", "已核对的领英主页链接")}
-              <input
-                type="url"
-                maxLength={600}
-                value={link}
-                placeholder="https://www.linkedin.com/in/…"
-                onChange={(e) => L(e.target.value)}
-              />
-            </label>
             {(link || kind === "linkedin") && (
               <label>
                 {t(

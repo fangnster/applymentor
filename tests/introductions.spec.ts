@@ -111,7 +111,7 @@ test("brand, optional model comparison and voluntary support work on desktop and
     if (r.url().startsWith("https://github.com/")) sent.push(r.url());
   });
   await p.goto("/?lang=zh");
-  await expect(p.locator(".hero h1")).toHaveText("做自己的伯乐");
+  await expect(p.locator(".hero h1")).toHaveText("从技术成果，找到做过这件事的人。");
   await p.getByRole("link", { name: /基础功能与 AI/ }).click();
   await expect(p.locator("#capabilities")).toBeInViewport();
   await expect(p.locator("#capabilities")).toContainText("可能包含整份简历");

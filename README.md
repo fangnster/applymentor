@@ -1,20 +1,23 @@
 # ApplyMentor
 
-ApplyMentor is an open-source workspace that runs on your computer. Technical recruiters can trace a paper or code change to the person behind it and take a shortlist through outreach and follow-up. Job seekers have a free workspace to find roles, tailor résumés, track applications and practise interviews. Your résumé stays on your computer. AI is optional.
+ApplyMentor is a local, open-source workspace for technical recruiters. Hiring for inference optimization? Start with a paper or merged pull request, identify the author and save the evidence. Use it to draft a specific first question and plan a follow-up.
 
-**Choose a workspace:** [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en#/demo) · [Recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit). After installation open `/#/start`. Recruiters can search local evidence, draft outreach and track follow-ups without a model key. The two workspaces keep separate records and backups. Both public demos use fictional data.
+**[Try the recruiter workspace → inference engineer role](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [I’m looking for work](https://fangnster.github.io/applymentor/?lang=en#/demo) · [简体中文](README.zh-CN.md)
 
-## How a recruiter would use it
+### Walk through a sample search
 
-Suppose a client needs an engineer who has reduced inference costs. Open the role locally and search arXiv for a relevant paper or a project's merged GitHub pull requests for a change to its attention backend. Select a listed author or the PR contributor and save the original source with the role. That gives you a specific first question: “Which part did you implement, and how did you measure the cost reduction?” Review the draft, contact the person through your usual channel and set a follow-up date.
+1. Under **Find people by their work**, explore the sample paper or switch to **Merged GitHub contributions** for the sample pull request.
+2. Select **Review attribution**, choose an author and add them to the role. Use the first call to verify individual ownership and production impact.
+3. Select **Prepare draft and review plan**, edit the opener and follow-up date, then save. Open **Follow-ups** to find the person again.
 
-We prioritized the recruiter workspace because boutique firms already spend consultant time on these hard searches. Our commercial hypothesis is that a firm will pay a fixed fee per assignment if it reaches qualified people sooner. We plan to test that on live roles and see whether the firm pays for a second search.
+![Reviewing authorship and evidence for a merged pull request in the sample role](public/recruiter-en.png)
 
-At intake, record must-haves, location, compensation and off-limits employers. After a reply, confirm the recipient, role, material version and consent date before recording a client presentation. Track client interviews, offers and placements locally. With your own model, request bilingual search terms, a candidate-facing opener, or private first-call questions. Preview each input. Your credentials for mail and search are separate.
+The public demo uses fictional records. It needs no account or AI key and sends no messages. Install locally to search live arXiv papers and GitHub contributions, review existing contacts and keep a shortlist per role. Drafts, disclosure records and follow-ups stay in your workspace. An optional model key adds bilingual search terms and first-call questions.
 
-In the recruiter workspace, use **External search** to try `inference` on Hacker News job-seeker posts or a skill on the V2EX job-seeker feed. Save only selected results to a contact or shortlist. A Brave Search key enables indexed LinkedIn and Liepin profiles. Channels supports separate read-only Gmail OAuth, WeCom external contacts and approved WhatsApp Business templates. Personal WhatsApp, WeChat and email hand off to your client. Optional model calls propose search terms and outreach after input review.
+[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
-[Try in English](https://fangnster.github.io/applymentor/?lang=en#/try) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace) · [Support via Alipay](https://fangnster.github.io/applymentor/support-en.html)
+<details>
+<summary>Job seeker guide · Find roles, tailor résumés, track applications and practise interviews</summary>
 
 **Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.**
 
@@ -95,6 +98,8 @@ In Growth, turn an idea into a private practice task. Return to the original thr
 ## Résumé examples
 
 [English image](https://fangnster.github.io/applymentor/examples/resume-en.png) · [PDF](https://fangnster.github.io/applymentor/examples/resume-en.pdf) · [Editable Word document](https://fangnster.github.io/applymentor/examples/resume-en.docx) · [Compare languages](https://fangnster.github.io/applymentor/?lang=en#/examples)
+
+</details>
 
 ## Start a private workspace
 

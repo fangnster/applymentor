@@ -233,6 +233,7 @@ export function prepareReview(
   contact: Contact,
   evidence: Evidence | undefined,
   zh: boolean,
+  demo = false,
 ) {
   const text = evidence?.excerpt || "";
   const firstLine = text.split("\n")[0];
@@ -241,8 +242,8 @@ export function prepareReview(
     "",
   );
   const topic = title.slice(0, 180);
-  const paper = /^https:\/\/arxiv\.org\/abs\//.test(evidence?.source || "");
-  const pr = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(
+  const paper = (demo && /^(Co-author|论文署名) · /.test(firstLine)) || /^https:\/\/arxiv\.org\/abs\//.test(evidence?.source || "");
+  const pr = (demo && /^(PR author|PR 提交人) · /.test(firstLine)) || /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(
     evidence?.source || "",
   );
   const terms = roleKeywords(role);

@@ -383,9 +383,7 @@ function SearchRole({
           )}
         </p>
       )}
-      {base === "#/recruit" && (
-        <RecruitResearch {...{ role, s, t, save, base }} />
-      )}
+      <RecruitResearch {...{ role, s, t, save, base }} />
       <RemoteSearch {...{ role, s, t, save, base, zh }} />
       <h2>{t("Search existing contacts", "检索已有联系人")}</h2>
       <label>
@@ -500,7 +498,7 @@ function Outreach({
       )
     )
       return;
-    const pack = prepareReview(r, c, selected, zh);
+    const pack = prepareReview(r, c, selected, zh, demo);
     D(pack.draft);
     setNote(pack.note);
     setNext(pack.next);
@@ -668,6 +666,7 @@ function Outreach({
           {t("Save outreach", "保存联系记录")}
         </button>
       </form>
+      {l.next && l.stage !== "closed" && l.stage !== "placed" && <p><a href={(demo ? "#/demo-recruit" : "#/recruit") + "/follow"}>{t("View scheduled follow-ups", "查看已安排的跟进")} →</a></p>}
       <ChannelOutreach
         key={c.id + ":" + idx}
         role={r}

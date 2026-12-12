@@ -1,20 +1,23 @@
 # 千里策 · 做自己的伯乐
 
-千里策是一款在自己电脑上运行的开源工作台。技术猎头可以从一篇论文、一次代码改动找到背后的人，把寻访、联系和跟进放在同一个岗位里。求职者有独立的免费入口，可以找岗位、改简历、跟踪投递和练面试。简历无需上传，AI 可选。
+千里策是面向技术猎头的本地开源工作台。要为客户找做过推理优化的人？从一篇论文或一次已合并的代码改动出发，查到署名、记下值得核实的问题，再决定怎样开口和何时跟进。
 
-**选择工作台** · [我在找工作](https://fangnster.github.io/applymentor/?lang=zh#/demo) · [我是猎头](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit)。安装后从 `/#/start` 进入。猎头可在本机查找有依据的人选、起草联系话术、登记跟进，全程无需模型密钥。两个工作台的资料和备份独立，公开演示仅供虚构资料试用。
+**[试用猎头工作台 → 推理平台工程师样例岗](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [我在找工作](https://fangnster.github.io/applymentor/?lang=zh#/demo) · [English](README.md)
 
-## 猎头怎么用
+### 在示例岗位里走一遍
 
-假设客户要找做过大模型推理降本的工程师。在本机打开岗位，去 arXiv 找相关论文，或在 GitHub 仓库已合并的代码里查谁改过注意力计算。选中论文署名人或代码提交人，把原文和岗位放在一起。第一通电话就有了具体问题：“这部分是你负责的吗？当时怎么量出成本降了多少？”顾问可以核对话术，用熟悉的渠道联系，再定下次跟进日期。
+1. 在「按项目成果找人」中查看示例论文，或切换到「GitHub 已合并贡献」查看示例 PR。
+2. 点「查看署名和依据」，选择一位署名人并加入岗位。署名能作为联系的起点，个人分工和线上效果还要向本人核实。
+3. 点「生成话术和复核安排」，编辑开场白和跟进日期，保存后到「待跟进」找回人选。
 
-我们优先补齐猎头工作台，因为精品猎头已经在为难招岗位投入顾问工时。我们的判断是，如果能更快约到合适的人，工作室就可能愿意按岗位付固定费用。下一步会用真实岗位验证，尤其看顾问会不会为第二单付费。
+![示例岗位中核对一项已合并代码贡献的署名及依据](public/recruiter-zh.png)
 
-接单时可登记硬条件、地点、薪酬和避访企业。候选人回复后，先与本人确认接收方、岗位、材料版本并登记日期，再记为已推荐；后续可跟到客户面试、录用意向和入职。自备模型可扩展双语检索词，按选定依据拟开场白或准备内部首通电话提纲。每次调用可预览和删改输入；邮箱及搜索渠道单独授权。
+公开演示使用虚构资料，无需注册或模型密钥，操作不会发出联系消息。安装后可以检索真实的 arXiv 论文和 GitHub 贡献，结合已有联系人建立岗位名单。话术、客户推荐前的披露记录和跟进都可以本地管理。配置自己的模型后，还可以扩展双语检索词、准备首轮沟通提纲。
 
-在猎头工作台点「外部寻访」，输入 `inference` 搜 Hacker News 公开求职帖，或输入「后端」搜 V2EX 求职订阅。选中的人选才进入联系人或岗位名单。LinkedIn、猎聘的公开主页索引需自备 Brave Search 密钥。渠道连接支持猎头专用的 Gmail 只读授权、企业微信客户联系和 WhatsApp Business 已批准模板；个人 WhatsApp、微信和邮件通过客户端完成发送。可选 AI 用于生成检索词、核对依据和拟稿，调用前可编辑待发送内容。
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
-[中文在线体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用) · [支付宝支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+<details>
+<summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>
 
 **找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**
 
@@ -96,6 +99,8 @@ GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享
 ## 简历样例
 
 [查看中文简历大图](https://fangnster.github.io/applymentor/examples/resume-zh.png) · [打开 PDF](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [下载 Word](https://fangnster.github.io/applymentor/examples/resume-zh.docx) · [切换中英文样例](https://fangnster.github.io/applymentor/?lang=zh#/examples)
+
+</details>
 
 ## 在自己电脑上使用
 

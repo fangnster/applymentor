@@ -10,13 +10,8 @@ import {
   X,
   Search,
   ChevronRight,
-  Download,
-  Play,
   Globe,
   BookOpen,
-  ShieldCheck,
-  Layers,
-  Compass,
 } from "lucide-react";
 export const repo =
   import.meta.env.VITE_REPOSITORY_URL ||
@@ -358,18 +353,19 @@ export function ResumeExample({ t, zh }) {
     </div>
   );
 }
-export function Site({ t, zh, toggle, route, preview }: any) {
+export function Site({ t, zh, toggle, route }: any) {
   const demo = zh
       ? "?lang=zh&case=developer#/demo"
       : "?lang=en&case=tech#/demo",
-    install = "#/install";
+    install = "#/install",
+    recruiter = "#/demo-recruit/role/inference";
   return (
     <div className="site">
       <header>
         <Brand zh={zh} />
         <nav>
-          <a href="#/features">{t("Features", "功能")}</a>
-          <a href="#/examples">{t("Résumés", "简历样例")}</a>
+          <a href="#/features">{t("Recruiter workflow", "猎头寻访流程")}</a>
+          <a href={demo}>{t("Job seeker demo", "求职者体验")}</a>
           <a href="#/library">{t("Resources", "资源")}</a>
           <a href="#/community">{t("Stories", "经验广场")}</a>
           <a href={install}>{t("Quick start", "快速开始")}</a>
@@ -410,8 +406,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </a>
           <h2>1 · {t("Get the source", "获取源码")}</h2>
           <p>
-            <a href="#/community">{t("Community & roadmap", "社区与计划")}</a>
-            <a href={repo + "/releases"}>
+            <a href={repo + "/archive/refs/heads/main.zip"}>
               {t("Download source", "下载源码")} ↗
             </a>{" "}
             ·{" "}
@@ -437,218 +432,189 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </p>
           <pre className="box">bash start.sh</pre>
           <a
-            href={"http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/start"}
+            href={
+              "http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/start"
+            }
           >
             {t("Open local workspace", "打开本地工作台")} ↗
           </a>
-          <h2>3 · {t("Start with one job", "从一个职位开始")}</h2>
+          <h2>3 · {t("Choose your workspace", "选择工作台")}</h2>
           <p>
             {t(
-              "Add a résumé, confirm your experience and paste a job description. Rule-based checks work offline. Optional AI, mail and calendar require separate configuration. See the included local and integration guides.",
-              "在「个人档案」导入简历，核对经历。打开「职位 → 添加职位」，粘贴一条招聘信息。进入该职位，挑选经历、编辑简历并保存版本。收到面试邀请后，再回到同一职位练习。以上步骤无需模型、邮箱或日历。",
+              "Choose “I recruit talent”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. For a personal job search, choose “I’m looking for work”.",
+              "选择「我是猎头」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。管理自己的求职进度请选择「我在找工作」。",
             )}
           </p>
         </main>
       ) : (
         <>
-          <section className="hero">
-            <div className="brand-line">
-              {t("ApplyMentor · Open source", "千里策 · 免费开源")}
-            </div>
-            <h1>{t("Technical hiring and job search, on your computer.", "做自己的伯乐")}</h1>
-            <p>
-              {t(
-                "Recruiters can start with a paper or code contribution and follow a candidate through client interviews. Job seekers can find roles, tailor résumés, track applications and practise interviews.",
-                "猎头可以从论文或代码贡献找到人，核对依据，跟进到客户面试。求职者可以找岗位、改简历、跟踪投递和练面试。",
-              )}
-              <br />
-              <strong>
-                {t(
-                  "No résumé upload required. AI is optional.",
-                  "简历无需上传，AI 可选。",
+          <main className="recruit-home">
+            <section className="hero recruit-hero">
+              <div>
+                <div className="brand-line">
+                  {t(
+                    "ApplyMentor · Technical recruiting",
+                    "千里策 · 技术猎头工作台",
+                  )}
+                </div>
+                <h1>
+                  {t(
+                    "Find the people behind the work.",
+                    "从技术成果，找到做过这件事的人。",
+                  )}
+                </h1>
+                <p>
+                  {t(
+                    "Hiring for inference optimization? Start with a paper or a merged pull request. Check what the author contributed, then use that evidence to start a conversation.",
+                    "要找做过推理优化的工程师？从一篇论文或一次已合并的代码改动开始，核对作者做过什么，再带着具体问题联系对方。",
+                  )}
+                </p>
+                <div className="actions">
+                  <a className="btn primary" href={recruiter}>
+                    {t("Try the recruiter workspace", "试用猎头工作台")} →
+                  </a>
+                  <a className="btn" href={install}>
+                    {t("Install locally", "本地安装")}
+                  </a>
+                </div>
+                <small>
+                  {t(
+                    "Fictional role and candidates · No login or AI key · No messages sent",
+                    "虚构岗位与人选 · 免登录、免 AI 密钥 · 体验中不会发消息",
+                  )}
+                </small>
+                {local ? (
+                  <p className="local-entry">
+                    <a href="#/recruit">{t("I recruit talent", "我是猎头")}</a>{" "}
+                    ·{" "}
+                    <a href="#/app">
+                      {t("I’m looking for work", "我在找工作")}
+                    </a>
+                  </p>
+                ) : (
+                  <p className="local-entry">
+                    <a href={demo}>
+                      {t(
+                        "Here to find a job? Open the job seeker demo",
+                        "来找工作？进入求职者体验",
+                      )}{" "}
+                      →
+                    </a>
+                  </p>
                 )}
-              </strong>
-            </p>
-            <div
-              className="actions"
-              aria-label={t("Choose workspace", "选择工作台")}
-            >
-              <a className="btn primary" href={local ? "#/app" : demo}>
-                {t("I’m looking for work", "我在找工作")}
-              </a>
-              <a className="btn" href={local ? "#/recruit" : "#/demo-recruit"}>
-                {t("I recruit talent", "我是猎头")}
-              </a>
-            </div>
-            <div className="actions">
-              <a className="btn" href="#/try">
-                <Play fill="currentColor" />
-                {t("Try live demo", "在线体验")}
-              </a>
-              <a className="btn" href={install}>
-                <Download />
-                {t("Install locally", "本地安装")}
-              </a>
-            </div>
-            <div className="intro-links">
-              {t(
-                "Open source · Local storage · Optional AI",
-                "免费开源 · 无需密钥即可开始 · 投递由你确认",
-              )}
-              <br />
-              <a href="#/capabilities">
+              </div>
+              <figure>
+                <a href={recruiter}>
+                  <img
+                    src={"./recruiter-" + (zh ? "zh" : "en") + ".png"}
+                    alt={t(
+                      "Recruiter demo showing a technical contribution and its author",
+                      "猎头演示中核对技术成果及其署名的界面",
+                    )}
+                  />
+                </a>
+                <figcaption>
+                  {t(
+                    "Inside the demo · Reviewing a contribution for the inference role",
+                    "工作台实景 · 为推理岗位核对一条技术贡献",
+                  )}
+                </figcaption>
+              </figure>
+            </section>
+            <section className="features" id="features">
+              <h2>
+                {t("Work through one search", "跟着一个岗位走完寻访流程")}
+              </h2>
+              <ol className="recruit-steps">
+                <li>
+                  <h3>{t("Find a contribution", "从成果找人")}</h3>
+                  <p>
+                    {t(
+                      "Open the inference role. Under “Find people by their work”, explore the sample paper or merged pull request.",
+                      "进入推理平台工程师岗位，在「按项目成果找人」中查看示例论文或已合并的代码贡献。",
+                    )}
+                  </p>
+                </li>
+                <li>
+                  <h3>
+                    {t(
+                      "Check the person and the evidence",
+                      "核对署名，加入名单",
+                    )}
+                  </h3>
+                  <p>
+                    {t(
+                      "Review attribution and choose an author. Save the evidence with the role. Individual ownership and production impact are questions for the first call.",
+                      "查看署名和依据，选择一位作者加入岗位名单。把个人分工和线上效果留给第一次沟通核实。",
+                    )}
+                  </p>
+                </li>
+                <li>
+                  <h3>{t("Draft and follow up", "起草话术，安排跟进")}</h3>
+                  <p>
+                    {t(
+                      "Generate an editable opener from the evidence. Set a follow-up date, save the record and find it again in Follow-ups.",
+                      "用所选依据生成可编辑的话术，设定下次跟进日期并保存。在「待跟进」里找回这条记录。",
+                    )}
+                  </p>
+                </li>
+              </ol>
+              <p>
+                <a href={recruiter}>
+                  {t("Open the inference role", "打开推理平台工程师样例岗")} →
+                </a>
+              </p>
+            </section>
+            <section className="reading">
+              <h2>{t("Use it on a real assignment", "用在真实委托上")}</h2>
+              <p>
                 {t(
-                  "Compare basic and AI features",
-                  "基础功能与 AI 有什么区别？",
+                  "Install the workspace to search live arXiv papers and merged GitHub pull requests or review your existing contacts. Keep your shortlist, outreach notes and follow-up dates on your own computer. Drafts and reminders work without a model key.",
+                  "安装后，可以检索 arXiv 论文和 GitHub 已合并的 PR，也可以从已有联系人里找人。岗位名单、联系记录和跟进日期保存在自己的电脑上。基础拟稿和跟进无需模型密钥。",
                 )}
-              </a>
-              <br />
-              <a href={zh ? "./tours/zh.html" : "./tours/en.html"}>
-                {t("Watch the walkthrough", "观看中文演示视频")}
-              </a>
-              {" · "}
-              <a href="#/examples">
-                {t("See Chinese and English résumés", "先看中英文简历样例")} →
-              </a>
+              </p>
+              <p>
+                {t(
+                  "With your own model key, you can expand bilingual search terms and prepare questions for a first call. Review the input before sending it to your provider.",
+                  "配置自己的模型密钥后，可以扩展双语检索词、准备首轮沟通提纲；调用前可核对发送给模型的内容。",
+                )}
+              </p>
+              <a href={install}>{t("Local setup guide", "本机安装指南")} →</a>
+              <h2>{t("Looking for your next role?", "你是来找工作的？")}</h2>
+              <p>
+                {t(
+                  "The free job seeker workspace brings together job discovery, résumé tailoring, applications and interview practice. Your résumé stays on your computer.",
+                  "独立的免费求职工作台可以找岗位、改简历、跟踪投递和练面试，简历无需上传。",
+                )}
+              </p>
+              <div className="actions">
+                <a href={demo}>
+                  {t("Open the job seeker demo", "体验求职工作台")} →
+                </a>
+                <a href="#/examples">{t("Résumé examples", "简历样例")}</a>
+                <a href={zh ? "./tours/zh.html" : "./tours/en.html"}>
+                  {t("Job seeker walkthrough", "求职演示视频")}
+                </a>
+                <a href="#/capabilities">
+                  {t(
+                    "Compare basic and AI features",
+                    "基础功能与 AI 有什么区别？",
+                  )}
+                </a>
+              </div>
+            </section>
+            {route === "capabilities" && <Capabilities t={t} />}
+            <div className="hero-support">
+              <span>
+                {t(
+                  "Helpful? Support us on GitHub",
+                  "觉得有用？在 GitHub 支持千里策",
+                )}
+              </span>
+              <SupportLinks t={t} />
             </div>
-            {local && !import.meta.env.DEV && (
-              <a className="openlocal" href="#/start">
-                {t("Open local workspace", "打开本地工作台")} →
-              </a>
-            )}
-          </section>
-          <p>
-            <a
-              href={
-                "?lang=" +
-                (zh ? "zh&case=developer" : "en&case=tech") +
-                "&focus=apps#/demo/discover"
-              }
-            >
-              {t(
-                "Try AI and data roles · spot a suspicious request",
-                "试搜 AI 和数据岗 · 找出可疑招聘要求",
-              )}{" "}
-              →
-            </a>
-          </p>
-          <div className="hero-support">
-            <span>
-              {t(
-                "Helpful? Support us on GitHub",
-                "觉得有用？在 GitHub 支持千里策",
-              )}
-            </span>
-            <SupportLinks t={t} />
-          </div>
-          <Funding t={t} />
-          <div className="first-role">
-            <strong>
-              {t("Would you apply to this job?", "这份工作，值得投吗？")}
-            </strong>
-            <p>
-              {t(
-                "Try a fictional backend role. Check hiring restrictions, select project evidence and explain how you prevent duplicate bookings.",
-                "用虚构的预约服务项目试一次。核对招聘范围，挑选简历依据，再回答「请求超时重试时，怎样避免重复预订？」",
-              )}
-            </p>
-            <a
-              className="btn primary"
-              href={
-                zh
-                  ? "?lang=zh&case=developer#/demo/job/demo0"
-                  : "?lang=en&case=tech#/demo/job/demo0"
-              }
-            >
-              {t("Review one job", "用一个岗位试试")} →
-            </a>
-          </div>
-          <div className="frame">
-            <div inert>{preview}</div>
-            <a aria-label={t("Open interactive demo", "打开在线体验")} href="#/try" />
-          </div>
-          <Capabilities t={t} />
-          <section className="features" id="features">
-            <h2>
-              {t("From a job post to an interview", "从一条招聘信息到一场面试")}
-            </h2>
-            <div className="three">
-              {[
-                [
-                  Compass,
-                  t("Which jobs deserve time?", "哪些岗位值得投？"),
-                  t(
-                    "Check location and essential skills first. Save a shortlist and mark questions for the recruiter.",
-                    "先看工作地点和硬性要求，再对照自己的经历。把值得投的岗位留下，拿不准的条件记下来问招聘方。",
-                  ),
-                ],
-                [
-                  Layers,
-                  t("What can you show?", "简历该写什么？"),
-                  t(
-                    "Connect job requirements to projects you can explain. Keep the exact résumé you submitted.",
-                    "挑一两件和岗位最相关的事，写清你做了什么、结果如何。核对事实，保存实际投递的版本。",
-                  ),
-                ],
-                [
-                  ShieldCheck,
-                  t("What will they ask?", "面试会怎么追问？"),
-                  t(
-                    "Reopen the résumé you sent. Explain a decision, answer a follow-up and try again after reviewing your first answer.",
-                    "打开当时投递的简历，练习解释一次选择。回答追问后，对照上次记录，把没讲清的地方再练一遍。",
-                  ),
-                ],
-              ].map(([I, h, p]: any) => (
-                <article key={h}>
-                  <I />
-                  <h3>{h}</h3>
-                  <p>{p}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-          <section className="reading">
-            <ResumeExample key={zh ? "zh" : "en"} {...{ t, zh }} />
-            <h2>{t("Before you start", "开始之前")}</h2>
-            {[
-              [
-                t(
-                  "Can I use a posting from another site?",
-                  "在国内招聘网站看到职位，怎么用？",
-                ),
-                t(
-                  "In the local app, open Jobs, then Add jobs. Paste a description you may use, keep the original link and remove private contact details. Discover can also read recent public V2EX threads. Other Chinese platforms open separately.",
-                  "本机版打开「职位 → 添加职位」，粘贴你有权使用的岗位描述，保留原链接，去掉招聘方私人联系方式。「找新职位」也可直接读取 V2EX 酷工作近期公开帖。BOSS 直聘、猎聘和电鸭需要到原站查看。",
-                ),
-              ],
-              [
-                t("Can I try it without an account?", "体验需要账号吗？"),
-                t(
-                  "Yes. The demo uses fictional data and scripted results. No email is sent. Use the local app for your own documents.",
-                  "演示使用虚构数据和预设结果，不会发送邮件。真实资料请使用本地应用。",
-                ),
-              ],
-              [
-                t("Where does my data go?", "数据会去哪里？"),
-                t(
-                  "The workspace stores records locally. Live job sources, connected Google services and an optional model receive data when you use them. No usage analytics by default.",
-                  "工作台本地存储。使用在线招聘源、Google 服务或模型时，会向相应服务发送必要数据。默认无使用追踪。",
-                ),
-              ],
-              [
-                t("What does it cost?", "如何收费？"),
-                t(
-                  "The source is MIT licensed. A model provider may charge separately. The demo and local rule checks need no paid key.",
-                  "使用 MIT 许可。模型服务可能单独收费。演示和本地规则检查无需付费密钥。",
-                ),
-              ],
-            ].map(([a, b]) => (
-              <details key={a}>
-                <summary>{a}</summary>
-                <p>{b}</p>
-              </details>
-            ))}
-          </section>
+            <Funding t={t} />
+          </main>
         </>
       )}
       <footer>
@@ -657,6 +623,9 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           <BookOpen />
           {t("Resources", "资源")}
         </a>
+        {route !== "install" && (
+          <a href="#/try">{t("Try live demo", "在线体验")}</a>
+        )}
         <a href={repo + (zh ? "/blob/main/README.zh-CN.md" : "")}>GitHub ↗</a>
       </footer>
     </div>

@@ -16,6 +16,8 @@ def test_readme_destinations_and_media(lang):
     suffix = "-zh" if zh else ""
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
+    assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}#/demo-recruit/role/inference"
+    assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
     assert f"docs/tour{suffix}.gif" in links
@@ -43,7 +45,7 @@ def test_readme_destinations_and_media(lang):
                 assert params.get("lang") == [lang], link
                 assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
                 assert url.fragment in (
-                    "/demo-recruit", "/try",
+                    "/demo-recruit", "/demo-recruit/role/inference", "/try",
                     "/demo",
                     "/demo/job/demo0",
                     "/demo/discover",
