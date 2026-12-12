@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview.12
+
+- The recruiter demo now has the same reset control as the job-seeker demo. The support button lines up in both English and Chinese on small screens.
+- 猎头与求职演示现在都可以在顶栏重置示例。中英文手机界面的反馈按钮也已对齐。
+
 ## 0.3.0-preview.11
 
 - Both workspaces now share the same GitHub support panel at the foot of the desktop sidebar and the same support button in the mobile toolbar.

@@ -1,5 +1,6 @@
 import {
   PanelLeft,
+  RotateCcw,
   BriefcaseBusiness,
   Search,
   Users,
@@ -970,6 +971,26 @@ export default function Recruiter({
               <strong className="demo">
                 {t("Demo · fictional data", "演示 · 虚构数据")}
               </strong>
+              <button
+                aria-label={t("Reset demo", "重置演示")}
+                title={t("Reset demo", "重置演示")}
+                onClick={() => {
+                  if (
+                    confirm(
+                      t(
+                        "Reset the fictional recruiter demo in this tab?",
+                        "重置本标签页里的虚构猎头案例？",
+                      ),
+                    )
+                  ) {
+                    void save(recruiterExample(zh)).then((ok) => {
+                      if (ok) location.hash = base;
+                    });
+                  }
+                }}
+              >
+                <RotateCcw />
+              </button>
               <a href="#/install">{t("Install", "安装")} ↗</a>
             </>
           ) : (
