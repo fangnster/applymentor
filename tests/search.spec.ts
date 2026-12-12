@@ -94,6 +94,8 @@ test("public site, FAQ, resource categories, search, copy and installation", asy
   await p.getByRole("link", { name: "Quick start" }).click();
   await expect(p.getByText("bash start.sh")).toBeVisible();
   await p.getByRole("link", { name: "Try live demo" }).click();
+  await expect(p.getByRole("link",{name:"Find people for a role"})).toBeVisible();
+  await p.getByRole("link",{name:"Look for work"}).click();
   await expect(btn(p, /Start tour/)).toBeVisible();
 });
 test("dashboard stage drill-down, all stages, reminders, shortcuts and theme", async ({

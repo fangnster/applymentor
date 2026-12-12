@@ -396,7 +396,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               "在线演示免安装。真实工作台在本机运行。",
             )}
           </p>
-          <a className="btn primary" href={demo}>
+          <a className="btn primary" href="#/try">
             {t("Try live demo", "在线体验")}
           </a>
           <h2>1 · {t("Get the source", "获取源码")}</h2>
@@ -472,7 +472,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               </a>
             </div>
             <div className="actions">
-              <a className="btn" href={demo}>
+              <a className="btn" href="#/try">
                 <Play fill="currentColor" />
                 {t("Try live demo", "在线体验")}
               </a>
@@ -503,7 +503,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
               </a>
             </div>
             {local && !import.meta.env.DEV && (
-              <a className="openlocal" href="#/app">
+              <a className="openlocal" href="#/start">
                 {t("Open local workspace", "打开本地工作台")} →
               </a>
             )}
@@ -556,7 +556,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </div>
           <div className="frame">
             <div inert>{preview}</div>
-            <a aria-label="Open interactive demo" href={demo} />
+            <a aria-label={t("Open interactive demo", "打开在线体验")} href="#/try" />
           </div>
           <Capabilities t={t} />
           <section className="features" id="features">

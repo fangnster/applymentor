@@ -103,6 +103,53 @@ test("fictional recruiter demo stays in tab, bilingual, mobile and isolated from
   expect(api).toEqual([]);
 });
 
+test("the online entry offers both demos and recruiter feedback links use fixed GitHub destinations", async ({
+  page: p,
+}) => {
+  for (const lang of ["en", "zh"]) {
+    const zh = lang === "zh";
+    await p.goto("/?lang=" + lang);
+    await p
+      .getByRole("link", {
+        name: zh ? "在线体验" : "Try live demo",
+        exact: true,
+      })
+      .click();
+    await expect(
+      p.getByRole("link", {
+        name: zh ? "找工作" : "Look for work",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await p
+      .getByRole("link", { name: zh ? "为岗位找人" : "Find people for a role" })
+      .click();
+    await expect(p).toHaveURL(/#\/demo-recruit\/role\/inference$/);
+    const footer = p
+      .getByRole("contentinfo")
+      .or(p.locator("main footer"))
+      .first();
+    for (const [label, url] of [
+      [zh ? "加星" : "Star", ""],
+      [zh ? "点赞" : "Like", "/discussions/1#discussion-11494747"],
+      [zh ? "留言" : "Comment", "/discussions/1#issue-comment-box"],
+    ]) {
+      await expect(
+        footer.getByRole("link", { name: label, exact: true }),
+      ).toHaveAttribute(
+        "href",
+        "https://github.com/fangnster/applymentor" + url,
+      );
+    }
+    await p
+      .getByRole("button", {
+        name: zh ? "在 GitHub 支持千里策" : "Support on GitHub",
+      })
+      .click();
+    await expect(p.getByRole("dialog")).toBeVisible();
+  }
+});
+
 test("launcher offers both paths on a fresh install and resumes a prior applicant", async ({
   page: p,
 }) => {

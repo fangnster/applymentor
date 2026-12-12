@@ -42,6 +42,7 @@ test("fictional tour stays in this tab and can be reset", async ({
     .getByRole("link", { name: /Try live demo/ })
     .first()
     .click();
+  await p.getByRole("link", { name: "Look for work", exact: true }).click();
   await button(p, /Start tour/).click();
   await expect(p.getByText(/US-only restriction detected/)).toBeVisible();
   await button(p, /Compare Orbit Grove/).click();

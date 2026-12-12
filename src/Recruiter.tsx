@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Brand, download, safe } from "./common";
+import { Brand, download, safe, Support, SupportLinks } from "./common";
 import {
   type Contact,
   type Role,
@@ -687,10 +687,12 @@ export function StartWorkspace({
   t,
   zh,
   local,
+  tour = false,
 }: {
   t: T;
   zh: boolean;
   local: boolean;
+  tour?: boolean;
 }) {
   const [checking, C] = useState(local);
   useEffect(() => {
@@ -721,17 +723,59 @@ export function StartWorkspace({
   return (
     <main className="rec-start">
       <Brand zh={zh} />
-      <h1>{t("What brings you here?", "今天想做什么？")}</h1>
+      <h1>
+        {tour
+          ? t("Try ApplyMentor", "在线体验千里策")
+          : t("What brings you here?", "今天想做什么？")}
+      </h1>
+      {tour && (
+        <p>
+          {t(
+            "Both demos use fictional records in this browser tab. No account or API key is needed.",
+            "两个演示都使用虚构资料，免登录、免密钥，操作只保存在本标签页。",
+          )}
+        </p>
+      )}
       {checking ? (
         <p>{t("Opening workspace…", "正在打开工作台…")}</p>
       ) : (
-        <div className="actions">
-          <a className="btn primary" href={local ? "#/app" : "#/demo"}>
-            {t("Look for work", "找工作")}
-          </a>
-          <a className="btn" href={local ? "#/recruit" : "#/demo-recruit"}>
-            {t("Find people for a role", "为岗位找人")}
-          </a>
+        <div className="rec-choices">
+          <article className="rec-box">
+            <h2>{t("Technical recruiting", "猎头寻访")}</h2>
+            <p>
+              {t(
+                "Try an inference engineering search. Inspect one engineer’s project, draft an opener and schedule your next conversation.",
+                "试做一个推理工程师岗位。核对一位工程师的项目依据，写第一句开场白，安排下次跟进。",
+              )}
+            </p>
+            <a
+              className="btn primary"
+              href={local ? "#/recruit" : "#/demo-recruit/role/inference"}
+            >
+              {t("Find people for a role", "为岗位找人")}
+            </a>
+          </article>
+          <article className="rec-box">
+            <h2>{t("Job search", "个人求职")}</h2>
+            <p>
+              {t(
+                "Find a role, select relevant projects, tailor a résumé and practise an interview.",
+                "从找岗位、挑经历开始，按岗位改简历，再练一轮面试。",
+              )}
+            </p>
+            <a
+              className="btn"
+              href={
+                local
+                  ? "#/app"
+                  : zh
+                    ? "?lang=zh&case=developer#/demo"
+                    : "?lang=en&case=tech#/demo"
+              }
+            >
+              {t("Look for work", "找工作")}
+            </a>
+          </article>
         </div>
       )}
     </main>
@@ -869,6 +913,7 @@ export default function Recruiter({
       <header>
         <Brand zh={zh} />
         <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
+        <Support t={t} />
         <a href={lastWorkspace(demo, false)}>
           {t("Switch to job seeker", "切换到求职工作台")}
         </a>
@@ -1057,6 +1102,18 @@ export default function Recruiter({
               )}
             </fieldset>
           )}
+          <footer className="rec-feedback">
+            <strong>
+              {t("How did this search go?", "这次寻访体验怎么样？")}
+            </strong>
+            <p>
+              {t(
+                "Tell us which step worked or got in your way. GitHub feedback is public; leave out names, résumés and client details.",
+                "欢迎说说找人、核实或跟进时哪一步有帮助，哪一步卡住了。GitHub 留言公开，请略去姓名、简历和客户资料。",
+              )}
+            </p>
+            <SupportLinks t={t} />
+          </footer>
         </main>
       </div>
     </div>

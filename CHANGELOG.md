@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview.10
+
+- Choose a recruiter or job-seeker demo from the online trial. Try a fictional inference search and give feedback from any recruiter page.
+- 中英文在线体验均可选猎头或求职入口。猎头页提供项目加星、点赞和公开留言。
+
 ## 0.3.0-preview.9
 
 - Add separate recruiter and applicant workspaces. Recruiters can source from attributed publications and merged contributions, compare evidence, record client requirements and track consent, interviews, offers and placements.

@@ -43,7 +43,7 @@ def test_readme_destinations_and_media(lang):
                 assert params.get("lang") == [lang], link
                 assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
                 assert url.fragment in (
-                    "/demo-recruit",
+                    "/demo-recruit", "/try",
                     "/demo",
                     "/demo/job/demo0",
                     "/demo/discover",

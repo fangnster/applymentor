@@ -114,7 +114,7 @@ function Root() {
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.title = zh
       ? "千里策 · 做自己的伯乐 | ApplyMentor"
-      : "ApplyMentor · Open-source job search workspace";
+      : "ApplyMentor · Technical recruiting and job search";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (
       hash === "#/demo/job/demo0" &&
@@ -168,6 +168,7 @@ function Root() {
     if (local && !route.startsWith("demo"))
       localStorage.setItem("applymentor.mode", route);
   }, [hash, route]);
+  if (route === "try") return <StartWorkspace {...{ t, zh }} local={false} tour />;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
   if (route === "demo-recruit" || (route === "recruit" && local))
     return (

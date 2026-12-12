@@ -160,3 +160,9 @@
 .rec-output {
   white-space: pre-wrap;
 }
+
+.rec-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.rec-choices .rec-box { display: flex; flex-direction: column; align-items: start; }
+.rec-choices .btn { margin-top: auto; }
+.rec-feedback { margin: 2rem 0 0; padding: 1.5rem 0; border-top: 1px solid var(--line); }
+.rec-feedback p { color: var(--muted); max-width: 65ch; }
