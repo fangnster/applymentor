@@ -1,10 +1,14 @@
 # ApplyMentor
 
-ApplyMentor is a local, open-source workspace for boutique technical recruiters. Start with a hard role, find people through papers, merged code or past contacts, then keep the evidence, first message and follow-up together. Our first commercial test is a fixed fee per search for boutique firms. Job seekers can use the free second workspace to find roles, tailor résumés, track applications and practise interviews. No résumé upload required. AI is optional.
+ApplyMentor is an open-source workspace that runs on your computer. Technical recruiters can trace a paper or code change to the person behind it and take a shortlist through outreach and follow-up. Job seekers have a free workspace to find roles, tailor résumés, track applications and practise interviews. Your résumé stays on your computer. AI is optional.
 
 **Choose a workspace:** [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en#/demo) · [Recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit). After installation open `/#/start`. Recruiters can search local evidence, draft outreach and track follow-ups without a model key. The two workspaces keep separate records and backups. Both public demos use fictional data.
 
-On a local search assignment, find authors via arXiv or merged contributions via GitHub without a key. Save a selected author with the source, or bring a reviewed profile back from LinkedIn People Search and look up their papers by name. Prepare an editable first message and next-business-day review from a selected source.
+## How a recruiter would use it
+
+Suppose a client needs an engineer who has reduced inference costs. Open the role locally and search arXiv for a relevant paper or a project's merged GitHub pull requests for a change to its attention backend. Select a listed author or the PR contributor and save the original source with the role. That gives you a specific first question: “Which part did you implement, and how did you measure the cost reduction?” Review the draft, contact the person through your usual channel and set a follow-up date.
+
+We prioritized the recruiter workspace because boutique firms already spend consultant time on these hard searches. Our commercial hypothesis is that a firm will pay a fixed fee per assignment if it reaches qualified people sooner. We plan to test that on live roles and see whether the firm pays for a second search.
 
 At intake, record must-haves, location, compensation and off-limits employers. After a reply, confirm the recipient, role, material version and consent date before recording a client presentation. Track client interviews, offers and placements locally. With your own model, request bilingual search terms, a candidate-facing opener, or private first-call questions. Preview each input. Your credentials for mail and search are separate.
 
