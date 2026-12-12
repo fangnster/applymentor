@@ -623,8 +623,8 @@ export function SettingsPage({
           <h2>{t("Local data", "本地数据")}</h2>
           <p>
             {t(
-              "Exports contain sensitive workspace data. They exclude credentials, schedules and browser sessions. Close other tabs before restoring or clearing. See docs/local.md for a full backup.",
-              "导出包含敏感工作台数据，不含凭据、定时扫描和浏览器会话。恢复或清除前关闭其他标签页。完整备份参考 docs/local.md。",
+              "These backups contain private job-seeker records. Recruiter backups are managed in the recruiter workspace. They exclude credentials, schedules and browser sessions. Close other tabs before restoring or clearing. See docs/local.md for a full backup.",
+              "此处导出和恢复的是求职资料。猎头资料在猎头工作台单独备份。导出不含凭据、定时扫描和浏览器会话。恢复或清除前关闭其他标签页。完整备份参考 docs/local.md。",
             )}
           </p>
           <button

@@ -19,6 +19,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
 from . import integrations, ai, backup
+from .recruit_channels import router as recruiter_channels
+from .recruit_artifacts import router as recruiter_artifacts
+from .recruiting import RecruitingState
 from .core_files import export_file, read_file
 from .core_scan import Scan, endpoint, scan
 
@@ -140,8 +143,13 @@ async def local_only(request: Request, call_next):
     callback = (
         request.method == "GET" and request.url.path == "/api/v1/connections/callback"
     )
+    public_navigation = (
+        request.method == "GET" and request.url.path in ("/", "/index.html")
+        and request.headers.get("sec-fetch-mode") == "navigate"
+        and request.headers.get("sec-fetch-dest") == "document"
+    )
     if not re.fullmatch(r"(127\.0\.0\.1|localhost)(:\d{1,5})?", host) or (
-        not callback
+        not callback and not public_navigation
         and (
             request.headers.get("origin", "http://" + host) != "http://" + host
             or request.headers.get("sec-fetch-site")
@@ -197,7 +205,7 @@ def inbox(after: int = 0):
 
 
 @contextmanager
-def workspace(request: Request):
+def workspace(request: Request, revision_id: int = 1):
     # Keep the revision separate so existing databases retain their JSON and
     # clearing a workspace invalidates even tabs opened before its first save.
     with db() as conn:
@@ -205,7 +213,9 @@ def workspace(request: Request):
         conn.execute(
             "CREATE TABLE IF NOT EXISTS workspace_revision(id INTEGER PRIMARY KEY, tag TEXT NOT NULL)"
         )
-        row = conn.execute("SELECT tag FROM workspace_revision WHERE id=1").fetchone()
+        row = conn.execute(
+            "SELECT tag FROM workspace_revision WHERE id=?", (revision_id,)
+        ).fetchone()
         tag = row[0] if row else f'"{uuid4().hex}"'
         if request.method != "GET":
             expected = request.headers.get("if-match")
@@ -221,9 +231,31 @@ def workspace(request: Request):
             tag = f'"{uuid4().hex}"'
         if not row or request.method != "GET":
             conn.execute(
-                "INSERT OR REPLACE INTO workspace_revision VALUES(1,?)", (tag,)
+                "INSERT OR REPLACE INTO workspace_revision VALUES(?,?)", (revision_id, tag)
             )
         yield conn, {"ETag": tag}
+
+
+@api.get("/workspaces")
+def available_workspaces():
+    with db() as conn:
+        existing = conn.execute("SELECT 1 FROM workspace WHERE id=1").fetchone()
+    return {"hasApplicant": existing is not None}
+
+
+@api.get("/recruiting")
+def recruiting_state(request: Request):
+    with workspace(request, revision_id=2) as (conn, headers):
+        conn.execute("CREATE TABLE IF NOT EXISTS recruiting(id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+        row = conn.execute("SELECT value FROM recruiting WHERE id=1").fetchone()
+    return JSONResponse(json.loads(row[0]) if row else RecruitingState(roles=[], contacts=[], leads=[]).model_dump(), headers=headers)
+
+
+@api.put("/recruiting")
+def save_recruiting(value: RecruitingState, request: Request):
+    with workspace(request, revision_id=2) as (conn, headers):
+        conn.execute("INSERT OR REPLACE INTO recruiting VALUES(1,?)", (value.model_dump_json(exclude_unset=True),))
+    return JSONResponse({"ok": True}, headers=headers)
 
 
 @api.get("/state")
@@ -331,5 +363,7 @@ api.post("/export")(export_file)
 api.post("/scan")(scan)
 app.include_router(api, prefix="/api/v1")
 app.include_router(integrations.router, prefix="/api/v1")
+app.include_router(recruiter_channels, prefix="/api/v1")
+app.include_router(recruiter_artifacts, prefix="/api/v1")
 dist = Path(__file__).resolve().parents[1] / "dist"
 app.mount("/", StaticFiles(directory=dist, html=True, check_dir=False))

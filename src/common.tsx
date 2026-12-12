@@ -428,7 +428,7 @@ export function Site({ t, zh, toggle, route, preview }: any) {
           </p>
           <pre className="box">bash start.sh</pre>
           <a
-            href={"http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/app"}
+            href={"http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/start"}
           >
             {t("Open local workspace", "打开本地工作台")} ↗
           </a>
@@ -446,11 +446,11 @@ export function Site({ t, zh, toggle, route, preview }: any) {
             <div className="brand-line">
               {t("ApplyMentor · Open source", "千里策 · 免费开源")}
             </div>
-            <h1>{t("Your job search, in one place.", "做自己的伯乐")}</h1>
+            <h1>{t("Technical hiring and job search, on your computer.", "做自己的伯乐")}</h1>
             <p>
               {t(
-                "Find jobs, tailor your résumé, track applications and practice interviews on your computer.",
-                "找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。",
+                "Recruiters can start with a paper or code contribution and follow a candidate through client interviews. Job seekers can find roles, tailor résumés, track applications and practise interviews.",
+                "猎头可以从论文或代码贡献找到人，核对依据，跟进到客户面试。求职者可以找岗位、改简历、跟踪投递和练面试。",
               )}
               <br />
               <strong>
@@ -460,8 +460,19 @@ export function Site({ t, zh, toggle, route, preview }: any) {
                 )}
               </strong>
             </p>
+            <div
+              className="actions"
+              aria-label={t("Choose workspace", "选择工作台")}
+            >
+              <a className="btn primary" href={local ? "#/app" : demo}>
+                {t("I’m looking for work", "我在找工作")}
+              </a>
+              <a className="btn" href={local ? "#/recruit" : "#/demo-recruit"}>
+                {t("I recruit talent", "我是猎头")}
+              </a>
+            </div>
             <div className="actions">
-              <a className="btn primary" href={demo}>
+              <a className="btn" href={demo}>
                 <Play fill="currentColor" />
                 {t("Try live demo", "在线体验")}
               </a>

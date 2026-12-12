@@ -1,5 +1,15 @@
 # 千里策 · 做自己的伯乐
 
+千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。
+
+**选择工作台** · [我在找工作](https://fangnster.github.io/applymentor/?lang=zh#/demo) · [我是猎头](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit)。安装后从 `/#/start` 进入。猎头可在本机查找有依据的人选、起草联系话术、登记跟进，全程无需模型密钥。两个工作台的资料和备份独立，公开演示仅供虚构资料试用。
+
+岗位页的「按项目成果找人」可免密钥查询 arXiv 作者与 GitHub 已合并贡献。选择署名即可保存出处；也能从领英人才搜索带回主页或已选中的资料，再按姓名检索论文。候选人页可从一条选定依据生成待审话术与下一个工作日的复核待办。
+
+接单时可登记硬条件、地点、薪酬和避访企业。候选人回复后，先与本人确认接收方、岗位、材料版本并登记日期，再记为已推荐；后续可跟到客户面试、录用意向和入职。自备模型可扩展双语检索词，按选定依据拟开场白或准备内部首通电话提纲。每次调用可预览和删改输入；邮箱及搜索渠道单独授权。
+
+在猎头工作台点「外部寻访」，输入 `inference` 搜 Hacker News 公开求职帖，或输入「后端」搜 V2EX 求职订阅。选中的人选才进入联系人或岗位名单。LinkedIn、猎聘的公开主页索引需自备 Brave Search 密钥。渠道连接支持猎头专用的 Gmail 只读授权、企业微信客户联系和 WhatsApp Business 已批准模板；个人 WhatsApp、微信和邮件通过客户端完成发送。可选 AI 用于生成检索词、核对依据和拟稿，调用前可编辑待发送内容。
+
 [中文在线体验](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [源码下载](https://github.com/fangnster/applymentor/releases) · [本机安装](#在自己电脑上使用) · [支付宝支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 **找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**
@@ -99,7 +109,7 @@ cd applymentor
 bash start.sh
 ```
 
-启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/app`。公开演示不能访问你的本机工作台。
+启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/start`。公开演示不能访问你的本机工作台。
 
 - **国内职位**。进入「职位 → 添加职位」，粘贴有权使用的招聘内容。把职位、公司、工作地点和链接各写一行，点击「从描述补全空栏」，核对后再保存。无需提供招聘平台密码。
 - **海外职位**。「找新职位」支持按需查询 [45 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。

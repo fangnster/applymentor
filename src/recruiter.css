@@ -1,0 +1,162 @@
+.recruit header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 15px max(5vw, 20px);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.recruit header > a:not(:first-child) {
+  margin-left: auto;
+}
+.rec-layout {
+  max-width: 1140px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 65px);
+  padding: 32px 24px;
+}
+.rec-layout nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: start;
+}
+.rec-layout nav a {
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.rec-layout nav a[aria-current="page"] {
+  background: var(--soft);
+  color: var(--tint);
+  font-weight: 650;
+}
+.rec-layout main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rec-layout fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.rec-layout form,
+.rec-layout label {
+  display: grid;
+  gap: 7px;
+}
+.rec-layout form {
+  gap: 14px;
+  max-width: 700px;
+  margin-top: 12px;
+}
+.rec-layout input,
+.rec-layout textarea,
+.rec-layout select {
+  width: 100%;
+  min-width: 0;
+}
+.rec-layout textarea {
+  min-height: 80px;
+}
+.rec-layout form button {
+  justify-self: start;
+}
+.rec-layout summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.rec-box,
+.rec-row {
+  padding: 16px 19px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 14px 0;
+  background: var(--bg);
+}
+.rec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rec-row span,
+.rec-status {
+  color: var(--muted);
+}
+.rec-box h3,
+.rec-box h2 {
+  margin: 0 0 10px;
+}
+.rec-evidence {
+  margin: 12px 0;
+  border-left: 3px solid var(--line);
+  padding-left: 14px;
+}
+.rec-evidence blockquote {
+  margin: 0;
+  white-space: pre-line;
+}
+.rec-banner {
+  background: var(--soft);
+  color: var(--tint);
+  padding: 10px 15px;
+  border-radius: 8px;
+}
+.rec-status {
+  min-height: 20px;
+}
+.rec-start {
+  max-width: 750px;
+  margin: 10vh auto;
+  padding: 32px;
+}
+.rec-start h1 {
+  margin: 40px 0 24px;
+}
+@media (max-width: 720px) {
+  .rec-layout {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 12px;
+  }
+  .rec-layout nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .recruit header {
+    gap: 10px;
+  }
+  .rec-layout nav a {
+    padding: 8px;
+  }
+  .rec-row span {
+    width: 100%;
+  }
+}
+
+.rec-sourcing {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin: 20px 0;
+}
+.rec-sourcing h2,
+.rec-sourcing h3 {
+  margin-top: 0;
+}
+.rec-sourcing form,
+.rec-sourcing details,
+.rec-sourcing > label,
+.rec-sourcing > small,
+.rec-box form,
+.rec-box .actions {
+  margin: 12px 0;
+}
+.rec-output {
+  white-space: pre-wrap;
+}

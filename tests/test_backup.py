@@ -140,3 +140,29 @@ def test_restore_revision_and_nested_round_trip(tmp_path, monkeypatch):
     assert response.is_success and response.headers["etag"] != first.headers["etag"]
     assert client.get(path).json() == new
     assert json.loads(Path(response.json()["snapshot"]).read_text())["state"] == state()
+
+
+def test_recruiter_isolated_from_applicant_restore_clear_and_stale_tabs(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("APPLYTRELLIS_HOME", str(tmp_path))
+    client = TestClient(main.app, base_url="http://127.0.0.1:8765")
+    applicant = "/api/v1/state"
+    recruiter = "/api/v1/recruiting"
+    tag = client.get(recruiter).headers["etag"]
+    data = {"roles": [{"id": "r", "title": "Eng", "client": "A", "task": "cost"}],
+            "contacts": [], "leads": []}
+    saved = client.put(recruiter, json=data, headers={"If-Match": tag})
+    assert saved.status_code == 200
+    assert client.put(recruiter, json=data, headers={"If-Match": tag}).status_code == 409
+    current = {"If-Match": saved.headers["etag"]}
+    assert client.put(recruiter, json=state(), headers=current).status_code == 422
+    before = client.get(applicant)
+    restored = client.post("/api/v1/restore", json={"version": 1, "state": state()},
+                           headers={"If-Match": before.headers["etag"]})
+    assert restored.status_code == 200
+    assert client.get("/api/v1/workspaces").json()["hasApplicant"]
+    assert client.delete(applicant, headers={"If-Match": restored.headers["etag"]}).status_code == 200
+    after = client.get(recruiter)
+    assert after.json() == data
+    assert after.headers["etag"] == saved.headers["etag"]

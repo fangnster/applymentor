@@ -90,6 +90,9 @@ server/fonts/regular.ttf
 server/google_local.py
 server/integrations.py
 server/main.py
+server/recruit_channels.py
+server/recruit_artifacts.py
+server/recruiting.py
 src/AI.tsx
 src/Capabilities.tsx
 src/Checks.tsx
@@ -102,6 +105,9 @@ src/Funding.tsx
 src/Interviews.tsx
 src/MailStage.tsx
 src/Mentor.tsx
+src/RecruitChannels.tsx
+src/RecruitResearch.tsx
+src/Recruiter.tsx
 src/Review.tsx
 src/Search.tsx
 src/Stories.tsx
@@ -119,6 +125,8 @@ src/main.tsx
 src/match.ts
 src/noticeRules.ts
 src/panels.tsx
+src/recruiter.css
+src/recruiting.ts
 src/signals.ts
 src/style.css
 src/vocabulary.js
@@ -132,6 +140,7 @@ tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
 tests/profile.spec.ts
+tests/recruiter.spec.ts
 tests/search.spec.ts
 tests/search.test.mjs
 tests/signals.test.mjs
@@ -141,6 +150,7 @@ tests/test_core.py
 tests/test_integrations.py
 tests/test_introductions.py
 tests/test_library.py
+tests/test_recruit_channels.py
 tests/test_release.py
 tests/test_scan.py
 tests/workspace.spec.ts

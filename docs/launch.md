@@ -2,9 +2,9 @@
 
 ## Current short copy / 对外短介绍
 
-千里策 ApplyMentor · 找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。
+千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。
 
-ApplyMentor · Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.
+ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.
 
 Lead with the local workflow in every channel. Remote roles are one example. Community contributions are optional. Users submit applications themselves. Cloud AI receives the content users choose to send. Adapt older examples below accordingly.
 
@@ -56,7 +56,7 @@ Verify both campaign links before posting. Check brand and domain availability b
 
 Suggested description
 
-> Open-source job search workspace for developers. Check location rules, tailor applications from project evidence, and prepare for interviews locally.
+> A local-first workspace for technical recruiters and job seekers. Source from papers and code, keep evidence and consent, or prepare applications and interviews. Optional bring-your-own AI.
 
 Suggested topics
 

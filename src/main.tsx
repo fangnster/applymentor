@@ -49,6 +49,7 @@ import { Discover, initialOnline, fromPreset } from "./Discover";
 import { normalizeInterviews } from "./Interviews";
 import AI from "./AI";
 import Connections from "./Connections";
+import Recruiter, { StartWorkspace, lastWorkspace } from "./Recruiter";
 const pages = ["today", "jobs", "applications", "profile", "growth"],
   icons = [House, BriefcaseBusiness, Columns3, UserRound, Sprout];
 const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
@@ -160,6 +161,23 @@ function Root() {
       page,
       id,
     };
+  useEffect(() => {
+    if (!["app", "demo", "recruit", "demo-recruit"].includes(route)) return;
+    if (!route.startsWith("demo") && !local) return;
+    sessionStorage.setItem("applymentor.last.#/" + route, hash);
+    if (local && !route.startsWith("demo"))
+      localStorage.setItem("applymentor.mode", route);
+  }, [hash, route]);
+  if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
+  if (route === "demo-recruit" || (route === "recruit" && local))
+    return (
+      <Recruiter
+        key={route}
+        {...props}
+        hash={hash}
+        demo={route === "demo-recruit"}
+      />
+    );
   if (route === "demo" || (route === "app" && local))
     return (
       <>
@@ -189,7 +207,7 @@ function Root() {
         />
       </>
     );
-  if (route === "app" && !local)
+  if ((route === "app" || route === "recruit") && !local)
     return (
       <main className="reading">
         <Brand zh={zh} />
@@ -201,7 +219,9 @@ function Root() {
           )}
         </p>
         <a href="#/install">{t("Install locally", "本地安装")}</a> ·{" "}
-        <a href="#/demo">{t("Try demo", "体验演示")}</a>
+        <a href={route === "recruit" ? "#/demo-recruit" : "#/demo"}>
+          {t("Try demo", "体验演示")}
+        </a>
       </main>
     );
   return (
@@ -220,9 +240,7 @@ function Root() {
   );
 }
 const tDescription = (zh: boolean) =>
-  zh
-    ? "千里策 · 找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。"
-    : "ApplyMentor · Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.";
+  zh ? "千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。" : "ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.";
 function retryExample(n: number) {
   const sample = seed(n === 4 ? 4 : 0);
   sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;
@@ -763,6 +781,29 @@ function Workspace(props: any) {
     <div className={"shell " + (preview ? "preview" : "")}>
       <aside className={"rail " + (menu ? "shown" : "")}>
         <Brand zh={zh} />
+        {!preview && (
+          <a
+            className="community-link"
+            href={lastWorkspace(demo, true)}
+            onClick={(e) => {
+              if (
+                !demo &&
+                saved &&
+                !["Saved locally", "已保存在本机"].includes(saved)
+              ) {
+                e.preventDefault();
+                E(
+                  t(
+                    "Finish saving your changes before switching.",
+                    "请先保存当前修改，再切换工作台。",
+                  ),
+                );
+              }
+            }}
+          >
+            {t("Switch to recruiter", "切换到猎头工作台")} →
+          </a>
+        )}
         {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
         <hr />
         {nav(

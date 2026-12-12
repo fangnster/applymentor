@@ -16,10 +16,12 @@ from fastapi import HTTPException
 
 SCOPES = {
     "gmail": "gmail.readonly gmail.compose",
+    "recruitmail": "gmail.readonly",
     "calendar": "calendar.freebusy calendar.events.owned",
 }
 BASE = {
     "gmail": "https://gmail.googleapis.com/gmail/v1/users/me/",
+    "recruitmail": "https://gmail.googleapis.com/gmail/v1/users/me/",
     "calendar": "https://www.googleapis.com/calendar/v3/",
 }
 lock = threading.RLock()
@@ -48,6 +50,8 @@ def write(name, value):
 
 
 def enabled(service):
+    if service == "recruitmail":
+        return  # Explicit OAuth per recruiter account, with a separate token.
     if read("enabled").get(service) is not True:
         raise HTTPException(403, "Enable this service in Connections first.")
 
@@ -147,7 +151,7 @@ def redirect():
     )
 
 
-def begin(service):
+def begin(service, callback_uri=None):
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     challenge = (
         base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
@@ -156,7 +160,7 @@ def begin(service):
     )
     params = dict(
         client_id=credentials()["client_id"],
-        redirect_uri=redirect(),
+        redirect_uri=callback_uri or redirect(),
         response_type="code",
         scope=" ".join(
             "https://www.googleapis.com/auth/" + s for s in SCOPES[service].split()
@@ -174,8 +178,10 @@ def begin(service):
             raise storage_error() from None
     with lock:
         enabled(service)
-        pending.clear()
-        pending[state] = (time.monotonic() + 600, service, verifier)
+        for old, entry in list(pending.items()):
+            if entry[0] < time.monotonic() or entry[1] == service:
+                del pending[old]
+        pending[state] = (time.monotonic() + 600, service, verifier, params["redirect_uri"])
     return {"url": "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)}
 
 
@@ -201,13 +207,13 @@ def finish(state, code):
         item = pending.pop(state, None)
         if not item or item[0] < time.monotonic() or not code:
             raise HTTPException(400, "Authorization canceled or expired.")
-        _, service, verifier = item
+        _, service, verifier, callback_uri = item
         enabled(service)
         token = exchange(
             grant_type="authorization_code",
             code=code,
             code_verifier=verifier,
-            redirect_uri=redirect(),
+            redirect_uri=callback_uri,
         )
         if not token.get("refresh_token"):
             raise HTTPException(409, "Offline access was not granted.")

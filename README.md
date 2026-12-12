@@ -1,5 +1,15 @@
 # ApplyMentor
 
+ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.
+
+**Choose a workspace:** [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en#/demo) · [Recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit). After installation open `/#/start`. Recruiters can search local evidence, draft outreach and track follow-ups without a model key. The two workspaces keep separate records and backups. Both public demos use fictional data.
+
+On a local search assignment, find authors via arXiv or merged contributions via GitHub without a key. Save a selected author with the source, or bring a reviewed profile back from LinkedIn People Search and look up their papers by name. Prepare an editable first message and next-business-day review from a selected source.
+
+At intake, record must-haves, location, compensation and off-limits employers. After a reply, confirm the recipient, role, material version and consent date before recording a client presentation. Track client interviews, offers and placements locally. With your own model, request bilingual search terms, a candidate-facing opener, or private first-call questions. Preview each input. Your credentials for mail and search are separate.
+
+In the recruiter workspace, use **External search** to try `inference` on Hacker News job-seeker posts or a skill on the V2EX job-seeker feed. Save only selected results to a contact or shortlist. A Brave Search key enables indexed LinkedIn and Liepin profiles. Channels supports separate read-only Gmail OAuth, WeCom external contacts and approved WhatsApp Business templates. Personal WhatsApp, WeChat and email hand off to your client. Optional model calls propose search terms and outreach after input review.
+
 [Try in English](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [English home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Download source](https://github.com/fangnster/applymentor/releases) · [Local setup](#start-a-private-workspace) · [Support via Alipay](https://fangnster.github.io/applymentor/support-en.html)
 
 **Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.**
@@ -98,7 +108,7 @@ cd applymentor
 bash start.sh
 ```
 
-Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/app` in your browser. Refresh older tabs after upgrading.
+Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/start` in your browser. Refresh older tabs after upgrading.
 
 - Add a profile and confirm examples you can explain. Verify imported text, especially multi-column résumés.
 - In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [45 public sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.

@@ -3,6 +3,17 @@ import React from "react";
 export function Capabilities({ t, compact = false }) {
   const rows = [
     [
+      t("Recruit for a technical role", "技术岗位寻访"),
+      t(
+        "Record the brief, find paper authors and merged contributors, keep sources, draft locally and record candidate consent and follow-up.",
+        "登记委托条件，查论文作者和已合并贡献，保留出处，本机拟稿并登记披露范围和跟进。",
+      ),
+      t(
+        "Expand bilingual search terms, draft an opener or prepare private first-call questions from a selected excerpt.",
+        "扩展中英文检索词，用选定摘录拟开场白或生成内部首通电话提纲。",
+      ),
+    ],
+    [
       t("Find roles", "找职位"),
       t(
         "Paste a posting or search supported boards. Compare requirements, evidence and restrictions locally.",

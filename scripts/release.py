@@ -34,7 +34,7 @@ for lang in ("zh", "en"):
     for ext, header in {"pdf": b"%PDF-", "docx": b"PK\x03\x04", "png": MEDIA["docs/preview.png"]}.items():
         MEDIA[f"public/examples/resume-{lang}.{ext}"] = header
 RULES = {
-    "home directory": r"(?i)(?:/(?:Users(?!/me/)|home)/[^/\s]+|[a-z]:[\\/]+Users[\\/]+)",
+    "home directory": r"(?i)(?:(?<!https://api\.github\.com)/(?:Users(?!/me/)|home)/[^/\s]+|[a-z]:[\\/]+Users[\\/]+)",
     "private key": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "credential": r"(?:gh[pousr]_|github_pat_|sk-|AIza|ya29\.|xox[baprs]-)[\w.-]{20,}|AKIA[A-Z0-9]{16}",
     "credential URL": r"https?://[^/\s:@]+:[^/\s@]+@",

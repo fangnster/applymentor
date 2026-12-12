@@ -1,0 +1,566 @@
+import { useState } from "react";
+import { api } from "./common";
+import {
+  linkedInProfile,
+  newLead,
+  roleKeywords,
+  type Role,
+  type Contact,
+  type Evidence,
+  type RecruitingState,
+} from "./recruiting";
+
+type T = (en: string, zh: string) => string;
+type Work = {
+  source: string;
+  title: string;
+  excerpt: string;
+  authors: string[];
+  date: string | null;
+};
+type Props = {
+  role: Role;
+  contact?: Contact;
+  s: RecruitingState;
+  t: T;
+  save: (state: RecruitingState) => Promise<boolean>;
+  base: string;
+};
+const peopleSearch = (q: string) =>
+  "https://www.linkedin.com/search/results/people/?keywords=" +
+  encodeURIComponent(q.trim());
+const norm = (s: string) => s.trim().toLocaleLowerCase();
+
+export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
+  const keywords = roleKeywords(role);
+  const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
+  const [query, Q] = useState(contact ? "" : keywords[0] || "");
+  const [repo, R] = useState(""),
+    [busy, B] = useState(false),
+    [error, E] = useState("");
+  const [works, W] = useState<Work[] | null>(null),
+    [work, A] = useState<Work | null>(null);
+  const [name, N] = useState(""),
+    [link, L] = useState(""),
+    [quote, X] = useState("");
+  const [gitInfo, setGitInfo] = useState<{
+    name: string;
+    location: string;
+    company: string;
+    url: string;
+    linkedin: string;
+  } | null>(null);
+  async function loadGitInfo() {
+    if (!work) return;
+    B(true);
+    E("");
+    try {
+      const info = await api(
+        "recruit-tools/github-profile/" + encodeURIComponent(work.authors[0]),
+      );
+      setGitInfo(info);
+      if (info.linkedin) L(info.linkedin);
+    } catch {
+      E(
+        t(
+          "Could not read the public GitHub profile.",
+          "暂时无法读取作者的公开 GitHub 资料。",
+        ),
+      );
+    } finally {
+      B(false);
+    }
+  }
+  function importSelection(data: DataTransfer) {
+    const fragment = document.createElement("template");
+    fragment.innerHTML = data.getData("text/html");
+    const anchors = Array.from(fragment.content.querySelectorAll("a[href]"))
+      .map((a) => ({
+        url: linkedInProfile(a.getAttribute("href") || ""),
+        label: a.textContent?.trim() || "",
+      }))
+      .filter((a) => a.url);
+    const plain = data.getData("text/plain");
+    const urls = [
+      ...new Set([
+        ...anchors.map((a) => a.url),
+        ...[
+          ...(plain + " " + data.getData("text/uri-list")).matchAll(
+            /https?:\/\/[^\s<>]+/g,
+          ),
+        ]
+          .map((m) => linkedInProfile(m[0]))
+          .filter(Boolean),
+      ]),
+    ];
+    if (urls.length !== 1) {
+      E(
+        t(
+          "Copy a single personal profile link or one linked result.",
+          "请复制一位人选的主页链接或带链接的单条结果。",
+        ),
+      );
+      return;
+    }
+    const url = urls[0];
+    L(url);
+    E("");
+    const label = anchors.find((a) => a.url === url && a.label)?.label;
+    if (!contact && kind === "linkedin" && label) N(label.slice(0, 240));
+    const excerpt = plain
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          line.trim() &&
+          line.trim() !== label &&
+          !line.trim().startsWith("https://"),
+      )
+      .join("\n");
+    if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
+  }
+  function reset() {
+    setGitInfo(null);
+    W(null);
+    A(null);
+    N("");
+    L("");
+    X("");
+    E("");
+  }
+  async function search() {
+    B(true);
+    reset();
+    try {
+      W(
+        await api("recruit-tools/artifacts", {
+          kind,
+          keywords: query.trim(),
+          repository: repo.trim(),
+          author: kind === "paper" ? contact?.name || "" : "",
+        }),
+      );
+    } catch (e) {
+      let msg = String(e).replace(/^Error: /, "");
+      try {
+        msg = JSON.parse(msg).detail || msg;
+      } catch {}
+      E(msg);
+    } finally {
+      B(false);
+    }
+  }
+  async function keep() {
+    const person = (contact?.name || gitInfo?.name || name).trim(),
+      profile = linkedInProfile(link);
+    if ((link.trim() && !profile) || (kind === "linkedin" && !profile)) {
+      E(
+        t("Use a LinkedIn /in/ profile URL.", "请填写领英 /in/ 个人主页链接。"),
+      );
+      return;
+    }
+    if (!person || (!work && kind !== "linkedin")) return;
+    const authorship =
+      kind === "paper"
+        ? t("Co-author", "论文署名")
+        : t("PR author", "PR 提交人");
+    const evidence: Evidence[] = work
+      ? [
+          {
+            source: work.source,
+            date: work.date,
+            excerpt:
+              authorship +
+              " · " +
+              (kind === "paper" ? (contact ? name : person) : work.authors[0]) +
+              " · " +
+              work.title +
+              (work.excerpt ? "\n" + work.excerpt : ""),
+          },
+        ]
+      : [];
+    if (gitInfo)
+      evidence.push({
+        source: gitInfo.url,
+        date: null,
+        excerpt: [gitInfo.name, gitInfo.company, gitInfo.location]
+          .filter(Boolean)
+          .join(" · "),
+      });
+    if (profile)
+      evidence.push({
+        source: profile,
+        date: null,
+        excerpt:
+          quote.trim() ||
+          t(
+            "Profile identity checked by recruiter.",
+            "猎头已人工核对主页身份。",
+          ),
+      });
+    const sameProfile = profile
+      ? s.contacts.find((c) =>
+          [c.channel, ...c.evidence.map((e) => e.source)].some(
+            (u) => linkedInProfile(u) === profile,
+          ),
+        )
+      : undefined;
+    if (contact && sameProfile && sameProfile.id !== contact.id) {
+      E(
+        t(
+          "This profile already belongs to a different contact.",
+          "该主页已属于另一位联系人，请核实身份。",
+        ),
+      );
+      return;
+    }
+    const github =
+      work && kind === "pr" ? "https://github.com/" + work.authors[0] : "";
+    const prev =
+      contact ||
+      sameProfile ||
+      s.contacts.find(
+        (c) =>
+          (github &&
+            (c.channel === github ||
+              c.evidence.some(
+                (e) => e.source === github || e.source === work?.source,
+              ))) ||
+          (work &&
+            norm(c.name) === norm(person) &&
+            c.evidence.some((e) => e.source === work.source)),
+      );
+    const id = prev?.id || crypto.randomUUID();
+    const merged = [...(prev?.evidence || [])];
+    for (const e of evidence)
+      if (
+        !merged.some(
+          (old) => old.source === e.source && old.excerpt === e.excerpt,
+        )
+      )
+        merged.push(e);
+    const record = {
+      id,
+      name: prev?.name || person,
+      channel: prev?.channel || profile || github,
+      evidence: merged,
+    };
+    const linked = s.leads.some((l) => l.role === role.id && l.contact === id);
+    if (
+      await save({
+        ...s,
+        contacts: prev
+          ? s.contacts.map((c) => (c.id === id ? record : c))
+          : [...s.contacts, record],
+        leads: linked ? s.leads : [...s.leads, newLead(role.id, id)],
+      })
+    ) {
+      reset();
+      if (!contact) location.hash = base + "/lead/" + role.id + "/" + id;
+    }
+  }
+  const selectWork = (v: Work) => {
+    A(v);
+    setGitInfo(null);
+    E("");
+    L("");
+    X("");
+    N(
+      contact
+        ? v.authors.find((a) => norm(a) === norm(contact.name)) || ""
+        : v.authors.length === 1
+          ? v.authors[0]
+          : "",
+    );
+  };
+  return (
+    <section className="rec-box">
+      <fieldset disabled={busy}>
+        <h2>
+          {contact
+            ? t("Verify another source", "核对更多来源")
+            : t("Find people by their work", "按项目成果找人")}
+        </h2>
+        <label>
+          {t("Discovery method", "寻访方式")}
+          <select
+            aria-label={t("Discovery method", "寻访方式")}
+            disabled={busy}
+            value={kind}
+            onChange={(e) => {
+              reset();
+              K(e.target.value as typeof kind);
+            }}
+          >
+            <option value="paper">
+              {t("arXiv papers and authors", "arXiv 论文与作者")}
+            </option>
+            <option value="pr">
+              {t("Merged GitHub contributions", "GitHub 已合并贡献")}
+            </option>
+            <option value="linkedin">
+              {t(
+                "LinkedIn people search and profile capture",
+                "领英站内找人并关联主页",
+              )}
+            </option>
+          </select>
+        </label>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (kind !== "linkedin") void search();
+          }}
+        >
+          {kind === "pr" && (
+            <label>
+              {t("GitHub repository", "GitHub 仓库")}
+              <input
+                required
+                maxLength={160}
+                value={repo}
+                placeholder="vllm-project/vllm"
+                onChange={(e) => {
+                  reset();
+                  R(e.target.value);
+                }}
+              />
+            </label>
+          )}
+          <label>
+            {t("Public search terms", "公开检索词")}
+            <input
+              maxLength={160}
+              value={query}
+              disabled={busy}
+              onChange={(e) => {
+                reset();
+                Q(e.target.value);
+              }}
+            />
+          </label>
+          {keywords.length > 0 && (
+            <div className="actions">
+              {keywords.map((k) => (
+                <button
+                  type="button"
+                  disabled={busy}
+                  key={k}
+                  onClick={() => {
+                    reset();
+                    Q(k);
+                  }}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          )}
+          {kind === "linkedin" ? (
+            <a
+              href={peopleSearch(contact?.name || query)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("Search people on LinkedIn", "打开领英人才搜索")} ↗
+            </a>
+          ) : (
+            <>
+              <small>
+                {kind === "paper" && contact
+                  ? t("arXiv author query: ", "发送给 arXiv 的作者：") +
+                    contact.name
+                  : t(
+                      "Only the visible query is sent to the selected public source.",
+                      "仅将以上检索条件发送给所选公开来源。",
+                    )}
+              </small>
+              <button
+                disabled={
+                  busy || (!query.trim() && !(contact && kind === "paper"))
+                }
+              >
+                {busy
+                  ? t("Searching…", "查询中…")
+                  : t("Find contributions", "检索真实成果")}
+              </button>
+            </>
+          )}
+        </form>
+        {works && (
+          <>
+            <p role="status">
+              {t("Works found", "找到成果")} · {works.length}
+            </p>
+            {works.map((v) => (
+              <article key={v.source} className="rec-evidence">
+                <a href={v.source} target="_blank" rel="noreferrer">
+                  {v.title}
+                </a>
+                <p>
+                  {v.date} · {v.authors.slice(0, 6).join(", ")}
+                  {v.authors.length > 6 ? " …" : ""}
+                </p>
+                <button onClick={() => selectWork(v)}>
+                  {t("Review attribution", "查看署名和依据")}
+                </button>
+              </article>
+            ))}
+          </>
+        )}
+        {(work || kind === "linkedin") && (
+          <div className="rec-box" key={work?.source || kind}>
+            {work && (
+              <>
+                <h3>{work.title}</h3>
+                <p>{work.excerpt}</p>
+                <label>
+                  {t("Attributed author", "成果署名")}
+                  <select
+                    aria-label={t("Attributed author", "成果署名")}
+                    value={name}
+                    onChange={(e) => {
+                      N(e.target.value);
+                      L("");
+                      X("");
+                    }}
+                  >
+                    <option value="">
+                      {t("Choose the author", "选择署名人")}
+                    </option>
+                    {work.authors.map((a, i) => (
+                      <option key={i} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {kind === "pr" && work && (
+              <>
+                <button type="button" onClick={() => void loadGitInfo()}>
+                  {t(
+                    "Read author’s public GitHub profile",
+                    "读取作者公开 GitHub 资料",
+                  )}
+                </button>
+                {gitInfo && (
+                  <p>
+                    {[gitInfo.name, gitInfo.company]
+                      .filter(Boolean)
+                      .join(" · ")}{" "}
+                    · {gitInfo.location || t("Location unknown", "地点未知")} ·{" "}
+                    {gitInfo.linkedin
+                      ? t("Author-listed LinkedIn profile", "作者公开关联领英")
+                      : t(
+                          "No public LinkedIn link returned",
+                          "没有读到公开领英链接",
+                        )}
+                  </p>
+                )}
+              </>
+            )}
+            {work && name && (
+              <a
+                href={peopleSearch(gitInfo?.name || name)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("Check this author on LinkedIn", "去领英核对这位作者")} ↗
+              </a>
+            )}
+            <label>
+              {t(
+                "Paste or drop one LinkedIn result",
+                "粘贴或拖入一条领英人选结果",
+              )}
+              <input
+                placeholder={t(
+                  "Review the extracted name, profile and selected text below",
+                  "在下方核对提取的姓名、主页和选中内容",
+                )}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  importSelection(e.clipboardData);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  importSelection(e.dataTransfer);
+                }}
+                onDragOver={(e) => e.preventDefault()}
+              />
+            </label>
+            {kind === "linkedin" && !contact && (
+              <label>
+                {t("Name shown on profile", "主页显示的姓名")}
+                <input
+                  value={name}
+                  maxLength={240}
+                  onChange={(e) => N(e.target.value)}
+                />
+              </label>
+            )}
+            <label>
+              {t("Verified LinkedIn profile URL", "已核对的领英主页链接")}
+              <input
+                type="url"
+                maxLength={600}
+                value={link}
+                placeholder="https://www.linkedin.com/in/…"
+                onChange={(e) => L(e.target.value)}
+              />
+            </label>
+            {(link || kind === "linkedin") && (
+              <label>
+                {t(
+                  "Relevant profile excerpt (optional)",
+                  "主页相关经历摘录（选填）",
+                )}
+                <textarea
+                  maxLength={2400}
+                  value={quote}
+                  onChange={(e) => X(e.target.value)}
+                />
+              </label>
+            )}
+            <p>
+              <small>
+                {kind === "linkedin"
+                  ? t(
+                      "Check the profile matches the person and keep the relevant experience.",
+                      "请核对主页是否属于此人，并保留与岗位有关的经历。",
+                    )
+                  : contact
+                    ? t(
+                        "Check the selected author is this contact before attaching the work.",
+                        "请先核对所选署名与当前联系人是同一人，再关联成果。",
+                      )
+                    : kind === "pr"
+                      ? t(
+                          "A merged pull request identifies its submitter. Check scope and production impact separately.",
+                          "已合并的 PR 可核对提交人，改动范围和生产环境效果需另外核实。",
+                        )
+                      : t(
+                          "A shared publication confirms authorship. Verify individual contributions and interest separately.",
+                          "论文署名可证明参与，个人分工和求职意愿需要另行核实。",
+                        )}
+              </small>
+            </p>
+            <button
+              disabled={
+                (!name.trim() && !(kind === "linkedin" && contact)) ||
+                (kind === "linkedin" && !link.trim())
+              }
+              onClick={() => void keep()}
+            >
+              {contact
+                ? t("Confirm and attach evidence", "确认并关联依据")
+                : t("Confirm person and add to role", "确认人选并加入本岗位")}
+            </button>
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
+    </section>
+  );
+}

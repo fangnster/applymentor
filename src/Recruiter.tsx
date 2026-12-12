@@ -1,0 +1,1064 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Brand, download, safe } from "./common";
+import {
+  type Contact,
+  type Role,
+  type Lead,
+  type Evidence,
+  type RecruitingState,
+  stages,
+  newLead,
+  today,
+  recruiterExample,
+  evidenceTerms,
+  matchingEvidence,
+  outreach,
+  prepareReview,
+  readContactsCsv,
+} from "./recruiting";
+import "./recruiter.css";
+import { RecruitResearch } from "./RecruitResearch";
+import { RemoteSearch, Channels, ChannelOutreach } from "./RecruitChannels";
+type T = (en: string, zh: string) => string;
+type Save = (s: RecruitingState) => Promise<boolean>;
+const sessionKey = "applymentor.recruiting.demo.v1";
+const get = (f: FormData, k: string) => String(f.get(k) || "").trim();
+function Input({
+  name,
+  label,
+  area = false,
+  required = false,
+  type = "text",
+  value = "",
+  maxLength,
+}: {
+  name: string;
+  label: string;
+  area?: boolean;
+  required?: boolean;
+  type?: string;
+  value?: string;
+  maxLength?: number;
+}) {
+  return (
+    <label>
+      {label}
+      {area ? (
+        <textarea
+          name={name}
+          defaultValue={value}
+          required={required}
+          maxLength={maxLength || 12000}
+        />
+      ) : (
+        <input
+          name={name}
+          type={type}
+          defaultValue={value}
+          required={required}
+          maxLength={maxLength || 240}
+        />
+      )}
+    </label>
+  );
+}
+function cite(e: Evidence, i: number) {
+  return (
+    <div className="rec-evidence" key={i}>
+      {e.excerpt && <blockquote>{e.excerpt}</blockquote>}
+      <small>
+        {safe(e.source) ? (
+          <a href={e.source} target="_blank" rel="noreferrer">
+            {e.source} ↗
+          </a>
+        ) : (
+          e.source
+        )}
+        {e.date && " · " + e.date}
+      </small>
+    </div>
+  );
+}
+function RoleForm({ t, create }: { t: T; create: (r: Role) => Promise<void> }) {
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        await create({
+          id: crypto.randomUUID(),
+          title: get(f, "title"),
+          client: get(f, "client"),
+          task: get(f, "task"),
+          intake: get(f, "intake"),
+        });
+      }}
+    >
+      <Input name="title" label={t("Role title", "岗位名称")} required />
+      <Input
+        name="client"
+        label={t("Client or alias", "客户或代号")}
+        required
+      />
+      <Input
+        name="task"
+        label={t(
+          "What problem should this hire solve?",
+          "这个人要解决什么问题？",
+        )}
+        required
+      />
+      <Input
+        name="intake"
+        area
+        label={t(
+          "Intake notes · must-haves, location, compensation and off-limits employers (optional)",
+          "委托校准（选填）：硬条件、地点、薪酬范围、避访企业",
+        )}
+      />
+      <button className="primary">{t("Create search", "创建寻访岗位")}</button>
+    </form>
+  );
+}
+function EvidenceFields({ t, required = false }: { t: T; required?: boolean }) {
+  return (
+    <>
+      <Input
+        name="source"
+        label={t("Source or public link", "来源或公开链接")}
+        required={required}
+      />
+      <Input
+        name="date"
+        label={t("Source date (optional)", "来源日期（选填）")}
+        type="date"
+      />
+      <Input
+        name="excerpt"
+        label={t("Original evidence excerpt", "经历原文摘录")}
+        area
+        required={required}
+      />
+    </>
+  );
+}
+function extract(f: FormData): Evidence {
+  return {
+    source: get(f, "source"),
+    excerpt: get(f, "excerpt"),
+    date: get(f, "date") || null,
+  };
+}
+function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
+  const [query, Q] = useState(""),
+    [notice, N] = useState("");
+  const add = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      f = new FormData(form),
+      ev = extract(f);
+    if ((ev.excerpt || ev.date) && !ev.source) {
+      N(t("Add the source of this evidence.", "请注明这条经历的来源。"));
+      return;
+    }
+    const c = {
+      id: crypto.randomUUID(),
+      name: get(f, "name"),
+      channel: get(f, "channel"),
+      evidence: ev.source ? [ev] : [],
+    };
+    if (await save({ ...s, contacts: [...s.contacts, c] })) {
+      form.reset();
+      N(t("Contact saved.", "联系人已保存。"));
+    }
+  };
+  return (
+    <>
+      <h1>{t("Contacts", "联系人")}</h1>
+      <p>
+        {t(
+          "Keep only the contact details and excerpts you have permission to use.",
+          "只保存有权使用的联系方式和沟通摘录。",
+        )}
+      </p>
+      <details className="rec-box" open={!s.contacts.length || undefined}>
+        <summary>{t("Add contact", "录入联系人")}</summary>
+        <form onSubmit={add}>
+          <Input name="name" label={t("Contact name", "联系人姓名")} required />
+          <Input name="channel" label={t("Contact details", "联系方式")} />
+          <EvidenceFields t={t} />
+          <button className="primary">{t("Save contact", "保存联系人")}</button>
+        </form>
+      </details>
+      <details className="rec-box">
+        <summary>{t("Import contacts CSV", "导入联系人 CSV")}</summary>
+        <p>
+          {t(
+            "UTF-8 headers: name,channel,source,excerpt,date. Only name is required. Use YYYY-MM-DD.",
+            "UTF-8 表头：姓名,联系方式,来源,依据,日期。仅姓名列必填，有摘录需填来源。日期格式 YYYY-MM-DD。",
+          )}
+        </p>
+        <label>
+          {t("Choose CSV", "选择 CSV")}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              try {
+                if (file.size > 2000000) throw Error();
+                const imported = readContactsCsv(await file.text());
+                const sig = (c: Contact) =>
+                  JSON.stringify([c.name, c.channel, c.evidence]);
+                const existing = new Set(s.contacts.map(sig));
+                const fresh = imported.filter((c) => {
+                  const key = sig(c);
+                  if (existing.has(key)) return false;
+                  existing.add(key);
+                  return true;
+                });
+                if (
+                  !fresh.length ||
+                  (await save({ ...s, contacts: [...s.contacts, ...fresh] }))
+                )
+                  N(t("Imported contacts: ", "已导入联系人：") + fresh.length);
+              } catch {
+                N(
+                  t(
+                    "Check the CSV header, quoted fields, source and dates (2 MB limit).",
+                    "请检查 CSV 的表头、引号、来源和日期（限 2 MB）。",
+                  ),
+                );
+              }
+            }}
+          />
+        </label>
+      </details>
+      <p role="status">{notice}</p>
+      <label>
+        {t("Find a contact", "查找联系人")}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => Q(e.target.value)}
+        />
+      </label>
+      {s.contacts
+        .filter((c) =>
+          [c.name, c.channel, ...c.evidence.map((e) => e.excerpt)]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+        )
+        .map((c) => (
+          <details className="rec-box" key={c.id}>
+            <summary>{c.name}</summary>
+            <p>
+              {safe(c.channel) ? (
+                <a href={c.channel} target="_blank" rel="noreferrer">
+                  {c.channel} ↗
+                </a>
+              ) : (
+                c.channel
+              )}
+            </p>
+            {c.evidence.map(cite)}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const form = e.currentTarget,
+                  ev = extract(new FormData(form));
+                if (
+                  await save({
+                    ...s,
+                    contacts: s.contacts.map((x) =>
+                      x.id === c.id
+                        ? { ...x, evidence: [...x.evidence, ev] }
+                        : x,
+                    ),
+                  })
+                )
+                  form.reset();
+              }}
+            >
+              <EvidenceFields t={t} required />
+              <button>{t("Add evidence", "添加依据")}</button>
+            </form>
+          </details>
+        ))}
+    </>
+  );
+}
+function SearchRole({
+  role,
+  s,
+  t,
+  zh,
+  save,
+  base,
+}: {
+  role: Role;
+  s: RecruitingState;
+  t: T;
+  zh: boolean;
+  save: Save;
+  base: string;
+}) {
+  const [query, Q] = useState(role.task);
+  const terms = evidenceTerms(query);
+  const found = s.contacts
+    .map((c) => ({ c, hits: matchingEvidence(c, terms) }))
+    .filter(
+      ({ c, hits }) =>
+        !terms.length ||
+        hits.length ||
+        c.name.toLowerCase().includes(query.toLowerCase()),
+    )
+    .sort((a, b) => b.hits.length - a.hits.length);
+  const leads = s.leads.filter((l) => l.role === role.id);
+  return (
+    <>
+      <small>{role.client}</small>
+      <h1>{role.title}</h1>
+      <p>{role.task}</p>
+      <details className="rec-box">
+        <summary>{t("Review client brief", "核对委托条件")}</summary>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const intake = get(new FormData(event.currentTarget), "intake");
+            await save({
+              ...s,
+              roles: s.roles.map((item) =>
+                item.id === role.id ? { ...item, intake } : item,
+              ),
+            });
+          }}
+        >
+          <Input
+            name="intake"
+            area
+            value={role.intake || ""}
+            label={t(
+              "Must-haves, location, compensation and off-limits employers",
+              "硬条件、地点、薪酬范围、避访企业",
+            )}
+          />
+          <button>{t("Save brief", "保存委托条件")}</button>
+        </form>
+      </details>
+      <h2>
+        {t("Shortlist", "岗位名单")} <small>{leads.length}</small>
+      </h2>
+      {leads.length ? (
+        leads.map((l) => (
+          <a
+            className="rec-row"
+            key={l.contact}
+            href={base + "/lead/" + role.id + "/" + l.contact}
+          >
+            {s.contacts.find((c) => c.id === l.contact)?.name}
+            <span>{stageName(l.stage, t)} →</span>
+          </a>
+        ))
+      ) : (
+        <p>
+          {t(
+            "Find someone below and add them to this role.",
+            "从下面的结果选人，加入本岗位名单。",
+          )}
+        </p>
+      )}
+      {base === "#/recruit" && (
+        <RecruitResearch {...{ role, s, t, save, base }} />
+      )}
+      <RemoteSearch {...{ role, s, t, save, base, zh }} />
+      <h2>{t("Search existing contacts", "检索已有联系人")}</h2>
+      <label>
+        {t("Search names or evidence", "搜索姓名或经历依据")}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => Q(e.target.value)}
+        />
+      </label>
+      <div className="actions">
+        <button onClick={() => Q("")}>
+          {t("Show all contacts", "显示全部联系人")}
+        </button>
+        <a href={base + "/contacts/" + role.id}>
+          {t("Add contacts or evidence", "录入联系人或依据")}
+        </a>
+      </div>
+      {found.map(({ c, hits }) => (
+        <article className="rec-box" key={c.id}>
+          <h3>{c.name}</h3>
+          {hits.length ? (
+            hits.map(cite)
+          ) : (
+            <p>
+              {t(
+                "No matching evidence for this query. Verify before contacting.",
+                "当前查询尚无匹配依据，联系前请核实。",
+              )}
+            </p>
+          )}
+          {leads.some((l) => l.contact === c.id) ? (
+            <a href={base + "/lead/" + role.id + "/" + c.id}>
+              {t("Open outreach", "查看联系记录")} →
+            </a>
+          ) : (
+            <button
+              onClick={async () => {
+                if (
+                  await save({
+                    ...s,
+                    leads: [...s.leads, newLead(role.id, c.id)],
+                  })
+                )
+                  location.hash = base + "/lead/" + role.id + "/" + c.id;
+              }}
+            >
+              {t("Add to shortlist", "加入岗位名单")}
+            </button>
+          )}
+        </article>
+      ))}
+      {!found.length && (
+        <p>
+          {t(
+            "No results. Try a shorter term or add a source excerpt.",
+            "暂无结果，试试较短的关键词，或录入一条有来源的摘录。",
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+function stageName(v: Lead["stage"], t: T) {
+  return {
+    shortlist: t("Shortlisted", "待联系"),
+    contacted: t("Contacted", "已联系"),
+    replied: t("Replied", "已回复"),
+    presented: t("Presented to client", "已推荐给客户"),
+    interview: t("Client interview", "客户面试"),
+    offer: t("Offer", "已发录用意向"),
+    placed: t("Placed", "已入职"),
+    closed: t("Closed", "已结束"),
+  }[v];
+}
+function Outreach({
+  demo,
+  c,
+  r,
+  l,
+  t,
+  zh,
+  save,
+  s,
+}: {
+  demo: boolean;
+  c: Contact;
+  r: Role;
+  l: Lead;
+  t: T;
+  zh: boolean;
+  save: Save;
+  s: RecruitingState;
+}) {
+  const [draft, D] = useState(l.draft);
+  const [stage, setStage] = useState(l.stage);
+  const clientStage = ["presented", "interview", "offer", "placed"].includes(
+    stage,
+  );
+  const [note, setNote] = useState(l.note),
+    [next, setNext] = useState(l.next || "");
+  const [idx, choose] = useState(0);
+  const selected = c.evidence[idx];
+  function prepare() {
+    if (
+      (draft || note || next) &&
+      !confirm(
+        t(
+          "Replace the editable draft, review notes and date?",
+          "替换当前话术、复核笔记和日期？",
+        ),
+      )
+    )
+      return;
+    const pack = prepareReview(r, c, selected, zh);
+    D(pack.draft);
+    setNote(pack.note);
+    setNext(pack.next);
+  }
+  return (
+    <>
+      <small>
+        {r.client} · {r.title}
+      </small>
+      <h1>{c.name}</h1>
+      <p>
+        {safe(c.channel) ? (
+          <a href={c.channel} target="_blank" rel="noreferrer">
+            {c.channel} ↗
+          </a>
+        ) : (
+          c.channel
+        )}
+      </p>
+      <h2>{t("Evidence to verify", "待核实的依据")}</h2>
+      {c.evidence.length ? (
+        c.evidence.map(cite)
+      ) : (
+        <p>{t("No documented evidence yet.", "尚无有来源的经历。")}</p>
+      )}
+      {!demo && (
+        <details>
+          <summary>
+            {t("Find or attach more evidence", "查找或补充佐证")}
+          </summary>
+          <RecruitResearch
+            role={r}
+            contact={c}
+            base="#/recruit"
+            {...{ s, t, save }}
+          />
+        </details>
+      )}
+      <form
+        className="rec-box"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const updated = {
+            ...l,
+            draft,
+            stage: get(f, "stage") as Lead["stage"],
+            note: get(f, "note"),
+            next: get(f, "next") || null,
+            disclosure: get(f, "disclosure"),
+            consent_date: get(f, "consent_date") || null,
+          };
+          void save({
+            ...s,
+            leads: s.leads.map((x) => (x === l ? updated : x)),
+          });
+        }}
+      >
+        <h2>{t("Outreach & follow-up", "联系与跟进")}</h2>
+        {!!c.evidence.length && (
+          <>
+            <label>
+              {t("Evidence for this draft", "本次话术采用的依据")}
+              <select
+                value={idx}
+                onChange={(e) => choose(Number(e.target.value))}
+              >
+                {c.evidence.map((ev, i) => (
+                  <option key={i} value={i}>
+                    {ev.excerpt.split("\n")[0].slice(0, 150) || ev.source}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={prepare}>
+              {t("Prepare draft and review plan", "生成话术和复核安排")}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              !draft ||
+              confirm(t("Replace the current draft?", "替换当前话术草稿？"))
+            )
+              D(
+                outreach(r, { ...c, evidence: selected ? [selected] : [] }, zh),
+              );
+          }}
+        >
+          {t("Draft from evidence", "根据依据起草话术")}
+        </button>
+        <label>
+          {t("Message draft", "联系话术")}
+          <textarea
+            aria-label={t("Message draft", "联系话术")}
+            maxLength={12000}
+            value={draft}
+            onChange={(e) => D(e.target.value)}
+          />
+        </label>
+        <small>
+          {t(
+            "Review and send through your usual channel. Then record the result here.",
+            "审阅后自行通过原渠道联系，再回到这里登记结果。",
+          )}
+        </small>
+        <label>
+          {t("Stage for this role", "本岗位联系状态")}
+          <select
+            name="stage"
+            value={stage}
+            onChange={(e) => setStage(e.target.value as Lead["stage"])}
+          >
+            {stages.map((v) => (
+              <option key={v} value={v}>
+                {stageName(v, t)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Next follow-up", "下次跟进日期")}
+          <input
+            type="date"
+            name="next"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("Conversation notes", "沟通记录")}
+          <textarea
+            name="note"
+            maxLength={12000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        <p>
+          {t(
+            "Before recording a client presentation, confirm the recipient, role and material version with the candidate. This is your local record of that conversation.",
+            "向客户推荐前，先与候选人确认接收方、岗位和材料版本。在这里登记沟通结果。",
+          )}
+        </p>
+        <Input
+          name="consent_date"
+          type="date"
+          required={clientStage}
+          value={l.consent_date || ""}
+          label={t("Date candidate confirmed disclosure", "本人确认披露日期")}
+        />
+        <Input
+          required={clientStage}
+          name="disclosure"
+          area
+          label={t(
+            "Agreed recipient, role and material version",
+            "候选人同意披露的接收方、岗位和材料版本",
+          )}
+          value={l.disclosure}
+        />
+        <button className="primary">
+          {t("Save outreach", "保存联系记录")}
+        </button>
+      </form>
+      <ChannelOutreach
+        key={c.id + ":" + idx}
+        role={r}
+        {...{ c, t, zh, draft, demo }}
+        evidence={selected?.excerpt || ""}
+        appendNote={(value) =>
+          setNote((current) => [current, value].filter(Boolean).join("\n\n"))
+        }
+        setDraft={D}
+      />
+    </>
+  );
+}
+export function lastWorkspace(demo: boolean, recruiter: boolean) {
+  const prefix = demo
+    ? recruiter
+      ? "#/demo-recruit"
+      : "#/demo"
+    : recruiter
+      ? "#/recruit"
+      : "#/app";
+  const last = sessionStorage.getItem("applymentor.last." + prefix);
+  return last && (last === prefix || last.startsWith(prefix + "/"))
+    ? last
+    : prefix;
+}
+
+export function StartWorkspace({
+  t,
+  zh,
+  local,
+}: {
+  t: T;
+  zh: boolean;
+  local: boolean;
+}) {
+  const [checking, C] = useState(local);
+  useEffect(() => {
+    if (!local) return;
+    let active = true;
+    const resume = async () => {
+      const last = localStorage.getItem("applymentor.mode");
+      if (last === "recruit" || last === "app") {
+        location.replace(lastWorkspace(false, last === "recruit"));
+        return;
+      }
+      try {
+        const resp = await fetch("/api/v1/workspaces");
+        if (resp.ok && (await resp.json()).hasApplicant && active) {
+          location.replace("#/app");
+          return;
+        }
+      } catch {
+        /* Show both choices if storage is offline. */
+      }
+      if (active) C(false);
+    };
+    void resume();
+    return () => {
+      active = false;
+    };
+  }, [local]);
+  return (
+    <main className="rec-start">
+      <Brand zh={zh} />
+      <h1>{t("What brings you here?", "今天想做什么？")}</h1>
+      {checking ? (
+        <p>{t("Opening workspace…", "正在打开工作台…")}</p>
+      ) : (
+        <div className="actions">
+          <a className="btn primary" href={local ? "#/app" : "#/demo"}>
+            {t("Look for work", "找工作")}
+          </a>
+          <a className="btn" href={local ? "#/recruit" : "#/demo-recruit"}>
+            {t("Find people for a role", "为岗位找人")}
+          </a>
+        </div>
+      )}
+    </main>
+  );
+}
+export default function Recruiter({
+  t,
+  zh,
+  demo,
+  toggle,
+  hash,
+}: {
+  t: T;
+  zh: boolean;
+  demo: boolean;
+  toggle: () => void;
+  hash: string;
+}) {
+  const base = demo ? "#/demo-recruit" : "#/recruit";
+  const [, , page = "roles", id, contactId] = hash.split("/");
+  const [s, S] = useState<RecruitingState | null>(null),
+    [error, E] = useState(""),
+    [status, V] = useState(""),
+    [busy, B] = useState(false);
+  const tag = useRef(""),
+    lock = useRef(false);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        if (demo) {
+          const raw = sessionStorage.getItem(sessionKey);
+          S(raw ? JSON.parse(raw) : recruiterExample(zh));
+          return;
+        }
+        const resp = await fetch("/api/v1/recruiting");
+        if (!resp.ok) throw Error();
+        const state = await resp.json();
+        if (active) {
+          tag.current = resp.headers.get("ETag") || "";
+          S(state);
+        }
+      } catch {
+        if (active)
+          E(
+            t(
+              "Could not open recruiter records. Reload to retry.",
+              "未能打开猎头资料，请刷新重试。",
+            ),
+          );
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [demo]);
+  useEffect(() => {
+    V("");
+  }, [hash]);
+  const save: Save = async (data) => {
+    if (lock.current) return false;
+    lock.current = true;
+    B(true);
+    E("");
+    V("");
+    try {
+      if (demo) sessionStorage.setItem(sessionKey, JSON.stringify(data));
+      else {
+        const resp = await fetch("/api/v1/recruiting", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "If-Match": tag.current,
+          },
+          body: JSON.stringify(data),
+        });
+        if (resp.status === 409) {
+          E(
+            t(
+              "Another tab changed these records. Copy your edits, then reload.",
+              "另一个标签页已更新资料。请先复制当前编辑，再刷新。",
+            ),
+          );
+          return false;
+        }
+        if (!resp.ok) throw Error();
+        tag.current = resp.headers.get("ETag") || "";
+      }
+      S(data);
+      V(
+        demo
+          ? t("Saved in demo tab", "已保存在演示标签页")
+          : t("Saved locally", "已保存在本机"),
+      );
+      return true;
+    } catch {
+      E(
+        t(
+          "Save failed. Check the fields and try again.",
+          "保存失败，请核对字段后重试。",
+        ),
+      );
+      return false;
+    } finally {
+      lock.current = false;
+      B(false);
+    }
+  };
+  const role = s?.roles.find((r) => r.id === id),
+    contact = s?.contacts.find((c) => c.id === contactId),
+    lead = s?.leads.find((l) => l.role === id && l.contact === contactId);
+  const follow =
+    s?.leads
+      .filter((l) => l.stage !== "closed" && l.stage !== "placed" && l.next)
+      .sort((a, b) => a.next!.localeCompare(b.next!)) || [];
+  const rolesName = t("Search assignments", "寻访岗位"),
+    people = t("Contacts", "联系人"),
+    tasks = t("Follow-ups", "待跟进");
+  const nav = (slug: string, label: string) => (
+    <a
+      aria-current={
+        page === slug ||
+        (slug === "roles" && ["role", "lead", "new"].includes(page))
+          ? "page"
+          : undefined
+      }
+      href={base + "/" + slug}
+    >
+      {label}
+    </a>
+  );
+  return (
+    <div className="recruit">
+      <header>
+        <Brand zh={zh} />
+        <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
+        <a href={lastWorkspace(demo, false)}>
+          {t("Switch to job seeker", "切换到求职工作台")}
+        </a>
+        <button onClick={toggle}>{zh ? "EN" : "中文"}</button>
+      </header>
+      <div className="rec-layout">
+        <nav aria-label={t("Recruiter navigation", "猎头导航")}>
+          {nav("roles", rolesName)}
+          {nav("sourcing", t("External search", "外部寻访"))}
+          {nav("contacts", people)}
+          {nav("follow", tasks)}
+          {nav("channels", t("Channels", "渠道连接"))}
+        </nav>
+        <main>
+          {demo && (
+            <p className="rec-banner">
+              {t(
+                "Fictional demo · use sample details only.",
+                "虚构演示 · 请仅填写虚构资料。",
+              )}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="warning">
+              {error}
+            </p>
+          )}
+          <small className="rec-status" role="status">
+            {busy ? t("Saving…", "保存中…") : status}
+          </small>
+          {!s ? null : (
+            <fieldset
+              disabled={busy}
+              key={page + "/" + (id || "") + "/" + (contactId || "")}
+            >
+              {page === "sourcing" ? (
+                <RemoteSearch {...{ s, t, save, base, zh }} />
+              ) : page === "channels" ? (
+                <Channels {...{ t, demo }} />
+              ) : page === "contacts" ? (
+                <>
+                  {role && (
+                    <a href={base + "/role/" + role.id}>
+                      ← {t("Return to role", "返回岗位")} · {role.title}
+                    </a>
+                  )}
+                  <a href={base + "/sourcing"}>
+                    {t("Find new people online", "去外部渠道找新人")} →
+                  </a>
+                  <Contacts {...{ s, t, save }} />
+                </>
+              ) : page === "new" ? (
+                <>
+                  <h1>{t("New search assignment", "新建寻访岗位")}</h1>
+                  <RoleForm
+                    t={t}
+                    create={async (r) => {
+                      if (await save({ ...s, roles: [...s.roles, r] }))
+                        location.hash = base + "/role/" + r.id;
+                    }}
+                  />
+                </>
+              ) : page === "role" && role ? (
+                <SearchRole {...{ role, s, t, save, base, zh }} />
+              ) : page === "lead" && role && contact && lead ? (
+                <>
+                  <a href={base + "/role/" + role.id}>← {role.title}</a>
+                  <Outreach
+                    demo={demo}
+                    {...{ s, t, zh, save }}
+                    r={role}
+                    c={contact}
+                    l={lead}
+                  />
+                </>
+              ) : page === "follow" ? (
+                <>
+                  <h1>{tasks}</h1>
+                  {!follow.length && (
+                    <p>
+                      {t(
+                        "Save a next follow-up date in an outreach record to see it here.",
+                        "在联系记录里保存下次跟进日期，即会显示在这里。",
+                      )}
+                    </p>
+                  )}
+                  {follow.map((l) => (
+                    <a
+                      className="rec-row"
+                      key={l.role + l.contact}
+                      href={base + "/lead/" + l.role + "/" + l.contact}
+                    >
+                      <strong>
+                        {s.contacts.find((c) => c.id === l.contact)?.name}
+                      </strong>
+                      <span>
+                        {s.roles.find((r) => r.id === l.role)?.title} · {l.next}
+                        {l.next! <= today() ? t(" · Due", " · 待处理") : ""}
+                      </span>
+                    </a>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <h1>{rolesName}</h1>
+                  <p>
+                    {t(
+                      "Start with the problem your client needs someone to solve.",
+                      "从客户需要这个人解决的问题开始。",
+                    )}
+                  </p>
+                  <a className="btn primary" href={base + "/new"}>
+                    {t("New search assignment", "新建寻访岗位")}
+                  </a>
+                  {s.roles.map((r) => (
+                    <a
+                      className="rec-row"
+                      href={base + "/role/" + r.id}
+                      key={r.id}
+                    >
+                      <strong>{r.title}</strong>
+                      <span>
+                        {r.client} · {r.task} →
+                      </span>
+                    </a>
+                  ))}
+                  {!demo && (
+                    <details className="rec-box">
+                      <summary>{t("Recruiter backup", "猎头资料备份")}</summary>
+                      <button
+                        onClick={() =>
+                          download(
+                            "applymentor-recruiting.json",
+                            JSON.stringify(
+                              { workspace: "recruiting", version: 1, state: s },
+                              null,
+                              2,
+                            ),
+                          )
+                        }
+                      >
+                        {t("Export recruiter data", "导出猎头资料")}
+                      </button>
+                      <label>
+                        {t("Restore recruiter backup", "恢复猎头备份")}
+                        <input
+                          type="file"
+                          accept=".json"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!file) return;
+                            try {
+                              const b = JSON.parse(await file.text());
+                              if (
+                                b.workspace !== "recruiting" ||
+                                b.version !== 1 ||
+                                !Array.isArray(b.state?.roles) ||
+                                !Array.isArray(b.state.contacts) ||
+                                !Array.isArray(b.state.leads)
+                              )
+                                throw Error();
+                              if (
+                                confirm(
+                                  t(
+                                    "Replace recruiter records with this backup?",
+                                    "用这份备份替换当前猎头资料？",
+                                  ),
+                                )
+                              )
+                                await save(b.state);
+                            } catch {
+                              E(
+                                t(
+                                  "Invalid recruiter backup.",
+                                  "无效的猎头备份。",
+                                ),
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                    </details>
+                  )}
+                </>
+              )}
+            </fieldset>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-preview.9
+
+- Add separate recruiter and applicant workspaces. Recruiters can source from attributed publications and merged contributions, compare evidence, record client requirements and track consent, interviews, offers and placements.
+- Bring a profile back from a signed-in LinkedIn search. Draft locally or use a reviewed model prompt for bilingual search terms, first-call preparation and outreach.
+- 新增独立猎头工作台。支持按成果寻访、委托校准与披露登记，跟进至面试和入职。基础流程免模型密钥；可选 AI 帮助扩展检索词、准备首通电话和拟稿。
+
 ## 0.3.0-preview.8
 
 - Add optional Alipay support pages in both languages, separate from community feedback.
