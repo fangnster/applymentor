@@ -1,23 +1,24 @@
 # Publication plan
 
-## Current short copy / 对外短介绍
+## Short copy for directories and social posts
 
-千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。
+ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
-ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.
+[Try the fictional recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference) · [Source](https://github.com/fangnster/applymentor)
 
-Lead with the local workflow in every channel. Remote roles are one example. Community contributions are optional. Users submit applications themselves. Cloud AI receives the content users choose to send. Adapt older examples below accordingly.
+千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
 
+[试用虚构猎头岗位](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
 
-This is a proposed campaign. No publication or outreach is implied.
+## For engineering articles
 
-## 0.3 preview announcement · draft
+Keep the article’s original subject. If an example helps, use one fictional detail: a merged change batches short requests, so a recruiter can ask how latency changed on real traffic.
 
-[Try the fictional case](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover). Search for a backend role, pick a project that supports your application, then explain one decision under follow-up questioning. Runs locally without a model key. Which result would you have ranked differently?
+## Recruiter walkthrough
 
-[试试开发者案例](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)。同样是 Go 后端，人在深圳能投哪一个？筛完岗位，用英语回答一次请求重试题。欢迎指出误匹配，或分享一种能测出重复预订的测试。
+Invite a technical recruiter to try one sample role. Ask which source they chose, what they would verify and whether they could reopen the saved follow-up. Use voluntary feedback and record its denominator.
 
-## First developer cohort
+## Job seeker communities
 
 Invite engineers already comparing mainland and cross-border roles. Start with one technical task. Share the fixed retry link after practice. Invite a counterexample or a reproducible search failure with fictional inputs. Ask permission before quoting anyone. Mark corrected cases in release notes and add regression tests.
 
@@ -31,7 +32,7 @@ For the first ten voluntary walkthroughs, record how many people found one plaus
 
 ## Campaign
 
-Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Try ApplyMentor with fictional job descriptions. Which step made it hardest to connect a requirement to evidence?” Include the verified release link.
+Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Try a fictional recruiting assignment. What would you want to verify before the first call?” Include the verified release link.
 
 Days 1–3 adapt the walkthrough for developer and bilingual job-search communities that permit project posts. Disclose maintainer affiliation. Follow each community's rules. Avoid bulk messages and requests for artificial stars.
 
@@ -64,29 +65,9 @@ Suggested topics
 
 Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English player](https://fangnster.github.io/applymentor/tours/en.html) and [Chinese player](https://fangnster.github.io/applymentor/tours/zh.html). Make platform limitations, manual steps and optional network services visible.
 
-### Show HN draft
+### Job seeker directories
 
-**Show HN: ApplyMentor – a local job search workspace with an interactive demo**
-
-I built this to answer two questions before spending time on an application. Can I actually work from my location? Which projects can I use to back up the claims on my résumé?
-
-Try the fictional search at [demo](https://fangnster.github.io/applymentor/#/demo). Compare a restricted remote role with a worldwide opening, edit a draft, record the exact version and prepare for an interview. No signup or key is needed for the tour. The downloadable workspace stores records locally. Matching starts with simple rules. A compatible model and Google integrations are optional.
-
-Source and limitations are at [repo](https://github.com/fangnster/applymentor). Where does the workflow break down for your kind of job search?
-
-### Short English post
-
-A job says “remote.” Can you actually apply from where you live? Try that question in ApplyMentor, an open-source job search workspace I built. Trace skills to project evidence, review a tailored draft and prepare from the version you sent. Try the fictional demo [demo](https://fangnster.github.io/applymentor/#/demo). Code [repo](https://github.com/fangnster/applymentor).
-
-### 中文发布草稿
-
-**我做了一个开源求职工作台，从判断远程岗位是否适合自己，到用投递过的简历准备面试。**
-
-找工作时，职位条件、简历版本和面试记录很容易散落在不同地方。我把这些步骤整理进 ApplyMentor。你可以先试一个虚构案例，看看一份写着 Remote 的工作为什么需要再核实地域，再对照项目经历准备另一份申请。
-
-在线演示免注册、免密钥，请勿上传真实资料。正式使用可以在本机运行。岗位规则初筛、简历整理和申请记录可以离线使用。在线搜索、模型和 Google 服务按需连接。欢迎反馈最耗时的一步，提交问题时请删去简历和私人信息。
-
-体验 [demo](https://fangnster.github.io/applymentor/#/demo) · 源码 [repo](https://github.com/fangnster/applymentor)
+ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en#/demo).
 
 ### Measurement
 
