@@ -6,15 +6,15 @@
 
 ### 在示例岗位里走一遍
 
-1. 在「按项目成果找人」中查看示例论文，或切换到「GitHub 已合并贡献」查看示例 PR。
-2. 点「查看署名和依据」，选择一位署名人并加入岗位。署名能作为联系的起点，个人分工和线上效果还要向本人核实。
-3. 点「生成话术和复核安排」，编辑开场白和跟进日期，保存后到「待跟进」找回人选。
+1. 在「按项目成果找人」中选示例论文或「GitHub 已合并贡献」。点「查看署名和依据」。论文列出多位作者，PR 显示提交人。
+2. 选择署名人，读原文摘录，在「顾问核对与待问问题」记下判断。例如，论文可以问“基准测试由谁设计？”，PR 可以问“在真实流量下，短请求延迟有什么变化？”点「确认人选并加入本岗位」，出处和笔记会一起保存。
+3. 在人选卡点「生成话术和复核安排」，把想问的问题写进开场白，编辑下次跟进日期，点「保存联系记录」。打开「待跟进」即可找回这位人选。保存草稿不会发送消息。
 
 ![示例岗位中核对一项已合并代码贡献的署名及依据](public/recruiter-zh.png)
 
 公开演示使用虚构资料，无需注册或模型密钥，操作不会发出联系消息。安装后可以检索真实的 arXiv 论文和 GitHub 贡献，结合已有联系人建立岗位名单。话术、客户推荐前的披露记录和跟进都可以本地管理。配置自己的模型后，还可以扩展双语检索词、准备首轮沟通提纲。
 
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.13/ApplyMentor-0.3.0-preview.13.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 <details>
 <summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>

@@ -50,12 +50,12 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
           ),
       excerpt: paper
         ? t(
-            "The authors compare cost per request at a fixed latency target. Ask who designed the benchmark.",
-            "作者比较了相同延迟目标下的单次请求成本。可以追问谁设计了基准测试。",
+            "The paper compares cost per request at a fixed latency target on a simulated workload.",
+            "作者用模拟负载，比较了相同延迟目标下的单次请求成本。",
           )
         : t(
-            "The patch groups short requests. Its benchmark covers synthetic traffic. Ask how production latency was measured.",
-            "这次改动合并了短请求。基准测试使用模拟流量，可以追问线上延迟是怎样测量的。",
+            "The patch groups short requests in the scheduler. The benchmark reports latency on synthetic traffic.",
+            "这次改动在调度器中合并了短请求。基准测试记录了模拟流量下的延迟。",
           ),
       authors: paper
         ? [t("Alex Yu", "余舟"), t("Morgan He", "何晏")]
@@ -518,24 +518,22 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                     ))}
                   </select>
                 </label>
-                {!demo && (
-                  <label>
-                    {t(
-                      "Recruiter assessment and open questions",
-                      "顾问核对与待问问题",
+                <label>
+                  {t(
+                    "Recruiter assessment and open questions",
+                    "顾问核对与待问问题",
+                  )}
+                  <textarea
+                    disabled={!name}
+                    value={assessment}
+                    maxLength={2000}
+                    onChange={(e) => setAssessment(e.target.value)}
+                    placeholder={t(
+                      "Which requirement does this support? What remains to verify?",
+                      "对应哪项岗位要求？哪些还需核实？",
                     )}
-                    <textarea
-                      disabled={!name}
-                      value={assessment}
-                      maxLength={2000}
-                      onChange={(e) => setAssessment(e.target.value)}
-                      placeholder={t(
-                        "Which requirement does this support? What remains to verify?",
-                        "对应哪项岗位要求？哪些还需核实？",
-                      )}
-                    />
-                  </label>
-                )}
+                  />
+                </label>
               </>
             )}
             {!demo && kind === "pr" && work && (

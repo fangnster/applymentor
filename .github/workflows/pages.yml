@@ -33,6 +33,8 @@ jobs:
     permissions:
       pages: write
       id-token: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -40,3 +42,20 @@ jobs:
       - name: Publish static frontend
         id: deployment
         uses: actions/deploy-pages@v4
+
+  check-public-demo:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Walk through the live English and Chinese recruiter demos
+        run: npm run e2e
+        env:
+          APPLYMENTOR_PUBLIC_DEMO: ${{ needs.deploy.outputs.page_url }}

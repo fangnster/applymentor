@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 const port = Number(process.env.APPLYTRELLIS_TEST_PORT || 18765);
 if (!Number.isInteger(port) || port < 1024 || port > 65535)
   throw Error("Invalid test port");
+const publicDemo = process.env.APPLYMENTOR_PUBLIC_DEMO;
 const baseURL = "http://127.0.0.1:" + port;
 const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const python = existsSync(".venv/bin/python") ? ".venv/bin/python" : "python3";
@@ -15,22 +16,28 @@ with tempfile.TemporaryDirectory(prefix="applytrellis-test-") as home:
 
 export default defineConfig({
   testDir: "tests",
-  testMatch: "*.spec.ts",
+  testMatch: publicDemo ? "recruiter.spec.ts" : "*.spec.ts",
+  grep: publicDemo
+    ? /^.*landing to evidence, outreach and a saved follow-up/
+    : undefined,
+  retries: publicDemo ? 2 : 0,
   workers: 1,
   use: {
-    baseURL,
+    baseURL: publicDemo ? publicDemo.replace(/\/?$/, "/") : baseURL,
     serviceWorkers: "block",
     launchOptions: existsSync(chrome) ? { executablePath: chrome } : {},
   },
-  webServer: {
-    command: python + " -c '" + launch + "'",
-    url: baseURL + "/api/v1/health",
-    reuseExistingServer: false,
-    gracefulShutdown: { signal: "SIGINT", timeout: 5000 },
-    env: {
-      APPLYTRELLIS_AI_KEY: "",
-      APPLYTRELLIS_AI_MODEL: "",
-      APPLYTRELLIS_GOOGLE_CLIENT_ID: "",
-    },
-  },
+  webServer: publicDemo
+    ? undefined
+    : {
+        command: python + " -c '" + launch + "'",
+        url: baseURL + "/api/v1/health",
+        reuseExistingServer: false,
+        gracefulShutdown: { signal: "SIGINT", timeout: 5000 },
+        env: {
+          APPLYTRELLIS_AI_KEY: "",
+          APPLYTRELLIS_AI_MODEL: "",
+          APPLYTRELLIS_GOOGLE_CLIENT_ID: "",
+        },
+      },
 });

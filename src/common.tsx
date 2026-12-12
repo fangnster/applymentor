@@ -544,8 +544,8 @@ export function Site({ t, zh, toggle, route }: any) {
                   </h3>
                   <p>
                     {t(
-                      "Review attribution and choose an author. Save the evidence with the role. Individual ownership and production impact are questions for the first call.",
-                      "查看署名和依据，选择一位作者加入岗位名单。把个人分工和线上效果留给第一次沟通核实。",
+                      "Choose a listed author. Read the excerpt, then record a question in “Recruiter assessment and open questions”. For the sample PR, ask how latency changed under real traffic.",
+                      "选择署名人，读成果摘录，在「顾问核对与待问问题」写下想核实的事。例如，示例 PR 只测了模拟流量，可以问线上延迟如何。",
                     )}
                   </p>
                 </li>

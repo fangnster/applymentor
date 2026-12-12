@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.13
+
+- Start at the recruiter homepage and try a fictional paper or merged PR. Read the excerpt, choose an author, save a verification question, edit the opener and schedule a follow-up. No account or model key is required.
+- Installed workspaces retain PR excerpts. If GitHub limits public profile lookups, the recruiter can verify the author on GitHub or keep the PR username.
+- 从猎头首页进入虚构岗位，体验从论文或已合并 PR 找人、核对署名和摘录、保存待问问题、编辑开场白和安排跟进。全程免登录、免模型密钥。
+- 本机版可保存 PR 正文摘录。遇到 GitHub 公开资料查询限额时，可打开作者主页核实身份，或沿用 PR 署名继续建档。
+
 ## 0.3.0-preview.12
 
 - The recruiter demo now has the same reset control as the job-seeker demo. The support button lines up in both English and Chinese on small screens.

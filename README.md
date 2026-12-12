@@ -6,15 +6,15 @@ ApplyMentor is a local, open-source workspace for technical recruiters. Hiring f
 
 ### Walk through a sample search
 
-1. Under **Find people by their work**, explore the sample paper or switch to **Merged GitHub contributions** for the sample pull request.
-2. Select **Review attribution**, choose an author and add them to the role. Use the first call to verify individual ownership and production impact.
-3. Select **Prepare draft and review plan**, edit the opener and follow-up date, then save. Open **Follow-ups** to find the person again.
+1. Under **Find people by their work**, open the sample paper or choose **Merged GitHub contributions** for the sample PR. Select **Review attribution** to see the paper’s co-authors or the PR submitter.
+2. Choose an author and read the excerpt. In **Recruiter assessment and open questions**, record what you want to verify. For the paper, try “Who designed the benchmark?” For the PR, try “How did batching change latency on real traffic?” Select **Confirm person and add to role** to keep the source and your note together.
+3. On the candidate card, select **Prepare draft and review plan**. Edit the opener to include your question, set a date and select **Save outreach**. Open **Follow-ups** to find the person again. Saving a draft sends no message.
 
 ![Reviewing authorship and evidence for a merged pull request in the sample role](public/recruiter-en.png)
 
 The public demo uses fictional records. It needs no account or AI key and sends no messages. Install locally to search live arXiv papers and GitHub contributions, review existing contacts and keep a shortlist per role. Drafts, disclosure records and follow-ups stay in your workspace. An optional model key adds bilingual search terms and first-call questions.
 
-[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.13/ApplyMentor-0.3.0-preview.13.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 <details>
 <summary>Job seeker guide · Find roles, tailor résumés, track applications and practise interviews</summary>

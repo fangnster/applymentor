@@ -433,10 +433,12 @@ for (const lang of ["en", "zh"]) {
       );
       const requests: string[] = [];
       page.on("request", (r) => {
-        if (new URL(r.url()).pathname.startsWith("/api/"))
+        if (new URL(r.url()).pathname.includes("/api/") || r.method() !== "GET")
           requests.push(r.url());
       });
-      await page.goto("/?lang=" + lang);
+      const params = new URLSearchParams({ lang });
+      if (process.env.GITHUB_SHA) params.set("rev", process.env.GITHUB_SHA);
+      await page.goto("./?" + params);
       const img = page.locator(".recruit-hero img");
       await expect(img).toHaveAttribute("src", "./recruiter-" + lang + ".png");
       await expect
@@ -462,6 +464,15 @@ for (const lang of ["en", "zh"]) {
       await page
         .getByLabel(t("Attributed author", "成果署名"))
         .selectOption({ label: person });
+      const question = t(
+        "Who designed the benchmark?",
+        "真实流量下的延迟如何？",
+      );
+      await page
+        .getByLabel(
+          t("Recruiter assessment and open questions", "顾问核对与待问问题"),
+        )
+        .fill(question);
       await button(
         "Confirm person and add to role",
         "确认人选并加入本岗位",
@@ -469,6 +480,7 @@ for (const lang of ["en", "zh"]) {
       await expect(
         page.getByRole("heading", { name: person, exact: true }),
       ).toBeVisible();
+      await expect(page.locator("blockquote").first()).toContainText(question);
       await button(
         "Prepare draft and review plan",
         "生成话术和复核安排",
@@ -476,6 +488,11 @@ for (const lang of ["en", "zh"]) {
       await expect(
         page.getByLabel(t("Message draft", "联系话术"), { exact: true }),
       ).toHaveValue(new RegExp(person));
+      const draft = page.getByLabel(t("Message draft", "联系话术"), {
+        exact: true,
+      });
+      const edited = (await draft.inputValue()) + " " + question;
+      await draft.fill(edited);
       await page
         .getByLabel(t("Next follow-up", "下次跟进日期"))
         .fill("2027-02-01");
@@ -491,6 +508,13 @@ for (const lang of ["en", "zh"]) {
       await expect(
         page.getByRole("link", { name: new RegExp(person + ".*2027-02-01") }),
       ).toBeVisible();
+      await page
+        .getByRole("link", { name: new RegExp(person + ".*2027-02-01") })
+        .click();
+      await expect(draft).toHaveValue(edited);
+      await expect(
+        page.getByLabel(t("Stage for this role", "本岗位联系状态")),
+      ).toHaveValue("shortlist");
       expect(requests).toEqual([]);
     },
   );
@@ -518,7 +542,9 @@ test("a recruiter can keep verified PR evidence when the public profile is rate-
   await p.goto("/?lang=en#/recruit/new");
   await p.getByLabel("Role title").fill("GPU systems QA");
   await p.getByLabel("Client or alias").fill("Example");
-  await p.getByLabel("What problem should this hire solve?").fill("GPU performance");
+  await p
+    .getByLabel("What problem should this hire solve?")
+    .fill("GPU performance");
   await p.getByRole("button", { name: "Create search", exact: true }).click();
   await p.getByLabel("Discovery method").selectOption("pr");
   await p.getByLabel("GitHub repository").fill("example/runtime");
