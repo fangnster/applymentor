@@ -193,7 +193,7 @@ function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
           "只保存有权使用的联系方式和沟通摘录。",
         )}
       </p>
-      <details className="rec-box" open={!s.contacts.length || undefined}>
+      <details className="box rec-box" open={!s.contacts.length || undefined}>
         <summary>{t("Add contact", "录入联系人")}</summary>
         <form onSubmit={add}>
           <Input name="name" label={t("Contact name", "联系人姓名")} required />
@@ -202,7 +202,7 @@ function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
           <button className="primary">{t("Save contact", "保存联系人")}</button>
         </form>
       </details>
-      <details className="rec-box">
+      <details className="box rec-box">
         <summary>{t("Import contacts CSV", "导入联系人 CSV")}</summary>
         <p>
           {t(
@@ -265,7 +265,7 @@ function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
             .includes(query.toLowerCase()),
         )
         .map((c) => (
-          <details className="rec-box" key={c.id}>
+          <details className="box rec-box" key={c.id}>
             <summary>{c.name}</summary>
             <p>
               {safe(c.channel) ? (
@@ -335,7 +335,7 @@ function SearchRole({
       <small>{role.client}</small>
       <h1>{role.title}</h1>
       <p>{role.task}</p>
-      <details className="rec-box">
+      <details className="box rec-box">
         <summary>{t("Review client brief", "核对委托条件")}</summary>
         <form
           onSubmit={async (event) => {
@@ -405,7 +405,7 @@ function SearchRole({
         </a>
       </div>
       {found.map(({ c, hits }) => (
-        <article className="rec-box" key={c.id}>
+        <article className="box rec-box" key={c.id}>
           <h3>{c.name}</h3>
           {hits.length ? (
             hits.map(cite)
@@ -540,7 +540,7 @@ function Outreach({
         </details>
       )}
       <form
-        className="rec-box"
+        className="box rec-box"
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -752,7 +752,7 @@ export function StartWorkspace({
         <p>{t("Opening workspace…", "正在打开工作台…")}</p>
       ) : (
         <div className="rec-choices">
-          <article className="rec-box">
+          <article className="box rec-box">
             <h2>{t("Technical recruiting", "猎头寻访")}</h2>
             <p>
               {t(
@@ -767,7 +767,7 @@ export function StartWorkspace({
               {t("Find people for a role", "为岗位找人")}
             </a>
           </article>
-          <article className="rec-box">
+          <article className="box rec-box">
             <h2>{t("Job search", "个人求职")}</h2>
             <p>
               {t(
@@ -945,14 +945,16 @@ export default function Recruiter({
         aria-label={t("Recruiter navigation", "猎头导航")}
       >
         <Brand zh={zh} />
-        <a className="community-link" href={lastWorkspace(demo, false)}>
-          {t("Switch to job seeker", "切换到求职工作台")}
-        </a>
-        {nav("roles", rolesName, BriefcaseBusiness)}
-        {nav("sourcing", t("External search", "外部寻访"), Search)}
-        {nav("contacts", people, Users)}
-        {nav("follow", tasks, CalendarClock)}
-        <div className="grow" />
+        <div className="rail-navigation">
+          <a className="community-link" href={lastWorkspace(demo, false)}>
+            {t("Switch to job seeker", "切换到求职工作台")}{" "}
+            <span aria-hidden="true">→</span>
+          </a>
+          {nav("roles", rolesName, BriefcaseBusiness)}
+          {nav("sourcing", t("External search", "外部寻访"), Search)}
+          {nav("contacts", people, Users)}
+          {nav("follow", tasks, CalendarClock)}
+        </div>
         <WorkspaceSupport t={t} />
         {nav("channels", t("Channels", "渠道连接"), Settings)}
       </aside>
@@ -1142,7 +1144,7 @@ export default function Recruiter({
                     </a>
                   ))}
                   {!demo && (
-                    <details className="rec-box">
+                    <details className="box rec-box">
                       <summary>{t("Recruiter backup", "猎头资料备份")}</summary>
                       <button
                         onClick={() =>

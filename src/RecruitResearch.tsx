@@ -273,7 +273,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     );
   };
   return (
-    <section className="rec-box">
+    <section className="box rec-box">
       <fieldset disabled={busy}>
         <h2>
           {contact
@@ -408,7 +408,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
           </>
         )}
         {(work || kind === "linkedin") && (
-          <div className="rec-box" key={work?.source || kind}>
+          <div className="box rec-box" key={work?.source || kind}>
             {work && (
               <>
                 <h3>{work.title}</h3>

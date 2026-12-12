@@ -145,7 +145,7 @@ export function RemoteSearch({
       ? t("Hacker News · job seekers", "Hacker News · 公开求职帖")
       : labels[v];
   return (
-    <section className="rec-sourcing">
+    <section className="box rec-sourcing">
       <h2>{t("Search external sources", "外部寻访")}</h2>
       <p>
         {t(
@@ -309,7 +309,7 @@ export function RemoteSearch({
                   c.evidence.some((e) => e.source === row.source)),
             );
             return (
-              <article key={row.source} className="rec-box">
+              <article key={row.source} className="box rec-box">
                 <h3>{row.name}</h3>
                 <p>{row.excerpt}</p>
                 <small>
@@ -387,7 +387,7 @@ export function Channels({ t, demo }: { t: T; demo: boolean }) {
       </p>
       <p role="status">{notice}</p>
       {(["gmail", "wecom", "whatsapp", "brave"] as Service[]).map((k) => (
-        <details className="rec-box" key={k}>
+        <details className="box rec-box" key={k}>
           <summary>
             {labels[k]} ·{" "}
             {state[k]
@@ -568,7 +568,7 @@ export function ChannelOutreach({
   const digits = number.replace(/[ ()-]/g, "");
   const valid = /^\+[1-9]\d{6,14}$/.test(digits);
   return (
-    <section className="rec-box">
+    <section className="box rec-box">
       <h2>{t("Contact via a channel", "通过渠道联系")}</h2>
       {!demo && (
         <>

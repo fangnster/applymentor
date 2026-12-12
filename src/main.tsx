@@ -168,7 +168,8 @@ function Root() {
     if (local && !route.startsWith("demo"))
       localStorage.setItem("applymentor.mode", route);
   }, [hash, route]);
-  if (route === "try") return <StartWorkspace {...{ t, zh }} local={false} tour />;
+  if (route === "try")
+    return <StartWorkspace {...{ t, zh }} local={false} tour />;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
   if (route === "demo-recruit" || (route === "recruit" && local))
     return (
@@ -241,7 +242,9 @@ function Root() {
   );
 }
 const tDescription = (zh: boolean) =>
-  zh ? "千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。" : "ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.";
+  zh
+    ? "千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
+    : "ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.";
 function retryExample(n: number) {
   const sample = seed(n === 4 ? 4 : 0);
   sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;
@@ -782,46 +785,47 @@ function Workspace(props: any) {
     <div className={"shell " + (preview ? "preview" : "")}>
       <aside className={"rail " + (menu ? "shown" : "")}>
         <Brand zh={zh} />
-        {!preview && (
-          <a
-            className="community-link"
-            href={lastWorkspace(demo, true)}
-            onClick={(e) => {
-              if (
-                !demo &&
-                saved &&
-                !["Saved locally", "已保存在本机"].includes(saved)
-              ) {
-                e.preventDefault();
-                E(
-                  t(
-                    "Finish saving your changes before switching.",
-                    "请先保存当前修改，再切换工作台。",
-                  ),
-                );
-              }
-            }}
-          >
-            {t("Switch to recruiter", "切换到猎头工作台")} →
-          </a>
-        )}
-        {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
-        <hr />
-        {nav(
-          "discover",
-          Globe,
-          demo ? t("Sample search", "模拟找职位") : t("Discover", "找新职位"),
-        )}
-        {nav("library", BookOpen, t("Resources", "资源库"))}
-        {!preview && nav("assistant", Sparkles, t("Ask", "助手"))}
-        {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
-        {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
-        {!preview && (
-          <a className="community-link" href="#/community">
-            {t("Stories & roadmap", "经验广场与计划")} →
-          </a>
-        )}
-        <div className="grow" />
+        <div className="rail-navigation">
+          {!preview && (
+            <a
+              className="community-link"
+              href={lastWorkspace(demo, true)}
+              onClick={(e) => {
+                if (
+                  !demo &&
+                  saved &&
+                  !["Saved locally", "已保存在本机"].includes(saved)
+                ) {
+                  e.preventDefault();
+                  E(
+                    t(
+                      "Finish saving your changes before switching.",
+                      "请先保存当前修改，再切换工作台。",
+                    ),
+                  );
+                }
+              }}
+            >
+              {t("Switch to recruiter", "切换到猎头工作台")} →
+            </a>
+          )}
+          {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}
+          <hr />
+          {nav(
+            "discover",
+            Globe,
+            demo ? t("Sample search", "模拟找职位") : t("Discover", "找新职位"),
+          )}
+          {nav("library", BookOpen, t("Resources", "资源库"))}
+          {!preview && nav("assistant", Sparkles, t("Ask", "助手"))}
+          {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
+          {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
+          {!preview && (
+            <a className="community-link" href="#/community">
+              {t("Stories & roadmap", "经验广场与计划")} →
+            </a>
+          )}
+        </div>
         {!preview && <WorkspaceSupport t={t} />}
         {nav("settings", Settings, t("Settings", "设置"))}
       </aside>

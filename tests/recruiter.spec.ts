@@ -133,9 +133,8 @@ test("the online entry offers both demos and recruiter feedback links use fixed 
     await seeker.goto("/?lang=" + lang + "#/demo");
     const seekerSupport = seeker.locator(".rail .rail-support");
     await expect(seekerSupport).toBeVisible();
-    // The applicant sidebar may scroll on short screens; compare the common alignment.
-    expect((await seekerSupport.boundingBox())?.x).toBe(
-      (await support.boundingBox())?.x,
+    expect(await support.boundingBox()).toEqual(
+      await seekerSupport.boundingBox(),
     );
 
     for (const [label, url] of [

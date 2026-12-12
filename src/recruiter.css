@@ -1,20 +1,6 @@
 .rec-layout {
   min-width: 0;
 }
-.recruit .rail .rail-destination {
-  background: transparent;
-  border: 0;
-  justify-content: flex-start;
-  gap: 13px;
-  padding: 11px 15px;
-}
-.recruit .rail .rail-destination:hover {
-  background: var(--bg);
-}
-.recruit .rail .rail-destination[aria-current="page"] {
-  background: var(--soft);
-  color: var(--tint);
-}
 .rec-layout fieldset {
   border: 0;
   padding: 0;
@@ -47,7 +33,9 @@
   cursor: pointer;
   font-weight: 650;
 }
-.rec-box,
+.rec-box {
+  margin-top: 14px;
+}
 .rec-row {
   padding: 16px 19px;
   border: 1px solid var(--line);
@@ -102,11 +90,7 @@
 }
 
 .rec-sourcing {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 18px 22px;
-  margin: 20px 0;
+  margin-top: 20px;
 }
 .rec-sourcing h2,
 .rec-sourcing h3 {
