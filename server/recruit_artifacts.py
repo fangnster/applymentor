@@ -7,7 +7,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .recruit_channels import upstream
+from .recruit_channels import plain, upstream
 
 router = APIRouter(prefix="/recruit-tools")
 
@@ -57,6 +57,13 @@ def papers(query):
     return rows
 
 
+def pr_excerpt(body):
+    # Omit template comments, screenshots and pasted terminal logs from the preview.
+    body = re.sub(r"<!--.*?(?:-->|$)|```.*?(?:```|$)", " ", (body or "")[:50000], flags=re.S)
+    body = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", body)
+    return " ".join(plain(body).split())[:1400]
+
+
 @router.post("/artifacts")
 def artifacts(query: ArtifactSearch):
     if query.kind == "paper":
@@ -76,7 +83,7 @@ def artifacts(query: ArtifactSearch):
         if user.get("type") != "User" or not user.get("login") or not pr.get("number"):
             continue
         rows.append(dict(source=f"https://github.com/{repo}/pull/{int(pr['number'])}",
-                         title=pr.get("title", ""), excerpt="", authors=[user["login"]],
+                         title=pr.get("title", ""), excerpt=pr_excerpt(pr.get("body")), authors=[user["login"]],
                          date=(pr.get("pull_request", {}).get("merged_at") or pr.get("closed_at") or "")[:10] or None))
     return rows
 

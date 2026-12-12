@@ -35,6 +35,9 @@ def upstream(url, *, headers=None, params=None, body=None):
             timeout=12,
             follow_redirects=False,
         )
+        if (r.status_code == 403 and url.startswith("https://api.github.com/")
+                and r.headers.get("x-ratelimit-remaining") == "0"):
+            raise HTTPException(429, "GitHub API rate limit · GitHub API 查询额度已用完。")
         if r.status_code == 429:
             raise HTTPException(429, "Rate limited · 渠道限流，请稍后再试。")
         r.raise_for_status()

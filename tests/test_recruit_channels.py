@@ -220,3 +220,28 @@ def test_public_app_navigation_keeps_workspace_private(client):
     assert client.get("/",headers=headers).status_code != 403
     assert client.get("/api/v1/recruiting",headers=headers).status_code == 403
     assert client.get("/",headers={**headers,"sec-fetch-dest":"iframe"}).status_code == 403
+
+def test_pr_search_keeps_substantive_evidence_without_template_noise(client, monkeypatch):
+    from server import recruit_artifacts as a
+
+    monkeypatch.setattr(a, "upstream", lambda *args, **kwargs: {"items": [{
+        "number": 21, "title": "Tune attention", "user": {"type": "User", "login": "river"},
+        "body": "<!-- template -->\nMI300X at TP4.\n<img src='x'>\n```sh\nexport TEST=1\n```",
+        "pull_request": {"merged_at": "2026-01-01T12:00:00Z"},
+    }]})
+    rows = client.post("/api/v1/recruit-tools/artifacts", json={
+        "kind": "pr", "keywords": "attention", "repository": "example/runtime",
+    }).json()
+    assert rows[0]["excerpt"] == "MI300X at TP4."
+    assert rows[0]["date"] == "2026-01-01"
+
+def test_public_github_quota_error_is_distinct_from_connection_failure(client, monkeypatch):
+    import httpx
+    from server import recruit_channels as channels
+
+    monkeypatch.setattr(channels.httpx, "request", lambda *args, **kwargs: httpx.Response(
+        403, headers={"x-ratelimit-remaining": "0"}, request=httpx.Request("GET", args[1]),
+    ))
+    response = client.get("/api/v1/recruit-tools/github-profile/example")
+    assert response.status_code == 429
+    assert "GitHub" in response.json()["detail"]

@@ -400,6 +400,7 @@ test("paper co-authors have distinct leads, source attribution, saved review and
     await p.getByRole("button", { name: "检索真实成果" }).click();
     await p.getByRole("button", { name: "查看署名和依据" }).click();
     await p.getByLabel("成果署名").selectOption(name);
+    await p.getByLabel("顾问核对与待问问题").fill(name + "：个人实现待核实");
     await p.getByRole("button", { name: "确认人选并加入本岗位" }).click();
     await p.getByRole("button", { name: "生成话术和复核安排" }).click();
     await expect(p.getByLabel("联系话术", { exact: true })).toHaveValue(
@@ -409,6 +410,9 @@ test("paper co-authors have distinct leads, source attribution, saved review and
     await expect(p.getByText("已保存在本机", { exact: true })).toBeVisible();
     await p.reload();
     await expect(p.getByLabel("本岗位联系状态")).toHaveValue("shortlist");
+    await expect(p.locator("blockquote").first()).toContainText(
+      "顾问核对：" + name + "：个人实现待核实",
+    );
     await expect(p.getByLabel("下次跟进日期")).not.toHaveValue("");
   }
   await p.goto(role);
@@ -491,3 +495,55 @@ for (const lang of ["en", "zh"]) {
     },
   );
 }
+
+test("a recruiter can keep verified PR evidence when the public profile is rate-limited", async ({
+  page: p,
+}) => {
+  await p.route("**/recruit-tools/artifacts", (r) =>
+    r.fulfill({
+      json: [
+        {
+          title: "Tune attention tiles",
+          authors: ["river-qa"],
+          source: "https://github.com/example/runtime/pull/21",
+          excerpt: "MI300X at TP4.",
+          date: "2026-01-01",
+        },
+      ],
+    }),
+  );
+  await p.route("**/recruit-tools/github-profile/*", (r) =>
+    r.fulfill({ status: 429, json: { detail: "GitHub API rate limit" } }),
+  );
+  await p.goto("/?lang=en#/recruit/new");
+  await p.getByLabel("Role title").fill("GPU systems QA");
+  await p.getByLabel("Client or alias").fill("Example");
+  await p.getByLabel("What problem should this hire solve?").fill("GPU performance");
+  await p.getByRole("button", { name: "Create search", exact: true }).click();
+  await p.getByLabel("Discovery method").selectOption("pr");
+  await p.getByLabel("GitHub repository").fill("example/runtime");
+  await p.getByRole("button", { name: "Find contributions" }).click();
+  await p.getByRole("button", { name: "Review attribution" }).click();
+  await p
+    .getByRole("button", { name: "Read author’s public GitHub profile" })
+    .click();
+  await expect(p.getByRole("alert")).toContainText("rate limit");
+  await expect(
+    p.getByRole("link", { name: "Open PR author’s GitHub profile" }),
+  ).toHaveAttribute("href", "https://github.com/river-qa");
+  await p.getByLabel("Display name verified").fill("River QA");
+  await p
+    .getByLabel("Recruiter assessment")
+    .fill("Confirm production baseline.");
+  await p
+    .getByRole("button", { name: "Confirm person and add to role" })
+    .click();
+  await expect(p.getByRole("heading", { name: "River QA" })).toBeVisible();
+  const evidence = p.locator("blockquote").first();
+  for (const fragment of [
+    "PR author · river-qa",
+    "MI300X at TP4.",
+    "Recruiter note: Confirm production baseline.",
+  ])
+    await expect(evidence).toContainText(fragment);
+});

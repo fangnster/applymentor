@@ -74,6 +74,8 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
   const [name, N] = useState(""),
     [link, L] = useState(""),
     [quote, X] = useState("");
+  const [publicName, setPublicName] = useState("");
+  const [assessment, setAssessment] = useState("");
   const [gitInfo, setGitInfo] = useState<{
     name: string;
     location: string;
@@ -90,13 +92,18 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
         "recruit-tools/github-profile/" + encodeURIComponent(work.authors[0]),
       );
       setGitInfo(info);
+      setPublicName(info.name);
       if (info.linkedin) L(info.linkedin);
-    } catch {
+    } catch (error) {
+      const quota = String(error).includes("rate limit");
       E(
-        t(
-          "Could not read the public GitHub profile.",
-          "暂时无法读取作者的公开 GitHub 资料。",
-        ),
+        (quota
+          ? t("GitHub API rate limit reached. ", "GitHub API 查询额度已用完。")
+          : "") +
+          t(
+            "Could not load the public profile. Open the author’s GitHub page or keep the verified PR username.",
+            "暂时无法自动读取公开资料。可打开作者的 GitHub 主页核对，也可以直接用 PR 署名保存。",
+          ),
       );
     } finally {
       B(false);
@@ -150,6 +157,8 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
   }
   function reset() {
+    setPublicName("");
+    setAssessment("");
     setGitInfo(null);
     W(null);
     A(null);
@@ -181,7 +190,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     }
   }
   async function keep() {
-    const person = (contact?.name || gitInfo?.name || name).trim(),
+    const person = (contact?.name || publicName.trim() || name).trim(),
       profile = linkedInProfile(link);
     if ((link.trim() && !profile) || (kind === "linkedin" && !profile)) {
       E(
@@ -205,7 +214,10 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               (kind === "paper" ? (contact ? name : person) : work.authors[0]) +
               " · " +
               work.title +
-              (work.excerpt ? "\n" + work.excerpt : ""),
+              (work.excerpt ? "\n" + work.excerpt : "") +
+              (assessment.trim()
+                ? "\n" + t("Recruiter note: ", "顾问核对：") + assessment.trim()
+                : ""),
           },
         ]
       : [];
@@ -293,6 +305,8 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
   }
   const selectWork = (v: Work) => {
     A(v);
+    setPublicName("");
+    setAssessment("");
     setGitInfo(null);
     E("");
     L("");
@@ -472,7 +486,16 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             {work && (
               <>
                 <h3>{work.title}</h3>
-                <p>{work.excerpt}</p>
+                {work.excerpt ? (
+                  <p>{work.excerpt}</p>
+                ) : (
+                  <p>
+                    {t(
+                      "No source excerpt available. Open the original work to check its scope.",
+                      "该成果没有可用摘录，请打开原文核对改动范围。",
+                    )}
+                  </p>
+                )}
                 <label>
                   {t("Attributed author", "成果署名")}
                   <select
@@ -480,6 +503,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                     value={name}
                     onChange={(e) => {
                       N(e.target.value);
+                      setAssessment("");
                       L("");
                       X("");
                     }}
@@ -494,10 +518,55 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                     ))}
                   </select>
                 </label>
+                {!demo && (
+                  <label>
+                    {t(
+                      "Recruiter assessment and open questions",
+                      "顾问核对与待问问题",
+                    )}
+                    <textarea
+                      disabled={!name}
+                      value={assessment}
+                      maxLength={2000}
+                      onChange={(e) => setAssessment(e.target.value)}
+                      placeholder={t(
+                        "Which requirement does this support? What remains to verify?",
+                        "对应哪项岗位要求？哪些还需核实？",
+                      )}
+                    />
+                  </label>
+                )}
               </>
             )}
             {!demo && kind === "pr" && work && (
               <>
+                <a
+                  href={
+                    "https://github.com/" + encodeURIComponent(work.authors[0])
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t(
+                    "Open PR author’s GitHub profile",
+                    "打开 PR 提交人的 GitHub 主页",
+                  )}{" "}
+                  ↗
+                </a>
+                {!contact && (
+                  <label>
+                    {t(
+                      "Display name verified on public profile (optional)",
+                      "公开主页核实的显示名（选填）",
+                    )}
+                    <input
+                      maxLength={240}
+                      value={publicName}
+                      onChange={(e) => setPublicName(e.target.value)}
+                      placeholder={work.authors[0]}
+                    />
+                  </label>
+                )}
                 <button type="button" onClick={() => void loadGitInfo()}>
                   {t(
                     "Read author’s public GitHub profile",
@@ -522,7 +591,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             )}
             {!demo && work && name && (
               <a
-                href={peopleSearch(gitInfo?.name || name)}
+                href={peopleSearch(publicName.trim() || name)}
                 target="_blank"
                 rel="noreferrer"
               >
