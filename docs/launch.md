@@ -4,11 +4,11 @@
 
 ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
-[Try the fictional recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference) · [Source](https://github.com/fangnster/applymentor)
+[Try the fictional recruiter demo](https://fangnster.github.io/applymentor/recruit-en.html) · [Source](https://github.com/fangnster/applymentor)
 
 千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
 
-[试用虚构猎头岗位](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
+[试用虚构猎头岗位](https://fangnster.github.io/applymentor/recruit-zh.html) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
 
 ## For engineering articles
 

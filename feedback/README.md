@@ -21,6 +21,19 @@ npx wrangler d1 execute DB --local --file schema.sql
 npx wrangler dev --local --test-scheduled
 ```
 
+## Review recruiter demo feedback privately
+
+Deploy the Worker before publishing the demo pages. No D1 schema changes are needed. Keep this voluntary survey separate from job reports. Use only grouped results for internal improvements. A response is neither a unique visitor nor proof of a real placement. Never submit verification data to production.
+
+```sql
+SELECT week, outcome, count(*) AS responses
+FROM reports
+WHERE policy = 'recruit-demo-v1' AND scenario = 'recruit-demo'
+GROUP BY week, outcome ORDER BY week DESC, outcome;
+```
+
+The three choices are worth contacting (`found`), more evidence needed (`insufficient`) and unable to complete the demo (`stuck`). No employer, candidate, locale or campaign is collected. Do not derive conversion rates without a reliable denominator.
+
 ## Operations
 
 - GET /v1/summary returns only coarse groups. POST /v1/report accepts exactly scenario, outcome, consent and receipt. POST /v1/withdraw accepts receipt only. Never put codes in URLs or logs. Both writes require JSON. Requests with foreign fields, oversize payloads or unapproved browser origins are rejected. Origin checks do not authenticate non-browser clients.

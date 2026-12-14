@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.14
+
+- Share the fictional recruiter search with separate English and Chinese preview cards. A copied link opens the sample role without your records. Retry an interrupted app load without losing the target page.
+- Tell us whether you found someone worth contacting, needed more evidence or got stuck. Feedback is optional and retractable. It stays separate from public job checks.
+- 中英文猎头演示各有独立的分享入口和预览卡。复制的链接直达虚构示例岗位，不带个人记录。脚本加载失败时可重试并保留原页面。
+- 找人是否顺利，可选「找到了值得联系的人」「依据还不够」或「没走通」。提交前可预览，提交后可撤回，与公开求职反馈分开统计。
+
 ## 0.3.0-preview.13
 
 - Start at the recruiter homepage and try a fictional paper or merged PR. Read the excerpt, choose an author, save a verification question, edit the opener and schedule a follow-up. No account or model key is required.

@@ -18,7 +18,7 @@ export default defineConfig({
   testDir: "tests",
   testMatch: publicDemo ? "recruiter.spec.ts" : "*.spec.ts",
   grep: publicDemo
-    ? /^.*landing to evidence, outreach and a saved follow-up/
+    ? /landing to evidence, outreach and a saved follow-up|shared demo keeps its language/
     : undefined,
   retries: publicDemo ? 2 : 0,
   workers: 1,

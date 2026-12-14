@@ -88,6 +88,13 @@ const follow = {
     "运行任何代码前先要求一起走读。",
   ],
 };
+function serviceOrigin() {
+  try {
+    return endpoint(sessionStorage.getItem("feedbackHost") || "") || configured;
+  } catch {
+    return "";
+  }
+}
 const configured = endpoint(
   import.meta.env.VITE_FEEDBACK_URL ??
     "https://applymentor-feedback.applymentor.workers.dev",
@@ -112,7 +119,7 @@ async function request(base, path, body = null) {
     cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
-  if (!r.ok) throw Error();
+  if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
 export function Feedback({
@@ -122,10 +129,7 @@ export function Feedback({
   draftOnly = false,
   demo = false,
 }: any) {
-  const [base, B] = useState(
-      () =>
-        endpoint(sessionStorage.getItem("feedbackHost") || "") || configured,
-    ),
+  const [base, B] = useState(serviceOrigin),
     [host, H] = useState(base);
   return (
     <details className="feedback">
@@ -502,5 +506,246 @@ function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
         </>
       )}
     </div>
+  );
+}
+
+const trialChoices = {
+  found: ["I found someone worth contacting", "找到了值得联系的人"],
+  insufficient: ["I need more evidence", "依据还不够"],
+  stuck: ["I got stuck", "没走通"],
+} as const;
+type Choice = keyof typeof trialChoices;
+type Trial = { receipt: string; outcome: Choice; sent: boolean };
+
+// The receipt belongs to the current tab and service only, never to a lead.
+function previousTrial(storageKey: string): Trial | null {
+  try {
+    const row = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (
+      row &&
+      typeof row.receipt === "string" &&
+      valid(row.receipt) &&
+      typeof row.outcome === "string" &&
+      Object.hasOwn(trialChoices, row.outcome)
+    )
+      return {
+        receipt: row.receipt,
+        outcome: row.outcome,
+        sent: row.sent === true,
+      };
+  } catch {
+    /* A disabled store must not block the demo. */
+  }
+  return null;
+}
+
+export function RecruitDemoFeedback({
+  t,
+}: {
+  t: (en: string, zh: string) => string;
+}) {
+  const [base] = useState(serviceOrigin);
+  const storageKey = "applymentor.recruit-demo-v1:" + base;
+  const [trial, setTrial] = useState(() => previousTrial(storageKey));
+  const [choice, choose] = useState<Choice>();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<
+    "withdrawn" | "failed" | "storage" | "unavailable"
+  >();
+  const [open, setOpen] = useState(false);
+  const outcome = trial?.outcome ?? choice;
+  if (!base) return null;
+  const label = (c: Choice) => t(trialChoices[c][0], trialChoices[c][1]);
+  async function send(withdraw: boolean) {
+    if (busy || !outcome || (withdraw && !trial)) return;
+    const record = trial ?? { receipt: key(), outcome, sent: false };
+    // Save before posting so a reload or lost response can reuse the same code.
+    if (!trial) {
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(record));
+      } catch {
+        setStatus("storage");
+        return;
+      }
+      setTrial(record);
+    }
+    setBusy(true);
+    setStatus(undefined);
+    try {
+      const receipt = record.receipt;
+      if (withdraw) {
+        if ((await request(base, "withdraw", { receipt })).removed !== true)
+          throw Error();
+        sessionStorage.removeItem(storageKey);
+        setTrial(null);
+        choose(undefined);
+        setStatus("withdrawn");
+      } else {
+        const result = await request(base, "report", {
+          scenario: "recruit-demo",
+          outcome,
+          consent: "recruit-demo-v1",
+          receipt,
+        });
+        if (result.accepted !== true) throw Error();
+        const saved = { ...record, sent: true };
+        sessionStorage.setItem(storageKey, JSON.stringify(saved));
+        setTrial(saved);
+      }
+    } catch (error) {
+      if (!trial && error instanceof Error && error.message === "400") {
+        sessionStorage.removeItem(storageKey);
+        setTrial(null);
+        setStatus("unavailable");
+      } else setStatus("failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details
+      className="rec-trial"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>
+        {trial
+          ? trial.sent
+            ? t("Feedback sent · view or withdraw", "已反馈 · 查看或撤回")
+            : t("Check feedback delivery", "查看反馈送达情况")
+          : t("How did the search go? (optional)", "找人顺利吗？（选填）")}
+      </summary>
+      {open && (
+        <div className="rec-trial-body">
+          {!trial && (
+            <fieldset disabled={busy}>
+              <legend>
+                {t(
+                  "Did you find a match in the sample role?",
+                  "这个示例岗位找到了合适的人吗？",
+                )}
+              </legend>
+              {(Object.keys(trialChoices) as Choice[]).map((c) => (
+                <label key={c}>
+                  <input
+                    type="radio"
+                    name="trial"
+                    checked={choice === c}
+                    onChange={() => {
+                      choose(c);
+                      setStatus(undefined);
+                    }}
+                  />
+                  {label(c)}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {outcome && (
+            <>
+              <strong>
+                {trial?.sent ? t("Sent", "已提交") : t("Preview", "发送预览")} ·{" "}
+                {label(outcome)}
+              </strong>
+              <small>{base}</small>
+              <p>
+                {t(
+                  "Only your choice, the demo tag, consent version and a random withdrawal code go to this service to improve the demo. No candidate data or notes. The host can see your IP.",
+                  "仅向该服务发送选项、演示标记、授权版本和随机撤回码，用于改进演示。不会发送人选资料或笔记。服务商能看到 IP。",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Kept up to 13 weeks plus cleanup. Save the code before closing this tab.",
+                  "反馈最多保留 13 周后按日清理。请在关闭标签页前保存撤回码。",
+                )}{" "}
+                <a
+                  href={
+                    "https://github.com/fangnster/applymentor/blob/main/docs/" +
+                    t("feedback.md", "feedback.zh-CN.md")
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("Privacy and withdrawal", "隐私与撤回")}
+                </a>
+              </p>
+              {trial && (
+                <label>
+                  {t("Private withdrawal code", "私人撤回码")}
+                  <input
+                    readOnly
+                    value={trial.receipt}
+                    onFocus={(e) => e.target.select()}
+                  />
+                </label>
+              )}
+            </>
+          )}
+          <div role="status">
+            {busy
+              ? t("Please wait…", "处理中…")
+              : status === "unavailable"
+                ? t(
+                    "This service does not accept demo feedback. You can continue the demo.",
+                    "该服务暂不接受演示反馈，可以继续试用。",
+                  )
+                : status === "failed"
+                  ? t(
+                      "Request not confirmed. Keep the code and try again.",
+                      "请求未确认，请保留撤回码后重试。",
+                    )
+                  : status === "storage"
+                    ? t(
+                        "Tab storage unavailable. Nothing sent.",
+                        "标签页无法保存撤回码，未发送。",
+                      )
+                    : status === "withdrawn"
+                      ? t("Feedback withdrawn.", "已撤回反馈。")
+                      : trial?.sent
+                        ? t(
+                            "Thanks for helping improve the demo.",
+                            "感谢你帮我们改进演示。",
+                          )
+                        : trial
+                          ? t(
+                              "Delivery unknown. Retry with the same code or withdraw.",
+                              "未确认送达，可以用原码重试或撤回。",
+                            )
+                          : null}
+          </div>
+          <div className="rec-trial-actions">
+            {!trial?.sent && (
+              <button
+                type="button"
+                className="primary"
+                disabled={!outcome || busy}
+                onClick={() => send(false)}
+              >
+                {trial
+                  ? t("Retry with same code", "用原码重试")
+                  : t("Agree and send feedback", "同意并发送反馈")}
+              </button>
+            )}
+            {trial ? (
+              <button type="button" disabled={busy} onClick={() => send(true)}>
+                {t("Withdraw feedback", "撤回反馈")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  choose(undefined);
+                  setStatus(undefined);
+                  setOpen(false);
+                }}
+              >
+                {t("Skip", "跳过")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </details>
   );
 }

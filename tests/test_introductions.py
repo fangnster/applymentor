@@ -82,3 +82,20 @@ def test_support_page_language_and_download(lang, other):
     assert page.img["src"] == page.select_one("a[download]")["href"] == "./alipay.png"
     assert (public / "alipay.png").read_bytes().startswith(b"\x89PNG")
     assert not page.select("script, form, iframe")
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_share_card_matches_recruiter_entry(lang):
+    url = "https://fangnster.github.io/applymentor/"
+    name = f"recruit-{lang}.html"
+    page = BeautifulSoup((ROOT / "public" / name).read_text(), "html.parser")
+    assert page.html["lang"].split("-")[0] == lang
+    assert page.select_one('meta[property="og:locale"]')["content"].startswith(lang)
+    assert page.select_one('meta[property="og:url"]')["content"] == url + name
+    assert page.select_one('link[rel="canonical"]')["href"] == url + name
+    for attr, value in (("title", page.title.text), ("description", page.select_one('meta[name="description"]')["content"]), ("image", url + f"recruiter-{lang}.png")):
+        assert page.select_one(f'meta[property="og:{attr}"]')["content"] == value
+        assert page.select_one(f'meta[name="twitter:{attr}"]')["content"] == value
+    assert bool(re.search("[一-鿿]", page.title.text)) == (lang == "zh")
+    assert page.a["href"] == f"./?lang={lang}#/demo-recruit/role/inference"
+    assert url + name in (ROOT / "docs/launch.md").read_text()

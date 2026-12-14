@@ -11,6 +11,18 @@ const scenarios = [
 ];
 const outcomes = ["clear", "unclear", "changed", "unsafe"];
 const policy = "checks-v1";
+function accepts({ consent, scenario, outcome }) {
+  if (consent === "recruit-demo-v1")
+    return (
+      scenario === "recruit-demo" &&
+      ["found", "insufficient", "stuck"].includes(outcome)
+    );
+  return (
+    consent === policy &&
+    scenarios.includes(scenario) &&
+    outcomes.includes(outcome)
+  );
+}
 const allowed = (origin) =>
   origin === "https://fangnster.github.io" ||
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin);
@@ -161,12 +173,7 @@ async function handle(req, env) {
       ]);
       return reply(200, { removed: true });
     }
-    if (
-      body.consent !== policy ||
-      !scenarios.includes(body.scenario) ||
-      !outcomes.includes(body.outcome)
-    )
-      return reply(400);
+    if (!accepts(body)) return reply(400);
     if (env.PAUSED === "1") return reply(503);
     // One atomic batch makes retries idempotent and prevents a withdrawn receipt from being reused.
     const [, stored] = await db.batch([
@@ -174,7 +181,7 @@ async function handle(req, env) {
         .prepare(
           "INSERT OR IGNORE INTO reports SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM revoked WHERE digest=?) AND (SELECT count(*) FROM (SELECT 1 FROM reports WHERE week=? LIMIT 1500))<1500",
         )
-        .bind(id, w, body.scenario, body.outcome, policy, id, w),
+        .bind(id, w, body.scenario, body.outcome, body.consent, id, w),
       db
         .prepare("SELECT scenario,outcome FROM reports WHERE digest=?")
         .bind(id),

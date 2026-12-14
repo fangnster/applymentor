@@ -573,3 +573,62 @@ test("a recruiter can keep verified PR evidence when the public profile is rate-
   ])
     await expect(evidence).toContainText(fragment);
 });
+
+test("shared demo keeps its language and never shares the current record", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          sessionStorage.setItem("copied", value);
+        },
+      },
+    });
+  });
+  for (const lang of ["zh", "en", "zh"]) {
+    await p.goto("./recruit-" + lang + ".html?lang=bad#/demo-recruit/contacts");
+    await expect(p).toHaveURL(
+      new RegExp("/\\?lang=" + lang + "#/demo-recruit/role/inference$"),
+    );
+    await expect(p.locator("html")).toHaveAttribute(
+      "lang",
+      lang === "zh" ? "zh-CN" : "en",
+    );
+    await expect(
+      p
+        .getByRole("heading", {
+          name:
+            lang === "zh" ? "推理平台工程师" : "Inference platform engineer",
+        })
+        .first(),
+    ).toBeVisible();
+    await p.locator(".rec-share button").click();
+    await expect
+      .poll(() => p.evaluate(() => sessionStorage.getItem("copied")))
+      .toBe(
+        "https://fangnster.github.io/applymentor/recruit-" + lang + ".html",
+      );
+    p.once("dialog", (d) => d.accept());
+    await p
+      .getByRole("button", { name: lang === "zh" ? "重置演示" : "Reset demo" })
+      .click();
+    await expect(p).toHaveURL(/#\/demo-recruit$/);
+  }
+});
+
+test("retry after a missing bundle restores the selected recruiter role", async ({
+  page: p,
+}) => {
+  await p.route("**/assets/index-*.js", (r) => r.abort(), { times: 1 });
+  await p.goto("./?lang=zh#/demo-recruit/role/inference");
+  await p
+    .getByRole("link", { name: "重新加载当前页面" })
+    .click({ timeout: 12000 });
+  await expect(p).toHaveURL(
+    /lang=zh&retry=\d+#\/demo-recruit\/role\/inference$/,
+  );
+  await expect(
+    p.getByRole("heading", { name: "推理平台工程师" }).first(),
+  ).toBeVisible();
+});

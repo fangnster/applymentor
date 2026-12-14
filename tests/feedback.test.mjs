@@ -71,8 +71,7 @@ test("reject identifiers, free text, unknown consent, redirects and abuse before
   ])
     assert.equal((await call("report", { ...r, ...patch })).status, 400);
   assert.equal(
-    (await call("report", r, "https://foreign.invalid"))
-      .status,
+    (await call("report", r, "https://foreign.invalid")).status,
     403,
   );
   assert.equal((await call("report?note=secret", r)).status, 404);
@@ -145,4 +144,46 @@ test("withdrawing a new report cannot hide a published group from earlier weeks"
   await call("report", report(11));
   await call("withdraw", { receipt: report(11).receipt });
   assert.equal((await (await call("summary")).json()).groups.length, 1);
+});
+
+test("recruiter trial results are opt-in, isolated from job checks, retryable and revocable", async () => {
+  const { call, env, sql } = setup();
+  const demo = {
+    ...report(1),
+    scenario: "recruit-demo",
+    outcome: "found",
+    consent: "recruit-demo-v1",
+  };
+  for (const patch of [
+    { scenario: "gpu" },
+    { outcome: "clear" },
+    { consent: "checks-v1" },
+    { name: "private" },
+    { outcome: "free text" },
+  ])
+    assert.equal((await call("report", { ...demo, ...patch })).status, 400);
+  for (let n = 1; n <= 12; n++)
+    assert.equal(
+      (
+        await call("report", {
+          ...demo,
+          receipt: report(n).receipt,
+          outcome: n < 11 ? "found" : n === 11 ? "insufficient" : "stuck",
+        })
+      ).status,
+      200,
+    );
+  assert.equal((await call("report", demo)).status, 200);
+  assert.equal(
+    sql
+      .prepare("SELECT count(*) n FROM reports WHERE policy='recruit-demo-v1'")
+      .get().n,
+    12,
+  );
+  sql.exec("UPDATE reports SET week=week-1");
+  await refresh(env.DB);
+  assert.deepEqual((await (await call("summary")).json()).groups, []);
+  assert.equal((await call("withdraw", { receipt: demo.receipt })).status, 200);
+  assert.equal((await call("report", demo)).status, 409);
+  assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 11);
 });

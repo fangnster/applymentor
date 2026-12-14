@@ -163,3 +163,150 @@ test("switching the developer sample changes the example and preserves the origi
   await p.getByText(/随手记一句/).click();
   await expect(note).toHaveValue("private-draft");
 });
+
+for (const lang of ["zh", "en"]) {
+  test(
+    "recruiter trial feedback requires explicit consent and survives lost replies " +
+      lang,
+    async ({ page: p }) => {
+      const zh = lang === "zh";
+      await p.setViewportSize(
+        zh ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+      );
+      const posts: any[] = [];
+      await p.route(host + "/**", async (r) => {
+        const req = r.request();
+        if (req.method() !== "OPTIONS")
+          posts.push({
+            path: new URL(req.url()).pathname,
+            body: req.postDataJSON(),
+            ref: req.headers().referer,
+            cookie: req.headers().cookie,
+          });
+        return r.fulfill({
+          status: req.method() !== "OPTIONS" && posts.length === 1 ? 503 : 200,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Content-Type",
+          },
+          json: req.url().endsWith("/withdraw")
+            ? { removed: true }
+            : { accepted: true },
+        });
+      });
+      await p.goto("./recruit-" + lang + ".html?private=canary#/app");
+      await expect(p).toHaveURL(
+        new RegExp("/\\?lang=" + lang + "#/demo-recruit/role/inference$"),
+      );
+      const f = p.locator(".rec-trial");
+      const open = () => f.locator("summary").click();
+      await open();
+      const send = f.getByRole("button", {
+        name: zh ? "同意并发送反馈" : "Agree and send feedback",
+      });
+      await expect(send).toBeDisabled();
+      await f.getByRole("radio").last().check();
+      await f.getByRole("button", { name: zh ? "跳过" : "Skip" }).click();
+      await expect(f.locator("fieldset")).toBeHidden();
+      await open();
+      await expect(send).toBeDisabled();
+      await f.getByRole("radio").nth(1).check();
+      await expect(f.locator("strong")).toContainText(
+        zh ? "依据还不够" : "more evidence",
+      );
+      expect(posts).toEqual([]);
+      await send.click();
+      await expect(f.getByRole("status")).toContainText(
+        zh ? "请求未确认" : "not confirmed",
+      );
+      const receipt = await f.locator("input[readonly]").inputValue();
+      expect(receipt).toMatch(/^[a-f0-9]{64}$/);
+      expect(posts).toEqual([
+        {
+          path: "/v1/report",
+          body: {
+            scenario: "recruit-demo",
+            consent: "recruit-demo-v1",
+            outcome: "insufficient",
+            receipt,
+          },
+          ref: undefined,
+          cookie: undefined,
+        },
+      ]);
+      await p.reload();
+      await open();
+      expect(posts.length).toBe(1);
+      await f
+        .getByRole("button", {
+          name: zh ? "用原码重试" : "Retry with same code",
+        })
+        .click();
+      await expect(f.locator("summary")).toContainText(
+        zh ? "已反馈" : "Feedback sent",
+      );
+      expect(posts[1]).toEqual(posts[0]);
+      expect(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await p.reload();
+      await open();
+      await f
+        .getByRole("button", { name: zh ? "撤回反馈" : "Withdraw feedback" })
+        .click();
+      await expect(f.getByRole("status")).toContainText(
+        zh ? "已撤回反馈" : "Feedback withdrawn",
+      );
+      expect(posts[2]).toEqual({
+        path: "/v1/withdraw",
+        body: { receipt },
+        ref: undefined,
+        cookie: undefined,
+      });
+      await expect(f.locator("input[readonly]")).toHaveCount(0);
+      expect(posts.length).toBe(3);
+    },
+  );
+}
+
+test("clipboard denial and an older feedback service do not block sourcing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.route(host + "/**", (route) =>
+    route.fulfill({
+      status: route.request().method() === "OPTIONS" ? 200 : 400,
+      json: {},
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    }),
+  );
+  await page.goto("./recruit-zh.html?note=private");
+  await page.getByRole("button", { name: "复制示例链接" }).click();
+  await expect(page.getByLabel("请手动复制公开链接")).toHaveValue(
+    "https://fangnster.github.io/applymentor/recruit-zh.html",
+  );
+  const f = page.locator(".rec-trial");
+  await f.locator("summary").click();
+  await f.getByRole("radio", { name: "没走通" }).check();
+  await f.getByRole("button", { name: "同意并发送反馈" }).click();
+  await expect(f.getByRole("status")).toContainText("该服务暂不接受演示反馈");
+  await expect(f.locator("input[readonly]")).toHaveCount(0);
+  await f.getByRole("button", { name: "跳过" }).click();
+  await page.getByRole("button", { name: "查看示例论文" }).click();
+  await expect(
+    page.getByRole("button", { name: "查看署名和依据" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

@@ -11,7 +11,39 @@
     <link rel="icon" href="./mark.svg" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="startup" style="font: 16px/1.6 system-ui; max-width: 32rem; margin: 15vh auto; padding: 1.5rem">
+        <strong>ApplyMentor</strong>
+        <noscript>Enable JavaScript to open the workspace. 请启用 JavaScript 打开工作台。</noscript>
+        <p role="status"></p>
+        <a hidden></a>
+      </div>
+      <script>
+        (() => {
+          const box = document.getElementById("startup");
+          const url = new URL(location.href);
+          const lang = url.searchParams.get("lang");
+          const zh = lang === "zh" || (lang !== "en" && navigator.language.startsWith("zh"));
+          const message = box.querySelector("p");
+          const retry = box.querySelector("a");
+          message.textContent = zh ? "正在打开工作台…" : "Opening the workspace…";
+          function stalled() {
+            if (!box.isConnected) return;
+            message.textContent = zh
+              ? "工作台还没加载完成。请检查网络，或切换线路后重试。"
+              : "The workspace is taking longer to load. Check your connection and try again.";
+            url.searchParams.set("retry", Date.now());
+            retry.href = url.href;
+            retry.textContent = zh ? "重新加载当前页面" : "Reload this page";
+            retry.hidden = false;
+          }
+          window.addEventListener("error", (event) => {
+            if (event.target instanceof HTMLScriptElement) stalled();
+          }, true);
+          setTimeout(stalled, 8000);
+        })();
+      </script>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

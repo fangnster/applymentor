@@ -11,6 +11,7 @@ import {
   Bell,
 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { RecruitDemoFeedback } from "./Feedback";
 import { Brand, download, safe, Support, WorkspaceSupport } from "./common";
 import {
   type Contact,
@@ -34,6 +35,56 @@ import { RemoteSearch, Channels, ChannelOutreach } from "./RecruitChannels";
 type T = (en: string, zh: string) => string;
 type Save = (s: RecruitingState) => Promise<boolean>;
 const sessionKey = "applymentor.recruiting.demo.v1";
+
+function ShareRole({ t }: { t: T }) {
+  const [status, setStatus] = useState<"copied" | "manual">();
+  const link = "https://fangnster.github.io/applymentor/" + t("recruit-en.html", "recruit-zh.html");
+  return (
+    <div className="rec-share">
+      <button type="button" className="plain" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          setStatus("copied");
+        } catch {
+          setStatus("manual");
+        }
+      }}>
+        {status === "copied" ? t("Sample link copied", "已复制示例链接") : t("Copy sample link", "复制示例链接")}
+      </button>
+      {status === "manual" && <label>
+        {t("Copy this public link", "请手动复制公开链接")}
+        <input readOnly value={link} onFocus={e => e.target.select()} />
+      </label>}
+    </div>
+  );
+}
+
+// Only localize built-in values. Preserve all authored notes, leads and drafts.
+function loadDemo(zh: boolean) {
+  const raw = sessionStorage.getItem(sessionKey);
+  const sample = recruiterExample(zh);
+  if (!raw) return sample;
+  const saved: RecruitingState = JSON.parse(raw);
+  const other = recruiterExample(!zh);
+  const role = saved.roles.find(r => r.id === "inference");
+  if (role) {
+    if (role.title === other.roles[0].title) role.title = sample.roles[0].title;
+    if (role.task === other.roles[0].task) role.task = sample.roles[0].task;
+  }
+  const lin = saved.contacts.find(c => c.id === "lin");
+  if (lin) {
+    const original = other.contacts[0], translated = sample.contacts[0];
+    if (lin.name === original.name) lin.name = translated.name;
+    if (lin.channel === original.channel) lin.channel = translated.channel;
+    for (const item of lin.evidence) {
+      if (item.source === original.evidence[0].source && item.excerpt === original.evidence[0].excerpt) {
+        item.source = translated.evidence[0].source;
+        item.excerpt = translated.evidence[0].excerpt;
+      }
+    }
+  }
+  return saved;
+}
 const get = (f: FormData, k: string) => String(f.get(k) || "").trim();
 function Input({
   name,
@@ -824,8 +875,7 @@ export default function Recruiter({
     async function load() {
       try {
         if (demo) {
-          const raw = sessionStorage.getItem(sessionKey);
-          S(raw ? JSON.parse(raw) : recruiterExample(zh));
+          S(loadDemo(zh));
           return;
         }
         const resp = await fetch("/api/v1/recruiting");
@@ -849,7 +899,7 @@ export default function Recruiter({
     return () => {
       active = false;
     };
-  }, [demo]);
+  }, [demo, demo && zh]);
   useEffect(() => {
     V("");
   }, [hash]);
@@ -1034,12 +1084,11 @@ export default function Recruiter({
         </header>
         <main className="work rec-layout">
           {demo && (
-            <p className="rec-banner">
-              {t(
-                "Fictional demo · use sample details only.",
-                "虚构演示 · 请仅填写虚构资料。",
-              )}
-            </p>
+            <div className="rec-banner rec-demo">
+              <span>{t("Fictional demo · use sample details only.","虚构演示 · 请仅填写虚构资料。")}</span>
+              <ShareRole key={String(zh)} t={t} />
+              <RecruitDemoFeedback t={t} />
+            </div>
           )}
           {error && (
             <p role="alert" className="warning">
