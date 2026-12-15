@@ -1,14 +1,17 @@
 # ApplyMentor
 
-ApplyMentor is a local, open-source workspace for technical recruiters. Hiring for inference optimization? Start with a paper or merged pull request, identify the author and save the evidence. Use it to draft a specific first question and plan a follow-up.
+ApplyMentor is a free, open-source workspace for recruiters and job seekers. It runs on your computer. Core features work without an AI key.
 
-**[Try the recruiter workspace → inference engineer role](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [I’m looking for work](https://fangnster.github.io/applymentor/?lang=en#/demo) · [简体中文](README.zh-CN.md)
+- **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
+- **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
+
+**[Try the recruiter workspace](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Try the job seeker workspace](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
 
 [Sourcing engineers from papers and code](https://fangnster.github.io/applymentor/recruiting-en.html) · [Local job search guide](https://fangnster.github.io/applymentor/job-search-en.html)
 
 [Share the English demo](https://fangnster.github.io/applymentor/recruit-en.html) · [Optional demo feedback and withdrawal](docs/feedback.md)
 
-### Walk through a sample search
+### How recruiters find and follow up with candidates
 
 1. Under **Find people by their work**, open the sample paper or choose **Merged GitHub contributions** for the sample PR. Select **Review attribution** to see the paper’s co-authors or the PR submitter.
 2. Choose an author and read the excerpt. In **Recruiter assessment and open questions**, record what you want to verify. For the paper, try “Who designed the benchmark?” For the PR, try “How did batching change latency on real traffic?” Select **Confirm person and add to role** to keep the source and your note together.
@@ -22,7 +25,7 @@ The public demo uses fictional records. It needs no account or AI key and sends 
 
 [English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.14/ApplyMentor-0.3.0-preview.14.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
-<details>
+<details open>
 <summary>Job seeker guide · Find roles, tailor résumés, track applications and practise interviews</summary>
 
 **Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.**

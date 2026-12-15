@@ -441,8 +441,8 @@ export function Site({ t, zh, toggle, route }: any) {
           <h2>3 · {t("Choose your workspace", "选择工作台")}</h2>
           <p>
             {t(
-              "Choose “I recruit talent”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. For a personal job search, choose “I’m looking for work”.",
-              "选择「我是猎头」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。管理自己的求职进度请选择「我在找工作」。",
+              "Choose “I recruit talent”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. Choose “I’m looking for work” to search for jobs, tailor your résumé, track applications and practise interviews.",
+              "选择「我是猎头」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。选择「我在找工作」，搜索岗位、修改简历、跟踪投递并练习面试。",
             )}
           </p>
         </main>
@@ -450,80 +450,122 @@ export function Site({ t, zh, toggle, route }: any) {
         <>
           <main className="recruit-home">
             <section className="hero recruit-hero">
-              <div>
-                <div className="brand-line">
-                  {t(
-                    "ApplyMentor · Technical recruiting",
-                    "千里策 · 技术猎头工作台",
-                  )}
-                </div>
-                <h1>
-                  {t(
-                    "Find the people behind the work.",
-                    "从技术成果，找到做过这件事的人。",
-                  )}
-                </h1>
-                <p>
-                  {t(
-                    "ApplyMentor is a local, open-source recruiting workspace. Find engineers through arXiv papers and merged GitHub pull requests. Check their contributions before you reach out.",
-                    "千里策是本地开源的技术猎头工作台。要找做过推理优化的工程师？从 arXiv 论文或 GitHub 已合并的代码改动开始，核对贡献，再带着具体问题联系对方。",
-                  )}
-                </p>
-                <div className="actions">
-                  <a className="btn primary" href={recruiter}>
-                    {t("Try the recruiter workspace", "试用猎头工作台")} →
-                  </a>
-                  <a className="btn" href={install}>
-                    {t("Install locally", "本地安装")}
-                  </a>
-                </div>
-                <small>
-                  {t(
-                    "Fictional role and candidates · No login or AI key · No messages sent",
-                    "虚构岗位与人选 · 免登录、免 AI 密钥 · 体验中不会发消息",
-                  )}
-                </small>
-                {local ? (
-                  <p className="local-entry">
-                    <a href="#/recruit">{t("I recruit talent", "我是猎头")}</a>{" "}
-                    ·{" "}
-                    <a href="#/app">
-                      {t("I’m looking for work", "我在找工作")}
-                    </a>
-                  </p>
-                ) : (
-                  <p className="local-entry">
-                    <a href={demo}>
-                      {t(
-                        "Here to find a job? Open the job seeker demo",
-                        "来找工作？进入求职者体验",
-                      )}{" "}
-                      →
-                    </a>
-                  </p>
+              <div className="brand-line">
+                {t(
+                  "Free, open source, local-first",
+                  "千里策 · 免费开源，本地使用",
                 )}
               </div>
-              <figure>
-                <a href={recruiter}>
-                  <img
-                    src={"./recruiter-" + (zh ? "zh" : "en") + ".png"}
-                    alt={t(
-                      "Recruiter demo showing a technical contribution and its author",
-                      "猎头演示中核对技术成果及其署名的界面",
+              <h1>
+                <span>{t("Find talent.", "帮猎头找人，")}</span>
+                {zh ? "" : " "}
+                <span>{t("Find your next job.", "帮求职者找工作。")}</span>
+              </h1>
+              <div className="role-pair">
+                <div className="role-intro">
+                  <h2>{t("For recruiters", "我是猎头")}</h2>
+                  <p>
+                    {t(
+                      "Find potential candidates through arXiv papers and GitHub contributions. Check what each person did, draft a first message and schedule a follow-up.",
+                      "从 arXiv 论文和 GitHub 代码贡献中寻找潜在候选人。核对每个人做过什么，起草联系话术，安排后续跟进。",
                     )}
-                  />
-                </a>
-                <figcaption>
-                  {t(
-                    "Inside the demo · Reviewing a contribution for the inference role",
-                    "工作台实景 · 为推理岗位核对一条技术贡献",
-                  )}
-                </figcaption>
-              </figure>
+                  </p>
+                  <div className="actions">
+                    <a className="btn primary" href={recruiter}>
+                      {t("Try the recruiter workspace", "试用猎头工作台")} →
+                    </a>
+                    <a
+                      href={
+                        zh ? "./recruiting-zh.html" : "./recruiting-en.html"
+                      }
+                    >
+                      {t("Recruiting guide", "猎头指南")}
+                    </a>
+                  </div>
+                </div>
+                <div className="role-intro">
+                  <h2>{t("For job seekers", "我在找工作")}</h2>
+                  <p>
+                    {t(
+                      "Search for jobs, tailor your résumé to each role, track applications and practise interviews on your computer. No résumé upload required.",
+                      "搜索合适的岗位，按职位要求修改简历，跟踪每次投递，再用投过的简历练面试。简历无需上传。",
+                    )}
+                  </p>
+                  <div className="actions">
+                    <a className="btn primary" href={demo + "/discover"}>
+                      {t("Try the job seeker workspace", "试用求职工作台")} →
+                    </a>
+                    <a
+                      href={
+                        zh ? "./job-search-zh.html" : "./job-search-en.html"
+                      }
+                    >
+                      {t("Job search guide", "求职指南")}
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <small>
+                {t(
+                  "Both demos use fictional data. No login or AI key required. Nothing is sent to candidates or employers.",
+                  "两个演示均使用虚构资料，无需登录或 AI 密钥，不会发消息或投递简历。",
+                )}{" "}
+                <a href={install}>{t("Install locally", "本地安装")}</a>
+              </small>
+              {local && (
+                <p className="local-entry">
+                  <a href="#/recruit">{t("I recruit talent", "我是猎头")}</a>
+                  {" · "}
+                  <a href="#/app">{t("I’m looking for work", "我在找工作")}</a>
+                </p>
+              )}
+              <div className="role-pair role-previews">
+                <figure>
+                  <a href={recruiter}>
+                    <img
+                      src={"./recruiter-" + (zh ? "zh" : "en") + ".png"}
+                      alt={t(
+                        "Review the author of a sample GitHub contribution",
+                        "查看示例代码贡献及署名人",
+                      )}
+                      width="622"
+                      height={zh ? 806 : 814}
+                    />
+                  </a>
+                  <figcaption>
+                    {t(
+                      "Recruiting · Check a code contribution for an inference role",
+                      "猎头示例 · 为推理岗位核对一条代码贡献",
+                    )}
+                  </figcaption>
+                </figure>
+                <figure>
+                  <a href="#/examples">
+                    <img
+                      src={"./examples/resume-" + (zh ? "zh" : "en") + ".png"}
+                      alt={t(
+                        "View a fictional sample résumé",
+                        "查看虚构简历样例",
+                      )}
+                      width="990"
+                      height="1400"
+                    />
+                  </a>
+                  <figcaption>
+                    {t(
+                      "Job search · A résumé exported from the workspace",
+                      "求职示例 · 从工作台导出的简历",
+                    )}
+                  </figcaption>
+                </figure>
+              </div>
             </section>
             <section className="features" id="features">
               <h2>
-                {t("Work through one search", "跟着一个岗位走完寻访流程")}
+                {t(
+                  "For recruiters · From a contribution to a conversation",
+                  "猎头 · 从技术成果找到潜在候选人",
+                )}
               </h2>
               <ol className="recruit-steps">
                 <li>
@@ -565,43 +607,45 @@ export function Site({ t, zh, toggle, route }: any) {
                 </a>
               </p>
             </section>
-            <section className="reading">
-              <h2>{t("Use it on a real assignment", "用在真实委托上")}</h2>
-              <p>
+            <section className="features">
+              <h2>
                 {t(
-                  "Install the workspace to search live arXiv papers and merged GitHub pull requests or review your existing contacts. Keep your shortlist, outreach notes and follow-up dates on your own computer. Drafts and reminders work without a model key.",
-                  "安装后，可以检索 arXiv 论文和 GitHub 已合并的 PR，也可以从已有联系人里找人。岗位名单、联系记录和跟进日期保存在自己的电脑上。基础拟稿和跟进无需模型密钥。",
+                  "For job seekers · From search to interview",
+                  "求职者 · 从搜索岗位到准备面试",
                 )}
-              </p>
-              <p>
-                {t(
-                  "With your own model key, you can expand bilingual search terms and prepare questions for a first call. Review the input before sending it to your provider.",
-                  "配置自己的模型密钥后，可以扩展双语检索词、准备首轮沟通提纲；调用前可核对发送给模型的内容。",
-                )}
-              </p>
+              </h2>
+              <ol className="recruit-steps">
+                <li>
+                  <h3>{t("Find a role", "找合适的岗位")}</h3>
+                  <p>
+                    {t(
+                      "Try a sample job search. Check the location and skills against your experience, then save a role to explore.",
+                      "在示例职位中搜索岗位，核对地点和技能要求，保存感兴趣的职位。",
+                    )}
+                  </p>
+                </li>
+                <li>
+                  <h3>{t("Tailor your résumé", "按岗位改简历")}</h3>
+                  <p>
+                    {t(
+                      "Pick a relevant project. Explain what you changed and how you checked the result. Save the résumé version for that role.",
+                      "挑一段相关项目经历，写清楚你做了什么、怎么验证结果，把这版简历和岗位一起保存。",
+                    )}
+                  </p>
+                </li>
+                <li>
+                  <h3>{t("Track and practise", "跟踪投递，练习面试")}</h3>
+                  <p>
+                    {t(
+                      "After applying on the employer’s site, update the application stage. Reopen that résumé and practise answering follow-up questions.",
+                      "在招聘方网站完成投递后，更新申请阶段。面试前找回投递的简历，围绕项目经历练习回答和追问。",
+                    )}
+                  </p>
+                </li>
+              </ol>
               <div className="actions left">
-                <a href={zh ? "./recruiting-zh.html" : "./recruiting-en.html"}>
-                  {t(
-                    "How to source engineers from papers and code",
-                    "猎头指南 · 从论文和代码贡献找人",
-                  )}{" "}
-                  →
-                </a>
-                <a href={install}>{t("Local setup guide", "本机安装指南")} →</a>
-              </div>
-              <h2>{t("Looking for your next role?", "你是来找工作的？")}</h2>
-              <p>
-                {t(
-                  "The free job seeker workspace brings together job discovery, résumé tailoring, applications and interview practice. Your résumé stays on your computer.",
-                  "独立的免费求职工作台可以找岗位、改简历、跟踪投递和练面试，简历无需上传。",
-                )}
-              </p>
-              <div className="actions">
-                <a href={demo}>
-                  {t("Open the job seeker demo", "体验求职工作台")} →
-                </a>
-                <a href={zh ? "./job-search-zh.html" : "./job-search-en.html"}>
-                  {t("Job search guide", "求职指南")}
+                <a href={demo + "/discover"}>
+                  {t("Explore sample jobs", "搜索示例岗位")} →
                 </a>
                 <a href="#/examples">{t("Résumé examples", "简历样例")}</a>
                 <a href={zh ? "./tours/zh.html" : "./tours/en.html"}>
@@ -613,6 +657,26 @@ export function Site({ t, zh, toggle, route }: any) {
                     "基础功能与 AI 有什么区别？",
                   )}
                 </a>
+              </div>
+            </section>
+            <section className="reading">
+              <h2>
+                {t("Work locally, with or without AI", "本地使用，AI 可选")}
+              </h2>
+              <p>
+                {t(
+                  "Install the workspace to search live arXiv papers and merged GitHub pull requests or review your existing contacts. Keep your shortlist, outreach notes and follow-up dates on your own computer. Job seekers can search supported job boards and manage résumé versions locally. Both workflows work without an AI key.",
+                  "安装后，可以检索 arXiv 论文和 GitHub 已合并的 PR，也可以从已有联系人里找人。岗位名单、联系记录和跟进日期保存在自己的电脑上。求职者可以搜索岗位，在本机管理不同版本的简历。两端基础功能都无需模型密钥。",
+                )}
+              </p>
+              <p>
+                {t(
+                  "An optional model key adds bilingual sourcing terms and first-call questions for recruiters, plus résumé rewrites for job seekers. Review the input before sending it to your provider.",
+                  "配置自己的模型密钥后，猎头可以扩展双语检索词、准备首轮沟通提纲，求职者可以获取简历改写建议。调用前请核对发给模型的内容。",
+                )}
+              </p>
+              <div className="actions left">
+                <a href={install}>{t("Local setup guide", "本机安装指南")} →</a>
               </div>
             </section>
             {route === "capabilities" && <Capabilities t={t} />}

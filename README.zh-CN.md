@@ -1,14 +1,17 @@
 # 千里策 · 做自己的伯乐
 
-千里策是面向技术猎头的本地开源工作台。要为客户找做过推理优化的人？从一篇论文或一次已合并的代码改动出发，查到署名、记下值得核实的问题，再决定怎样开口和何时跟进。
+千里策（ApplyMentor）是给猎头和求职者用的免费开源工作台，安装在自己的电脑上。基础功能无需 AI 密钥。
 
-**[试用猎头工作台 → 推理平台工程师样例岗](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [我在找工作](https://fangnster.github.io/applymentor/?lang=zh#/demo) · [English](README.md)
+- **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
+- **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
+
+**[试用猎头工作台](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[试用求职工作台](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
 
 [从论文和代码贡献找人](https://fangnster.github.io/applymentor/recruiting-zh.html) · [本地求职指南](https://fangnster.github.io/applymentor/job-search-zh.html)
 
 [分享中文演示](https://fangnster.github.io/applymentor/recruit-zh.html) · [自愿反馈与撤回](docs/feedback.zh-CN.md)
 
-### 在示例岗位里走一遍
+### 猎头如何寻找和跟进候选人
 
 1. 在「按项目成果找人」中选示例论文或「GitHub 已合并贡献」。点「查看署名和依据」。论文列出多位作者，PR 显示提交人。
 2. 选择署名人，读原文摘录，在「顾问核对与待问问题」记下判断。例如，论文可以问“基准测试由谁设计？”，PR 可以问“在真实流量下，短请求延迟有什么变化？”点「确认人选并加入本岗位」，出处和笔记会一起保存。
@@ -22,7 +25,7 @@
 
 [中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.14/ApplyMentor-0.3.0-preview.14.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
-<details>
+<details open>
 <summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>
 
 **找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**

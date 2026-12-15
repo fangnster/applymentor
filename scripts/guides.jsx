@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "ApplyMentor is a free, open-source recruiting workspace. Use the local app to search arXiv and GitHub, verify contributions and plan outreach.",
+        "ApplyMentor is a free, open-source workspace for recruiters and job seekers. Recruiters can use the installed app to search arXiv and GitHub, verify contributions and plan outreach.",
       action: "Try the inference engineer role",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
@@ -52,7 +52,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "千里策（ApplyMentor）是免费的开源猎头工作台。安装到本机后，可以从论文和已合并的 GitHub 拉取请求（PR）查找署名人，核对贡献、起草联系话术、安排跟进。",
+        "千里策（ApplyMentor）是面向猎头和求职者的免费开源工作台。安装到本机后，可以从论文和已合并的 GitHub 拉取请求（PR）查找署名人，核对贡献、起草联系话术、安排跟进。",
       action: "试用推理工程师岗位",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
@@ -94,7 +94,7 @@ const guides = {
       label: "Job search",
       title: "How to tailor your résumé locally and track applications",
       summary:
-        "ApplyMentor is a free, open-source job search workspace. Find jobs, edit a résumé for each role, track the version you submitted and practise interviews on your computer.",
+        "ApplyMentor is a free, open-source workspace for job seekers and recruiters. Find jobs, edit a résumé for each role, track the version you submitted and practise interviews on your computer.",
       action: "Try a sample job search",
       sample: "What would you put on a backend résumé?",
       evidence:
@@ -134,7 +134,7 @@ const guides = {
       label: "个人求职",
       title: "不上传简历，怎么找工作、跟踪投递和练面试？",
       summary:
-        "千里策（ApplyMentor）是免费的本地开源求职工作台。在自己的电脑上搜索岗位、按职位修改简历、记录投递版本，再用同一份材料练面试。基础流程不用 AI 密钥。",
+        "千里策（ApplyMentor）是面向求职者和猎头的免费开源工作台。在自己的电脑上搜索岗位、按职位修改简历、记录投递版本，再用同一份材料练面试。基础流程不用 AI 密钥。",
       action: "试用求职工作台",
       sample: "后端岗位要求接口可靠，简历怎么写？",
       evidence:
@@ -345,6 +345,20 @@ function Guide({ topic, lang }) {
               </figcaption>
             </figure>
           </div>
+          <p className="other-role">
+            <a href={"./" + related + "-" + lang + ".html"}>
+              {hiring
+                ? t(
+                    "Looking for work? Find jobs, tailor your résumé, track applications and practise interviews without uploading your résumé.",
+                    "你在找工作？搜索岗位、改简历、跟踪投递、练面试，简历无需上传。",
+                  )
+                : t(
+                    "Recruiting? Find potential candidates through papers and code, verify contributions, draft outreach and plan follow-ups.",
+                    "你是猎头？从论文和代码贡献中寻找潜在候选人，核实经历、起草话术并安排跟进。",
+                  )}{" "}
+              →
+            </a>
+          </p>
         </main>
         <footer>
           <a
@@ -376,7 +390,11 @@ export function publicPages() {
   const index = [
     "# ApplyMentor · 千里策",
     "",
-    "> Open-source, local-first technical recruiting and job search. The browser demo uses fictional data. Install locally for real work. AI is optional.",
+    "> ApplyMentor is free, open-source software for recruiters and job seekers. Recruiters find candidates through arXiv and GitHub, check evidence, draft outreach and plan follow-ups. Job seekers search for jobs, tailor résumés, track applications and practise interviews without uploading their résumé.",
+    "",
+    "> 千里策是本地开源的猎头与求职工作台。猎头从论文和代码贡献发现潜在候选人，核对贡献、起草话术、安排跟进。求职者可以找岗位、改简历、跟踪投递、练面试，简历无需上传。",
+    "",
+    "The browser demos use fictional data. Install locally for real work. AI is optional.",
     "",
     "## Guides",
   ];

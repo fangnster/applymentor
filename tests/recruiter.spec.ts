@@ -439,7 +439,29 @@ for (const lang of ["en", "zh"]) {
       const params = new URLSearchParams({ lang });
       if (process.env.GITHUB_SHA) params.set("rev", process.env.GITHUB_SHA);
       await page.goto("./?" + params);
-      const img = page.locator(".recruit-hero img");
+      const img = page.locator('.recruit-hero img[src^="./recruiter-"]');
+      const resume = page.locator(
+        '.recruit-hero img[src^="./examples/resume-"]',
+      );
+      await expect(resume).toHaveAttribute(
+        "src",
+        "./examples/resume-" + lang + ".png",
+      );
+      await expect
+        .poll(() => resume.evaluate((i: HTMLImageElement) => i.naturalWidth))
+        .toBeGreaterThan(0);
+      const seeker = page
+        .locator(".role-intro .btn")
+        .filter({
+          hasText: t("Try the job seeker workspace", "试用求职工作台"),
+        });
+      await expect(seeker).toBeInViewport();
+      await seeker.click();
+      await expect(page).toHaveURL(/#\/demo\/discover$/);
+      await expect(page.locator("h1")).toHaveText(
+        t("Explore sample jobs", "体验职位搜索"),
+      );
+      await page.goto("./?" + params);
       await expect(img).toHaveAttribute("src", "./recruiter-" + lang + ".png");
       await expect
         .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))

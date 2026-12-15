@@ -112,7 +112,7 @@ test("brand, optional model comparison and voluntary support work on desktop and
   });
   await p.goto("/?lang=zh");
   await expect(p.locator(".hero h1")).toHaveText(
-    "从技术成果，找到做过这件事的人。",
+    "帮猎头找人，帮求职者找工作。",
   );
   await p.getByRole("link", { name: /基础功能与 AI/ }).click();
   await expect(p.locator("#capabilities")).toBeInViewport();
