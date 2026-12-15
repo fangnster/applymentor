@@ -4,6 +4,8 @@ ApplyMentor is a local, open-source workspace for technical recruiters. Hiring f
 
 **[Try the recruiter workspace → inference engineer role](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [I’m looking for work](https://fangnster.github.io/applymentor/?lang=en#/demo) · [简体中文](README.zh-CN.md)
 
+[Sourcing engineers from papers and code](https://fangnster.github.io/applymentor/recruiting-en.html) · [Local job search guide](https://fangnster.github.io/applymentor/job-search-en.html)
+
 [Share the English demo](https://fangnster.github.io/applymentor/recruit-en.html) · [Optional demo feedback and withdrawal](docs/feedback.md)
 
 ### Walk through a sample search

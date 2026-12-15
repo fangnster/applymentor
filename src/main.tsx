@@ -113,7 +113,7 @@ function Root() {
       ?.setAttribute("content", tDescription(zh));
     document.documentElement.lang = zh ? "zh-CN" : "en";
     document.title = zh
-      ? "千里策 · 做自己的伯乐 | ApplyMentor"
+      ? "千里策 · 开源猎头与求职工作台 | ApplyMentor"
       : "ApplyMentor · Technical recruiting and job search";
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (
@@ -230,8 +230,8 @@ function Root() {
 }
 const tDescription = (zh: boolean) =>
   zh
-    ? "千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
-    : "ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional.";
+    ? "千里策是本地开源的技术人才寻访与求职工作台。猎头从 arXiv 论文和 GitHub 代码贡献找人、核对依据和跟进，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
+    : "ApplyMentor is an open-source workspace for sourcing engineers via arXiv and GitHub, drafting outreach, tailoring résumés and tracking applications locally.";
 function retryExample(n: number) {
   const sample = seed(n === 4 ? 4 : 0);
   sample.jobs[0].jd = "APIs. " + sample.jobs[0].jd;

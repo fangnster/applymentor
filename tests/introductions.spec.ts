@@ -111,7 +111,9 @@ test("brand, optional model comparison and voluntary support work on desktop and
     if (r.url().startsWith("https://github.com/")) sent.push(r.url());
   });
   await p.goto("/?lang=zh");
-  await expect(p.locator(".hero h1")).toHaveText("从技术成果，找到做过这件事的人。");
+  await expect(p.locator(".hero h1")).toHaveText(
+    "从技术成果，找到做过这件事的人。",
+  );
   await p.getByRole("link", { name: /基础功能与 AI/ }).click();
   await expect(p.locator("#capabilities")).toBeInViewport();
   await expect(p.locator("#capabilities")).toContainText("可能包含整份简历");
@@ -356,4 +358,37 @@ test("editor questions work offline and share only fixed text across both langua
   await p.goto("/?lang=zh&check=data#/demo/growth");
   await p.getByText("改成我的练习任务").click();
   await expect(p.locator("#story-plan")).toHaveValue(/业务决策/);
+});
+
+test("public guides can be read and switched on mobile without JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 800 },
+  });
+  for (const topic of ["recruiting", "job-search"]) {
+    for (const lang of ["en", "zh"]) {
+      await page.goto("./");
+      await page.locator(`a[href="./${topic}-${lang}.html"]`).click();
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute(
+        "lang",
+        lang === "zh" ? "zh-CN" : "en",
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+      await page.locator('a[href="#privacy"]').click();
+      await expect(page.locator("#privacy p")).toBeInViewport();
+      await page.locator("nav a[hreflang]").click();
+      await expect(page.locator("html")).toHaveAttribute(
+        "lang",
+        lang === "zh" ? "en" : "zh-CN",
+      );
+    }
+  }
+  await page.close();
 });

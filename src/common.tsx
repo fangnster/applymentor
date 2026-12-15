@@ -465,8 +465,8 @@ export function Site({ t, zh, toggle, route }: any) {
                 </h1>
                 <p>
                   {t(
-                    "Hiring for inference optimization? Start with a paper or a merged pull request. Check what the author contributed, then use that evidence to start a conversation.",
-                    "要找做过推理优化的工程师？从一篇论文或一次已合并的代码改动开始，核对作者做过什么，再带着具体问题联系对方。",
+                    "ApplyMentor is a local, open-source recruiting workspace. Find engineers through arXiv papers and merged GitHub pull requests. Check their contributions before you reach out.",
+                    "千里策是本地开源的技术猎头工作台。要找做过推理优化的工程师？从 arXiv 论文或 GitHub 已合并的代码改动开始，核对贡献，再带着具体问题联系对方。",
                   )}
                 </p>
                 <div className="actions">
@@ -579,7 +579,16 @@ export function Site({ t, zh, toggle, route }: any) {
                   "配置自己的模型密钥后，可以扩展双语检索词、准备首轮沟通提纲；调用前可核对发送给模型的内容。",
                 )}
               </p>
-              <a href={install}>{t("Local setup guide", "本机安装指南")} →</a>
+              <div className="actions left">
+                <a href={zh ? "./recruiting-zh.html" : "./recruiting-en.html"}>
+                  {t(
+                    "How to source engineers from papers and code",
+                    "猎头指南 · 从论文和代码贡献找人",
+                  )}{" "}
+                  →
+                </a>
+                <a href={install}>{t("Local setup guide", "本机安装指南")} →</a>
+              </div>
               <h2>{t("Looking for your next role?", "你是来找工作的？")}</h2>
               <p>
                 {t(
@@ -590,6 +599,9 @@ export function Site({ t, zh, toggle, route }: any) {
               <div className="actions">
                 <a href={demo}>
                   {t("Open the job seeker demo", "体验求职工作台")} →
+                </a>
+                <a href={zh ? "./job-search-zh.html" : "./job-search-en.html"}>
+                  {t("Job search guide", "求职指南")}
                 </a>
                 <a href="#/examples">{t("Résumé examples", "简历样例")}</a>
                 <a href={zh ? "./tours/zh.html" : "./tours/en.html"}>

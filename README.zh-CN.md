@@ -4,6 +4,8 @@
 
 **[试用猎头工作台 → 推理平台工程师样例岗](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [我在找工作](https://fangnster.github.io/applymentor/?lang=zh#/demo) · [English](README.md)
 
+[从论文和代码贡献找人](https://fangnster.github.io/applymentor/recruiting-zh.html) · [本地求职指南](https://fangnster.github.io/applymentor/job-search-zh.html)
+
 [分享中文演示](https://fangnster.github.io/applymentor/recruit-zh.html) · [自愿反馈与撤回](docs/feedback.zh-CN.md)
 
 ### 在示例岗位里走一遍

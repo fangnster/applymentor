@@ -1,8 +1,10 @@
 """Prevent README links drifting back to unplayable GitHub binary views."""
 
+import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
 
 from bs4 import BeautifulSoup
 import pytest
@@ -37,7 +39,9 @@ def test_readme_destinations_and_media(lang):
         ):
             assert url.path.startswith("/applymentor/")
             path = url.path.removeprefix("/applymentor/")
-            if path:
+            if path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
+                assert (ROOT / "dist" / path).stat().st_size
+            elif path:
                 assert (ROOT / "public" / path).stat().st_size
             else:
                 from urllib.parse import parse_qs
@@ -99,3 +103,46 @@ def test_share_card_matches_recruiter_entry(lang):
     assert bool(re.search("[一-鿿]", page.title.text)) == (lang == "zh")
     assert page.a["href"] == f"./?lang={lang}#/demo-recruit/role/inference"
     assert url + name in (ROOT / "docs/launch.md").read_text()
+
+
+def test_public_guide_discovery_and_visible_answers():
+    dist = ROOT / "dist"
+    base = "https://fangnster.github.io/applymentor/"
+    home = BeautifulSoup((dist / "index.html").read_text(), "html.parser")
+    assert home.select_one('link[rel="canonical"]')["href"] == base
+    product = json.loads(home.select_one('script[type="application/ld+json"]').string)
+    assert product["@id"] == base + "#software"
+    sitemap = ET.parse(dist / "sitemap.xml")
+    urls = {node.text for node in sitemap.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")}
+    index = (dist / "llms.txt").read_text()
+    expected = {base}
+    for role in ("recruiting", "job-search"):
+        for lang, tag in (("zh", "zh-CN"), ("en", "en")):
+            name = f"{role}-{lang}.html"
+            url = base + name
+            expected.add(url)
+            assert url in index and home.find("a", href="./" + name)
+            page = BeautifulSoup((dist / name).read_text(), "html.parser")
+            assert page.html["lang"] == tag
+            assert page.select_one('link[rel="canonical"]')["href"] == url
+            assert page.select_one('meta[property="og:url"]')["content"] == url
+            assert {a["hreflang"]: a["href"] for a in page.select('link[rel="alternate"]')} == {
+                "zh-CN": base + role + "-zh.html",
+                "en": base + role + "-en.html",
+                "x-default": base + role + "-en.html",
+            }
+            for element in page.select('[href^="./"], img'):
+                path = urlsplit(element.get("src") or element["href"]).path
+                if path != "./":
+                    assert (dist / path).is_file(), path
+            data = json.loads(page.select_one('script[type="application/ld+json"]').string)
+            assert data["about"]["@id"] == product["@id"]
+            assert data["inLanguage"] == tag
+            assert data["description"] == page.select_one(".intro p").get_text()
+            assert len(data["hasPart"]) == len(page.select("article section")) >= 4
+            for question in data["hasPart"]:
+                section = page.find("section", id=urlsplit(question["url"]).fragment)
+                assert question["url"] == url + section.a["href"]
+                assert section.h2.get_text() == question["name"]
+                assert section.p.get_text() == question["acceptedAnswer"]["text"]
+    assert urls == expected

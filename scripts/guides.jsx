@@ -1,0 +1,416 @@
+// Render public facts only. No client bundle, workspace state or model access.
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const base = "https://fangnster.github.io/applymentor/";
+const repo = "https://github.com/fangnster/applymentor";
+const languages = { en: "en", zh: "zh-CN" };
+const guides = {
+  recruiting: {
+    en: {
+      label: "Technical recruiting",
+      title:
+        "How to source engineers from arXiv papers and GitHub pull requests",
+      summary:
+        "ApplyMentor is a free, open-source recruiting workspace. Use the local app to search arXiv and GitHub, verify contributions and plan outreach.",
+      action: "Try the inference engineer role",
+      sample: "A merged pull request is a lead. What would you ask?",
+      evidence:
+        "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
+      example:
+        "I saw your change to how the scheduler groups short requests. Did you test it with live traffic? I’d love to hear how you balanced throughput and tail latency.",
+      caption: "An opening message based on the sample PR",
+      questions: [
+        [
+          "sources",
+          "How do I find engineers beyond job titles?",
+          "In the installed workspace, start with a problem such as dynamic batching. Search arXiv by topic or author, or search merged GitHub pull requests by keyword and repository. Open the source and save the excerpt alongside the person it names.",
+        ],
+        [
+          "evidence",
+          "What can I infer from a paper or pull request?",
+          "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Record an open question before adding someone to the shortlist.",
+        ],
+        [
+          "outreach",
+          "Does saving an outreach draft contact the candidate?",
+          "No. Edit the draft, choose a follow-up date and save it. Reopen the record in Follow-ups. Send the message yourself and record what the candidate permits you to disclose before recommending them to a client.",
+        ],
+        [
+          "ai",
+          "Do I need an AI API key for sourcing?",
+          "No. Public searches, evidence review, template drafts and follow-ups work without an AI model. A connected model can expand bilingual search terms and suggest questions for the first call. Source platforms may apply their own access limits.",
+        ],
+        [
+          "privacy",
+          "Which data leaves my computer?",
+          "The shortlist and notes are stored locally. Live searches send queries to the relevant source. A remote model receives the inputs you approve. Optional demo feedback sends a choice and withdrawal information, without candidate notes or messages.",
+        ],
+      ],
+    },
+    zh: {
+      label: "技术猎头",
+      title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
+      summary:
+        "千里策（ApplyMentor）是免费的开源猎头工作台。安装到本机后，可以从论文和已合并的 GitHub 拉取请求（PR）查找署名人，核对贡献、起草联系话术、安排跟进。",
+      action: "试用推理工程师岗位",
+      sample: "看到一条已合并的 PR，第一句怎么聊？",
+      evidence:
+        "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
+      example:
+        "看到你提交了短请求合并调度的改动，想请教一下，你们后来用真实流量测过吗？当时怎么权衡吞吐量和长尾延迟？",
+      caption: "根据示例 PR 起草的开场白",
+      questions: [
+        [
+          "sources",
+          "职位名称对不上，猎头怎么找人？",
+          "在本机猎头工作台里，把“推理优化工程师”拆成具体问题，例如动态批处理（dynamic batching）。按主题或作者检索 arXiv，或指定 GitHub 仓库和关键词查找已合并的 PR。打开原文，把摘录与署名一起保存。",
+        ],
+        [
+          "evidence",
+          "论文署名和代码提交能证明什么？",
+          "论文可以查到共同作者，已合并的 PR 可以查到提交人。谁设计了基准测试、谁负责上线、对方是否考虑换工作，都要另外确认。加入岗位名单前，先记下一条待核实的问题。",
+        ],
+        [
+          "outreach",
+          "保存联系记录会直接发消息吗？",
+          "不会。修改开场白、设定跟进日期并保存后，可以在「待跟进」找回记录。消息由顾问自己发。向客户推荐前，先与人选确认可以披露哪些信息，并记录授权范围。",
+        ],
+        [
+          "ai",
+          "不配 AI 密钥也能找人吗？",
+          "可以。公开检索、核对依据、用模板拟稿和安排跟进都无需调用模型。接入模型后，还能扩展中英文搜索词、准备首通电话的问题。外部数据源可能有单独的访问限制。",
+        ],
+        [
+          "privacy",
+          "候选人资料会传到哪里？",
+          "名单和笔记保存在本机。联网检索会把查询词发给对应的数据源，远程模型会收到你确认发送的内容。演示反馈自愿提交，只含选项及授权、撤回等信息，不含人选笔记或话术。",
+        ],
+      ],
+    },
+  },
+  "job-search": {
+    en: {
+      label: "Job search",
+      title: "How to tailor your résumé locally and track applications",
+      summary:
+        "ApplyMentor is a free, open-source job search workspace. Find jobs, edit a résumé for each role, track the version you submitted and practise interviews on your computer.",
+      action: "Try a sample job search",
+      sample: "What would you put on a backend résumé?",
+      evidence:
+        "Suppose a booking succeeded but the response timed out. The job asks for reliable APIs. Replace a vague claim about reliability with the change you made and the test you ran.",
+      example:
+        "I added an idempotency key to the booking API and replayed the same request after a timeout to check that only one booking was created.",
+      caption: "Fictional example. Use only facts you can verify.",
+      questions: [
+        [
+          "sources",
+          "How do I find jobs and check whether I qualify?",
+          "Search supported public job boards in the installed app or paste a job description you have permission to use. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+        ],
+        [
+          "resume",
+          "Can I edit and export a résumé without uploading it?",
+          "Yes. Import it locally, open a job and choose relevant experience. Check the draft against the original facts, export PDF or Word and save that version with the job. Submit it yourself on the employer’s site.",
+        ],
+        [
+          "tracking",
+          "Does an interview email change my application status?",
+          "Paste a notice excerpt or authorize Gmail and search manually. Local rules suggest a stage. You check the role and confirm the change. Silence is never treated as a rejection.",
+        ],
+        [
+          "practice",
+          "How can I practise without an AI subscription?",
+          "Open the saved job and résumé version, answer a question and try the rule-based follow-up. For the booking example, explain what would happen if two retries arrived at once. Save your answer and compare it with your next attempt.",
+        ],
+        [
+          "privacy",
+          "When can a model see my résumé?",
+          "The basic workflow works without an AI key. Optional model features include job-fit analysis and résumé rewrites. Review the input before a remote call. It may include your full résumé and the provider may charge for tokens.",
+        ],
+      ],
+    },
+    zh: {
+      label: "个人求职",
+      title: "不上传简历，怎么找工作、跟踪投递和练面试？",
+      summary:
+        "千里策（ApplyMentor）是免费的本地开源求职工作台。在自己的电脑上搜索岗位、按职位修改简历、记录投递版本，再用同一份材料练面试。基础流程不用 AI 密钥。",
+      action: "试用求职工作台",
+      sample: "后端岗位要求接口可靠，简历怎么写？",
+      evidence:
+        "假设预订已经成功，客户端却没收到响应。只写“提升系统稳定性”，面试官很难判断你做了什么。可以写清楚改动和验证方法。",
+      example:
+        "我给预订接口加了幂等键，模拟响应超时后重复发送同一个请求，核对最终只生成一笔预订。",
+      caption: "虚构示例。写自己的简历时请换成可核实的经历。",
+      questions: [
+        [
+          "sources",
+          "国内和海外的岗位怎么找？",
+          "本机版可查询 V2EX 酷工作和支持的海外企业招聘板，也可以粘贴有权使用的职位描述。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+        ],
+        [
+          "resume",
+          "能在本机改简历并导出 PDF 或 Word 吗？",
+          "可以。在本机导入简历，打开目标职位，挑选相关经历。对照原文检查数字和个人贡献，导出 PDF 或 Word，保存对应版本，再到招聘方网站自行投递。",
+        ],
+        [
+          "tracking",
+          "收到面试邮件后，投递状态会自动更新吗？",
+          "粘贴通知摘句，或授权 Gmail 后手动搜索邮件。本机规则会建议阶段，由你核对岗位并确认更改。没有回复不会被判成未通过。",
+        ],
+        [
+          "practice",
+          "没有 AI 订阅，怎么练面试？",
+          "打开保存的岗位和简历版本，先回答一个问题，再按规则追问练习。比如上面的预订接口，如果两个重试请求同时到达，怎样避免重复下单？保存回答，下次练习时对照改进。",
+        ],
+        [
+          "privacy",
+          "什么情况下模型能看到我的简历？",
+          "基础求职流程不需要 AI。可选的岗位匹配分析、简历改写等功能会用到模型。调用远程模型前请核对发送内容，其中可能包含整份简历。服务商可能按 token 用量收费。",
+        ],
+      ],
+    },
+  },
+};
+
+function Guide({ topic, lang }) {
+  const zh = lang === "zh";
+  const t = (en, cn) => (zh ? cn : en);
+  const other = zh ? "en" : "zh";
+  const hiring = topic === "recruiting";
+  const related = hiring ? "job-search" : "recruiting";
+  const guide = guides[topic][lang];
+  const name = t("ApplyMentor", "千里策");
+  const url = base + topic + "-" + lang + ".html";
+  const title = guide.title + " | " + name;
+  // Keep short Chinese phrases together on narrow screens.
+  const heading = zh
+    ? guide.title
+        .split(
+          /(arXiv 论文|GitHub 代码贡献|找到工程师？|跟踪投递|练面试？|找工作、)/,
+        )
+        .map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part))
+    : guide.title;
+  const home = "./?lang=" + lang;
+  const demo =
+    home +
+    (hiring
+      ? "#/demo-recruit/role/inference"
+      : "&case=" + t("tech", "developer") + "#/demo/discover");
+  const image = hiring
+    ? "recruiter-" + lang + ".png"
+    : "examples/resume-" + lang + ".png";
+  const alt = hiring
+    ? t(
+        "Reviewing evidence for a fictional inference engineer role",
+        "核对推理平台工程师示例岗位的贡献依据",
+      )
+    : t(
+        "Fictional résumé layout exported from ApplyMentor",
+        "千里策导出的虚构简历版式",
+      );
+  const suffix = zh ? ".zh-CN.md" : ".md";
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    url,
+    name: title,
+    description: guide.summary,
+    inLanguage: languages[lang],
+    about: {
+      "@id": base + "#software",
+      "@type": "SoftwareApplication",
+      name: "ApplyMentor",
+      alternateName: "千里策",
+      url: base,
+    },
+    hasPart: guide.questions.map(([id, question, answer]) => ({
+      "@type": "Question",
+      url: url + "#" + id,
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+  return (
+    <html lang={languages[lang]}>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <title>{title}</title>
+        <meta name="description" content={guide.summary} />
+        <link rel="canonical" href={url} />
+        {Object.entries({ ...languages, default: "x-default" }).map(
+          ([key, tag]) => (
+            <link
+              key={tag}
+              rel="alternate"
+              hrefLang={tag}
+              href={
+                base + topic + "-" + (key === "default" ? "en" : key) + ".html"
+              }
+            />
+          ),
+        )}
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content={t("en_US", "zh_CN")} />
+        <meta property="og:url" content={url} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={guide.summary} />
+        <meta property="og:image" content={base + image} />
+        <meta property="og:image:alt" content={alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="icon" href="./mark.svg" />
+        <link rel="stylesheet" href="./guide.css" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(schema).replaceAll("<", "\\u003c"),
+          }}
+        />
+      </head>
+      <body>
+        <header>
+          <a className="brand" href={home}>
+            <img width="33" height="31" src="./mark.svg" alt="" />
+            {name}
+          </a>
+          <nav>
+            <a href={"./" + related + "-" + lang + ".html"}>
+              {guides[related][lang].label}
+            </a>
+            <a
+              href={"./" + topic + "-" + other + ".html"}
+              hrefLang={languages[other]}
+              lang={languages[other]}
+            >
+              {t("简体中文", "English")}
+            </a>
+          </nav>
+        </header>
+        <main>
+          <div className="intro">
+            <div>
+              <div className="label">
+                {guide.label} / {t("Field guide", "实用指南")}
+              </div>
+              <h1>{heading}</h1>
+              <p>{guide.summary}</p>
+              <div className="actions">
+                <a className="try" href={demo}>
+                  {guide.action} →
+                </a>
+                <a href={home + "#/install"}>
+                  {t("Install locally", "本机安装")}
+                </a>
+              </div>
+              <small>
+                {t(
+                  "Demo requires JavaScript · Fictional data only · No login or API key",
+                  "互动演示需启用 JavaScript · 仅用虚构资料 · 无需登录或密钥",
+                )}
+              </small>
+            </div>
+            <aside>
+              <span className="label">{t("Worked example", "实例拆解")}</span>
+              <h2>{guide.sample}</h2>
+              <p>{guide.evidence}</p>
+              <blockquote>{guide.example}</blockquote>
+              <small>{guide.caption}</small>
+            </aside>
+          </div>
+          <div className="details">
+            <article>
+              {guide.questions.map(([id, question, answer]) => (
+                <section key={id} id={id}>
+                  <h2>
+                    <a href={"#" + id}>{question}</a>
+                  </h2>
+                  <p>{answer}</p>
+                </section>
+              ))}
+            </article>
+            <figure>
+              <a href={"./" + image}>
+                <img
+                  loading="lazy"
+                  src={"./" + image}
+                  alt={alt}
+                  width={hiring ? 622 : 990}
+                  height={hiring ? (zh ? 806 : 814) : 1400}
+                />
+              </a>
+              <figcaption>
+                {alt} · <a href={"./" + image}>{t("Full size", "查看大图")}</a>
+              </figcaption>
+            </figure>
+          </div>
+        </main>
+        <footer>
+          <a
+            href={
+              repo +
+              "/blob/main/" +
+              (hiring ? "README" : "docs/first-application") +
+              suffix
+            }
+          >
+            {t("Step-by-step instructions", "操作说明")}
+          </a>
+          <a href={repo + "/blob/main/docs/feedback" + suffix}>
+            {t("Feedback and privacy", "反馈与隐私")}
+          </a>
+          <a href={home + "#/capabilities"}>
+            {t("Basic vs AI features", "基础功能与 AI")}
+          </a>
+          <a href={repo}>GitHub ↗</a>
+        </footer>
+      </body>
+    </html>
+  );
+}
+
+export function publicPages() {
+  const pages = new Map();
+  const urls = [base];
+  const index = [
+    "# ApplyMentor · 千里策",
+    "",
+    "> Open-source, local-first technical recruiting and job search. The browser demo uses fictional data. Install locally for real work. AI is optional.",
+    "",
+    "## Guides",
+  ];
+  for (const topic of Object.keys(guides)) {
+    for (const lang of Object.keys(languages)) {
+      const file = topic + "-" + lang + ".html";
+      pages.set(
+        file,
+        "<!doctype html>\n" +
+          renderToStaticMarkup(<Guide topic={topic} lang={lang} />),
+      );
+      urls.push(base + file);
+      index.push("- [" + guides[topic][lang].title + "](" + base + file + ")");
+    }
+  }
+  index.push(
+    "",
+    "## Source and privacy",
+    "- [Source code and installation](" + repo + ")",
+    "- [中文安装说明](" + repo + "/blob/main/README.zh-CN.md)",
+    "- [Feedback and withdrawal](" + repo + "/blob/main/docs/feedback.md)",
+    "- [反馈与撤回](" + repo + "/blob/main/docs/feedback.zh-CN.md)",
+    "",
+  );
+  pages.set("llms.txt", index.join("\n"));
+  pages.set(
+    "sitemap.xml",
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map((url) => "<url><loc>" + url + "</loc></url>"),
+      "</urlset>",
+      "",
+    ].join("\n"),
+  );
+  return pages;
+}

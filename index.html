@@ -3,20 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="description"
-      content="ApplyMentor is an open-source workspace for technical hiring and job search. Recruiters find people through the work they have done. Job seekers find roles, tailor résumés, track applications and practise interviews locally. No résumé upload required. AI is optional. 千里策是本地开源的技术人才寻访与求职工作台。猎头按项目经历找人，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
-    />
-    <title>ApplyMentor · Local recruiting and job search | 千里策 · 做自己的伯乐</title>
+    <title>ApplyMentor · Open-source recruiting and job search | 千里策</title>
+    <meta name="description" content="Source engineers from arXiv and GitHub, review evidence and plan outreach. Or tailor résumés and track applications locally. 千里策是开源的猎头与求职工作台，简历无需上传，AI 可选。" />
+    <link rel="canonical" href="https://fangnster.github.io/applymentor/" />
+    <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fangnster.github.io/applymentor/" />
+    <meta property="og:title" content="ApplyMentor · Technical recruiting and job search | 千里策" />
+    <meta property="og:description" content="Find engineers through papers and code, verify contributions and plan follow-ups. Local job search and résumé tools included. 免费开源，AI 可选。" />
+    <meta property="og:image" content="https://fangnster.github.io/applymentor/recruiter-en.png" />
+    <meta property="og:image:alt" content="Reviewing a sample GitHub contribution for an inference engineering role" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "@id": "https://fangnster.github.io/applymentor/#software",
+        "name": "ApplyMentor",
+        "alternateName": "千里策",
+        "url": "https://fangnster.github.io/applymentor/",
+        "description": "Open-source technical recruiting and job search software. Find authors of papers and merged pull requests, review contributions and draft outreach. Job seekers can tailor résumés, track applications and practise interviews locally.",
+        "applicationCategory": "BusinessApplication",
+        "inLanguage": ["en", "zh-CN"],
+        "isAccessibleForFree": true,
+        "license": "https://github.com/fangnster/applymentor/blob/main/LICENSE",
+        "sameAs": "https://github.com/fangnster/applymentor",
+        "downloadUrl": "https://github.com/fangnster/applymentor/releases",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
     <link rel="icon" href="./mark.svg" />
   </head>
   <body>
     <div id="root">
       <div id="startup" style="font: 16px/1.6 system-ui; max-width: 32rem; margin: 15vh auto; padding: 1.5rem">
-        <strong>ApplyMentor</strong>
-        <noscript>Enable JavaScript to open the workspace. 请启用 JavaScript 打开工作台。</noscript>
+        <h1>ApplyMentor · <span lang="zh-CN">千里策</span></h1>
         <p role="status"></p>
         <a hidden></a>
+        <noscript>Enable JavaScript for interactive demos. <span lang="zh-CN">互动演示需启用 JavaScript，下方指南可直接阅读。</span></noscript>
+        <p>Free, open-source software for technical recruiting and job search. Find engineers through arXiv papers and GitHub contributions, check the evidence and plan outreach. Job seekers can tailor résumés, track applications and practise interviews locally.</p>
+        <a href="./recruiting-en.html">Technical recruiting guide</a> · <a href="./job-search-en.html">Job search guide</a>
+        <div lang="zh-CN">
+          <p>千里策是免费的本地开源猎头与求职工作台。猎头可以从论文和代码贡献找人、核对依据、起草话术、安排跟进。求职者可以找岗位、改简历、跟踪投递和练面试，简历无需上传。AI 可选。</p>
+          <a href="./recruiting-zh.html">技术猎头指南</a> · <a href="./job-search-zh.html">求职指南</a>
+        </div>
+        <p><a href="https://github.com/fangnster/applymentor" rel="noreferrer">GitHub · MIT</a></p>
       </div>
       <script>
         (() => {
@@ -24,8 +55,8 @@
           const url = new URL(location.href);
           const lang = url.searchParams.get("lang");
           const zh = lang === "zh" || (lang !== "en" && navigator.language.startsWith("zh"));
-          const message = box.querySelector("p");
-          const retry = box.querySelector("a");
+          const message = box.querySelector("[role=status]");
+          const retry = box.querySelector("a[hidden]");
           message.textContent = zh ? "正在打开工作台…" : "Opening the workspace…";
           function stalled() {
             if (!box.isConnected) return;

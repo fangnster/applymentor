@@ -55,6 +55,7 @@ public/examples/resume-en.png
 public/examples/resume-zh.docx
 public/examples/resume-zh.pdf
 public/examples/resume-zh.png
+public/guide.css
 public/library.json
 public/mark.svg
 public/recruit-en.html
@@ -82,6 +83,7 @@ public/tours/zh-7.png
 public/tours/zh.html
 public/tours/zh.mp4
 requirements.txt
+scripts/guides.jsx
 scripts/release-files.txt
 scripts/release.py
 server/ai.py
@@ -159,3 +161,4 @@ tests/test_release.py
 tests/test_scan.py
 tests/workspace.spec.ts
 tsconfig.json
+vite.config.js
