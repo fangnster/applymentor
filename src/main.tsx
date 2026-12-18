@@ -91,7 +91,9 @@ function Root() {
   }, []);
   const [, route = "", rawPage, id] = hash.split("/");
   const page = (rawPage || "today").split("?")[0].toLowerCase();
-  useEffect(() => {
+  // Reset a new route before it becomes interactive. A passive effect can
+  // otherwise undo the first user scroll, especially on a cached navigation.
+  useLayoutEffect(() => {
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", tDescription(zh));

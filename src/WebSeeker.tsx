@@ -204,6 +204,13 @@ export default function WebSeeker({
   const setManual = page === "edit" ? setRevised : setNewDraft;
   const [inputError, showError] = useState("");
   const searchScroll = useRef(0);
+  // A pending return-to-results frame must not scroll the next workspace.
+  const restoreFrame = useRef<number | null>(null);
+  function cancelRestore() {
+    if (restoreFrame.current !== null) cancelAnimationFrame(restoreFrame.current);
+    restoreFrame.current = null;
+  }
+  React.useLayoutEffect(() => cancelRestore, []);
   const jobTabs = useRef<HTMLDivElement>(null);
   const questionTitle = useRef<HTMLHeadingElement>(null);
   const [capturing, setCapturing] = useState(false);
@@ -299,6 +306,7 @@ export default function WebSeeker({
       )
     )
       return;
+    cancelRestore();
     if (page === "discover" && p !== page)
       searchScroll.current = window.scrollY;
     backToPosting.current =
@@ -312,7 +320,11 @@ export default function WebSeeker({
     setPractice(0);
     review(false);
     if (p === "discover" && page !== p)
-      requestAnimationFrame(() => window.scrollTo(0, searchScroll.current));
+      restoreFrame.current = requestAnimationFrame(() => {
+        restoreFrame.current = null;
+        if (standalone || location.hash.startsWith("#/web-seeker"))
+          window.scrollTo(0, searchScroll.current);
+      });
     else window.scrollTo(0, 0);
   }
   const existing = (j: Listing) =>
