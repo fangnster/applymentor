@@ -1,11 +1,15 @@
 # ApplyMentor
 
-ApplyMentor is a free, open-source workspace for recruiters and job seekers. It runs on your computer. Core features work without an AI key.
+ApplyMentor is a free, open-source workspace for recruiters and job seekers. Recruiters can start in a browser or install locally. Core features work without an AI key.
 
 - **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
 - **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
 
-**[Try the recruiter workspace](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Try the job seeker workspace](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
+**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Try the job seeker workspace](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
+
+**Browser workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
+
+Records stay in this browser's IndexedDB, without cloud sync. Only explicit searches share queries with the selected site. Use a trusted device, avoid private browsing and export JSON from Data & backup before clearing site data. Browser records and backups have no additional encryption.
 
 [Sourcing engineers from papers and code](https://fangnster.github.io/applymentor/recruiting-en.html) · [Local job search guide](https://fangnster.github.io/applymentor/job-search-en.html)
 

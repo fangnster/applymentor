@@ -1,11 +1,15 @@
 # 千里策 · 做自己的伯乐
 
-千里策（ApplyMentor）是给猎头和求职者用的免费开源工作台，安装在自己的电脑上。基础功能无需 AI 密钥。
+千里策（ApplyMentor）是给猎头和求职者用的免费开源工作台。可直接用浏览器寻访，完整功能可安装到自己的电脑上。基础功能无需 AI 密钥。
 
 - **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
 - **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
 
-**[试用猎头工作台](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[试用求职工作台](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
+**[用真实岗位找人 · 免安装](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)** · **[虚构猎头示例](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[试用求职工作台](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
+
+**网页版怎么用**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
+
+资料保存在当前浏览器的 IndexedDB，不上传到千里策，不做云同步。主动检索时，所选网站会收到检索条件。请使用可信设备，避免隐私窗口。到「数据与备份」导出 JSON 并妥善保管，清除站点数据前先备份。浏览器存储和备份文件没有额外加密。
 
 [从论文和代码贡献找人](https://fangnster.github.io/applymentor/recruiting-zh.html) · [本地求职指南](https://fangnster.github.io/applymentor/job-search-zh.html)
 

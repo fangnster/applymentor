@@ -1,4 +1,14 @@
 import {
+  webBase,
+  browserWorkspace,
+  emptyRecruiting,
+  StaleWorkspace,
+  InvalidRecords,
+  validRecruiting,
+  backupLimit,
+  suggestions,
+} from "./webRecruit";
+import {
   PanelLeft,
   RotateCcw,
   BriefcaseBusiness,
@@ -38,23 +48,33 @@ const sessionKey = "applymentor.recruiting.demo.v1";
 
 function ShareRole({ t }: { t: T }) {
   const [status, setStatus] = useState<"copied" | "manual">();
-  const link = "https://fangnster.github.io/applymentor/" + t("recruit-en.html", "recruit-zh.html");
+  const link =
+    "https://fangnster.github.io/applymentor/" +
+    t("recruit-en.html", "recruit-zh.html");
   return (
     <div className="rec-share">
-      <button type="button" className="plain" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(link);
-          setStatus("copied");
-        } catch {
-          setStatus("manual");
-        }
-      }}>
-        {status === "copied" ? t("Sample link copied", "已复制示例链接") : t("Copy sample link", "复制示例链接")}
+      <button
+        type="button"
+        className="plain"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link);
+            setStatus("copied");
+          } catch {
+            setStatus("manual");
+          }
+        }}
+      >
+        {status === "copied"
+          ? t("Sample link copied", "已复制示例链接")
+          : t("Copy sample link", "复制示例链接")}
       </button>
-      {status === "manual" && <label>
-        {t("Copy this public link", "请手动复制公开链接")}
-        <input readOnly value={link} onFocus={e => e.target.select()} />
-      </label>}
+      {status === "manual" && (
+        <label>
+          {t("Copy this public link", "请手动复制公开链接")}
+          <input readOnly value={link} onFocus={(e) => e.target.select()} />
+        </label>
+      )}
     </div>
   );
 }
@@ -66,18 +86,22 @@ function loadDemo(zh: boolean) {
   if (!raw) return sample;
   const saved: RecruitingState = JSON.parse(raw);
   const other = recruiterExample(!zh);
-  const role = saved.roles.find(r => r.id === "inference");
+  const role = saved.roles.find((r) => r.id === "inference");
   if (role) {
     if (role.title === other.roles[0].title) role.title = sample.roles[0].title;
     if (role.task === other.roles[0].task) role.task = sample.roles[0].task;
   }
-  const lin = saved.contacts.find(c => c.id === "lin");
+  const lin = saved.contacts.find((c) => c.id === "lin");
   if (lin) {
-    const original = other.contacts[0], translated = sample.contacts[0];
+    const original = other.contacts[0],
+      translated = sample.contacts[0];
     if (lin.name === original.name) lin.name = translated.name;
     if (lin.channel === original.channel) lin.channel = translated.channel;
     for (const item of lin.evidence) {
-      if (item.source === original.evidence[0].source && item.excerpt === original.evidence[0].excerpt) {
+      if (
+        item.source === original.evidence[0].source &&
+        item.excerpt === original.evidence[0].excerpt
+      ) {
         item.source = translated.evidence[0].source;
         item.excerpt = translated.evidence[0].excerpt;
       }
@@ -142,7 +166,15 @@ function cite(e: Evidence, i: number) {
     </div>
   );
 }
-function RoleForm({ t, create }: { t: T; create: (r: Role) => Promise<void> }) {
+function RoleForm({
+  t,
+  create,
+  web,
+}: {
+  web?: boolean;
+  t: T;
+  create: (r: Role) => Promise<void>;
+}) {
   return (
     <form
       onSubmit={async (e) => {
@@ -151,34 +183,60 @@ function RoleForm({ t, create }: { t: T; create: (r: Role) => Promise<void> }) {
         await create({
           id: crypto.randomUUID(),
           title: get(f, "title"),
-          client: get(f, "client"),
-          task: get(f, "task"),
+          client: get(f, "client") || t("Private client", "保密客户"),
+          task:
+            get(f, "task") ||
+            suggestions({
+              id: "",
+              title: get(f, "title"),
+              client: "",
+              task: "",
+              intake: get(f, "intake"),
+            }).join(" ") ||
+            get(f, "title"),
           intake: get(f, "intake"),
         });
       }}
     >
       <Input name="title" label={t("Role title", "岗位名称")} required />
-      <Input
-        name="client"
-        label={t("Client or alias", "客户或代号")}
-        required
-      />
-      <Input
-        name="task"
-        label={t(
-          "What problem should this hire solve?",
-          "这个人要解决什么问题？",
-        )}
-        required
-      />
-      <Input
-        name="intake"
-        area
-        label={t(
-          "Intake notes · must-haves, location, compensation and off-limits employers (optional)",
-          "委托校准（选填）：硬条件、地点、薪酬范围、避访企业",
-        )}
-      />
+      {web && (
+        <Input
+          name="intake"
+          area
+          label={t("Job description or essential skills", "职位描述或核心要求")}
+          required
+        />
+      )}
+      {web ? (
+        <Input
+          name="client"
+          label={t("Client alias (optional)", "客户代号（选填）")}
+        />
+      ) : (
+        <>
+          <Input
+            name="client"
+            label={t("Client or alias", "客户或代号")}
+            required
+          />
+          <Input
+            name="task"
+            label={t(
+              "What problem should this hire solve?",
+              "这个人要解决什么问题？",
+            )}
+            required
+          />
+          <Input
+            name="intake"
+            area
+            label={t(
+              "Intake notes · must-haves, location, compensation and off-limits employers (optional)",
+              "委托校准（选填）：硬条件、地点、薪酬范围、避访企业",
+            )}
+          />
+        </>
+      )}
       <button className="primary">{t("Create search", "创建寻访岗位")}</button>
     </form>
   );
@@ -212,7 +270,17 @@ function extract(f: FormData): Evidence {
     date: get(f, "date") || null,
   };
 }
-function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
+function Contacts({
+  s,
+  t,
+  save,
+  web,
+}: {
+  web?: boolean;
+  s: RecruitingState;
+  t: T;
+  save: Save;
+}) {
   const [query, Q] = useState(""),
     [notice, N] = useState("");
   const add = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -348,6 +416,28 @@ function Contacts({ s, t, save }: { s: RecruitingState; t: T; save: Save }) {
             >
               <EvidenceFields t={t} required />
               <button>{t("Add evidence", "添加依据")}</button>
+              {web && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (
+                      confirm(
+                        t(
+                          "Delete this person, their evidence and follow-ups across all roles?",
+                          "删除此联系人、全部依据和所有关联岗位的跟进记录？",
+                        ),
+                      )
+                    )
+                      await save({
+                        ...s,
+                        contacts: s.contacts.filter((x) => x.id !== c.id),
+                        leads: s.leads.filter((x) => x.contact !== c.id),
+                      });
+                  }}
+                >
+                  {t("Delete contact", "删除联系人")}
+                </button>
+              )}
             </form>
           </details>
         ))}
@@ -370,6 +460,10 @@ function SearchRole({
   base: string;
 }) {
   const [query, Q] = useState(role.task);
+  const web = base === webBase;
+  const [view, setView] = useState(
+    s.leads.some((l) => l.role === role.id) ? "list" : "search",
+  );
   const terms = evidenceTerms(query);
   const found = s.contacts
     .map((c) => ({ c, hits: matchingEvidence(c, terms) }))
@@ -381,120 +475,259 @@ function SearchRole({
     )
     .sort((a, b) => b.hits.length - a.hits.length);
   const leads = s.leads.filter((l) => l.role === role.id);
+  useEffect(() => {
+    if (web) Q(role.task);
+  }, [web, role.task]);
   return (
     <>
       <small>{role.client}</small>
       <h1>{role.title}</h1>
-      <p>{role.task}</p>
-      <details className="box rec-box">
-        <summary>{t("Review client brief", "核对委托条件")}</summary>
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const intake = get(new FormData(event.currentTarget), "intake");
-            await save({
-              ...s,
-              roles: s.roles.map((item) =>
-                item.id === role.id ? { ...item, intake } : item,
-              ),
-            });
-          }}
-        >
-          <Input
-            name="intake"
-            area
-            value={role.intake || ""}
-            label={t(
-              "Must-haves, location, compensation and off-limits employers",
-              "硬条件、地点、薪酬范围、避访企业",
-            )}
-          />
-          <button>{t("Save brief", "保存委托条件")}</button>
-        </form>
-      </details>
-      <h2>
-        {t("Shortlist", "岗位名单")} <small>{leads.length}</small>
-      </h2>
-      {leads.length ? (
-        leads.map((l) => (
-          <a
-            className="rec-row"
-            key={l.contact}
-            href={base + "/lead/" + role.id + "/" + l.contact}
-          >
-            {s.contacts.find((c) => c.id === l.contact)?.name}
-            <span>{stageName(l.stage, t)} →</span>
-          </a>
-        ))
-      ) : (
-        <p>
-          {t(
-            "Find someone below and add them to this role.",
-            "从下面的结果选人，加入本岗位名单。",
-          )}
-        </p>
-      )}
-      <RecruitResearch {...{ role, s, t, save, base }} />
-      <RemoteSearch {...{ role, s, t, save, base, zh }} />
-      <h2>{t("Search existing contacts", "检索已有联系人")}</h2>
-      <label>
-        {t("Search names or evidence", "搜索姓名或经历依据")}
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => Q(e.target.value)}
-        />
-      </label>
-      <div className="actions">
-        <button onClick={() => Q("")}>
-          {t("Show all contacts", "显示全部联系人")}
-        </button>
-        <a href={base + "/contacts/" + role.id}>
-          {t("Add contacts or evidence", "录入联系人或依据")}
-        </a>
-      </div>
-      {found.map(({ c, hits }) => (
-        <article className="box rec-box" key={c.id}>
-          <h3>{c.name}</h3>
-          {hits.length ? (
-            hits.map(cite)
-          ) : (
-            <p>
-              {t(
-                "No matching evidence for this query. Verify before contacting.",
-                "当前查询尚无匹配依据，联系前请核实。",
-              )}
-            </p>
-          )}
-          {leads.some((l) => l.contact === c.id) ? (
-            <a href={base + "/lead/" + role.id + "/" + c.id}>
-              {t("Open outreach", "查看联系记录")} →
-            </a>
-          ) : (
+      {web ? (
+        <div className="web-nav">
+          {[
+            ["search", t("Find people", "找人")],
+            ["list", t("Shortlist", "岗位名单") + " · " + leads.length],
+            ["contacts", t("My contacts", "已有联系人")],
+            ["brief", t("Edit brief", "岗位要求")],
+          ].map(([k, title]) => (
             <button
-              onClick={async () => {
+              className="plain"
+              type="button"
+              key={k}
+              aria-pressed={view === k}
+              onClick={() => setView(k)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p>{role.task}</p>
+      )}
+      <div hidden={web && view !== "brief"}>
+        <details className="box rec-box" open={web || undefined}>
+          <summary>{t("Review client brief", "核对委托条件")}</summary>
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              const intake = get(form, "intake");
+              await save({
+                ...s,
+                roles: s.roles.map((item) =>
+                  item.id === role.id
+                    ? {
+                        ...item,
+                        intake,
+                        ...(web
+                          ? {
+                              title: get(form, "title"),
+                              task: get(form, "task"),
+                              client: get(form, "client"),
+                            }
+                          : {}),
+                      }
+                    : item,
+                ),
+              });
+            }}
+          >
+            {web && (
+              <>
+                <Input
+                  name="title"
+                  label={t("Role title", "岗位名称")}
+                  value={role.title}
+                  required
+                />
+                <Input
+                  name="client"
+                  label={t("Client alias", "客户代号")}
+                  value={role.client}
+                  required
+                />
+                <Input
+                  name="task"
+                  label={t("Search focus", "寻访重点")}
+                  value={role.task}
+                  required
+                />
+              </>
+            )}
+            <Input
+              name="intake"
+              area
+              value={role.intake || ""}
+              label={t(
+                "Must-haves, location, compensation and off-limits employers",
+                "硬条件、地点、薪酬范围、避访企业",
+              )}
+            />
+            <button>{t("Save brief", "保存委托条件")}</button>
+            {web && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (
+                    confirm(
+                      t(
+                        "Delete this assignment and its follow-ups? Contacts stay in your directory.",
+                        "删除本岗位和对应跟进记录？联系人仍会保留。",
+                      ),
+                    ) &&
+                    (await save({
+                      ...s,
+                      roles: s.roles.filter((x) => x.id !== role.id),
+                      leads: s.leads.filter((x) => x.role !== role.id),
+                    }))
+                  )
+                    location.hash = base;
+                }}
+              >
+                {t("Delete assignment", "删除岗位")}
+              </button>
+            )}
+          </form>
+        </details>
+      </div>
+      <div hidden={web && view !== "list"}>
+        {!web && (
+          <h2>
+            {t("Shortlist", "岗位名单")} <small>{leads.length}</small>
+          </h2>
+        )}
+        {leads.length ? (
+          leads.map((l) => (
+            <a
+              className="rec-row"
+              key={l.contact}
+              href={base + "/lead/" + role.id + "/" + l.contact}
+            >
+              {s.contacts.find((c) => c.id === l.contact)?.name}
+              <span>{stageName(l.stage, t)} →</span>
+            </a>
+          ))
+        ) : (
+          <p>
+            {t(
+              web
+                ? "Find and verify a contribution to start this list."
+                : "Find someone below and add them to this role.",
+              web
+                ? "先在「找人」中核对一项成果，再将人选加入名单。"
+                : "从下面的结果选人，加入本岗位名单。",
+            )}
+          </p>
+        )}
+      </div>
+      <div hidden={web && view !== "search"}>
+        <RecruitResearch {...{ role, s, t, save, base }} />
+        {web && (
+          <details className="box rec-box" id="web-manual">
+            <summary>
+              {t("Add directly with a source", "凭已有依据直接加入名单")}
+            </summary>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const c = {
+                  id: crypto.randomUUID(),
+                  name: get(f, "name"),
+                  channel: get(f, "channel"),
+                  evidence: [extract(f)],
+                };
                 if (
                   await save({
                     ...s,
+                    contacts: [...s.contacts, c],
                     leads: [...s.leads, newLead(role.id, c.id)],
                   })
                 )
                   location.hash = base + "/lead/" + role.id + "/" + c.id;
               }}
             >
-              {t("Add to shortlist", "加入岗位名单")}
-            </button>
-          )}
-        </article>
-      ))}
-      {!found.length && (
-        <p>
-          {t(
-            "No results. Try a shorter term or add a source excerpt.",
-            "暂无结果，试试较短的关键词，或录入一条有来源的摘录。",
-          )}
-        </p>
-      )}
+              <Input
+                name="name"
+                label={t("Name or alias", "姓名或代号")}
+                required
+              />
+              <Input
+                name="channel"
+                label={t("Contact channel (optional)", "联系渠道（选填）")}
+              />
+              <EvidenceFields t={t} required />
+              <button className="primary">
+                {t("Save and review outreach", "保存并准备联系")}
+              </button>
+            </form>
+          </details>
+        )}
+      </div>
+      <div hidden={web && view !== "contacts"}>
+        {base !== webBase && (
+          <RemoteSearch {...{ role, s, t, save, base, zh }} />
+        )}
+        <h2>{t("Search existing contacts", "检索已有联系人")}</h2>
+        <label>
+          {t("Search names or evidence", "搜索姓名或经历依据")}
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => Q(e.target.value)}
+          />
+        </label>
+        <div className="actions">
+          <button onClick={() => Q("")}>
+            {t("Show all contacts", "显示全部联系人")}
+          </button>
+          <a href={base + "/contacts/" + role.id}>
+            {t("Add contacts or evidence", "录入联系人或依据")}
+          </a>
+        </div>
+        {found.map(({ c, hits }) => (
+          <article className="box rec-box" key={c.id}>
+            <h3>{c.name}</h3>
+            {hits.length ? (
+              hits.map(cite)
+            ) : (
+              <p>
+                {t(
+                  "No matching evidence for this query. Verify before contacting.",
+                  "当前查询尚无匹配依据，联系前请核实。",
+                )}
+              </p>
+            )}
+            {leads.some((l) => l.contact === c.id) ? (
+              <a href={base + "/lead/" + role.id + "/" + c.id}>
+                {t("Open outreach", "查看联系记录")} →
+              </a>
+            ) : (
+              <button
+                onClick={async () => {
+                  if (
+                    await save({
+                      ...s,
+                      leads: [...s.leads, newLead(role.id, c.id)],
+                    })
+                  )
+                    location.hash = base + "/lead/" + role.id + "/" + c.id;
+                }}
+              >
+                {t("Add to shortlist", "加入岗位名单")}
+              </button>
+            )}
+          </article>
+        ))}
+        {!found.length && (
+          <p>
+            {t(
+              "No results. Try a shorter term or add a source excerpt.",
+              "暂无结果，试试较短的关键词，或录入一条有来源的摘录。",
+            )}
+          </p>
+        )}
+      </div>
     </>
   );
 }
@@ -511,6 +744,7 @@ function stageName(v: Lead["stage"], t: T) {
   }[v];
 }
 function Outreach({
+  base,
   demo,
   c,
   r,
@@ -521,6 +755,7 @@ function Outreach({
   s,
 }: {
   demo: boolean;
+  base: string;
   c: Contact;
   r: Role;
   l: Lead;
@@ -530,6 +765,7 @@ function Outreach({
   s: RecruitingState;
 }) {
   const [draft, D] = useState(l.draft);
+  const [copied, setCopied] = useState<string | null>(null);
   const [stage, setStage] = useState(l.stage);
   const clientStage = ["presented", "interview", "offer", "placed"].includes(
     stage,
@@ -583,7 +819,7 @@ function Outreach({
           <RecruitResearch
             role={r}
             contact={c}
-            base="#/recruit"
+            base={base}
             {...{ s, t, save }}
           />
         </details>
@@ -646,6 +882,7 @@ function Outreach({
         <label>
           {t("Message draft", "联系话术")}
           <textarea
+            name="draft"
             aria-label={t("Message draft", "联系话术")}
             maxLength={12000}
             value={draft}
@@ -717,17 +954,50 @@ function Outreach({
           {t("Save outreach", "保存联系记录")}
         </button>
       </form>
-      {l.next && l.stage !== "closed" && l.stage !== "placed" && <p><a href={(demo ? "#/demo-recruit" : "#/recruit") + "/follow"}>{t("View scheduled follow-ups", "查看已安排的跟进")} →</a></p>}
-      <ChannelOutreach
-        key={c.id + ":" + idx}
-        role={r}
-        {...{ c, t, zh, draft, demo }}
-        evidence={selected?.excerpt || ""}
-        appendNote={(value) =>
-          setNote((current) => [current, value].filter(Boolean).join("\n\n"))
-        }
-        setDraft={D}
-      />
+      {l.next && l.stage !== "closed" && l.stage !== "placed" && (
+        <p>
+          <a href={base + "/follow"}>
+            {t("View scheduled follow-ups", "查看已安排的跟进")} →
+          </a>
+        </p>
+      )}
+      {base === webBase ? (
+        <button
+          type="button"
+          disabled={!draft.trim()}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(draft);
+              setCopied(draft);
+            } catch {
+              document
+                .querySelector<HTMLTextAreaElement>('textarea[name="draft"]')
+                ?.select();
+              alert(
+                t(
+                  "Select the message and copy it manually.",
+                  "请选中话术后手动复制。",
+                ),
+              );
+            }
+          }}
+        >
+          {copied === draft
+            ? t("Copied · not sent", "已复制，未发送")
+            : t("Copy draft", "复制话术")}
+        </button>
+      ) : (
+        <ChannelOutreach
+          key={c.id + ":" + idx}
+          role={r}
+          {...{ c, t, zh, draft, demo }}
+          evidence={selected?.excerpt || ""}
+          appendNote={(value) =>
+            setNote((current) => [current, value].filter(Boolean).join("\n\n"))
+          }
+          setDraft={D}
+        />
+      )}
     </>
   );
 }
@@ -816,6 +1086,9 @@ export function StartWorkspace({
             >
               {t("Find people for a role", "为岗位找人")}
             </a>
+            {tour && (
+              <a href={webBase}>{t("Use my own role", "用真实岗位找人")} →</a>
+            )}
           </article>
           <article className="box rec-box">
             <h2>{t("Job search", "个人求职")}</h2>
@@ -847,6 +1120,7 @@ export default function Recruiter({
   t,
   zh,
   demo,
+  web = false,
   toggle,
   theme,
   dark,
@@ -855,6 +1129,7 @@ export default function Recruiter({
   t: T;
   zh: boolean;
   demo: boolean;
+  web?: boolean;
   toggle: () => void;
   theme: () => void;
   dark: boolean;
@@ -862,7 +1137,7 @@ export default function Recruiter({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [hash]);
-  const base = demo ? "#/demo-recruit" : "#/recruit";
+  const base = web ? webBase : demo ? "#/demo-recruit" : "#/recruit";
   const [, , page = "roles", id, contactId] = hash.split("/");
   const [s, S] = useState<RecruitingState | null>(null),
     [error, E] = useState(""),
@@ -878,6 +1153,14 @@ export default function Recruiter({
           S(loadDemo(zh));
           return;
         }
+        if (web) {
+          const { revision, state } = await browserWorkspace();
+          if (active) {
+            tag.current = revision;
+            S(state);
+          }
+          return;
+        }
         const resp = await fetch("/api/v1/recruiting");
         if (!resp.ok) throw Error();
         const state = await resp.json();
@@ -888,10 +1171,15 @@ export default function Recruiter({
       } catch {
         if (active)
           E(
-            t(
-              "Could not open recruiter records. Reload to retry.",
-              "未能打开猎头资料，请刷新重试。",
-            ),
+            web
+              ? t(
+                  "Cannot open browser storage. Check site data permissions and reopen this workspace. Your saved records have not been replaced.",
+                  "无法打开浏览器存储，请检查网站数据权限后重新打开工作台。未覆盖原有资料。",
+                )
+              : t(
+                  "Could not open recruiter records. Reload to retry.",
+                  "未能打开猎头资料，请刷新重试。",
+                ),
           );
       }
     }
@@ -899,7 +1187,7 @@ export default function Recruiter({
     return () => {
       active = false;
     };
-  }, [demo, demo && zh]);
+  }, [demo, web, demo && zh]);
   useEffect(() => {
     V("");
   }, [hash]);
@@ -911,7 +1199,13 @@ export default function Recruiter({
     V("");
     try {
       if (demo) sessionStorage.setItem(sessionKey, JSON.stringify(data));
-      else {
+      else if (web) {
+        const result = await browserWorkspace({
+          revision: tag.current,
+          state: data,
+        });
+        tag.current = result.revision;
+      } else {
         const resp = await fetch("/api/v1/recruiting", {
           method: "PUT",
           headers: {
@@ -936,15 +1230,32 @@ export default function Recruiter({
       V(
         demo
           ? t("Saved in demo tab", "已保存在演示标签页")
-          : t("Saved locally", "已保存在本机"),
+          : web
+            ? t("Saved in this browser", "已保存到此浏览器")
+            : t("Saved locally", "已保存在本机"),
       );
       return true;
-    } catch {
+    } catch (err) {
       E(
-        t(
-          "Save failed. Check the fields and try again.",
-          "保存失败，请核对字段后重试。",
-        ),
+        err instanceof StaleWorkspace
+          ? t(
+              "Another tab changed this workspace. Copy your edits and reload.",
+              "其他标签页已更新，请复制当前编辑后刷新。",
+            )
+          : err instanceof InvalidRecords
+            ? t(
+                "Check required fields, length, dates and consent.",
+                "请检查必填内容、长度、日期和披露授权。",
+              )
+            : web
+              ? t(
+                  "Could not save. Check site storage permissions and available space. Export your saved data before leaving.",
+                  "未保存。请检查浏览器存储权限和空间，离开前请导出已有资料。",
+                )
+              : t(
+                  "Save failed. Check the fields and try again.",
+                  "保存失败，请核对字段后重试。",
+                ),
       );
       return false;
     } finally {
@@ -995,17 +1306,25 @@ export default function Recruiter({
       >
         <Brand zh={zh} />
         <div className="rail-navigation">
-          <a className="community-link" href={lastWorkspace(demo, false)}>
-            {t("Switch to job seeker", "切换到求职工作台")}{" "}
-            <span aria-hidden="true">→</span>
-          </a>
+          {web ? (
+            <a className="community-link" href="#/">
+              {t("Back to home", "返回首页")} →
+            </a>
+          ) : (
+            <a className="community-link" href={lastWorkspace(demo, false)}>
+              {t("Switch to job seeker", "切换到求职工作台")}{" "}
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
           {nav("roles", rolesName, BriefcaseBusiness)}
           {nav("sourcing", t("External search", "外部寻访"), Search)}
           {nav("contacts", people, Users)}
           {nav("follow", tasks, CalendarClock)}
         </div>
         <WorkspaceSupport t={t} />
-        {nav("channels", t("Channels", "渠道连接"), Settings)}
+        {web
+          ? nav("backup", t("Data & backup", "数据与备份"), Settings)
+          : nav("channels", t("Channels", "渠道连接"), Settings)}
       </aside>
       <div className="body">
         <header className="bar">
@@ -1045,11 +1364,17 @@ export default function Recruiter({
               <a href="#/install">{t("Install", "安装")} ↗</a>
             </>
           ) : (
-            <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
+            <strong>
+              {web
+                ? t("Browser workspace", "猎头网页版")
+                : t("Recruiter workspace", "猎头工作台")}
+            </strong>
           )}
-          <small className="save-status" role="status">
-            {busy ? t("Saving…", "保存中…") : status}
-          </small>
+          {!web && (
+            <small className="save-status" role="status">
+              {busy ? t("Saving…", "保存中…") : status}
+            </small>
+          )}
           <div className="grow" />
           <Support t={t} mobile />
           <button
@@ -1083,15 +1408,39 @@ export default function Recruiter({
           </button>
         </header>
         <main className="work rec-layout">
+          {web && (
+            <div className="rec-banner web-strip">
+              <span role="status">
+                {busy
+                  ? t("Saving…", "保存中…")
+                  : status ||
+                    t(
+                      "Browser storage only · back up regularly",
+                      "仅此浏览器保存 · 请定期备份",
+                    )}
+              </span>
+              <a href={base + "/backup"}>{t("Manage data", "管理数据")} →</a>
+            </div>
+          )}
           {demo && (
             <div className="rec-banner rec-demo">
-              <span>{t("Fictional demo · use sample details only.","虚构演示 · 请仅填写虚构资料。")}</span>
+              <a href={webBase}>{t("Use my own role", "用真实岗位找人")} →</a>
+              <span>
+                {t(
+                  "Fictional demo · use sample details only.",
+                  "虚构演示 · 请仅填写虚构资料。",
+                )}
+              </span>
               <ShareRole key={String(zh)} t={t} />
               <RecruitDemoFeedback t={t} />
             </div>
           )}
           {error && (
-            <p role="alert" className="warning">
+            <p
+              role="alert"
+              className="warning"
+              ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+            >
               {error}
             </p>
           )}
@@ -1100,9 +1449,31 @@ export default function Recruiter({
               disabled={busy}
               key={page + "/" + (id || "") + "/" + (contactId || "")}
             >
-              {page === "sourcing" ? (
+              {web && page === "sourcing" ? (
+                <>
+                  <h1>{t("Choose a role to search", "选择岗位开始寻访")}</h1>
+                  <p>
+                    {t(
+                      "Search papers or merged pull requests and save only the people you verify.",
+                      "查论文或已合并的代码贡献，核对后再加入名单。",
+                    )}
+                  </p>
+                  {s.roles.map((r) => (
+                    <a
+                      key={r.id}
+                      className="rec-row"
+                      href={base + "/role/" + r.id}
+                    >
+                      {r.title} · {r.client} →
+                    </a>
+                  ))}
+                  <a className="btn primary" href={base + "/new"}>
+                    {t("New search assignment", "新建寻访岗位")}
+                  </a>
+                </>
+              ) : page === "sourcing" ? (
                 <RemoteSearch {...{ s, t, save, base, zh }} />
-              ) : page === "channels" ? (
+              ) : page === "channels" && !web ? (
                 <Channels {...{ t, demo }} />
               ) : page === "contacts" ? (
                 <>
@@ -1114,12 +1485,21 @@ export default function Recruiter({
                   <a href={base + "/sourcing"}>
                     {t("Find new people online", "去外部渠道找新人")} →
                   </a>
-                  <Contacts {...{ s, t, save }} />
+                  <Contacts {...{ s, t, save, web }} />
                 </>
               ) : page === "new" ? (
                 <>
                   <h1>{t("New search assignment", "新建寻访岗位")}</h1>
+                  {web && (
+                    <p>
+                      {t(
+                        "Paste a real brief. Use an alias and omit confidential details. You choose which search terms to send later.",
+                        "粘贴真实 JD，建议使用代号并去掉保密信息。下一步由你选择公开检索词。",
+                      )}
+                    </p>
+                  )}
                   <RoleForm
+                    web={web}
                     t={t}
                     create={async (r) => {
                       if (await save({ ...s, roles: [...s.roles, r] }))
@@ -1133,6 +1513,7 @@ export default function Recruiter({
                 <>
                   <a href={base + "/role/" + role.id}>← {role.title}</a>
                   <Outreach
+                    base={base}
                     demo={demo}
                     {...{ s, t, zh, save }}
                     r={role}
@@ -1169,30 +1550,98 @@ export default function Recruiter({
                 </>
               ) : (
                 <>
-                  <h1>{rolesName}</h1>
-                  <p>
-                    {t(
-                      "Start with the problem your client needs someone to solve.",
-                      "从客户需要这个人解决的问题开始。",
-                    )}
-                  </p>
-                  <a className="btn primary" href={base + "/new"}>
-                    {t("New search assignment", "新建寻访岗位")}
-                  </a>
-                  {s.roles.map((r) => (
-                    <a
-                      className="rec-row"
-                      href={base + "/role/" + r.id}
-                      key={r.id}
-                    >
-                      <strong>{r.title}</strong>
-                      <span>
-                        {r.client} · {r.task} →
-                      </span>
-                    </a>
-                  ))}
-                  {!demo && (
-                    <details className="box rec-box">
+                  {web && page === "backup" ? (
+                    <>
+                      <a href={base}>← {rolesName}</a>
+                      <h1>{t("Data & backup", "数据与备份")}</h1>
+                      <p>
+                        {t(
+                          "This browser profile stores records without a password. No cloud sync. Clearing site data or closing a private window can erase them. Use a trusted device and protect your exported file.",
+                          "资料未单独加密，只保存在这个浏览器的当前用户下，不做云同步。清除网站数据或关闭隐私窗口可能丢失资料。请使用可信设备，妥善保管导出的文件。",
+                        )}
+                      </p>
+                      <p>
+                        {rolesName} · {s.roles.length}　{people} ·{" "}
+                        {s.contacts.length}　{tasks} · {follow.length}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h1>{rolesName}</h1>
+                      {web ? (
+                        <p>
+                          {t(
+                            "Start with a real job description. Check papers and code, draft an introduction and choose when to follow up. No sign-in or AI key.",
+                            "从真实职位描述开始，核对论文和代码贡献，准备开场白和下次跟进。无需注册或 AI 密钥。",
+                          )}
+                        </p>
+                      ) : (
+                        <p>
+                          {t(
+                            "Start with the problem your client needs someone to solve.",
+                            "从客户需要这个人解决的问题开始。",
+                          )}
+                        </p>
+                      )}
+                      <a className="btn primary" href={base + "/new"}>
+                        {t("New search assignment", "新建寻访岗位")}
+                      </a>
+                      {s.roles.map((r) => (
+                        <a
+                          className="rec-row"
+                          href={base + "/role/" + r.id}
+                          key={r.id}
+                        >
+                          <strong>{r.title}</strong>
+                          <span>
+                            {r.client} ·{" "}
+                            {web
+                              ? t("Shortlisted", "已入选") +
+                                " " +
+                                s.leads.filter((l) => l.role === r.id).length
+                              : r.task}{" "}
+                            →
+                          </span>
+                        </a>
+                      ))}
+                      {web && !s.roles.length && (
+                        <div className="web-steps">
+                          <article>
+                            <b>01</b>
+                            <h3>{t("Describe the role", "粘贴岗位")}</h3>
+                            <p>
+                              {t(
+                                "Use a client alias. Select only public keywords to search.",
+                                "客户可用代号，自选公开检索词。",
+                              )}
+                            </p>
+                          </article>
+                          <article>
+                            <b>02</b>
+                            <h3>{t("Check the source", "核对成果")}</h3>
+                            <p>
+                              {t(
+                                "Check authorship and add evidence to your shortlist.",
+                                "从论文署名、已合并 PR 或已有联系人里筛选。",
+                              )}
+                            </p>
+                          </article>
+                          <article>
+                            <b>03</b>
+                            <h3>{t("Plan the conversation", "安排跟进")}</h3>
+                            <p>
+                              {t(
+                                "Review the draft and set a date. Nothing is sent for you.",
+                                "按依据起草话术，设置日期。不会自动发送。",
+                              )}
+                            </p>
+                          </article>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {!demo && (!web || page === "backup") && (
+                    <details open={web || undefined} className="box rec-box">
                       <summary>{t("Recruiter backup", "猎头资料备份")}</summary>
                       <button
                         onClick={() =>
@@ -1201,7 +1650,7 @@ export default function Recruiter({
                             JSON.stringify(
                               { workspace: "recruiting", version: 1, state: s },
                               null,
-                              2,
+                              web ? 0 : 2,
                             ),
                           )
                         }
@@ -1218,13 +1667,12 @@ export default function Recruiter({
                             e.target.value = "";
                             if (!file) return;
                             try {
+                              if (file.size > backupLimit) throw Error();
                               const b = JSON.parse(await file.text());
                               if (
                                 b.workspace !== "recruiting" ||
                                 b.version !== 1 ||
-                                !Array.isArray(b.state?.roles) ||
-                                !Array.isArray(b.state.contacts) ||
-                                !Array.isArray(b.state.leads)
+                                !validRecruiting(b.state)
                               )
                                 throw Error();
                               if (
@@ -1248,6 +1696,34 @@ export default function Recruiter({
                         />
                       </label>
                     </details>
+                  )}
+                  {web && page === "backup" && (
+                    <div className="box rec-box">
+                      <h3>{t("Clear this workspace", "清空网页版资料")}</h3>
+                      <p>
+                        {t(
+                          "Export a backup first. Desktop and demo records are separate.",
+                          "建议先导出备份。不会影响桌面版或虚构演示。",
+                        )}
+                      </p>
+                      <button
+                        disabled={!s.contacts.length && !s.roles.length}
+                        onClick={async () => {
+                          if (
+                            confirm(
+                              t(
+                                "Permanently erase all roles, contacts and follow-ups in this browser workspace?",
+                                "确认永久删除此网页版的全部岗位、联系人和跟进记录？",
+                              ),
+                            ) &&
+                            (await save(emptyRecruiting()))
+                          )
+                            location.hash = base;
+                        }}
+                      >
+                        {t("Delete browser records", "删除网页版本地资料")}
+                      </button>
+                    </div>
                   )}
                 </>
               )}

@@ -136,6 +136,7 @@ src/recruiting.ts
 src/signals.ts
 src/style.css
 src/vocabulary.js
+src/webRecruit.ts
 start.sh
 tests/application.test.mjs
 tests/craft.spec.ts
@@ -159,6 +160,7 @@ tests/test_library.py
 tests/test_recruit_channels.py
 tests/test_release.py
 tests/test_scan.py
+tests/web-recruit.spec.ts
 tests/workspace.spec.ts
 tsconfig.json
 vite.config.js

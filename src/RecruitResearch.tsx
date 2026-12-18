@@ -1,3 +1,4 @@
+import { webBase, suggestions, searchPublic } from "./webRecruit";
 import { useState } from "react";
 import { api } from "./common";
 import {
@@ -32,6 +33,7 @@ const peopleSearch = (q: string) =>
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 
 export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
+  const web = base === webBase;
   const demo = base === "#/demo-recruit";
   function example(): Work {
     const paper = kind === "paper";
@@ -63,9 +65,9 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
       date: "2026-04-09",
     };
   }
-  const keywords = roleKeywords(role);
+  const keywords = web ? suggestions(role) : roleKeywords(role);
   const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
-  const [query, Q] = useState(contact ? "" : keywords[0] || "");
+  const [query, Q] = useState(contact || web ? "" : keywords[0] || "");
   const [repo, R] = useState(""),
     [busy, B] = useState(false),
     [error, E] = useState("");
@@ -171,6 +173,10 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     B(true);
     reset();
     try {
+      if (web && kind !== "linkedin") {
+        W(await searchPublic(kind, query.trim(), repo.trim()));
+        return;
+      }
       W(
         await api("recruit-tools/artifacts", {
           kind,
@@ -180,6 +186,20 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
         }),
       );
     } catch (e) {
+      if (web) {
+        E(
+          String(e) === "Error: repo"
+            ? t(
+                "Use owner/repository or leave it blank.",
+                "请填 所有者/仓库名，或留空。",
+              )
+            : t(
+                "Search unavailable or rate limited. Try the original site or add a source manually.",
+                "暂时无法查询或已达限额。请打开原站检索，或手动录入来源。",
+              ),
+        );
+        return;
+      }
       let msg = String(e).replace(/^Error: /, "");
       try {
         msg = JSON.parse(msg).detail || msg;
@@ -321,7 +341,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
   };
   return (
     <section className="box rec-box">
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} className={web ? "web-research" : undefined}>
         <h2>
           {contact
             ? t("Verify another source", "核对更多来源")
@@ -339,7 +359,9 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             }}
           >
             <option value="paper">
-              {t("arXiv papers and authors", "arXiv 论文与作者")}
+              {web
+                ? t("Crossref papers and authors", "Crossref 论文与作者")
+                : t("arXiv papers and authors", "arXiv 论文与作者")}
             </option>
             <option value="pr">
               {t("Merged GitHub contributions", "GitHub 已合并贡献")}
@@ -382,9 +404,11 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
           >
             {kind === "pr" && (
               <label>
-                {t("GitHub repository", "GitHub 仓库")}
+                {web
+                  ? t("GitHub repository (optional)", "GitHub 仓库（选填）")
+                  : t("GitHub repository", "GitHub 仓库")}
                 <input
-                  required
+                  required={!web}
                   maxLength={160}
                   value={repo}
                   placeholder="vllm-project/vllm"
@@ -396,10 +420,19 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               </label>
             )}
             <label>
+              {web && (
+                <small>
+                  {t(
+                    "Choose a skill or type a term. Only the public query goes to the selected site.",
+                    "选技能词或手动输入，仅在查询时向所选网站发送检索条件。",
+                  )}
+                </small>
+              )}
               {t("Public search terms", "公开检索词")}
               <input
                 maxLength={160}
                 value={query}
+                aria-label={t("Public search terms", "公开检索词")}
                 disabled={busy}
                 onChange={(e) => {
                   reset();
@@ -414,9 +447,26 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                     type="button"
                     disabled={busy}
                     key={k}
+                    aria-pressed={
+                      web
+                        ? (" " + query + " ").includes(" " + k + " ")
+                        : undefined
+                    }
                     onClick={() => {
                       reset();
-                      Q(k);
+                      if (!web) Q(k);
+                      else {
+                        const full = " " + query.trim() + " ",
+                          chip = " " + k + " ";
+                        Q(
+                          (full.includes(chip)
+                            ? full.replace(chip, " ")
+                            : full + k
+                          )
+                            .trim()
+                            .slice(0, 160),
+                        );
+                      }
                     }}
                   >
                     {k}
@@ -426,7 +476,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             )}
             {kind === "linkedin" ? (
               <a
-                href={peopleSearch(contact?.name || query)}
+                href={peopleSearch(web ? query : contact?.name || query)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -434,18 +484,22 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               </a>
             ) : (
               <>
-                <small>
-                  {kind === "paper" && contact
-                    ? t("arXiv author query: ", "发送给 arXiv 的作者：") +
-                      contact.name
-                    : t(
-                        "Only the visible query is sent to the selected public source.",
-                        "仅将以上检索条件发送给所选公开来源。",
-                      )}
-                </small>
+                {!web && (
+                  <small>
+                    {kind === "paper" && contact && !web
+                      ? t("arXiv author query: ", "发送给 arXiv 的作者：") +
+                        contact.name
+                      : t(
+                          "Only the visible query is sent to the selected public source.",
+                          "仅将以上检索条件发送给所选公开来源。",
+                        )}
+                  </small>
+                )}
                 <button
+                  className={web ? "primary" : undefined}
                   disabled={
-                    busy || (!query.trim() && !(contact && kind === "paper"))
+                    busy ||
+                    (!query.trim() && !(contact && !web && kind === "paper"))
                   }
                 >
                   {busy
@@ -456,36 +510,121 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             )}
           </form>
         )}
+        {web && (
+          <div className="actions">
+            {query.trim() && kind !== "linkedin" && (
+              <a
+                rel="noreferrer"
+                target="_blank"
+                href={
+                  kind === "pr"
+                    ? "https://github.com/search?type=pullrequests&q=" +
+                      encodeURIComponent(
+                        "is:pr is:merged " +
+                          (repo.trim() ? "repo:" + repo.trim() + " " : "") +
+                          query.trim(),
+                      )
+                    : "https://arxiv.org/search/?searchtype=all&query=" +
+                      encodeURIComponent(query.trim())
+                }
+              >
+                {kind === "pr"
+                  ? t("Open GitHub search", "打开 GitHub 检索")
+                  : t("Search on arXiv", "去 arXiv 检索")}{" "}
+                ↗
+              </a>
+            )}
+            {!contact && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => {
+                  const manual =
+                    document.querySelector<HTMLDetailsElement>("#web-manual");
+                  if (manual) {
+                    manual.open = true;
+                    manual.scrollIntoView({ block: "center" });
+                    manual.querySelector("input")?.focus();
+                  }
+                }}
+              >
+                {t("Enter evidence manually", "手动录入依据")} →
+              </button>
+            )}
+          </div>
+        )}
         {works && (
           <>
             <p role="status">
               {t("Works found", "找到成果")} · {works.length}
             </p>
-            {works.map((v) => (
-              <article key={v.source} className="rec-evidence">
-                {demo ? (
-                  <strong>{v.title}</strong>
-                ) : (
-                  <a href={v.source} target="_blank" rel="noreferrer">
-                    {v.title}
-                  </a>
+            {web && !works.length && (
+              <p>
+                {t(
+                  "No results. Try fewer terms or search the original site.",
+                  "没有结果，请减少关键词或使用原站检索。",
                 )}
-                <p>
-                  {v.date} · {v.authors.slice(0, 6).join(", ")}
-                  {v.authors.length > 6 ? " …" : ""}
-                </p>
-                <button onClick={() => selectWork(v)}>
-                  {t("Review attribution", "查看署名和依据")}
-                </button>
-              </article>
-            ))}
+              </p>
+            )}
+            {(!web || !work) &&
+              works.map((v) => (
+                <article key={v.source} className="rec-evidence">
+                  {demo ? (
+                    <strong>{v.title}</strong>
+                  ) : (
+                    <a href={v.source} target="_blank" rel="noreferrer">
+                      {v.title}
+                    </a>
+                  )}
+                  <p>
+                    {v.date} · {v.authors.slice(0, 6).join(", ")}
+                    {v.authors.length > 6 ? " …" : ""}
+                  </p>
+                  <button onClick={() => selectWork(v)}>
+                    {t("Review attribution", "查看署名和依据")}
+                  </button>
+                </article>
+              ))}
           </>
         )}
         {(work || kind === "linkedin") && (
-          <div className="box rec-box" key={work?.source || kind}>
+          <div
+            className="box rec-box"
+            key={work?.source || kind}
+            ref={
+              web && work
+                ? (el) => {
+                    if (el && !el.dataset.shown) {
+                      el.dataset.shown = "1";
+                      el.scrollIntoView({ block: "center" });
+                    }
+                  }
+                : undefined
+            }
+          >
             {work && (
               <>
+                {web && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      A(null);
+                      N("");
+                      L("");
+                      X("");
+                      setAssessment("");
+                      setPublicName("");
+                    }}
+                  >
+                    ← {t("All results", "返回全部结果")}
+                  </button>
+                )}
                 <h3>{work.title}</h3>
+                {web && (
+                  <a href={work.source} target="_blank" rel="noreferrer">
+                    {t("Check original source", "核对原始来源")} ↗
+                  </a>
+                )}
                 {work.excerpt ? (
                   <p>{work.excerpt}</p>
                 ) : (
@@ -565,12 +704,14 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                     />
                   </label>
                 )}
-                <button type="button" onClick={() => void loadGitInfo()}>
-                  {t(
-                    "Read author’s public GitHub profile",
-                    "读取作者公开 GitHub 资料",
-                  )}
-                </button>
+                {!web && (
+                  <button type="button" onClick={() => void loadGitInfo()}>
+                    {t(
+                      "Read author’s public GitHub profile",
+                      "读取作者公开 GitHub 资料",
+                    )}
+                  </button>
+                )}
                 {gitInfo && (
                   <p>
                     {[gitInfo.name, gitInfo.company]

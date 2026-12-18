@@ -297,7 +297,8 @@ function Guide({ topic, lang }) {
               <h1>{heading}</h1>
               <p>{guide.summary}</p>
               <div className="actions">
-                <a className="try" href={demo}>
+                {hiring && <a className="try" href={home+"#/web-recruit"}>{t("Use my own role","用真实岗位找人")} →</a>}
+                <a className={hiring ? "" : "try"} href={demo}>
                   {guide.action} →
                 </a>
                 <a href={home + "#/install"}>

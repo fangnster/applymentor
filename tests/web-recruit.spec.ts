@@ -1,0 +1,298 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const web = "./?lang=zh#/web-recruit";
+const link = (p: Page, name: string) =>
+  p.getByRole("link", { name, exact: true });
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+const canary = "PrivateBrief-227";
+const errors = new WeakMap<Page, string[]>();
+test.beforeEach(async ({ page }) => {
+  const messages: string[] = [];
+  errors.set(page, messages);
+  page.on("pageerror", (e) => messages.push(e.message));
+  page.on("console", (m) => {
+    if (["warning", "error"].includes(m.type())) messages.push(m.text());
+  });
+});
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed())
+    await expect(page.locator("vite-error-overlay")).toHaveCount(0);
+  expect(errors.get(page)).toEqual([]);
+});
+
+async function role(p: Page) {
+  await link(p, "新建寻访岗位").click();
+  await p.getByLabel("岗位名称").fill("推理优化工程师");
+  await p
+    .getByLabel("职位描述或核心要求")
+    .fill("优化 vLLM ROCm 批处理，降低延迟。" + canary);
+  await p.getByLabel("客户代号").fill("云杉 QA");
+  await button(p, "创建寻访岗位").click();
+  await expect(
+    p.getByRole("heading", { name: "推理优化工程师" }),
+  ).toBeVisible();
+  await expect(p.getByLabel("公开检索词")).toHaveValue("");
+}
+async function capture(p: Page, id: string) {
+  await expect(p.locator("main")).toBeVisible();
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  const dest = process.env.APPLYMENTOR_SCREEN_DIR;
+  if (dest)
+    await p.screenshot({ path: dest + "/" + id + ".png", fullPage: false });
+}
+
+test("web recruiter real role saves locally, validates backup, restores and clears", async ({
+  page: p,
+  context,
+}) => {
+  const outbound: string[] = [];
+  await context.route("**/*", async (r) => {
+    const req = r.request(),
+      u = new URL(req.url());
+    if (
+      u.pathname.includes("/api/") ||
+      u.origin !==
+        new URL(p.url() === "about:blank" ? req.url() : p.url()).origin ||
+      req.method() !== "GET" ||
+      req.url().includes(canary)
+    ) {
+      outbound.push(req.method() + " " + u.pathname);
+      return r.abort();
+    }
+    return r.continue();
+  });
+  await p.setViewportSize({ width: 1366, height: 860 });
+  await p.goto("./?lang=zh");
+  await p
+    .getByRole("link", { name: /用真实岗位找人/ })
+    .first()
+    .click();
+  await expect(p).toHaveURL(/#\/web-recruit$/);
+  await expect(p).toHaveTitle(/千里策/);
+  await capture(p, "web-home");
+  await role(p);
+  await capture(p, "web-role");
+  await p.getByText("凭已有依据直接加入名单").click();
+  await p.getByLabel("姓名或代号").fill("阿禾 QA");
+  await p.getByLabel("来源或公开链接").fill("公开演讲");
+  await p.getByLabel("经历原文摘录").fill("用 vLLM 改进 ROCm 推理延迟");
+  await button(p, "保存并准备联系").click();
+  await button(p, "生成话术和复核安排").click();
+  await expect(p.getByLabel("联系话术")).toHaveValue(/阿禾 QA.*vLLM/);
+  await p.getByLabel("下次跟进日期").fill("2027-01-20");
+  await p.getByLabel("本岗位联系状态").selectOption("presented");
+  await button(p, "保存联系记录").click();
+  await expect(p.getByLabel("本人确认披露日期")).toBeFocused();
+  await p.getByLabel("本岗位联系状态").selectOption("replied");
+  await button(p, "保存联系记录").click();
+  await expect(p.getByText("已保存到此浏览器", { exact: true })).toBeVisible();
+  await p.getByRole("link", { name: /查看已安排的跟进/ }).click();
+  await expect(p.getByText(/2027-01-20/)).toBeVisible();
+  await p.goto("./?lang=zh#/demo-recruit");
+  await expect(p.getByText(/云杉 QA/)).toHaveCount(0);
+  await p.close();
+  const a = await context.newPage();
+  await a.goto(web);
+  await a.getByRole("link", { name: /推理优化工程师/ }).click();
+  await a.getByRole("link", { name: /阿禾 QA/ }).click();
+  await expect(a.getByLabel("本岗位联系状态")).toHaveValue("replied");
+  await expect(a.getByLabel("下次跟进日期")).toHaveValue("2027-01-20");
+  await link(a, "数据与备份").click();
+  const downloaded = a.waitForEvent("download");
+  await button(a, "导出猎头资料").click();
+  const file = await (await downloaded).path();
+  await a.getByLabel("恢复猎头备份").setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        workspace: "recruiting",
+        version: 1,
+        state: { roles: [], contacts: [], leads: [{ role: "ghost" }] },
+      }),
+    ),
+  });
+  await expect(a.getByRole("alert")).toContainText("无效");
+  await expect(a.getByText(/联系人 · 1/)).toBeVisible();
+  a.on("dialog", (d) => d.accept());
+  await button(a, "删除网页版本地资料").click();
+  await expect(a.getByText(/云杉 QA/)).toHaveCount(0);
+  await link(a, "数据与备份").click();
+  await a.getByLabel("恢复猎头备份").setInputFiles(file!);
+  await expect(a.getByText(/联系人 · 1/)).toBeVisible();
+  await a.reload();
+  await link(a, "待跟进").click();
+  await expect(a.getByText(/2027-01-20/)).toBeVisible();
+  expect(outbound).toEqual([]);
+});
+test("web recruiter sends only approved terms and prevents stale writes", async ({
+  page: p,
+  context,
+}) => {
+  const queries: string[] = [];
+  await p.route("https://api.github.com/**", async (r) => {
+    const req = r.request();
+    expect(req.headers().referer).toBeUndefined();
+    queries.push(new URL(req.url()).searchParams.get("q")!);
+    await r.fulfill({
+      json: {
+        items: [
+          {
+            title: "Improve ROCm",
+            body: "vLLM scheduler",
+            html_url: "https://github.com/example/qa/pull/9",
+            user: { login: "example-qa", type: "User" },
+            pull_request: { merged_at: "2026-01-04T16:00:00Z" },
+          },
+        ],
+      },
+    });
+  });
+  await p.goto(web);
+  await role(p);
+  await p.getByLabel("寻访方式").selectOption("pr");
+  await button(p, "ROCm").click();
+  await p.getByLabel(/GitHub 仓库/).fill("example/qa");
+  expect(queries).toEqual([]);
+  await button(p, "检索真实成果").click();
+  await button(p, "查看署名和依据").click();
+  expect(queries).toEqual([
+    "is:pr is:merged archived:false repo:example/qa ROCm",
+  ]);
+  await button(p, "确认人选并加入本岗位").click();
+  await expect(p.getByRole("heading", { name: "example-qa" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(p.url());
+  await other.getByLabel("沟通记录").fill("old tab");
+  await p.getByLabel("沟通记录").fill("new tab");
+  await button(p, "保存联系记录").click();
+  await expect(p.getByText("已保存到此浏览器", { exact: true })).toBeVisible();
+  await button(other, "保存联系记录").click();
+  await expect(other.getByRole("alert")).toContainText("其他标签页");
+  await other.reload();
+  await expect(other.getByLabel("沟通记录")).toHaveValue("new tab");
+});
+test("web recruiter phone layout and English publication attribution", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("./?lang=en#/web-recruit");
+  await expect(p).toHaveTitle(/ApplyMentor/);
+  await capture(p, "web-mobile");
+  await link(p, "New search assignment").click();
+  await p.getByLabel("Role title").fill("Inference engineer");
+  await p.getByLabel("Job description").fill("ML inference ROCm");
+  await button(p, "Create search").click();
+  await p.route("https://api.crossref.org/**", async (r) => {
+    expect(new URL(r.request().url()).searchParams.get("query.title")).toEqual(
+      "inference",
+    );
+    await r.fulfill({
+      json: {
+        message: {
+          items: [
+            {
+              title: ["Reducing latency"],
+              DOI: "10.1234/test",
+              author: [
+                { given: "Kai", family: "QA" },
+                { given: "Sam", family: "QA" },
+              ],
+            },
+          ],
+        },
+      },
+    });
+  });
+  await button(p, "inference").click();
+  await button(p, "Find contributions").click();
+  await button(p, "Review attribution").click();
+  await p.getByLabel("Attributed author").selectOption({ label: "Sam QA" });
+  await button(p, "Confirm person and add to role").click();
+  await button(p, "Prepare draft and review plan").click();
+  await expect(p.getByLabel("Message draft")).toHaveValue(
+    /Sam QA.*co-authored paper/,
+  );
+  await capture(p, "web-mobile-review");
+  await button(p, "Save outreach").click();
+  await expect(p.getByRole("link", { name: /View scheduled/ })).toBeVisible();
+});
+
+if (process.env.APPLYMENTOR_LIVE_SOURCES) {
+  for (const kind of ["pr", "paper"]) {
+    test("web recruiter public search " + kind, async ({ page: p }) => {
+      await p.goto(web);
+      await role(p);
+      await p.getByLabel("寻访方式").selectOption(kind);
+      const route =
+        kind === "paper"
+          ? "https://api.crossref.org/works?"
+          : "https://api.github.com/search/issues?";
+      if (kind === "pr")
+        await p.getByLabel(/GitHub 仓库/).fill("vllm-project/vllm");
+      await p
+        .getByLabel("公开检索词")
+        .fill(kind === "pr" ? "ROCm" : "LLM inference");
+      const response = p.waitForResponse((r) => r.url().startsWith(route), {
+        timeout: 19000,
+      });
+      await button(p, "检索真实成果").click();
+      const resp = await response;
+      expect(resp.status()).toBe(200);
+      expect(resp.url()).not.toContain(canary);
+      const count = p.getByRole("button", { name: "查看署名和依据" });
+      await expect(count.first()).toBeVisible();
+      console.log(kind, "verified public results", await count.count());
+      await count.first().click();
+      await expect(p.getByRole("link", { name: /核对原始来源/ })).toBeVisible();
+      // No public person, contact or work is saved into a shortlist.
+    });
+  }
+}
+
+test("web recruiter handles unavailable storage without accepting data", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new Error("Unavailable");
+      },
+    });
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Blocked");
+      },
+    });
+  });
+  await p.goto(web);
+  await expect(p.getByRole("alert")).toContainText("无法打开浏览器存储");
+  await expect(link(p, "新建寻访岗位")).toHaveCount(0);
+});
+test("web recruiter can correct and forget a role without affecting contacts", async ({
+  page: p,
+}) => {
+  await p.goto(web);
+  await role(p);
+  await button(p, "岗位要求").click();
+  await p.getByLabel("岗位名称").fill("GPU QA");
+  await button(p, "保存委托条件").click();
+  await expect(p.getByRole("heading", { name: "GPU QA" })).toBeVisible();
+  await button(p, "已有联系人").click();
+  await link(p, "录入联系人或依据").click();
+  await p.getByLabel("联系人姓名").fill("Example QA");
+  await button(p, "保存联系人").click();
+  await p.getByRole("link", { name: /返回岗位/ }).click();
+  await button(p, "岗位要求").click();
+  p.once("dialog", (d) => d.accept());
+  await button(p, "删除岗位").click();
+  await expect(link(p, "新建寻访岗位")).toBeVisible();
+  await link(p, "联系人").click();
+  await p.getByText("Example QA").click();
+  p.once("dialog", (d) => d.accept());
+  await button(p, "删除联系人").click();
+  await expect(p.getByText("Example QA")).toHaveCount(0);
+});

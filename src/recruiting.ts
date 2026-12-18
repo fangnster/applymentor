@@ -242,7 +242,7 @@ export function prepareReview(
     "",
   );
   const topic = title.slice(0, 180);
-  const paper = (demo && /^(Co-author|论文署名) · /.test(firstLine)) || /^https:\/\/arxiv\.org\/abs\//.test(evidence?.source || "");
+  const paper = (demo && /^(Co-author|论文署名) · /.test(firstLine)) || /^https:\/\/(?:doi\.org\/10\.|arxiv\.org\/abs\/)/.test(evidence?.source || "");
   const pr = (demo && /^(PR author|PR 提交人) · /.test(firstLine)) || /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(
     evidence?.source || "",
   );

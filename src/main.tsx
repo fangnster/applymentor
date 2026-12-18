@@ -55,15 +55,22 @@ const pages = ["today", "jobs", "applications", "profile", "growth"],
 const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
   cn = ["今天", "职位", "申请", "档案", "成长"];
 const now = () => new Date().toISOString();
+function preference(key: string, value?: string) {
+  try {
+    if (value !== undefined) localStorage.setItem(key,value);
+    return localStorage.getItem(key);
+  } catch { return null; }
+}
 function Root() {
   const [outdated, flag] = use(false);
   useEffect(() => {
-    if (!local) return;
+    if (!local || location.hash.startsWith("#/web-recruit")) return;
     const script = document
       .querySelector('script[type="module"][src*="assets/index-"]')
       ?.getAttribute("src");
     if (!script) return;
     const check = async () => {
+      if (location.hash.startsWith("#/web-recruit")) return;
       try {
         const r = await fetch("/", { cache: "no-store" });
         if (r.ok && !(await r.text()).includes(script)) flag(true);
@@ -85,13 +92,13 @@ function Root() {
         (requestedLanguage === "zh" || requestedLanguage === "en"
           ? requestedLanguage
           : null) ||
-        localStorage.language ||
+        preference("language") ||
         navigator.language
       )
         .toLowerCase()
         .startsWith("zh"),
     ),
-    [dark, D] = use(localStorage.theme === "dark");
+    [dark, D] = use(preference("theme") === "dark");
   useEffect(() => {
     const change = () => {
       H(location.hash);
@@ -134,9 +141,9 @@ function Root() {
       t,
       zh,
       toggle: () => {
-        localStorage.language = zh ? "en" : "zh";
+        preference("language",zh ? "en" : "zh");
         const url = new URL(location.href);
-        url.searchParams.set("lang", localStorage.language);
+        url.searchParams.set("lang", zh ? "en" : "zh");
         if (
           route === "demo" &&
           ["developer", "tech", "retail"].includes(
@@ -154,7 +161,7 @@ function Root() {
       },
       dark,
       theme: () => {
-        localStorage.theme = dark ? "light" : "dark";
+        preference("theme",dark ? "light" : "dark");
         D(!dark);
       },
       route,
@@ -171,13 +178,14 @@ function Root() {
   if (route === "try")
     return <StartWorkspace {...{ t, zh }} local={false} tour />;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
-  if (route === "demo-recruit" || (route === "recruit" && local))
+  if (route === "web-recruit" || route === "demo-recruit" || (route === "recruit" && local))
     return (
       <Recruiter
         key={route}
         {...props}
         hash={hash}
         demo={route === "demo-recruit"}
+        web={route === "web-recruit"}
       />
     );
   if (route === "demo" || (route === "app" && local))

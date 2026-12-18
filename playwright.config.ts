@@ -16,9 +16,9 @@ with tempfile.TemporaryDirectory(prefix="applytrellis-test-") as home:
 
 export default defineConfig({
   testDir: "tests",
-  testMatch: publicDemo ? "recruiter.spec.ts" : "*.spec.ts",
+  testMatch: publicDemo ? ["recruiter.spec.ts", "web-recruit.spec.ts"] : "*.spec.ts",
   grep: publicDemo
-    ? /landing to evidence, outreach and a saved follow-up|shared demo keeps its language/
+    ? /landing to evidence, outreach and a saved follow-up|shared demo keeps its language|web recruiter/
     : undefined,
   retries: publicDemo ? 2 : 0,
   workers: 1,

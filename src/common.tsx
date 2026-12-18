@@ -25,7 +25,7 @@ export async function api(
   method?: string,
   blob = false,
 ) {
-  if (!local || location.hash.startsWith("#/demo"))
+  if (!local || location.hash.startsWith("#/demo") || location.hash.startsWith("#/web-recruit"))
     throw Error("Local workspace required");
   const file = body instanceof FormData;
   const r = await fetch("/api/v1/" + path, {
@@ -397,11 +397,12 @@ export function Site({ t, zh, toggle, route }: any) {
           <h1>{t("Run it on your computer", "在本机运行")}</h1>
           <p>
             {t(
-              "The interactive demo needs no installation. Your real workspace runs on your computer.",
-              "在线演示免安装。真实工作台在本机运行。",
+              "Try a fictional example or use a real search assignment in this browser.",
+              "可用虚构案例体验，或在浏览器中直接使用真实岗位。",
             )}
           </p>
-          <a className="btn primary" href="#/try">
+          <a className="btn primary" href="#/web-recruit">{t("Use my own role", "用真实岗位找人")} →</a>{" "}
+          <a className="btn" href="#/try">
             {t("Try live demo", "在线体验")}
           </a>
           <h2>1 · {t("Get the source", "获取源码")}</h2>
@@ -441,8 +442,8 @@ export function Site({ t, zh, toggle, route }: any) {
           <h2>3 · {t("Choose your workspace", "选择工作台")}</h2>
           <p>
             {t(
-              "Choose “I recruit talent”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. Choose “I’m looking for work” to search for jobs, tailor your résumé, track applications and practise interviews.",
-              "选择「我是猎头」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。选择「我在找工作」，搜索岗位、修改简历、跟踪投递并练习面试。",
+              "Choose “Find people for a role”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. Choose “Look for work” to search for jobs, tailor your résumé, track applications and practise interviews.",
+              "选择「为岗位找人」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。选择「找工作」，搜索岗位、修改简历、跟踪投递并练习面试。",
             )}
           </p>
         </main>
@@ -471,7 +472,10 @@ export function Site({ t, zh, toggle, route }: any) {
                     )}
                   </p>
                   <div className="actions">
-                    <a className="btn primary" href={recruiter}>
+                    <a className="btn primary" href="#/web-recruit">
+                      {t("Use my own role", "用真实岗位找人")} →
+                    </a>
+                    <a href={recruiter}>
                       {t("Try the recruiter workspace", "试用猎头工作台")} →
                     </a>
                     <a
@@ -507,8 +511,8 @@ export function Site({ t, zh, toggle, route }: any) {
               </div>
               <small>
                 {t(
-                  "Both demos use fictional data. No login or AI key required. Nothing is sent to candidates or employers.",
-                  "两个演示均使用虚构资料，无需登录或 AI 密钥，不会发消息或投递简历。",
+                  "Real searches save to this browser. Both demos use fictional data. No login, AI key or automatic outreach.",
+                  "真实岗位保存在当前浏览器。两个演示均使用虚构资料。无需登录或 AI 密钥，不会自动联系候选人或投递简历。",
                 )}{" "}
                 <a href={install}>{t("Install locally", "本地安装")}</a>
               </small>
@@ -665,8 +669,8 @@ export function Site({ t, zh, toggle, route }: any) {
               </h2>
               <p>
                 {t(
-                  "Install the workspace to search live arXiv papers and merged GitHub pull requests or review your existing contacts. Keep your shortlist, outreach notes and follow-up dates on your own computer. Job seekers can search supported job boards and manage résumé versions locally. Both workflows work without an AI key.",
-                  "安装后，可以检索 arXiv 论文和 GitHub 已合并的 PR，也可以从已有联系人里找人。岗位名单、联系记录和跟进日期保存在自己的电脑上。求职者可以搜索岗位，在本机管理不同版本的简历。两端基础功能都无需模型密钥。",
+                  "In the browser, search Crossref and GitHub or review existing contacts. Install locally for integrated arXiv search and account connections. Keep your shortlist, outreach notes and follow-up dates on your own computer. Job seekers can search supported job boards and manage résumé versions locally. Both workflows work without an AI key.",
+                  "网页版可查 Crossref 论文、GitHub 已合并的 PR 和已有联系人。安装后还可直接检索 arXiv 和连接账号。岗位名单、联系记录和跟进日期保存在自己的电脑上。求职者可以搜索岗位，在本机管理不同版本的简历。两端基础功能都无需模型密钥。",
                 )}
               </p>
               <p>

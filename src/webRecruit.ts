@@ -1,0 +1,297 @@
+import { stages, type RecruitingState, type Role } from "./recruiting";
+
+export const webBase = "#/web-recruit";
+export const emptyRecruiting = (): RecruitingState => ({
+  roles: [],
+  contacts: [],
+  leads: [],
+});
+export const backupLimit = 32 * 1024 * 1024;
+export class StaleWorkspace extends Error {}
+export class InvalidRecords extends Error {}
+
+// Same shape and reference constraints as server/recruiting.py. Never use imported
+// IDs for arbitrary navigation and don't silently discard malformed user data.
+export function validRecruiting(s: any): s is RecruitingState {
+  const fields = (o: any, keys: string) =>
+    o &&
+    typeof o === "object" &&
+    !Array.isArray(o) &&
+    Object.keys(o).every((k) => keys.split(" ").includes(k));
+  const str = (v: unknown, max = 12000, required = false) =>
+    typeof v === "string" && v.length <= max && (!required || !!v.trim());
+  const day = (v: unknown) =>
+    v == null ||
+    (typeof v === "string" &&
+      /^(?!0000)\d{4}-\d\d-\d\d$/.test(v) &&
+      Number.isFinite(Date.parse(v)) &&
+      new Date(v).toISOString().slice(0, 10) === v);
+  const key = (v: unknown) =>
+    typeof v === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
+  if (
+    !fields(s, "roles contacts leads") ||
+    !Array.isArray(s.roles) ||
+    s.roles.length > 1000 ||
+    !Array.isArray(s.contacts) ||
+    s.contacts.length > 10000 ||
+    !Array.isArray(s.leads) ||
+    s.leads.length > 30000
+  )
+    return false;
+  const roles = new Set<string>(),
+    contacts = new Set<string>(),
+    pairs = new Set<string>();
+  for (const r of s.roles) {
+    if (
+      !fields(r, "id title client task intake") ||
+      !key(r.id) ||
+      roles.has(r.id) ||
+      ![r.title, r.client, r.task].every((v) => str(v, 240, true)) ||
+      (r.intake !== undefined && !str(r.intake))
+    )
+      return false;
+    roles.add(r.id);
+  }
+  for (const c of s.contacts) {
+    if (
+      !fields(c, "id name channel evidence") ||
+      !key(c.id) ||
+      contacts.has(c.id) ||
+      !str(c.name, 240, true) ||
+      !str(c.channel) ||
+      !Array.isArray(c.evidence) ||
+      c.evidence.length > 250
+    )
+      return false;
+    for (const e of c.evidence)
+      if (
+        !fields(e, "source excerpt date") ||
+        !str(e.source, 2048, true) ||
+        !str(e.excerpt) ||
+        !day(e.date)
+      )
+        return false;
+    contacts.add(c.id);
+  }
+  for (const l of s.leads) {
+    if (
+      !fields(
+        l,
+        "role contact stage draft note next disclosure consent_date",
+      ) ||
+      !roles.has(l.role) ||
+      !contacts.has(l.contact) ||
+      !stages.includes(l.stage) ||
+      !str(l.draft) ||
+      !str(l.note) ||
+      !str(l.disclosure) ||
+      !day(l.next) ||
+      !day(l.consent_date) ||
+      (["presented", "interview", "offer", "placed"].includes(l.stage) &&
+        (!l.consent_date || !l.disclosure.trim()))
+    )
+      return false;
+    const pair = l.role + ":" + l.contact;
+    if (pairs.has(pair)) return false;
+    pairs.add(pair);
+  }
+  return true;
+}
+
+type Snapshot = { revision: string; state: RecruitingState };
+// Check and replace within one transaction across windows. Keep a fresh revision
+// even when clearing so stale tabs cannot resurrect forgotten contacts.
+export async function browserWorkspace(change?: Snapshot): Promise<Snapshot> {
+  if (
+    change &&
+    (!validRecruiting(change.state) ||
+      new Blob([JSON.stringify(change.state)]).size > backupLimit - 1024)
+  )
+    throw new InvalidRecords();
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("applymentor.web.recruiter.v1", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("records");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
+  try {
+    return await new Promise<Snapshot>((resolve, reject) => {
+      const tx = db.transaction("records", change ? "readwrite" : "readonly");
+      const table = tx.objectStore("records");
+      const request = table.get("workspace");
+      let result: Snapshot;
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => resolve(result);
+      request.onsuccess = () => {
+        try {
+          result =
+            request.result === undefined
+              ? { revision: "", state: emptyRecruiting() }
+              : request.result;
+          if (
+            !result ||
+            typeof result.revision !== "string" ||
+            !validRecruiting(result.state)
+          )
+            throw new InvalidRecords();
+          if (!change) return;
+          if (result.revision !== change.revision) throw new StaleWorkspace();
+          result = { revision: crypto.randomUUID(), state: change.state };
+          table.put(result, "workspace");
+        } catch (err) {
+          reject(err);
+          tx.abort();
+        }
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+const skills = [
+  ["inference", "推理"],
+  ["quantization", "量化"],
+  ["batching", "批处理"],
+  ["distributed systems", "分布式"],
+  ["recommendation", "推荐系统"],
+  ["data warehouse", "数据仓库"],
+  ["machine learning", "机器学习"],
+  ["observability", "可观测"],
+  ["latency", "延迟"],
+  ["training", "训练"],
+  ["retrieval", "检索"],
+  ["optimization", "优化"],
+  ["backend", "后端"],
+  ["frontend", "前端"],
+  ["data analysis", "数据分析"],
+  ["speech", "语音"],
+  ["vLLM"],
+  ["SGLang"],
+  ["ROCm"],
+  ["Triton"],
+  ["CUDA"],
+  ["PyTorch"],
+  ["Rust"],
+  ["Python"],
+  ["Java"],
+  ["Kubernetes"],
+  ["Go"],
+  ["Kafka"],
+  ["Spark"],
+  ["SQL"],
+  ["LLM", "大模型"],
+  ["RAG"],
+  ["NLP"],
+  ["React"],
+  ["C++"],
+  ["GPU"],
+  ["TensorRT"],
+  ["TypeScript"],
+  ["JavaScript"],
+  ["Flink"],
+  ["agent", "智能体"],
+  ["Linux"],
+];
+export function suggestions(role: Role) {
+  const text = [role.title, role.task, role.intake].join(" ").toLowerCase();
+  const tokens = text.split(/[^a-z0-9+#]+/);
+  return skills
+    .filter(
+      ([name, zh]) =>
+        (zh && text.includes(zh)) ||
+        (name.includes(" ")
+          ? text.includes(name)
+          : tokens.includes(name.toLowerCase())),
+    )
+    .map(([name]) => name)
+    .slice(0, 10);
+}
+
+async function publicJSON(url: string) {
+  const r = await fetch(url, {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw Error(String(r.status));
+  return r.json();
+}
+
+export async function searchPublic(
+  kind: "paper" | "pr",
+  query: string,
+  repo: string,
+) {
+  if (!query.trim() || query.length > 160) throw Error("query");
+  if (kind === "pr") {
+    if (repo && !/^[a-z\d][a-z\d-]{0,38}\/[\w.-]{1,100}$/i.test(repo))
+      throw Error("repo");
+    const q = [
+      "is:pr is:merged archived:false",
+      repo && "repo:" + repo,
+      query.trim(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const data = await publicJSON(
+      "https://api.github.com/search/issues?" +
+        new URLSearchParams({ q, per_page: "12" }),
+    );
+    return data.items
+      .filter(
+        (v: any) =>
+          v.pull_request?.merged_at &&
+          /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(
+            v.html_url,
+          ) &&
+          v.user?.type === "User" &&
+          /^[\w-]+$/.test(v.user.login),
+      )
+      .map((v: any) => ({
+        source: v.html_url,
+        title: String(v.title).slice(0, 320),
+        excerpt: String(v.body || "").slice(0, 700),
+        authors: [v.user.login],
+        date: v.pull_request.merged_at.slice(0, 10),
+      }));
+  }
+  const data = await publicJSON(
+    "https://api.crossref.org/works?" +
+      new URLSearchParams({
+        "query.title": query.trim(),
+        rows: "12",
+        select: "DOI,title,author,published",
+      }),
+  );
+  return data.message.items.flatMap((v: any) => {
+    if (
+      !/^10\.\d{4,9}\/\S+$/i.test(v.DOI) ||
+      !Array.isArray(v.author) ||
+      !v.title?.[0]
+    )
+      return [];
+    const authors = v.author
+      .map((a: any) => [a.given, a.family].filter(Boolean).join(" ").trim())
+      .filter((n: string) => n && n.length <= 240);
+    const parts = v.published?.["date-parts"]?.[0];
+    const date =
+      parts?.length === 3
+        ? parts.map((n: number) => String(n).padStart(2, "0")).join("-")
+        : null;
+    return authors.length
+      ? [
+          {
+            source:
+              "https://doi.org/" + encodeURI(v.DOI).replaceAll("#", "%23"),
+            title: String(v.title[0]).slice(0, 500),
+            authors,
+            date,
+            excerpt: "",
+          },
+        ]
+      : [];
+  });
+}
