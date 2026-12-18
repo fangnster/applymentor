@@ -1,5 +1,4 @@
 // Loaded only on demand. Worker, models & image stay on this device.
-import core from "tesseract.js-core/tesseract-core-lstm.wasm.js?raw";
 import chinese from "@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz?url";
 import english from "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url";
 
@@ -70,11 +69,29 @@ self.onmessage=async ({data:{eng,chi_sim,png}})=>{
   } catch { self.postMessage({text:''}) }
 };`;
 
-export async function screenshotText(file: File, signal: AbortSignal) {
+export async function screenshotText(
+  file: File,
+  signal: AbortSignal,
+  progress: (files: number) => void,
+) {
   signal.throwIfAborted();
-  const [eng, chi_sim, png] = await Promise.all([
-    language(english, signal),
-    language(chinese, signal),
+  // The engine used to block both dictionaries on slow connections.
+  // Only URLs, not asset contents, are present on the normal search page.
+  let loaded = 0;
+  async function resource<T>(pending: Promise<T>) {
+    try {
+      const result = await pending;
+      signal.throwIfAborted();
+      progress(++loaded);
+      return result;
+    } catch {
+      throw Error("resources");
+    }
+  }
+  const [{ default: core }, eng, chi_sim, png] = await Promise.all([
+    resource(import("tesseract.js-core/tesseract-core-lstm.wasm.js?raw")),
+    resource(language(english, signal)),
+    resource(language(chinese, signal)),
     raster(file),
   ]);
   signal.throwIfAborted();

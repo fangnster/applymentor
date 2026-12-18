@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ImagePlus, Globe } from "lucide-react";
 import { onlyLink, publicDetail, withText } from "./postingImport";
+import { screenshotText } from "./postingOcr";
 import { readPosting } from "./jobSearch";
 import { safeLink, type Listing, type T } from "./webJobs";
 
@@ -58,19 +59,32 @@ export function PostingInput({
     const ctrl = new AbortController();
     running.current = ctrl;
     setBusy(true);
-    const timer = setTimeout(() => ctrl.abort(), image ? 90000 : 35000);
+    const timer = setTimeout(() => ctrl.abort(), image ? 240000 : 35000);
     say(
       image
         ? t(
-            "Reading on this device… First use loads local OCR resources.",
-            "正在本机识图…首次使用需加载识别资源。",
+            "Loading recognition files (0/3). You can cancel and paste text instead.",
+            "正在加载识别资源（0/3）。网络慢时可取消并直接贴正文。",
           )
         : t("Reading public posting…", "正在读取公开职位…"),
     );
     try {
       if (image) {
-        const { screenshotText } = await import("./postingOcr");
-        const text = await screenshotText(image, ctrl.signal);
+        const text = await screenshotText(image, ctrl.signal, (count) => {
+          if (running.current !== ctrl) return;
+          say(
+            count === 3
+              ? t("Reading your screenshot locally…", "正在本机识别截图…")
+              : t(
+                  "Loading recognition files (" +
+                    count +
+                    "/3). You can cancel and paste text instead.",
+                  "正在加载识别资源（" +
+                    count +
+                    "/3）。网络慢时可取消并直接贴正文。",
+                ),
+          );
+        });
         ctrl.signal.throwIfAborted();
         const old = raw ? "" : job.summary.trim();
         const combined = [old, text].filter(Boolean).join("\n");
@@ -104,15 +118,20 @@ export function PostingInput({
       const reason = e instanceof Error ? e.message : "";
       if (image)
         say(
-          reason === "length"
+          ctrl.signal.aborted || reason === "resources"
             ? t(
-                "Too much text. Shorten the description first.",
-                "超过 16000 字，请精简正文后重试。",
+                "Recognition files could not load. Retry on a stable connection, paste text or use the downloaded single-file edition.",
+                "识别资源加载超时或失败。可重试、粘贴正文，或打开已下载的单文件版。",
               )
-            : t(
-                "Could not recognise this image. Crop to the job details, try again or paste text.",
-                "识别失败，请裁剪到清晰的职位区域重试，或直接粘贴文字。",
-              ),
+            : reason === "length"
+              ? t(
+                  "Too much text. Shorten the description first.",
+                  "超过 16000 字，请精简正文后重试。",
+                )
+              : t(
+                  "Could not recognise this image. Crop to the job details, try again or paste text.",
+                  "识别失败，请裁剪到清晰的职位区域重试，或直接粘贴文字。",
+                ),
         );
       else {
         change((m) => ({ ...m, url, summary: "" }));
@@ -130,6 +149,7 @@ export function PostingInput({
       }
     } finally {
       clearTimeout(timer);
+      ctrl.abort();
       if (running.current === ctrl) {
         running.current = null;
         setBusy(false);

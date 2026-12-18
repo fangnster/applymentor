@@ -84,7 +84,9 @@ test("blocked and non-job links fall back without submitting a URL as the job", 
   const url = "https://www.liepin.com/job/12345678.shtml";
   await field.fill(url + "?session=secret");
   await press(page, "读取职位");
-  await expect(page.locator(".ws-capture [role=status]")).toContainText("已保留链接");
+  await expect(page.locator(".ws-capture [role=status]")).toContainText(
+    "已保留链接",
+  );
   await field.fill(
     "数据分析师 22-35k\n示例科技有限公司\n上海-静安区\n使用 SQL、Python 开发可视化指标体系和数据仓库。",
   );
@@ -165,4 +167,49 @@ test("recognise a pasted screenshot locally, including a reference in the title"
   await press(page, "清空表单");
   await expect(page.getByLabel("岗位描述")).toHaveValue("");
   await expect(page.locator(".ws-capture [role=status]")).toHaveCount(0);
+});
+
+test("slow OCR resources load together only after choosing an image and allow text fallback", async ({
+  page,
+}) => {
+  const files = new Set<string>();
+  let release: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    /\/assets\/(?:tesseract-core-lstm|eng\.traineddata|chi_sim\.traineddata)[^/]+$/,
+    async (r) => {
+      files.add(r.request().url());
+      await hold;
+      await r.abort();
+    },
+  );
+  try {
+    await page.goto(web);
+    await press(page, "粘贴职位");
+    const body = page.getByLabel("岗位描述");
+    await body.fill(
+      "岗位：数据分析师\n公司：示例科技有限公司\n使用 SQL 分析业务指标。",
+    );
+    expect(files.size).toBe(0);
+    const screenshot = await page.locator("form.ws-form").screenshot();
+    await page
+      .getByLabel("截图文件")
+      .setInputFiles({
+        name: "job.png",
+        mimeType: "image/png",
+        buffer: screenshot,
+      });
+    await expect.poll(() => files.size).toBe(3);
+    release();
+    await expect(page.locator(".ws-capture [role=status]")).toContainText(
+      "识别资源加载",
+    );
+    await expect(body).toHaveValue(/SQL/);
+    await press(page, "收藏并准备");
+    await expect(page.getByRole("status")).toContainText("未投递");
+  } finally {
+    release();
+  }
 });
