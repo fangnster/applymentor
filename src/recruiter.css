@@ -339,3 +339,13 @@
     font-size: 14px;
   }
 }
+
+.web-research label.research-auto {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+}
+.web-research .research-auto input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+}

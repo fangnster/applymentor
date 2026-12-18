@@ -598,3 +598,14 @@
 .ws-tools > .ws-notes, .ws-row > .ws-notes { width: 100%; }
 .ws-notes [aria-live]:empty { display: none; }
 .ws-notes [aria-live] { color: var(--tint); font-weight: 600; }
+
+.ws label.ws-auto {
+  flex-direction: row;
+  align-items: center;
+  margin-block: 8px;
+  color: var(--muted);
+}
+.ws .ws-auto input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+}

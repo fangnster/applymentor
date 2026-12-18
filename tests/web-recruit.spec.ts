@@ -717,6 +717,7 @@ test("combined search preserves a PR review while papers arrive, and can stop wi
   await button(p, "检索真实成果").click();
   await button(p, "查看署名和依据").click();
   await expect(p.getByText(/正在查 Crossref/)).toBeVisible();
+  expect(await p.evaluate(()=>JSON.parse(localStorage.getItem("applymentor.web.recruiter.lastSearch.v1")).partial)).toBe(true);
   release();
   await expect(p.getByText("找到成果 · 2")).toBeVisible();
   await expect(p.getByRole("heading", { name: "Speed up ROCm" })).toBeVisible();
@@ -741,4 +742,62 @@ test("combined search preserves a PR review while papers arrive, and can stop wi
   await expect(
     p.getByRole("heading", { name: /Kai QA/ }).first(),
   ).toBeVisible();
+});
+
+test("last public work search is scoped to the assignment and refreshes without sending the brief", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let requests = 0;
+  await p.route("https://api.crossref.org/**", async (route) => {
+    expect(new URL(route.request().url()).searchParams.get("query.title")).toBe(
+      "ROCm",
+    );
+    expect(route.request().url()).not.toContain(canary);
+    requests++;
+    if (requests > 1) await gate;
+    await route.fulfill({
+      json: {
+        message: {
+          items: [
+            {
+              title: [requests === 1 ? "Old Paper" : "New Paper"],
+              DOI: "10.1234/public",
+              author: [{ given: "Demo", family: "QA" }],
+            },
+          ],
+        },
+      },
+    });
+  });
+  await p.goto(web);
+  await role(p);
+  await p.getByLabel("公开检索词").fill("ROCm");
+  await button(p, "检索真实成果").click();
+  await expect(p.getByText("Old Paper")).toBeVisible();
+  await p.reload();
+  await expect(p.getByText(/正在后台更新/)).toBeVisible();
+  await expect(p.getByText("Old Paper")).toBeVisible();
+  await button(p, "查看署名和依据").click();
+  release();
+  await expect(button(p, "检索真实成果")).toBeEnabled();
+  await expect(p.getByRole("heading", { name: "Old Paper" })).toBeVisible();
+  await p.getByText("返回全部结果", { exact: false }).click();
+  await expect(p.getByText("New Paper")).toBeVisible();
+  await p.getByRole("checkbox", { name: /自动重查/ }).uncheck();
+  await p.reload();
+  await expect(p.getByText("New Paper")).toBeVisible();
+  const record = await p.evaluate(() =>
+    localStorage.getItem("applymentor.web.recruiter.lastSearch.v1"),
+  );
+  expect(record).not.toContain(canary);
+  expect(JSON.parse(record).refresh).toBe(false);
+  await button(p, "清除搜索缓存").click();
+  await p.reload();
+  await expect(p.getByLabel("公开检索词")).toHaveValue("");
+  await expect(p.getByText("New Paper")).toHaveCount(0);
+  expect(requests).toBe(2);
 });

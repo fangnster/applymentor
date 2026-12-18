@@ -132,6 +132,9 @@ export default function WebSeeker({
     [id, setId] = useState(""),
     [tab, choose] = useState(0);
   const [clearSearch, resetSearch] = useState(0);
+  // Switching panels or returning from an offline example is not a new visit.
+  const firstVisit = useRef(true);
+  useEffect(() => {firstVisit.current = false;}, []);
   const [offline, examples] = useState(false);
   const [term, setTerm] = useState("Credit Analyst"),
     [city, setCity] = useState("Hong Kong");
@@ -547,6 +550,7 @@ export default function WebSeeker({
           </div>
           {!offline ? (
             <LiveJobs
+              initialVisit={firstVisit.current && page === "discover" && !blocked}
               t={t}
               key={clearSearch}
               onSave={(j) => saveListing(j, true)}

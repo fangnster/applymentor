@@ -205,6 +205,7 @@ test("search both boards, deduplicate, filter, save in place and load requiremen
   await p.route(service, async (route) => {
     calls.push(route.request().postData());
     const { urls } = route.request().postDataJSON().params.arguments;
+    if (!urls) return route.fulfill({body: packets([])});
     const detail = urls[0].includes("/jobs/view/");
     if (detail) await new Promise((r) => setTimeout(r, 600));
     await route.fulfill({
@@ -251,9 +252,9 @@ test("search both boards, deduplicate, filter, save in place and load requiremen
   await expect(p.locator(".ws-brief")).toContainText("commercial borrowers");
   await expect(p.locator(".ws-brief")).not.toContainText("Not part");
   await expect(p.getByLabel("跟进记录")).toHaveValue("PRIVATE-NOTE");
-  expect(calls).toHaveLength(3);
+  expect(calls).toHaveLength(4);
   expect(calls.join("")).not.toMatch(/PRIVATE|ref=abc|tracking/);
-  const lists = calls.slice(0, 2).map(call => JSON.parse(call).params.arguments.urls);
+  const lists = calls.slice(0, 3).map(call => JSON.parse(call).params.arguments.urls).filter(Boolean);
   expect(lists.map(batch => batch.length).sort()).toEqual([1,2]);
   expect(lists.flat().sort()).toEqual([
     "https://hk.linkedin.com/jobs/credit-analyst-jobs",
@@ -273,6 +274,7 @@ test("one source stale, offline, cancellation and quota do not show sample jobs"
     if (mode === "limit") return route.fulfill({ status: 429, body: "" });
     if (mode === "wait") await new Promise((r) => setTimeout(r, 400));
     const { urls } = route.request().postDataJSON().params.arguments;
+    if (!urls) return route.fulfill({body: packets([])});
     await route.fulfill({
       contentType: "application/json",
       body: packets(
@@ -395,6 +397,7 @@ test("optional connectivity check, cached results, transfer and merge", async ({
       return r.fulfill({ status: 401, body: "" });
     }
     const data = req.postDataJSON();
+    if (data.params?.name === "web_search") return r.fulfill({body: packets([])});
     if (data.method === "tools/list")
       return r.fulfill({ json: { tools: ["web_fetch"] } });
     return r.fulfill({
@@ -417,10 +420,11 @@ test("optional connectivity check, cached results, transfer and merge", async ({
     "href",
     /Credit%20Analyst/i,
   );
+  await p.getByRole("checkbox",{name:/下次打开时|Refresh the last search/}).uncheck();
   await button(p, "联网搜职位").click();
   await expect(p.locator(".ws-job")).toHaveCount(2);
   await p.reload();
-  await button(p, "查看上次结果").click();
+  await expect(p.locator(".ws-cache")).toContainText("本机缓存");
   await expect(p.locator(".ws-job")).toHaveCount(2);
   await button(p, "收藏职位").first().click();
   await button(p, "清除搜索缓存").click();
@@ -460,7 +464,7 @@ test("optional connectivity check, cached results, transfer and merge", async ({
   expect(merged.resume).toBe("Current master");
   expect(merged.jobs).toHaveLength(2);
   expect(merged.jobs[1].note).toBe("");
-  expect(replies).toBe(5);
+  expect(replies).toBe(6);
 });
 
 test("desktop launcher and full workspace lead to the same online job records", async ({
@@ -599,6 +603,7 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await expect(citySources.first()).toHaveText("全部来源 · 5");
   await expect(citySources).toHaveCount(6);
   await expect(p.getByLabel("工作地点")).toHaveValue("上海");
+  await p.getByRole("checkbox",{name:/下次打开时|Refresh the last search/}).uncheck();
   await button(p, "联网搜职位").click();
   await expect(button(p, "重新搜索")).toBeVisible();
   expect(calls).toHaveLength(6);
@@ -627,7 +632,7 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await button(p, "面试准备").click();
   await expect(p.locator("h2")).toContainText("转化率");
   await p.reload();
-  await button(p, "查看上次结果").click();
+  await expect(p.locator(".ws-cache")).toContainText("本机缓存");
   await expect(cards).toHaveCount(3);
   await p.getByLabel("筛选搜索结果来源").selectOption("BOSS 直聘");
   await expect(cards).toHaveCount(1);
@@ -779,6 +784,7 @@ test("Maimai saves one city-matched vacancy, removes trackers and ignores articl
   await p.goto(web);
   await p.getByLabel("职位关键词").fill("Shanghai Data Analyst");
   await p.getByLabel("职位来源", { exact: true }).selectOption("脉脉");
+  await p.getByRole("checkbox",{name:/下次打开时|Refresh the last search/}).uncheck();
   await button(p, "联网搜职位").click();
   await expect(p.locator(".ws-job")).toHaveCount(1);
   expect(
@@ -792,7 +798,7 @@ test("Maimai saves one city-matched vacancy, removes trackers and ignores articl
   await expect(p.locator(".ws-job")).toContainText("示例科技 · 上海");
   await button(p, "收藏职位").click();
   await p.reload();
-  await button(p, "查看上次结果").click();
+  await expect(p.locator(".ws-cache")).toContainText("本机缓存");
   await button(p, "已收藏 · 打开").click();
   await button(p, "联网读取岗位要求").click();
   await expect(p.locator(".ws-brief")).toContainText("运营数据分析体系");
@@ -839,6 +845,7 @@ test("English Maimai pagination merges a new batch, survives failure and stops a
   await p
     .getByLabel("Source", { exact: true })
     .selectOption({ label: "Maimai" });
+  await p.getByRole("checkbox",{name:/下次打开时|Refresh the last search/}).uncheck();
   await button(p, "Search jobs").click();
   await expect(p.locator(".ws-job")).toHaveCount(1);
   await button(p, "Check more Maimai listings").click();
@@ -848,7 +855,7 @@ test("English Maimai pagination merges a new batch, survives failure and stops a
   await expect(p.locator(".ws-job")).toHaveCount(2);
   await expect(button(p, "Check more Maimai listings")).toHaveCount(0);
   await p.reload();
-  await button(p, "View saved results").click();
+  await expect(p.locator(".ws-cache")).toContainText("Local results");
   await expect(p.locator(".ws-job")).toHaveCount(2);
   expect(count).toBe(3);
 });
@@ -879,6 +886,7 @@ test("a slower board cannot block saving, override a filter or revive cancelled 
   });
   await p.route(service, async (route) => {
     const { urls } = route.request().postDataJSON().params.arguments;
+    if (!urls) return route.fulfill({body: packets([])});
     const slow = urls[0].includes("jobsdb");
     if (slow) await gate;
     await route.fulfill({
@@ -895,6 +903,7 @@ test("a slower board cannot block saving, override a filter or revive cancelled 
   await button(p, "联网搜职位").click();
   await expect(p.locator(".ws-job")).toContainText("Demo Bank");
   await expect(p.getByText(/正在查 JobsDB/)).toBeVisible();
+  expect(await p.evaluate(()=>JSON.parse(localStorage.getItem("applymentor.web.seeker.lastSearch.v1")).partial)).toBe(true);
   await expect(p.locator(".ws-unavailable")).toHaveCount(0);
   await button(p, "收藏职位").click();
   await p.getByLabel("筛选搜索结果来源").selectOption("LinkedIn");
@@ -949,4 +958,154 @@ test("mainland queue caps parallel requests and cancels queued work", async ({
   expect(seen.slice(4)).toEqual(["www.linkedin.com"]);
   await expect(p.locator(".ws-unavailable")).toContainText("LinkedIn");
   await expect(p.locator(".ws-unavailable")).not.toContainText("猎聘");
+});
+
+test("HK search rejects bad previews, restores local cards before automatic refresh, and retains them offline", async ({
+  page: p,
+}) => {
+  const key = "applymentor.web.seeker.lastSearch.v1";
+  let release: () => void;
+  let gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let generation = 0;
+  let previews = 0;
+  const quick = {
+    url: "https://www.linkedin.com/jobs/view/111111?tracking=secret",
+    title:
+      "Corporate Credit Analyst at Demo Bank — Hong Kong SAR | LinkedIn Jobs",
+    excerpts: [
+      "### Corporate Credit Analyst\n\n[Demo Bank](https://hk.linkedin.com/company/demo) Hong Kong SAR\n\nApply",
+    ],
+  };
+  await p.route(service, async (route) => {
+    const { urls } = route.request().postDataJSON().params.arguments;
+    if (!urls) {
+      previews++;
+      return route.fulfill({
+        body: packets([
+          quick,
+          quick,
+          {
+            ...quick,
+            url: "https://www.linkedin.com.evil.invalid/jobs/view/999999",
+          },
+          {
+            ...quick,
+            url: "https://www.linkedin.com/jobs/view/222222",
+            title: quick.title.replace("Demo Bank", "Other"),
+          },
+          {
+            ...quick,
+            url: "https://www.linkedin.com/jobs/view/333333",
+            excerpts: [...quick.excerpts, "No longer accepting applications"],
+          },
+          {
+            ...quick,
+            url: "https://www.linkedin.com/jobs/view/444444",
+            title: quick.title.replace("Hong Kong", "Singapore"),
+          },
+        ]),
+      });
+    }
+    await gate;
+    if (generation === 2) return route.abort();
+    return route.fulfill({
+      body: packets(
+        urls.map((url) => ({
+          url,
+          acquired_at: time,
+          full_content: url.includes("linkedin")
+            ? listLI
+            : listJD.replace(
+                "Sample Finance",
+                generation ? "New Finance" : "Sample Finance",
+              ),
+        })),
+      ),
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  const cards = p.locator(".ws-job");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("公开摘要");
+  expect(await p.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+  await expect(cards.locator("a")).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/jobs/view/111111",
+  );
+  await button(p, "收藏职位").click();
+  release();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  await expect(cards).toHaveCount(2);
+  await expect(cards.filter({ hasText: "公开摘要" })).toHaveCount(0);
+  generation = 1;
+  gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await p.reload();
+  await expect(p.locator(".ws-cache")).toContainText("正在后台更新");
+  await expect(cards.filter({ hasText: "Sample Finance" })).toHaveCount(1);
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  release();
+  await expect(cards.filter({ hasText: "New Finance" })).toHaveCount(1);
+  expect(previews).toBe(1);
+  generation = 2;
+  await p.reload();
+  await expect(p.getByRole("alert")).toBeVisible();
+  await expect(cards.filter({ hasText: "New Finance" })).toHaveCount(1);
+  await button(p, "清除搜索缓存").click();
+  expect(await p.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+  await expect(cards).toHaveCount(0);
+});
+
+test("a failed source keeps its previous timestamp alongside fresh jobs, and expired data cannot reconnect", async ({
+  page: p,
+}) => {
+  let calls = 0,
+    refreshing = false;
+  await p.route(service, async (route) => {
+    calls++;
+    const { urls } = route.request().postDataJSON().params.arguments;
+    if (!urls) return route.fulfill({ body: packets([]) });
+    if (refreshing && urls[0].includes("jobsdb")) return route.abort();
+    await route.fulfill({
+      body: packets(
+        urls.map((url) => ({
+          url,
+          acquired_at: time,
+          full_content: url.includes("jobsdb")
+            ? listJD
+            : listLI.replace(
+                "Demo Bank",
+                refreshing ? "New Bank" : "Demo Bank",
+              ),
+        })),
+      ),
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  refreshing = true;
+  await p.reload();
+  await expect(
+    p.locator(".ws-job").filter({ hasText: "New Bank" }),
+  ).toHaveCount(1);
+  await expect(p.locator(".ws-unavailable")).toContainText("JobsDB");
+  await expect(
+    p.locator(".ws-job").filter({ hasText: "Sample Finance" }),
+  ).toContainText("上次结果");
+  const key = "applymentor.web.seeker.lastSearch.v1";
+  await p.evaluate((k) => {
+    const data = JSON.parse(localStorage.getItem(k));
+    data.time -= 8 * 86400000;
+    localStorage.setItem(k, JSON.stringify(data));
+  }, key);
+  await p.reload();
+  await expect(button(p, "联网搜职位")).toBeEnabled();
+  await expect(p.locator(".ws-job")).toHaveCount(0);
+  expect(await p.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+  expect(calls).toBe(5);
 });

@@ -6,6 +6,7 @@ import {
   webBase,
   browserWorkspace,
   emptyRecruiting,
+  forgetWorks,
   StaleWorkspace,
   InvalidRecords,
   validRecruiting,
@@ -591,8 +592,10 @@ function SearchRole({
                       roles: s.roles.filter((x) => x.id !== role.id),
                       leads: s.leads.filter((x) => x.role !== role.id),
                     }))
-                  )
+                  ) {
+                    forgetWorks(role.id);
                     location.hash = base;
+                  }
                 }}
               >
                 {t("Delete assignment", "删除岗位")}
@@ -636,7 +639,7 @@ function SearchRole({
         )}
       </div>
       <div hidden={web && view !== "search"}>
-        <RecruitResearch {...{ role, s, t, save, base }} />
+        <RecruitResearch visible={!web || view === "search"} {...{ role, s, t, save, base }} />
         {web && (
           <details className="box rec-box" id="web-manual">
             <summary>
@@ -1654,8 +1657,9 @@ export default function Recruiter({
                                     "用这份备份替换当前猎头资料？",
                                   ),
                                 )
-                              )
-                                await save(b.state);
+                              ) {
+                                if (await save(b.state)) forgetWorks();
+                              }
                             } catch {
                               E(
                                 t(
@@ -1689,8 +1693,10 @@ export default function Recruiter({
                               ),
                             ) &&
                             (await save(emptyRecruiting()))
-                          )
+                          ) {
+                            forgetWorks();
                             location.hash = base;
+                          }
                         }}
                       >
                         {t("Delete browser records", "删除网页版本地资料")}

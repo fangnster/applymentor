@@ -29,6 +29,7 @@ export type Hit = Listing & {
   related: boolean;
   ageMinutes: number | null;
   indexed: string;
+  cachedAt?: number;
 };
 export type SearchResult = {
   hits: Hit[];
@@ -360,12 +361,74 @@ export async function extendMaimai(
     maimaiNext: batch.maimaiNext,
   };
 }
+// A search snippet has no reliable acquisition date. Require matching
+// metadata and a visible application link, never infer a publication date.
+function hkPreview(raw: string, term: string): Hit[] {
+  const hits: Hit[] = [];
+  for (const row of readResults(raw).slice(0, 16)) {
+    if (
+      typeof row?.url !== "string" ||
+      typeof row.title !== "string" ||
+      !Array.isArray(row.excerpts)
+    )
+      continue;
+    const url = row.url.split(/[?#]/)[0].replace(/\/$/, "");
+    if (
+      !/^https:\/\/(?:hk|www)\.linkedin\.com\/jobs\/view\/(?:[\w%.-]+-)?\d+$/.test(
+        url,
+      ) ||
+      url.length > 2048
+    )
+      continue;
+    const m = row.title.match(
+      /^(.{1,250}?) at (.{1,250}?) [—–] ([^|]{1,140}Hong Kong(?: SAR)?|Hong Kong(?: SAR)?) \| LinkedIn(?: Jobs)?$/i,
+    );
+    if (!m || titleMatch(term, m[1], "") !== 2) continue;
+    const body = row.excerpts
+      .filter((v: unknown) => typeof v === "string")
+      .join("\n")
+      .slice(0, 12000);
+    if (
+      /no longer accepting|closed|expired|not accepting|已停止招聘|已下架/i.test(
+        body,
+      )
+    )
+      continue;
+    const header = body.match(
+      /^#{1,3} ([^\n]+)\s+(?:#### )?\[([^\]]+)\]\(https:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/company\/[^)]+\) ([^\n]+)/m,
+    );
+    if (
+      !header ||
+      !/\bApply\b/i.test(body) ||
+      !/Hong Kong/i.test(header[3]) ||
+      clean(header[1]) !== clean(m[1]) ||
+      clean(header[2]) !== clean(m[2])
+    )
+      continue;
+    hits.push({
+      title: clean(m[1]),
+      company: clean(m[2]),
+      city: clean(m[3]),
+      url,
+      summary: "",
+      english: "",
+      topic: detectTopic(m[1]),
+      related: false,
+      ageMinutes: null,
+      indexed: new Date().toISOString().slice(0, 10),
+      snippet: true,
+    });
+  }
+  return hits;
+}
+
 export async function searchBoards(
   term: string,
   city: string,
   site: string,
   signal: AbortSignal,
   progress?: (partial: SearchResult, waiting: string[]) => void,
+  allowPreview = true,
 ): Promise<SearchResult> {
   const china = mainland(city);
   const requested = sourcesFor(city).filter((name) => !site || site === name);
@@ -431,6 +494,58 @@ export async function searchBoards(
     if (rateLimited) result.rateLimited = true;
     return result;
   }
+  // Race a small, speculative index request against the full HK lists.
+  // It cannot extend the search, count as a working board or enter the cache.
+  const preview = new AbortController();
+  let suggestions: Hit[] = [];
+  if (
+    allowPreview &&
+    progress &&
+    inHK(city) &&
+    requested.includes("LinkedIn") &&
+    !/[":@]|\bsite\s*:/i.test(term)
+  ) {
+    const key = searchTerm(term);
+    const month = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+    });
+    const queries = ["site:hk.linkedin.com " + key + " Hong Kong"];
+    if (requested.includes("JobsDB"))
+      queries.unshift("site:hk.jobsdb.com " + key + " Hong Kong " + month);
+    void callIndex(
+      "web_search",
+      {
+        search_queries: queries,
+        objective:
+          "Current Hong Kong " +
+          key +
+          " vacancies posted in the past week on " +
+          (requested.includes("JobsDB") ? "JobsDB or LinkedIn" : "LinkedIn") +
+          ". Include dated lists with individual job links.",
+      },
+      AbortSignal.any([limit, preview.signal, AbortSignal.timeout(5000)]),
+    )
+      .then((raw) => {
+        if (preview.signal.aborted || limit.aborted) return;
+        const hits = hkPreview(raw, term);
+        const shown = new Set<string>();
+        suggestions = hits.filter((hit) => {
+          const key = jobKey(hit);
+          if (shown.has(key)) return false;
+          shown.add(key);
+          return true;
+        });
+        if (suggestions.length)
+          progress(
+            { hits: suggestions, searched: requested, unavailable: [] },
+            requested,
+          );
+      })
+      .catch(() => {
+        /* Optional preview. The full listings handle errors. */
+      });
+  }
   // Up to four in flight, including the smaller queries. Do not start
   // queued requests after a quota error, cancellation or the shared deadline.
   const queue = tasks.slice();
@@ -452,10 +567,15 @@ export async function searchBoards(
       partial.unavailable = partial.unavailable.filter(
         (name) => !waiting.includes(name),
       );
+      if (partial.hits.length) preview.abort();
+      // Keep the preliminary cards stable while their board is still in flight.
+      if (suggestions.length && waiting.includes("LinkedIn"))
+        partial.hits = [...suggestions, ...partial.hits];
       progress(partial, waiting);
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, worker));
+  preview.abort();
   signal.throwIfAborted();
   if (!groups.length) {
     if (rateLimited || timeout.aborted)
@@ -478,6 +598,7 @@ async function callIndex(
 ) {
   const response = await fetch(indexUrl, {
     method: "POST",
+    priority: name === "web_search" ? "high" : "auto",
     signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",

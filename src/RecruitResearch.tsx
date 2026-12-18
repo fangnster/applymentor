@@ -1,6 +1,10 @@
 import { handles } from "./verification";
 import {
   webBase,
+  cachedWorks,
+  forgetWorks,
+  rememberWorks,
+  type PublicWork as Work,
   suggestions,
   searchPublic,
   samePaperTitle,
@@ -21,16 +25,10 @@ import {
 type T = (en: string, zh: string) => string;
 type Source = "paper" | "pr";
 const platform = (method: Source) => (method === "pr" ? "GitHub" : "Crossref");
-type Work = {
-  source: string;
-  title: string;
-  excerpt: string;
-  authors: string[];
-  date: string | null;
-};
 const workSource = (work: Work): Source =>
   work.source.startsWith("https://github.com/") ? "pr" : "paper";
 type Props = {
+  visible?: boolean;
   role: Role;
   contact?: Contact;
   s: RecruitingState;
@@ -43,7 +41,15 @@ const peopleSearch = (q: string) =>
   encodeURIComponent(q.trim());
 const norm = (s: string) => s.trim().toLocaleLowerCase();
 
-export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
+export function RecruitResearch({
+  visible = true,
+  role,
+  contact,
+  s,
+  t,
+  save,
+  base,
+}: Props) {
   const web = base === webBase;
   const demo = base === "#/demo-recruit";
   function example(): Work {
@@ -78,23 +84,49 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
   }
   const keywords = web ? suggestions(role) : roleKeywords(role);
   const verifiedHandle = contact ? handles(contact)[0] : "";
-  const [method, K] = useState<Source | "linkedin" | "both">("paper");
+  const canCache = web && !contact;
+  const [cache, setCache] = useState(() =>
+    canCache ? cachedWorks(role.id) : null,
+  );
+  const [cached, setCached] = useState(!!cache);
+  const [auto, setAuto] = useState(cache?.refresh ?? true);
+  const [cacheError, setCacheError] = useState(false);
+  const reconnect = useRef(!!cache?.refresh);
+  const refreshEnabled = useRef(auto);
+  const background = useRef(false);
+  const [method, K] = useState<Source | "linkedin" | "both">(
+    cache?.method || "paper",
+  );
   const active = useRef<AbortController | null>(null);
   const [pending, setPending] = useState<Source[]>([]);
   const [failed, setFailed] = useState<Source[]>([]);
   const [stopped, setStopped] = useState(false);
   useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => {
+    if (!visible || !reconnect.current) return;
+    const timer = setTimeout(() => {
+      if (!reconnect.current || !refreshEnabled.current || active.current)
+        return;
+      reconnect.current = false;
+      const stored = cachedWorks(role.id);
+      if (navigator.onLine && stored?.refresh && stored.time === cache?.time)
+        void search(true);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [visible]);
   function stop() {
     active.current?.abort();
     active.current = null;
     setPending([]);
     setStopped(true);
   }
-  const [query, Q] = useState(contact || web ? "" : keywords[0] || "");
-  const [repo, R] = useState(""),
+  const [query, Q] = useState(
+    cache?.query || (contact || web ? "" : keywords[0] || ""),
+  );
+  const [repo, R] = useState(cache?.repo || ""),
     [busy, B] = useState(false),
     [error, E] = useState("");
-  const [works, W] = useState<Work[] | null>(null),
+  const [works, W] = useState<Work[] | null>(cache?.rows || null),
     [work, A] = useState<Work | null>(null);
   const kind = method === "both" && work ? workSource(work) : method;
   const isSupport = (v: Work) => workSource(v) === "pr" && supportingChange(v);
@@ -200,6 +232,8 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
   }
   function reset() {
+    reconnect.current = false;
+    setCached(false);
     if (active.current) stop();
     setStopped(false);
     setFailed([]);
@@ -215,13 +249,41 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     X("");
     E("");
   }
-  async function search() {
+  async function search(refresh = false) {
     if (active.current || busy || method === "linkedin") return;
-    reset();
+    if (!refresh) reset();
+    background.current = refresh;
     if (web) {
+      const publicMethod = method;
+      function storeResult(rows: Work[], partial: boolean) {
+        const next = {
+          role: role.id,
+          method: publicMethod,
+          partial,
+          query: query.trim(),
+          repo: method === "pr" ? repo.trim() : "",
+          time: Date.now(),
+          refresh: refreshEnabled.current,
+          rows,
+        };
+        if (rememberWorks(next)) {
+          setCache(next);
+          setCacheError(false);
+        } else setCacheError(true);
+      }
+      const fresh: Work[] = [];
+      const remaining = new Set<Source>();
+      function merged() {
+        if (!refresh || !cache) return [...fresh];
+        const retained = cache.rows
+          .filter((v) => remaining.has(workSource(v)))
+          .map((v) => ({ ...v, cachedAt: v.cachedAt ?? cache.time }));
+        return [...fresh, ...retained];
+      }
       const controller = new AbortController();
       active.current = controller;
       const sources: Source[] = method === "both" ? ["pr", "paper"] : [method];
+      sources.forEach((source) => remaining.add(source));
       setPending(sources);
       await Promise.all(
         sources.map(async (source) => {
@@ -233,9 +295,14 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               controller.signal,
             );
             if (controller.signal.aborted) return;
-            W((previous) => [...(previous || []), ...rows]);
+            fresh.push(...rows);
+            remaining.delete(source);
+            W(merged());
+            if (canCache && !refresh && remaining.size && fresh.length)
+              storeResult([...fresh], true);
           } catch (err) {
             if (controller.signal.aborted) return;
+
             if (String(err) === "Error: repo")
               E(
                 t(
@@ -257,7 +324,25 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
           }
         }),
       );
-      if (active.current === controller) active.current = null;
+      if (active.current !== controller || controller.signal.aborted) return;
+      active.current = null;
+      if (refresh) {
+        const stored = cachedWorks(role.id);
+        if (
+          remaining.size === sources.length ||
+          !stored?.refresh ||
+          stored.time !== cache?.time
+        )
+          return;
+        setCached(false);
+      }
+      const rows = merged();
+      if (canCache && rows.length) {
+        storeResult(rows, false);
+      } else if (refresh && !remaining.size) {
+        forgetWorks(role.id);
+        setCache(null);
+      }
       return;
     }
     B(true);
@@ -554,7 +639,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                       )
                     : t(
                         "Choose a skill or type a term. Only the public query goes to the selected site.",
-                        "选技能词或手动输入，仅在查询时向所选网站发送检索条件。",
+                        "选技能词或手动输入，仅向所选网站发送检索条件。",
                       )}
                 </small>
               )}
@@ -625,6 +710,35 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                         )}
                   </small>
                 )}
+                {canCache && (
+                  <label className="research-auto">
+                    <input
+                      type="checkbox"
+                      checked={auto}
+                      onChange={(event) => {
+                        const enabled = event.currentTarget.checked;
+                        setAuto(enabled);
+                        refreshEnabled.current = enabled;
+                        if (!enabled && background.current && active.current)
+                          stop();
+                        if (
+                          cache &&
+                          cachedWorks(role.id)?.time === cache.time
+                        ) {
+                          const updated = { ...cache, refresh: enabled };
+                          if (rememberWorks(updated)) setCache(updated);
+                          else setCacheError(true);
+                        }
+                      }}
+                    />
+                    <small>
+                      {t(
+                        "Automatically refresh public keywords when I reopen this assignment. Last search kept locally for 7 days.",
+                        "下次打开此岗位找人时，自动重查公开关键词。上次搜索在本机保留 7 天。",
+                      )}
+                    </small>
+                  </label>
+                )}
                 <button
                   className={web ? "primary" : undefined}
                   disabled={
@@ -640,6 +754,41 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               </>
             )}
           </form>
+        )}
+        {cache && (
+          <div className="actions">
+            <small role="status">
+              {cached
+                ? pending.length
+                  ? t("Local results · refreshing", "上次结果 · 正在后台更新")
+                  : t("Local results", "上次结果 · 本机缓存")
+                : t("Last search saved locally", "本机已缓存上次搜索")}{" "}
+              {cache.partial && t(" · Partial results ", " · 部分结果 ")}·{" "}
+              {new Date(cache.time).toLocaleString()}
+            </small>
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                if (!forgetWorks(role.id)) {
+                  setCacheError(true);
+                  return;
+                }
+                reset();
+                setCache(null);
+                setCacheError(false);
+                Q("");
+                R("");
+              }}
+            >
+              {t("Forget search", "清除搜索缓存")}
+            </button>
+          </div>
+        )}
+        {cacheError && (
+          <p role="alert">
+            {t("Could not update the search cache.", "未能更新本机搜索缓存。")}
+          </p>
         )}
         {!!pending.length && (
           <div className="actions">
@@ -801,6 +950,12 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             {(!web || !work) &&
               visibleWorks?.map((v) => (
                 <article key={v.source} className="rec-evidence">
+                  {v.cachedAt && (
+                    <small>
+                      {t("Local result from ", "上次结果 · ")}
+                      {new Date(v.cachedAt).toLocaleString()}
+                    </small>
+                  )}
                   {method === "both" && (
                     <p>
                       <small>

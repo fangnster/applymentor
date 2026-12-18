@@ -22,6 +22,7 @@ import {
   readRequirements,
   searchBoards,
   extendMaimai,
+  indexUrl,
   safeQuery,
   sourcesFor,
   inHK,
@@ -30,17 +31,22 @@ import {
 } from "./jobSearch";
 import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
 type Props = {
+  initialVisit: boolean;
   t: T;
   onSave: (job: Listing) => void;
   isSaved: (job: Listing) => boolean;
 };
-export function LiveJobs({ t, onSave, isSaved }: Props) {
+export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [cache, setCache] = useState(recent);
   const [noCache, warnCache] = useState(false);
-  const [cached, viewCached] = useState(false);
-  const [term, setTerm] = useState("Credit Analyst"),
-    [city, setCity] = useState("Hong Kong"),
-    [site, setSite] = useState("");
+  const [cached, viewCached] = useState(!!cache);
+  const [auto, setAuto] = useState(cache ? cache.refresh === true : true);
+  const refreshEnabled = useRef(auto);
+  const restoring = useRef(initialVisit && !!cache?.refresh);
+  const background = useRef(false);
+  const [term, setTerm] = useState(cache?.term || "Credit Analyst"),
+    [city, setCity] = useState(cache?.city || "Hong Kong"),
+    [site, setSite] = useState(cache?.site || "");
   const market = mainland(city),
     role = roleWords(term);
   const available = sourcesFor(city);
@@ -50,16 +56,31 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
     setCity(value);
     if (site && !sourcesFor(value).includes(site)) setSite("");
   }
+  // A connection hint on search intent sends no terms, cookies or request body.
+  function warmIndex() {
+    if (!navigator.onLine || document.querySelector("link[data-job-index]"))
+      return;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = new URL(indexUrl).origin;
+    link.crossOrigin = "anonymous";
+    link.dataset.jobIndex = "1";
+    document.head.appendChild(link);
+  }
   function preset(title: string, place: string) {
     reset();
     setTerm(title);
     setCity(place);
     setSite("");
   }
-  const [result, setResult] = useState<SearchResult | null>(null),
+  const [result, setResult] = useState<SearchResult | null>(
+      cache?.result || null,
+    ),
     [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false),
-    [tab, setTab] = useState(0);
+    [tab, setTab] = useState(() =>
+      cache ? Math.min(...cache.result.hits.map(bucket)) : 0,
+    );
   function bucket(j: Hit) {
     return j.listUrl ? 2 : j.related ? 1 : 0;
   }
@@ -77,13 +98,30 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
   const choseView = useRef(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
-  function reset() {
-    choseView.current = false;
-    setStopped(false);
-    setWaiting([]);
+  useEffect(() => {
+    // Only a search run with the visible setting enabled can reconnect.
+    if (!restoring.current) return;
+    const timer = setTimeout(() => {
+      if (!restoring.current || !refreshEnabled.current || active.current)
+        return;
+      restoring.current = false;
+      const stored = recent();
+      if (navigator.onLine && stored?.refresh && stored.time === cache?.time)
+        void submit(undefined, false, true);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, []);
+  function cancel() {
+    restoring.current = false;
     active.current?.abort();
     active.current = null;
     setBusy(false);
+    setWaiting([]);
+  }
+  function reset() {
+    cancel();
+    choseView.current = false;
+    setStopped(false);
     setResult(null);
     warnCache(false);
     viewCached(false);
@@ -92,11 +130,12 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
     setDays(0);
     setTab(0);
   }
-  async function submit(e: React.FormEvent, more = false) {
-    e.preventDefault();
+  async function submit(e?: React.FormEvent, more = false, refresh = false) {
+    e?.preventDefault();
     if (busy) return;
-    if (!more) reset();
+    if (!more && !refresh) reset();
     else setProblem("");
+    background.current = refresh;
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
@@ -106,9 +145,31 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
       setResult(next);
       if (!more && !choseView.current) bestTab(next.hits);
     }
+    function storeResult(response: SearchResult, partial: boolean) {
+      const latest = {
+        term,
+        city,
+        site,
+        time: Date.now(),
+        partial,
+        result: response,
+        refresh: refreshEnabled.current,
+      };
+      if (remember(latest)) setCache(latest);
+      else warnCache(true);
+    }
+    function withPrevious(next: SearchResult, pending: string[] = []) {
+      if (!refresh || !cache) return next;
+      const retry = new Set([...next.unavailable, ...pending]);
+      const current = new Set(next.hits.map(jobKey));
+      const previous = cache.result.hits
+        .filter((hit) => retry.has(boardName(hit)) && !current.has(jobKey(hit)))
+        .map((hit) => ({ ...hit, cachedAt: hit.cachedAt ?? cache.time }));
+      return { ...next, hits: [...next.hits, ...previous] };
+    }
     const timer = setTimeout(() => controller.abort(), 40000);
     try {
-      const response =
+      const live =
         more && result
           ? await extendMaimai(result, term, city, controller.signal)
           : await searchBoards(
@@ -119,15 +180,46 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
               (partial, pending) => {
                 if (active.current !== controller) return;
                 setWaiting(pending);
-                if (partial.hits.length) display(partial);
+                if (partial.hits.length) {
+                  display(withPrevious(partial, pending));
+                  // A user can leave with one useful board still waiting on another.
+                  // Provisional LinkedIn snippets must never seed the next visit.
+                  if (!refresh) {
+                    const hits = partial.hits.filter(
+                      (hit) => !hit.snippet || boardName(hit) !== "LinkedIn",
+                    );
+                    if (hits.length) storeResult({ ...partial, hits }, true);
+                  }
+                }
               },
+              !refresh,
             );
       if (active.current !== controller) return;
+      if (refresh) {
+        const stored = recent();
+        if (!stored?.refresh || stored.time !== cache?.time) return;
+      }
+      const response = withPrevious(live);
+      if (
+        refresh &&
+        live.unavailable.length === live.searched.length &&
+        !live.hits.length
+      ) {
+        setProblem(response.rateLimited ? "limit" : "network");
+        return;
+      }
+      viewCached(false);
       display(response);
       if (response.hits.length) {
-        const latest = { term, city, site, time: Date.now(), result: response };
-        if (remember(latest)) setCache(latest);
-        else warnCache(true);
+        storeResult(response, false);
+      }
+      if (refresh && !response.hits.length && recent()?.time === cache?.time) {
+        try {
+          localStorage.removeItem(cacheKey);
+          setCache(null);
+        } catch {
+          warnCache(true);
+        }
       }
       if (more) {
         setDays(0);
@@ -212,7 +304,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
   }
   return (
     <>
-      <form className="ws-search ws-live" onSubmit={submit}>
+      <form className="ws-search ws-live" onSubmit={submit} onFocus={warmIndex}>
         <div className="ws-query">
           <label>
             <Search />
@@ -264,7 +356,12 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
                 </option>
               ))}
           </select>
-          <button className="primary" type="submit" disabled={busy}>
+          <button
+            className="primary"
+            type="submit"
+            disabled={busy}
+            onPointerEnter={warmIndex}
+          >
             {busy ? (
               jobs.length ? (
                 t(jobs.length + " shown ↓", "已显示 " + jobs.length + " 条 ↓")
@@ -341,6 +438,27 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
             {t("Privacy", "隐私说明")}
           </a>
         </small>
+        <label className="ws-auto">
+          <input
+            type="checkbox"
+            checked={auto}
+            onChange={(e) => {
+              const enabled = e.currentTarget.checked;
+              setAuto(enabled);
+              refreshEnabled.current = enabled;
+              if (!enabled && background.current) cancel();
+              if (cache && recent()?.time === cache.time) {
+                const updated = { ...cache, refresh: enabled };
+                if (remember(updated)) setCache(updated);
+                else warnCache(true);
+              }
+            }}
+          />
+          {t(
+            "Refresh the last search via Parallel when I return (7 days)",
+            "下次打开时，通过 Parallel 自动更新上次搜索（保留 7 天）",
+          )}
+        </label>
         <div className="ws-row ws-links">
           <b>{t("Check the source", "原站核对")}</b>
           {safeQuery(term, city) &&
@@ -377,17 +495,20 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
           )}
         </p>
       )}
-      {cache && !busy && (!result?.hits.length || cached) && (
+      {cache && (cached || !busy) && (
         <div className="ws-row ws-cache">
           <small>
             {cached
-              ? t("Saved results, not a live query", "本机缓存，非本次联网查询")
+              ? busy
+                ? t("Refreshing · previous search", "正在后台更新 · 上次查询")
+                : t("Local results · check dates", "上次结果 · 本机缓存")
               : t("Last saved search", "上次查询，保存在本机")}{" "}
-            · {cache.term} · {cache.city} ·{" "}
+            {cache.partial && t(" · Partial results ", " · 部分结果 ")}·{" "}
+            {cache.term} · {cache.city} ·{" "}
             {new Date(cache.time).toLocaleString()}
           </small>
           <div className="ws-tools">
-            {!cached && (
+            {!cached && !result?.hits.length && (
               <button
                 onClick={() => {
                   reset();
@@ -408,7 +529,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
                 try {
                   localStorage.removeItem(cacheKey);
                   setCache(null);
-                  if (cached) reset();
+                  if (cached || busy) reset();
                 } catch {
                   setProblem("storage");
                 }
@@ -431,9 +552,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
             onClick={() => {
               if (!result) return reset();
               setStopped(true);
-              active.current?.abort();
-              active.current = null;
-              setBusy(false);
+              cancel();
             }}
           >
             {t("Cancel", "取消搜索")}
@@ -611,6 +730,12 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
               <div className="ws-grid">
                 {jobs.map((j, i) => (
                   <article key={jobKey(j)} className="ws-card ws-job">
+                    {j.cachedAt && (
+                      <small>
+                        {t("Local result from ", "上次结果 · ")}
+                        {new Date(j.cachedAt).toLocaleString()}
+                      </small>
+                    )}
                     <div className="ws-row">
                       <span className="ws-tag">{label(boardName(j))}</span>
                       <small>{ageLabel(j, t)}</small>

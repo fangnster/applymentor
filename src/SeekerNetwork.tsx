@@ -17,6 +17,8 @@ export type Snapshot = {
   term: string;
   city: string;
   site: string;
+  refresh?: boolean;
+  partial?: boolean;
   result: SearchResult;
 };
 export function remember(s: Snapshot) {
@@ -34,9 +36,14 @@ export function recent(): Snapshot | null {
     const raw = localStorage.getItem(cacheKey);
     if (!raw || raw.length > 350000) return null;
     const s = JSON.parse(raw);
+    if (Number.isSafeInteger(s.time) && s.time < Date.now() - 7 * 86400000) {
+      localStorage.removeItem(cacheKey);
+      return null;
+    }
     const sources = new Set(["LinkedIn", "JobsDB", ...domestic]);
     if (
-      (s.result.rateLimited !== undefined && typeof s.result.rateLimited !== "boolean") ||
+      (s.result.rateLimited !== undefined &&
+        typeof s.result.rateLimited !== "boolean") ||
       (s.result.maimaiPages !== undefined &&
         (!Number.isSafeInteger(s.result.maimaiPages) ||
           s.result.maimaiPages < 1 ||
@@ -45,11 +52,14 @@ export function recent(): Snapshot | null {
         (!Number.isSafeInteger(s.result.maimaiNext) ||
           s.result.maimaiNext < 2 ||
           s.result.maimaiNext > 1000)) ||
+      (s.partial !== undefined && typeof s.partial !== "boolean") ||
+      (s.refresh !== undefined && typeof s.refresh !== "boolean") ||
       !Number.isSafeInteger(s.time) ||
       s.time > Date.now() + 60000 ||
       ![s.term, s.city, s.site].every(
         (x) => typeof x === "string" && x.length <= 100,
       ) ||
+      !safeQuery(s.term, s.city) ||
       (s.site && !sources.has(s.site)) ||
       !Array.isArray(s.result.hits) ||
       !s.result.hits.length ||
@@ -58,6 +68,14 @@ export function recent(): Snapshot | null {
       )
     )
       return null;
+    s.result.hits = s.result.hits.filter(
+      (j) =>
+        j.cachedAt === undefined ||
+        (Number.isSafeInteger(j.cachedAt) &&
+          j.cachedAt <= s.time &&
+          j.cachedAt >= Date.now() - 7 * 86400000),
+    );
+    if (!s.result.hits.length) return null;
     const jobs = s.result.hits.map((j, i) => ({
       ...j,
       id: "cache-" + i,

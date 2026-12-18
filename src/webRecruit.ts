@@ -184,6 +184,117 @@ export async function browserWorkspace(change?: Snapshot): Promise<Snapshot> {
   }
 }
 
+// Keep the public search separate from the confidential workspace and backups.
+export type PublicWork = {
+  cachedAt?: number;
+  source: string;
+  title: string;
+  excerpt: string;
+  authors: string[];
+  date: string | null;
+};
+export type WorkCache = {
+  role: string;
+  query: string;
+  method: "both" | "pr" | "paper";
+  repo: string;
+  time: number;
+  partial: boolean;
+  refresh: boolean;
+  rows: PublicWork[];
+};
+export const workCacheKey = "applymentor.web.recruiter.lastSearch.v1";
+export function forgetWorks(role?: string) {
+  try {
+    if (
+      !role ||
+      JSON.parse(localStorage.getItem(workCacheKey) || "null")?.role === role
+    )
+      localStorage.removeItem(workCacheKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function cachedWorks(role: string): WorkCache | null {
+  try {
+    const text = localStorage.getItem(workCacheKey);
+    if (!text || text.length > 300000) return null;
+    const value = JSON.parse(text);
+    if (
+      !Number.isSafeInteger(value.time) ||
+      value.time > Date.now() + 60000 ||
+      Date.now() - value.time > 7 * 86400000
+    ) {
+      forgetWorks();
+      return null;
+    }
+    const str = (v: unknown, max: number) =>
+      typeof v === "string" && v.length <= max;
+    if (
+      value.role !== role ||
+      !["both", "pr", "paper"].includes(value.method) ||
+      typeof value.partial !== "boolean" ||
+      typeof value.refresh !== "boolean" ||
+      !str(value.query, 160) ||
+      !value.query.trim() ||
+      !str(value.repo, 140) ||
+      (value.repo &&
+        (value.method !== "pr" ||
+          !/^[a-z\d][a-z\d-]{0,38}\/[\w.-]{1,100}$/i.test(value.repo))) ||
+      !Array.isArray(value.rows) ||
+      !value.rows.length ||
+      value.rows.length > 24
+    )
+      return null;
+    value.rows = value.rows.filter(
+      (item) =>
+        item.cachedAt === undefined ||
+        (Number.isSafeInteger(item.cachedAt) &&
+          item.cachedAt <= value.time &&
+          item.cachedAt >= Date.now() - 7 * 86400000),
+    );
+    if (!value.rows.length) return null;
+    for (const item of value.rows) {
+      if (
+        !str(item.source, 2048) ||
+        !str(item.title, 500) ||
+        !str(item.excerpt, 710) ||
+        !Array.isArray(item.authors) ||
+        !item.authors.length ||
+        !item.authors.every((a: unknown) => str(a, 240)) ||
+        !(item.date === null || str(item.date, 10))
+      )
+        return null;
+      if (pull(item.source)) {
+        if (
+          value.method === "paper" ||
+          item.authors.length !== 1 ||
+          !loginPattern.test(item.authors[0])
+        )
+          return null;
+      } else if (
+        value.method === "pr" ||
+        !/^https:\/\/doi\.org\/10\.\d{4,9}\/\S+$/i.test(item.source)
+      )
+        return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+}
+export function rememberWorks(value: WorkCache) {
+  try {
+    const text = JSON.stringify(value);
+    if (text.length > 300000) return false;
+    localStorage.setItem(workCacheKey, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const skills = [
   ["KV cache", "键值缓存"],
   ["disaggregated prefill", "PD 分离"],
