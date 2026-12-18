@@ -1,3 +1,4 @@
+import { suggested } from "./practiceTracks";
 import {
   mainland,
   mainlandLinks,
@@ -199,7 +200,7 @@ export function parsePage(
       city: place,
       summary: description,
       english: "",
-      topic: detectTopic(title + " " + description),
+      topic: suggested({title,summary:description}),
       related: score === 1,
       ageMinutes: minutes(block),
       indexed,

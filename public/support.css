@@ -140,3 +140,12 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+@media screen {
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 0.75rem;
+    background: #f5f7fc;
+  }
+}

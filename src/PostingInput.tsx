@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ImagePlus, Globe } from "lucide-react";
-import { onlyLink, publicDetail, withText } from "./postingImport";
+import { savedLink, onlyLink, publicDetail, withText } from "./postingImport";
 import { screenshotText } from "./postingOcr";
 import { readPosting } from "./jobSearch";
 import { safeLink, type Listing, type T } from "./webJobs";
@@ -89,7 +89,7 @@ export function PostingInput({
         const old = raw ? "" : job.summary.trim();
         const combined = [old, text].filter(Boolean).join("\n");
         if (combined.length > 16000) throw Error("length");
-        change(withText({ ...job, url: url || job.url }, combined));
+        change(withText({ ...job, url: savedLink(raw) || job.url }, combined));
         say(
           t(
             "Check the recognised text, company and numbers. You can add another screenshot.",
@@ -99,13 +99,7 @@ export function PostingInput({
       } else {
         const result = await readPosting(url, ctrl.signal);
         ctrl.signal.throwIfAborted();
-        change(
-          withText(
-            { ...job, title: "", company: "", city: "", topic: "other" },
-            result.text,
-            { ...result, url },
-          ),
-        );
+        change(withText(job, result.text, { ...result, url }));
         say(
           t(
             "Read from a public index. Verify the employer, location and vacancy on the original site.",
@@ -129,8 +123,8 @@ export function PostingInput({
                   "超过 16000 字，请精简正文后重试。",
                 )
               : t(
-                  "Could not recognise this image. Crop to the job details, try again or paste text.",
-                  "识别失败，请裁剪到清晰的职位区域重试，或直接粘贴文字。",
+                  "No clear text found. Enter a job title to save now and add a clearer screenshot later.",
+                  "未识别出清晰文字。可先填职位名收藏，之后再补截图。",
                 ),
         );
       else {
@@ -142,8 +136,8 @@ export function PostingInput({
                 "岗位可能已关闭，请先回原站核实。",
               )
             : t(
-                "Could not read the public page. Link kept. Paste the text or a screenshot instead.",
-                "未能读取公开页，已保留链接。请直接粘贴正文或截图。",
+                "Could not read the public page. Link kept. Save it now or add text or a screenshot.",
+                "未能读取公开页，已保留链接。可直接收藏，或补充正文、截图。",
               ),
         );
       }
@@ -219,21 +213,21 @@ export function PostingInput({
         onPaste={paste}
         maxLength={16000}
         rows={raw ? 2 : 5}
-        required
         disabled={busy}
         onChange={(e) => {
           say("");
           const value = e.target.value;
           change((m) =>
             onlyLink(value)
-              ? { ...m, summary: value }
+              ? { ...m, summary: value, url: savedLink(value) }
               : withText(
                   {
                     ...m,
-                    url:
-                      (onlyLink(m.summary)
-                        ? publicDetail(m.summary.trim())
-                        : "") || m.url,
+                    url: onlyLink(m.summary)
+                      ? value.trim()
+                        ? savedLink(m.summary)
+                        : ""
+                      : m.url,
                   },
                   value,
                 ),
@@ -244,8 +238,8 @@ export function PostingInput({
         <div className="ws-capture">
           <small>
             {t(
-              "Only this public link is sent to Parallel when you click Read. No résumé.",
-              "点击读取后仅向 Parallel 发送下方公开链接，不含简历。",
+              "Save now or read the description first. Only this public link is sent to Parallel when you click Read. No résumé.",
+              "可直接收藏，也可先读取正文。点击读取后仅向 Parallel 发送下方公开链接，不含简历。",
             )}
           </small>
           <small>{url}</small>
@@ -263,8 +257,8 @@ export function PostingInput({
         <div>
           <p>
             {t(
-              "Use a direct HTTPS job link from LinkedIn, JobsDB HK, Liepin, 51job, BOSS or Maimai. For other pages, paste text or a screenshot.",
-              "支持 LinkedIn、香港 JobsDB、猎聘、前程无忧、BOSS 直聘、脉脉的 HTTPS 职位详情链接。其他页面请贴正文或截图。",
+              "Use a direct HTTPS job link from LinkedIn, JobsDB HK, Liepin, 51job, BOSS or Maimai. Other HTTPS links can be saved without reading the page.",
+              "支持 LinkedIn、香港 JobsDB、猎聘、前程无忧、BOSS 直聘、脉脉的 HTTPS 职位详情链接。其他页面可直接收藏链接，稍后补充正文或截图。",
             )}
           </p>
           {job.summary.trim() && safeLink(raw) && (
@@ -272,7 +266,7 @@ export function PostingInput({
               type="button"
               disabled={busy}
               onClick={() => {
-                change({ ...job, summary: "", url: raw });
+                change({ ...job, summary: "", url: savedLink(raw) });
                 area.current?.focus();
               }}
             >

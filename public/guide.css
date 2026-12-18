@@ -170,3 +170,16 @@ h1 span {
 .other-role {
   margin: 1.5rem 0 0;
 }
+
+@media screen {
+  html { scroll-padding-top: 6rem; }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fcfbf8;
+  }
+}
+@media screen and (max-width: 760px) {
+  header { padding-block: 0.5rem; gap: 0.3rem; }
+}

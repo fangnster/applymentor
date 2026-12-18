@@ -349,3 +349,27 @@
   width: auto;
   min-height: 0;
 }
+
+@media screen and (min-height: 481px) {
+  .am-recruit .web-nav {
+    position: sticky;
+    top: var(--am-nav-height, 0px);
+    z-index: 4;
+    background: var(--rail);
+  }
+  html:has(.am-recruit .web-nav) {
+    scroll-padding-top: calc(var(--am-nav-height, 0px) + 64px);
+  }
+}
+@media (max-width: 540px) {
+  .am-recruit .web-nav {
+    flex-wrap: nowrap;
+  }
+  .am-recruit .web-nav button.plain {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 2px;
+    line-height: 1.25;
+  }
+}

@@ -806,3 +806,23 @@ test("last public work search is scoped to the assignment and refreshes without 
   await expect(p.getByText("New Paper")).toHaveCount(0);
   expect(requests).toBe(2);
 });
+
+test("assignment navigation stays visible when switching from a long sourcing page", async ({page}) => {
+  await page.setViewportSize({ width: 360, height: 520 });
+  await page.goto(web);
+  await role(page);
+  const tabs = page.getByRole("navigation", { name: "当前寻访岗位" });
+  // Wait for route effects to settle before measuring a user scroll.
+  await page.evaluate(() => new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  ));
+  await page.mouse.move(170, 400);
+  await page.mouse.wheel(0, 1200);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
+  const bottom = await page.locator(".am-top").evaluate(el => el.getBoundingClientRect().bottom);
+  await expect.poll(() => tabs.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(bottom, 0);
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await button(page, "岗位要求").click();
+  await expect(page.getByLabel("岗位名称")).toBeInViewport();
+  await expect(button(page, "岗位要求")).toHaveAttribute("aria-pressed","true");
+});

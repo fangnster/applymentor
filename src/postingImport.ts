@@ -1,6 +1,7 @@
+import { suggested } from "./practiceTracks";
 import { postingFields } from "./application";
 import { publicPosting } from "./jobSearch";
-import { detectTopic, safeLink, type Listing } from "./webJobs";
+import { safeLink, type Listing, employerName } from "./webJobs";
 
 export function onlyLink(text: string) {
   return /^(?:https?:\/\/|www\.)\S+$/i.test(text.trim());
@@ -152,10 +153,46 @@ export function withText(
     company: update("company"),
     city: update("city"),
     url: header?.url || update("url"),
-    topic:
-      old.topic === "other" ||
-      old.topic === detectTopic(old.title + " " + old.summary)
-        ? detectTopic(title + " " + text)
-        : old.topic,
+    topic: old.focus ?? suggested({ title, summary: text }),
+  };
+}
+
+// Saving a local bookmark never requires the optional public-page reader.
+export function savedLink(raw: string) {
+  const link = raw.trim().replace(/^www\./i, "https://www.");
+  const known = publicDetail(link);
+  if (known) return known;
+  if (!safeLink(link) || /[\s\\]/.test(link)) return "";
+  const u = new URL(link);
+  for (const k of [...u.searchParams.keys()])
+    if (
+      /^(?:utm_.*|trackingId|trk|ref|origin|session|sessionid|token|access_token|key|auth|signature|source|referer_code)$/i.test(
+        k,
+      )
+    )
+      u.searchParams.delete(k);
+  if (!u.hash.startsWith("#/")) u.hash = "";
+  if (u.hostname === "jobs.mihoyo.com") u.hash = u.hash.split("?")[0];
+  return u.href;
+}
+export function normalizePosting(
+  job: Listing,
+  t: (en: string, zh: string) => string,
+): Listing {
+  const linkOnly = onlyLink(job.summary);
+  const url = savedLink(linkOnly ? job.summary : job.url);
+  const title = job.title.trim(),
+    summary = linkOnly ? "" : job.summary.trim();
+  return {
+    ...job,
+    url,
+    summary,
+    city: job.city.trim(),
+    title: title || t("Job title pending", "职位名称待补充"),
+    company:
+      job.company.trim() ||
+      employerName(url) ||
+      t("Employer pending", "公司待补充"),
+    topic: job.focus ?? suggested({ title, summary }),
   };
 }

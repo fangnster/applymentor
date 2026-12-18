@@ -18,13 +18,13 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 ## Already found a job?
 
-1. Choose **Find jobs → Add a posting**. Add one job at a time.
-   - **Link** — Paste a public posting URL, review the link and choose **Read posting**. Supported formats include LinkedIn, Hong Kong JobsDB, Liepin, 51job, BOSS Zhipin and Maimai. Results pages, shortened links and sign-in pages may not work.
+1. Choose **Find jobs → Add a posting**. Add one job at a time. An HTTPS link, a title, text or recognised screenshot text is enough to **Save & prepare**. No résumé required. Use **Edit job** to fill gaps later.
+   - **Link** — To read the description, paste a public posting URL, review the link and choose **Read posting**. Supported formats include LinkedIn, Hong Kong JobsDB, Liepin, 51job, BOSS Zhipin and Maimai. Results pages, shortened links and sign-in pages may not work.
    - **Screenshot** — Paste into the text box or choose **Choose screenshot**. Crop to the title, employer and requirements. Add more screenshots for a long listing. Use PNG, JPEG or WebP up to 12 MB. Recognition runs on your device. The web app loads recognition files on first use.
    - **Text** — Paste the title, employer, location and requirements. This also works if a link fails.
-2. Check the fields, especially employer, location, numbers and years of experience. Fill in any missing title or employer. Choose **Add résumé and compare**. Import a PDF, Pages, DOCX or TXT file or paste text, review it and choose **Save master**.
+2. Check the fields, especially employer, location, numbers and years of experience. To compare your experience, add the requirements and choose **Add résumé and compare**. Import a PDF, Pages, DOCX or TXT file or paste text, review it and choose **Save master**.
 3. Read **Should I apply?** The local check uses English and Chinese keywords to show résumé excerpts, gaps and requirements to verify. Even a full keyword match leaves education, years of experience, industry background and work eligibility to check.
-4. Choose **Save & prepare**. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. Use **Practise** to rehearse.
+4. Choose **Save & prepare** if you have not already saved the job. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. In **Practise**, use the suggested focus or choose another. Each focus keeps its own answers. Use **My jobs** in the path at the top to return to the list.
 
 ## Still looking?
 

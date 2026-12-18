@@ -32,6 +32,20 @@
 .am-surface main.ws-wrap {
   padding: 22px 0 72px;
 }
+@media screen {
+  .am-top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 3px 8px #162d5408;
+  }
+  html:has(.am-top) {
+    scroll-padding-top: calc(var(--am-nav-height, 0px) + 10px);
+  }
+  html:has(.ws-trail) {
+    scroll-padding-top: calc(var(--am-nav-height, 0px) + 56px);
+  }
+}
 .am-top,
 .am-sub {
   background: var(--bg);
@@ -729,4 +743,12 @@
   .am-secondary .stories .actions {
     flex-wrap: wrap;
   }
+}
+
+
+@media screen and (max-width: 1100px) {
+  .am-head { padding-top: 5px; }
+  .am-mainnav { margin-top: 0; }
+  .am-mainnav > * { height: 40px; }
+  .am-surface .am-tabs > *, :lang(zh).am-surface .am-tabs > * { height: 44px; }
 }

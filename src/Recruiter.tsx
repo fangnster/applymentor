@@ -497,7 +497,7 @@ function SearchRole({
       <small>{role.client}</small>
       <h1>{role.title}</h1>
       {web ? (
-        <div className="web-nav">
+        <div className="web-nav" role="navigation" aria-label={t("Assignment", "当前寻访岗位")}>
           {[
             ["search", t("Find people", "找人")],
             ["list", t("Shortlist", "岗位名单") + " · " + leads.length],
@@ -509,7 +509,10 @@ function SearchRole({
               type="button"
               key={k}
               aria-pressed={view === k}
-              onClick={() => setView(k)}
+              onClick={() => {
+                setView(k);
+                window.scrollTo(0, 0);
+              }}
             >
               {title}
             </button>

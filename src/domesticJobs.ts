@@ -1,5 +1,6 @@
+import { suggested } from "./practiceTracks";
 import { mainland, roleWords, titleMatch } from "./jobMarkets";
-import { canonical, origin, detectTopic } from "./webJobs";
+import { canonical, origin } from "./webJobs";
 import type { Hit, SearchResult } from "./jobSearch";
 
 const expired =
@@ -68,7 +69,7 @@ function candidate(
     city: place,
     summary,
     english: "",
-    topic: detectTopic(title + " " + summary),
+    topic: suggested({title,summary}),
     related: score === 1,
     indexed: day,
     ageMinutes: null,

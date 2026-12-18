@@ -28,7 +28,13 @@ import { LiveJobs, JobRequirements } from "./LiveJobs";
 import { PostingInput } from "./PostingInput";
 import { ExperienceNotes } from "./ExperienceNotes";
 import { PostingFit } from "./PostingFit";
-import { onlyLink } from "./postingImport";
+import {
+  groups,
+  practiceTopic,
+  suggested,
+  switchTrack,
+} from "./practiceTracks";
+import { onlyLink, normalizePosting } from "./postingImport";
 import { resumeText } from "./resumeReader";
 import {
   type Records,
@@ -36,7 +42,6 @@ import {
   type Listing,
   type T,
   type Topic,
-  detectTopic,
   empty,
   validRecords,
   savedReviewer,
@@ -107,7 +112,45 @@ function blankListing(): Listing {
     city: "",
   };
 }
-type Page = "discover" | "saved" | "profile" | "add" | "detail";
+function FocusPicker({
+  t,
+  value,
+  change,
+}: {
+  t: T;
+  value: Topic;
+  change: (k: Topic) => void;
+}) {
+  const names = topicNames(t);
+  return (
+    <label>
+      {t("Practice focus", "面试方向")}
+      <select value={value} onChange={(e) => change(e.target.value as Topic)}>
+        <option value="other">{names.other}</option>
+        {groups(t).map(([group, keys]) => (
+          <optgroup key={group} label={group}>
+            {keys.map((k) => (
+              <option key={k} value={k}>
+                {names[k]}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+type Page = "discover" | "saved" | "profile" | "add" | "detail" | "edit";
+const missingTitle = (s: string) =>
+  ["职位名称待补充", "Job title pending"].includes(s);
+const missingCompany = (s: string) =>
+  ["公司待补充", "Employer pending"].includes(s);
+function savedKey(j: Listing) {
+  const key = jobId(j);
+  return j.url || (!missingCompany(j.company) && !missingTitle(j.title))
+    ? key
+    : JSON.stringify([key, j.summary]);
+}
 export default function WebSeeker({
   zh,
   toggle,
@@ -135,16 +178,25 @@ export default function WebSeeker({
   const [clearSearch, resetSearch] = useState(0);
   // Switching panels or returning from an offline example is not a new visit.
   const firstVisit = useRef(!isClip());
-  useEffect(() => {firstVisit.current = false;}, []);
+  useEffect(() => {
+    firstVisit.current = false;
+  }, []);
   const [offline, examples] = useState(false);
   const [term, setTerm] = useState("Credit Analyst"),
     [city, setCity] = useState("Hong Kong");
   const [site, setSite] = useState(""),
     [topic, setTopic] = useState("");
-  const [manual, setManual] = useState(blankListing);
+  const [newDraft, setNewDraft] = useState(blankListing);
+  const [revised, setRevised] = useState(blankListing);
+  const manual = page === "edit" ? revised : newDraft;
+  const setManual = page === "edit" ? setRevised : setNewDraft;
+  const [inputError, showError] = useState("");
+  const searchScroll = useRef(0);
+  const jobTabs = useRef<HTMLDivElement>(null);
+  const questionTitle = useRef<HTMLHeadingElement>(null);
   const [capturing, setCapturing] = useState(false);
   const [captureKey, resetCapture] = useState(0);
-  const backToPosting = useRef(false);
+  const backToPosting = useRef<"edit" | "add" | null>(null);
   const [stageFilter, setStageFilter] = useState("");
   const [sourceDraft, draft] = useState(data.resume);
   const [importing, start] = useState(false);
@@ -196,22 +248,32 @@ export default function WebSeeker({
   const notes = data.experience ?? noNotes;
   function saveNotes(next: string[]) {
     if (!persist({ ...data, experience: next })) return false;
-    tell(t("Experience updated. Matches use the latest entries.", "补充经历已更新，所有职位按最新经历匹配。"));
+    tell(
+      t(
+        "Experience updated. Matches use the latest entries.",
+        "补充经历已更新，所有职位按最新经历匹配。",
+      ),
+    );
     return true;
   }
-  const reviewSaved = React.useMemo(() =>
-    page === "saved" && (data.resume.trim() || notes.length)
-      ? savedReviewer(data.resume, notes, t)
-      : null, [page, data.resume, notes, zh]);
+  const reviewSaved = React.useMemo(
+    () =>
+      page === "saved" && (data.resume.trim() || notes.length)
+        ? savedReviewer(data.resume, notes, t)
+        : null,
+    [page, data.resume, notes, zh],
+  );
   function savedFit(job: Listing) {
     if (!reviewSaved || job.summary.trim().length < 30) return null;
-    const {items} = reviewSaved(job);
-    const core = items.filter(i=>!i.optional);
+    const { items } = reviewSaved(job);
+    const core = items.filter((i) => !i.optional);
     if (!core.length) return null;
-    const count = core.filter(i=>i.status === "direct").length;
-    return <small className="ws-match-count">
-      {t("Duties with evidence", "有依据的职责")} · {count}/{core.length}
-    </small>;
+    const count = core.filter((i) => i.status === "direct").length;
+    return (
+      <small className="ws-match-count">
+        {t("Duties with evidence", "有依据的职责")} · {count}/{core.length}
+      </small>
+    );
   }
   function go(p: Page, saved = false) {
     if (page === "profile" && (importing || p === "profile")) return;
@@ -225,7 +287,11 @@ export default function WebSeeker({
       )
     )
       return;
-    backToPosting.current = page === "add" && p === "profile";
+    if (page === "discover" && p !== page)
+      searchScroll.current = window.scrollY;
+    backToPosting.current =
+      (page === "add" || page === "edit") && p === "profile" ? page : null;
+    showError("");
     if (p === "profile") draft(data.resume);
     tell("");
     problemSet("");
@@ -233,9 +299,26 @@ export default function WebSeeker({
     setPage(p);
     setPractice(0);
     review(false);
-    window.scrollTo(0, 0);
+    if (p === "discover" && page !== p)
+      requestAnimationFrame(() => window.scrollTo(0, searchScroll.current));
+    else window.scrollTo(0, 0);
   }
-  const existing = (j: Listing) => data.jobs.find((v) => jobId(v) === jobId(j));
+  const existing = (j: Listing) =>
+    data.jobs.find((v) => savedKey(v) === savedKey(j));
+  function panel(n: number) {
+    choose(n);
+    tell("");
+    review(false);
+    requestAnimationFrame(() =>
+      jobTabs.current?.scrollIntoView({ block: "start" }),
+    );
+  }
+  function nextQuestion() {
+    setPractice(practice + 1);
+    requestAnimationFrame(() =>
+      questionTitle.current?.scrollIntoView({ block: "nearest" }),
+    );
+  }
   function open(j: Saved, n = 0) {
     setId(j.id);
     choose(n);
@@ -244,7 +327,32 @@ export default function WebSeeker({
   function saveListing(j: Listing, stay = false) {
     const prev = existing(j);
     if (prev) {
-      if (!stay) setManual(blankListing());
+      if (
+        page === "add" &&
+        (!prev.summary ||
+          missingTitle(prev.title) ||
+          missingCompany(prev.company))
+      ) {
+        const filled = {
+          ...prev,
+          title: missingTitle(prev.title) ? j.title : prev.title,
+          company: missingCompany(prev.company) ? j.company : prev.company,
+          city: prev.city || j.city,
+          summary: prev.summary || j.summary,
+        };
+        if (!prev.focus && !prev.answers.some(Boolean)) {
+          filled.topic = j.focus ?? suggested(filled);
+          filled.focus = j.focus;
+        }
+        if (
+          !persist({
+            ...data,
+            jobs: data.jobs.map((v) => (v.id === prev.id ? filled : v)),
+          })
+        )
+          return false;
+      }
+      if (page === "add") setManual(blankListing());
       open(prev);
       tell(
         t(
@@ -252,7 +360,7 @@ export default function WebSeeker({
           "已收藏，已打开原记录。",
         ),
       );
-      return;
+      return true;
     }
     const record: Saved = {
       ...j,
@@ -265,11 +373,9 @@ export default function WebSeeker({
       answers: ["", "", ""],
     };
     if (persist({ ...data, jobs: [record, ...data.jobs] })) {
-      if (stay) {
-        setStageFilter("");
-        return;
-      }
-      setManual(blankListing());
+      setStageFilter("");
+      if (stay) return true;
+      if (page === "add") setManual(blankListing());
       open(record);
       tell(
         t(
@@ -277,7 +383,9 @@ export default function WebSeeker({
           "已存入本浏览器，未投递。",
         ),
       );
+      return true;
     }
+    return false;
   }
   function edit(patch: Partial<Saved>) {
     if (!current) return;
@@ -298,10 +406,22 @@ export default function WebSeeker({
     )
     .sort((a, b) => (a.next || "9999").localeCompare(b.next || "9999"));
   const activeTab =
-    page === "detail" ? "saved" : page === "add" ? "discover" : page;
+    page === "detail" || page === "edit"
+      ? "saved"
+      : page === "add"
+        ? "discover"
+        : page;
   const perJob = React.useMemo(
     () => (current ? evidence(current, data.resume, t, notes) : null),
-    [id, data.resume, notes, zh, current?.summary, current?.title, current?.english],
+    [
+      id,
+      data.resume,
+      notes,
+      zh,
+      current?.summary,
+      current?.title,
+      current?.english,
+    ],
   );
   const qa = current ? questions(current, t) : [];
   function aiAction() {
@@ -327,6 +447,94 @@ export default function WebSeeker({
     t("Tailor résumé", "修改简历"),
     t("Practise", "面试准备"),
   ];
+  const path =
+    page === "detail"
+      ? panels[tab]
+      : page === "edit"
+        ? t("Edit job", "编辑职位")
+        : page === "profile"
+          ? t("Master résumé", "简历底稿")
+          : page === "add"
+            ? t("Add a posting", "粘贴职位")
+            : page === "saved"
+              ? t("My jobs", "我的职位")
+              : offline
+                ? t("Offline job archive", "离线职位库")
+                : t("Find jobs", "找工作");
+  function revise(j: Saved) {
+    setRevised({
+      title: missingTitle(j.title) ? "" : j.title,
+      company: missingCompany(j.company) ? "" : j.company,
+      city: j.city,
+      url: j.url,
+      summary: j.summary,
+      english: j.english,
+      topic: j.topic,
+      focus: j.focus,
+    });
+    go("edit");
+  }
+  function submitPosting(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (capturing || blocked) return;
+    const j = normalizePosting(manual, t);
+    if (
+      (manual.url.trim() || onlyLink(manual.summary)) &&
+      (!j.url || j.url.length > 2048)
+    ) {
+      showError(
+        t(
+          "Use an HTTPS link up to 2,048 characters, or remove it and keep the text.",
+          "请使用不超过 2048 字的 https 职位链接，或删掉链接、只保存文字。",
+        ),
+      );
+      return;
+    }
+    if (!j.url && !j.summary && !manual.title.trim()) {
+      showError(
+        t(
+          "Add a title, a link, or a job description first.",
+          "请先填写职位名称，或粘贴链接、截图、招聘正文。",
+        ),
+      );
+      return;
+    }
+    if (page === "edit" && current) {
+      if (
+        data.jobs.some(
+          (v) => v.id !== current.id && j.url && jobId(v) === jobId(j),
+        )
+      ) {
+        showError(
+          t(
+            "That link belongs to another saved job.",
+            "这个链接已在另一条收藏中，请核对。",
+          ),
+        );
+        return;
+      }
+      const focus = j.focus ?? j.topic;
+      if (
+        !edit({
+          ...j,
+          ...(j.url ? { listUrl: undefined } : {}),
+          ...(j.summary !== current.summary
+            ? { english: "", snippet: false }
+            : {}),
+          ...switchTrack(current, focus),
+          focus: j.focus,
+        })
+      )
+        return;
+      go("detail");
+      tell(
+        t(
+          "Job updated. Your résumé and tracking details are unchanged.",
+          "职位已更新，简历和投递进度已保留。",
+        ),
+      );
+    } else saveListing(j);
+  }
   async function read(file: File) {
     if (
       dirty &&
@@ -377,10 +585,10 @@ export default function WebSeeker({
           );
           return;
         }
-        const seen = new Set(data.jobs.map(jobId));
+        const seen = new Set(data.jobs.map(savedKey));
         const incoming = record.data.jobs
           .filter((j) => {
-            const k = jobId(j);
+            const k = savedKey(j);
             if (seen.has(k)) return false;
             seen.add(k);
             return true;
@@ -388,10 +596,18 @@ export default function WebSeeker({
           .map((j) => ({ ...j, id: crypto.randomUUID() }));
         const resume = data.resume || (notes.length ? "" : record.data.resume);
         // A job-only merge must not mix two people's experience.
-        const experience = !data.resume && !notes.length
-          ? record.data.experience ?? [] : notes;
-        if (!incoming.length && resume === data.resume && experience.length === notes.length) {
-          tell(t("No new jobs or profile to import.", "没有新增职位或个人资料。"));
+        const experience =
+          !data.resume && !notes.length
+            ? (record.data.experience ?? [])
+            : notes;
+        if (
+          !incoming.length &&
+          resume === data.resume &&
+          experience.length === notes.length
+        ) {
+          tell(
+            t("No new jobs or profile to import.", "没有新增职位或个人资料。"),
+          );
           return;
         }
         if (
@@ -409,6 +625,7 @@ export default function WebSeeker({
         ) {
           setStageFilter("");
           setId("");
+          backToPosting.current = null;
           draft(resume);
           tell(
             t(
@@ -429,6 +646,8 @@ export default function WebSeeker({
         persist(record.data)
       ) {
         setId("");
+        backToPosting.current = null;
+        setRevised(blankListing());
         setStageFilter("");
         setManual(blankListing());
         draft(record.data.resume);
@@ -480,16 +699,23 @@ export default function WebSeeker({
           }}
         />
       )}
-      <PublicHeader {...{t,zh,toggle,standalone}} section="seeker">
+      <PublicHeader {...{ t, zh, toggle, standalone }} section="seeker">
         {nav.map(([name, Icon, text]) => (
-          <button key={name} aria-pressed={activeTab === name} onClick={() => go(name)}>
-            <Icon />{text}
+          <button
+            key={name}
+            aria-pressed={activeTab === name}
+            onClick={() => go(name)}
+          >
+            <Icon />
+            {text}
             {name === "saved" && <b>{data.jobs.length}</b>}
           </button>
         ))}
         <button className="ws-ai-button" onClick={() => setAI(null)}>
           <Sparkles />
-          {usable(model) ? t("AI ready", "AI 已启用") : t("AI settings", "AI 设置")}
+          {usable(model)
+            ? t("AI ready", "AI 已启用")
+            : t("AI settings", "AI 设置")}
         </button>
       </PublicHeader>
       <main className="ws-wrap">
@@ -498,7 +724,14 @@ export default function WebSeeker({
             <ArrowLeft /> {t("Full desktop workspace", "返回完整桌面工作台")}
           </a>
         )}
-        <WorkspaceHelp t={t} zh={zh} status={t("Records stay in this browser · Back up regularly","仅此浏览器保存 · 请定期备份")}>
+        <WorkspaceHelp
+          t={t}
+          zh={zh}
+          status={t(
+            "Records stay in this browser · Back up regularly",
+            "仅此浏览器保存 · 请定期备份",
+          )}
+        >
           <ol>
             <li>
               {t(
@@ -525,9 +758,11 @@ export default function WebSeeker({
               )}
             </li>
           </ol>
-          {page === "discover" && !offline && <button className="link" onClick={() => examples(true)}>
-            {t("Offline job archive","离线职位库")}
-          </button>}
+          {page === "discover" && !offline && (
+            <button className="link" onClick={() => examples(true)}>
+              {t("Offline job archive", "离线职位库")}
+            </button>
+          )}
           <small>
             {t(
               "Use a regular browser. Export a backup under Résumé & data before switching browsers or devices. Files are not encrypted.",
@@ -535,6 +770,62 @@ export default function WebSeeker({
             )}
           </small>
         </WorkspaceHelp>
+        <div
+          className="ws-trail"
+          role="navigation"
+          aria-label={t("Current location", "当前位置")}
+        >
+          <button
+            type="button"
+            className="plain"
+            onClick={() => {
+              examples(false);
+              go("discover");
+            }}
+          >
+            {t("Job search", "求职工作台")}
+          </button>
+          {page === "add" ||
+          (page === "profile" && backToPosting.current === "add") ? (
+            <>
+              <ChevronRight />
+              <button className="plain" onClick={() => go("discover")}>
+                {t("Search", "返回搜索")}
+              </button>
+              {page === "profile" && (
+                <>
+                  <ChevronRight />
+                  <button className="plain" onClick={() => go("add")}>
+                    {t("Draft", "待收藏职位")}
+                  </button>
+                </>
+              )}
+            </>
+          ) : (
+            current && (
+              <>
+                <ChevronRight />
+                <button className="plain" onClick={() => go("saved")}>
+                  {t("My jobs", "我的职位")}
+                </button>
+                <ChevronRight />
+                <button
+                  className="plain ws-trail-job"
+                  title={current.title}
+                  onClick={() =>
+                    page === "detail"
+                      ? panel(0)
+                      : go(backToPosting.current === "edit" ? "edit" : "detail")
+                  }
+                >
+                  {current.title}
+                </button>
+              </>
+            )
+          )}
+          <ChevronRight />
+          <strong aria-current="page">{path}</strong>
+        </div>
         {notice && <div role="alert">{notice}</div>}
         {flash && (
           <div className="ws-flash" role="status">
@@ -549,10 +840,18 @@ export default function WebSeeker({
               {t("Add a posting", "粘贴职位")}
             </button>
           </div>
-          {!offline && <JobClip t={t} zh={zh} save={j=>saveListing(j)} />}
+          {!offline && (
+            <JobClip
+              t={t}
+              zh={zh}
+              save={(j) => saveListing(normalizePosting(j, t))}
+            />
+          )}
           {!offline ? (
             <LiveJobs
-              initialVisit={firstVisit.current && page === "discover" && !blocked}
+              initialVisit={
+                firstVisit.current && page === "discover" && !blocked
+              }
               t={t}
               key={clearSearch}
               onSave={(j) => saveListing(j, true)}
@@ -565,6 +864,12 @@ export default function WebSeeker({
                   <ArrowLeft />
                   {t("Back to online search", "返回联网搜索")}
                 </button>
+                <small>
+                  {t(
+                    "This archive contains Hong Kong finance roles. For other fields, return to online search.",
+                    "离线库仅收录香港金融岗位，其他方向请返回联网搜索。",
+                  )}
+                </small>
                 <div className="ws-search">
                   <div className="ws-query">
                     <label>
@@ -692,91 +997,114 @@ export default function WebSeeker({
             )
           )}
         </div>
-        {page === "add" && (
+        {(page === "add" || page === "edit") && (
           <>
-            <button className="plain" onClick={() => go("discover")}>
-              <ArrowLeft />
-              {t("Search", "返回搜索")}
-            </button>
-            <h1>{t("Add a posting", "粘贴职位")}</h1>
+            <h1>{path}</h1>
             <form
               className="ws-card ws-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (capturing || onlyLink(manual.summary)) return;
-                if (manual.url && !safeLink(manual.url))
-                  return problemSet(
-                    t("Use a secure HTTPS URL.", "请使用 https 职位链接。"),
-                  );
-                saveListing({
-                  ...manual,
-                  title: manual.title.trim(),
-                  company: manual.company.trim(),
-                });
-              }}
+              noValidate
+              onSubmit={submitPosting}
+              onInput={() => showError("")}
             >
-              <PostingInput key={captureKey} job={manual} change={setManual} t={t}
-                busy={capturing} setBusy={setCapturing} />
+              <PostingInput
+                key={captureKey}
+                job={manual}
+                change={setManual}
+                t={t}
+                busy={capturing}
+                setBusy={setCapturing}
+              />
               <fieldset className="ws-capture-fields" disabled={capturing}>
-              {(["title", "company", "city", "url"] as const).map((k, i) => (
-                <label key={k}>
-                  {
-                    [
-                      t("Job title", "职位名称"),
-                      t("Company", "公司"),
-                      t("Location", "工作地点"),
-                      t("Original link (optional)", "原文链接（选填）"),
-                    ][i]
-                  }
-                  <input
-                    required={i < 2}
-                    maxLength={i === 3 ? 2048 : i === 2 ? 160 : 250}
-                    type={i === 3 ? "url" : "text"}
-                    value={manual[k]}
-                    onChange={(e) =>
-                      setManual({ ...manual, [k]: e.target.value })
+                {(["title", "company", "city", "url"] as const).map((k, i) => (
+                  <label key={k}>
+                    {
+                      [
+                        t("Job title", "职位名称"),
+                        t("Company", "公司"),
+                        t("Location", "工作地点"),
+                        t("Original link (optional)", "原文链接（选填）"),
+                      ][i]
                     }
-                  />
-                </label>
-              ))}
-              <label>
-                {t("Practice focus", "面试方向")}
-                <select
-                  value={manual.topic}
-                  onChange={(e) =>
-                    setManual({ ...manual, topic: e.target.value as Topic })
+                    <input
+                      maxLength={i === 3 ? 2048 : i === 2 ? 160 : 250}
+                      type={i === 3 ? "url" : "text"}
+                      value={manual[k]}
+                      onChange={(e) =>
+                        setManual({
+                          ...manual,
+                          [k]: e.target.value,
+                          ...(k === "url" && onlyLink(manual.summary)
+                            ? { summary: "" }
+                            : {}),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+                <FocusPicker
+                  t={t}
+                  value={manual.focus ?? suggested(manual)}
+                  change={(focus) =>
+                    setManual({ ...manual, focus, topic: focus })
                   }
-                >
-                  {Object.entries(topics).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
               </fieldset>
-              {manual.summary.trim() && !onlyLink(manual.summary) && !capturing && (
-                <PostingFit job={manual} resume={data.resume} notes={notes} saveNotes={saveNotes} t={t} profile={()=>go("profile")} />
-              )}
-              <div className="ws-row">
-              <button type="button" disabled={capturing} onClick={() => {
-                setManual(blankListing());
-                resetCapture(k=>k+1);
-                problemSet("");
-              }}>
-                {t("Reset form", "清空表单")}
-              </button>
-              <button
-                className="primary"
-                disabled={
-                  !manual.title.trim() ||
-                  !manual.company.trim() ||
-                  capturing || onlyLink(manual.summary) || !manual.summary.trim()
-                }
-              >
-                {t("Save & prepare", "收藏并准备")}
-              </button>
+              <div className="ws-save-box">
+                <small aria-live="polite">
+                  {capturing
+                    ? t(
+                        "Reading. Cancel above to enter details now.",
+                        "正在识别，可在上方取消后手动填写。",
+                      )
+                    : t(
+                        "A link, a job title or a description is enough. Add missing details later.",
+                        "链接、职位名、正文有一项就能收藏，缺少的信息可以稍后补充。",
+                      )}
+                </small>
+                {inputError && <div role="alert">{inputError}</div>}
+                {blocked && <small>{notice}</small>}
+                <div className="ws-row">
+                  {page === "edit" ? (
+                    <button type="button" onClick={() => go("detail")}>
+                      {t("Cancel edit", "取消编辑")}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={capturing}
+                      onClick={() => {
+                        setManual(blankListing());
+                        resetCapture((k) => k + 1);
+                        showError("");
+                        problemSet("");
+                      }}
+                    >
+                      {t("Reset form", "清空表单")}
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="primary"
+                    disabled={capturing || blocked}
+                  >
+                    {page === "edit"
+                      ? t("Save job changes", "保存职位修改")
+                      : t("Save & prepare", "收藏并准备")}
+                  </button>
+                </div>
               </div>
+              {manual.summary.trim() &&
+                !onlyLink(manual.summary) &&
+                !capturing && (
+                  <PostingFit
+                    job={manual}
+                    resume={data.resume}
+                    notes={notes}
+                    saveNotes={saveNotes}
+                    t={t}
+                    profile={() => go("profile")}
+                  />
+                )}
             </form>
           </>
         )}
@@ -826,12 +1154,17 @@ export default function WebSeeker({
                     {[
                       j.company,
                       j.city,
-                      boardName(j) === "脉脉" ? t("Maimai", "脉脉") : boardName(j),
+                      boardName(j) === "脉脉"
+                        ? t("Maimai", "脉脉")
+                        : boardName(j),
                       j.listUrl ? t("List only", "仅列表线索") : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
+                  {missingTitle(j.title) && j.url && (
+                    <small className="ws-bookmark-url">{j.url}</small>
+                  )}
                   {savedFit(j)}
                 </div>
                 <span className="ws-tag">{status[j.stage]}</span>
@@ -847,14 +1180,23 @@ export default function WebSeeker({
         )}
         {page === "profile" && (
           <>
-            {current && (
+            {current && !backToPosting.current && (
               <button className="plain" onClick={() => go("detail")}>
                 <ArrowLeft />
                 {t("Back to role", "回到职位")}
               </button>
             )}
-            {backToPosting.current && <button className="plain" onClick={()=>go("add")}>
-              <ArrowLeft/>{t("Back to draft posting","返回待收藏职位")}</button>}
+            {backToPosting.current && (
+              <button
+                className="plain"
+                onClick={() => go(backToPosting.current)}
+              >
+                <ArrowLeft />
+                {backToPosting.current === "edit"
+                  ? t("Back to editing", "返回编辑职位")
+                  : t("Back to draft posting", "返回待收藏职位")}
+              </button>
+            )}
             <h1>{t("My résumé", "我的简历底稿")}</h1>
             <div className="ws-card ws-form">
               <p>
@@ -896,9 +1238,9 @@ export default function WebSeeker({
                   disabled={blocked || importing}
                   onClick={() => {
                     if (persist({ ...data, resume: sourceDraft })) {
-                      if (backToPosting.current) go("add", true);
+                      if (backToPosting.current)
+                        go(backToPosting.current, true);
                       else if (current) {
-                        choose(1);
                         go("detail", true);
                       }
                       tell(t("Master résumé saved.", "底稿已保存。"));
@@ -916,7 +1258,12 @@ export default function WebSeeker({
             </div>
             <div className="ws-card">
               <ExperienceNotes notes={notes} saveNotes={saveNotes} t={t} />
-              <small>{t("These entries stay separate when you change your résumé. Backups include them.", "补充经历独立保存，换底稿后仍保留，导出备份时一并带走。")}</small>
+              <small>
+                {t(
+                  "These entries stay separate when you change your résumé. Backups include them.",
+                  "补充经历独立保存，换底稿后仍保留，导出备份时一并带走。",
+                )}
+              </small>
             </div>
             <details className="ws-card">
               <summary>
@@ -995,6 +1342,8 @@ export default function WebSeeker({
                       examples(false);
                       draft("");
                       setId("");
+                      backToPosting.current = null;
+                      setRevised(blankListing());
                       setManual(blankListing());
                       setStageFilter("");
                       tell(t("Records cleared.", "求职资料已清除。"));
@@ -1010,18 +1359,31 @@ export default function WebSeeker({
         )}
         {page === "detail" && current && (
           <>
-            <button className="plain" onClick={() => go("saved")}>
-              <ArrowLeft />
-              {t("My jobs", "我的职位")}
-            </button>
-            <h1>{current.title}</h1>
+            <div className="ws-row ws-detail-title">
+              <h1>{current.title}</h1>
+              <button onClick={() => revise(current)}>
+                {t("Edit job", "编辑职位")}
+              </button>
+            </div>
+            {missingTitle(current.title) && current.url && (
+              <small className="ws-bookmark-url">{current.url}</small>
+            )}
             <div className="ws-row ws-org">
               <span>
-                {current.company} · {current.city}
+                {[current.company, current.city].filter(Boolean).join(" · ")}
               </span>
               {linkTo(current, t)}
             </div>
-            <p className="ws-brief">{summary(current, zh)}</p>
+            {summary(current, zh) ? (
+              <p className="ws-brief">{summary(current, zh)}</p>
+            ) : (
+              <small>
+                {t(
+                  "No description yet. Use Edit job to add text or a screenshot. You can already track this job and practise.",
+                  "暂缺正文。点「编辑职位」可补充文字或截图，现在就能跟踪进度和练面试。",
+                )}
+              </small>
+            )}
             {current.listUrl && (
               <p>
                 {t(
@@ -1048,14 +1410,14 @@ export default function WebSeeker({
                     summary: text,
                     english: "",
                     topic:
-                      current.topic === "other"
-                        ? detectTopic(current.title + " " + text)
-                        : current.topic,
+                      current.focus || current.answers.some(Boolean)
+                        ? practiceTopic(current)
+                        : suggested({ title: current.title, summary: text }),
                   })
                 }
               />
             )}
-            <div className="ws-tabs">
+            <div ref={jobTabs} className="ws-tabs">
               {panels.map((name, i) => {
                 const Icon = [CalendarDays, FileText, MessagesSquare][i];
                 return (
@@ -1090,7 +1452,16 @@ export default function WebSeeker({
                 "修改自动保存到本浏览器。请去原站投递，再回来手动更新进度。",
               )}
             </small>
-            {tab === 0 && <PostingFit job={current} resume={data.resume} notes={notes} saveNotes={saveNotes} t={t} profile={()=>go("profile")} />}
+            {tab === 0 && (
+              <PostingFit
+                job={current}
+                resume={data.resume}
+                notes={notes}
+                saveNotes={saveNotes}
+                t={t}
+                profile={() => go("profile")}
+              />
+            )}
             {tab === 0 && (
               <div className="ws-card ws-form">
                 {current.stage === 0 && !current.cv && (
@@ -1162,7 +1533,7 @@ export default function WebSeeker({
                   />
                 </label>
                 <div className="ws-row">
-                  <button className="primary" onClick={() => choose(1)}>
+                  <button className="primary" onClick={() => panel(1)}>
                     {t("Prepare résumé", "准备这份简历")}
                     <ArrowRight />
                   </button>
@@ -1298,7 +1669,9 @@ export default function WebSeeker({
                   </p>
                   {perJob.hits.map((line) => (
                     <div key={line} className="ws-excerpt">
-                      {notes.some(s=>s.includes(line)) && <b>{t("Added experience · ", "补充经历 · ")}</b>}
+                      {notes.some((s) => s.includes(line)) && (
+                        <b>{t("Added experience · ", "补充经历 · ")}</b>
+                      )}
                       {line}
                       <button
                         className="plain"
@@ -1349,7 +1722,7 @@ export default function WebSeeker({
                       {perJob.missing.join(" / ")}
                     </small>
                   )}
-                  <button onClick={() => choose(2)}>
+                  <button onClick={() => panel(2)}>
                     {t("Start practising", "开始练面试")}
                     <ArrowRight />
                   </button>
@@ -1358,6 +1731,21 @@ export default function WebSeeker({
             )}
             {tab === 2 && (
               <section className="ws-card ws-form">
+                <div className="ws-practice-head">
+                  <FocusPicker
+                    t={t}
+                    value={practiceTopic(current)}
+                    change={(focus) => {
+                      if (edit(switchTrack(current, focus))) setPractice(0);
+                    }}
+                  />
+                  <small>
+                    {t(
+                      "Each focus keeps its own answers. Switch back to continue.",
+                      "不同方向的回答分开保存，切回来可继续练习。",
+                    )}
+                  </small>
+                </div>
                 <div className="ws-tools">
                   {qa.map((_, i) => (
                     <button
@@ -1370,7 +1758,7 @@ export default function WebSeeker({
                     </button>
                   ))}
                 </div>
-                <h2>{qa[practice][0]}</h2>
+                <h2 ref={questionTitle}>{qa[practice][0]}</h2>
                 <p>{qa[practice][1]}</p>
                 {current.cv && (
                   <details>
@@ -1392,6 +1780,7 @@ export default function WebSeeker({
                     value={current.answers[practice]}
                     onChange={(e) =>
                       edit({
+                        focus: practiceTopic(current),
                         answers: current.answers.map((v, i) =>
                           i === practice ? e.target.value : v,
                         ),
@@ -1408,9 +1797,7 @@ export default function WebSeeker({
                   </small>
                   <button
                     className="primary"
-                    onClick={() =>
-                      practice < 2 ? setPractice(practice + 1) : choose(0)
-                    }
+                    onClick={() => (practice < 2 ? nextQuestion() : panel(0))}
                   >
                     {practice < 2
                       ? t("Next question", "下一题")

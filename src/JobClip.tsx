@@ -67,7 +67,7 @@ export function JobClip({
 }: {
   t: T;
   zh: boolean;
-  save: (job: Listing) => void;
+  save: (job: Listing) => boolean;
 }) {
   const [job, set] = useState(initial);
   const [error, fail] = useState(() => isClip() && !job);
@@ -114,16 +114,17 @@ export function JobClip({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!job.title.trim() || !job.company.trim()) return;
-            save({
-              ...job,
-              title: job.title.trim(),
-              company: job.company.trim(),
-              topic: detectTopic(job.title),
-              summary: "",
-              english: "",
-            });
-            set(null);
+            if (
+              save({
+                ...job,
+                title: job.title.trim(),
+                company: job.company.trim(),
+                topic: detectTopic(job.title),
+                summary: "",
+                english: "",
+              })
+            )
+              set(null);
           }}
         >
           <a href={job.url} target="_blank" rel="noreferrer">
@@ -140,17 +141,19 @@ export function JobClip({
               }
               <input
                 value={job[k]}
-                required={i < 2}
                 maxLength={i === 2 ? 100 : 250}
                 onChange={(e) => set({ ...job, [k]: e.target.value })}
               />
             </label>
           ))}
+          <small>
+            {t(
+              "You can add the title and employer after saving.",
+              "职位名称和公司可以收藏后再补。",
+            )}
+          </small>
           <div className="ws-tools">
-            <button
-              className="primary"
-              disabled={!job.title.trim() || !job.company.trim()}
-            >
+            <button className="primary">
               {t("Confirm and save", "确认收藏")}
             </button>
             <button type="button" onClick={() => set(null)}>

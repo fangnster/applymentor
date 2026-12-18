@@ -164,6 +164,7 @@ src/panels.tsx
 src/pdfText.ts
 src/postingImport.ts
 src/postingOcr.ts
+src/practiceTracks.ts
 src/recruiter.css
 src/recruiting.ts
 src/resumeReader.ts

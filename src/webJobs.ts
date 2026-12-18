@@ -1,7 +1,8 @@
 import { createReviewer, reviewDuties, unproven } from "./roleFit";
 import { mainland, hkCity, roleWords } from "./jobMarkets";
 export type T = (en: string, zh: string) => string;
-export type Topic = "bonds" | "institutions" | "loans" | "other";
+import { type Topic, practiceTopic, roleQuestions, topicNames } from "./practiceTracks";
+export { type Topic, detectTopic, topicNames } from "./practiceTracks";
 export type Listing = {
   title: string;
   company: string;
@@ -10,6 +11,7 @@ export type Listing = {
   summary: string;
   english: string;
   topic: Topic;
+  focus?: Topic;
   fromSearch?: boolean;
   listUrl?: string;
   snippet?: boolean;
@@ -21,6 +23,7 @@ export type Saved = Listing & {
   note: string;
   cv: string;
   answers: string[];
+  practiceHistory?: Partial<Record<Topic,string[]>>;
   applied: string;
 };
 export type Records = { resume: string; jobs: Saved[]; experience?: string[] };
@@ -120,12 +123,6 @@ export const listings = [
     "Corporate credit proposals, cross-border financing and monitoring. Check 4–8 years of corporate banking and conglomerate analysis.",
   ),
 ];
-export const topicNames = (t: T) => ({
-  bonds: t("Fixed income", "固收研究"),
-  institutions: t("Institutional credit", "机构信用"),
-  loans: t("Corporate banking", "企业授信"),
-  other: t("General", "综合"),
-});
 export const hosts: Record<string,string> = {
   "dbs.wd3.myworkdayjobs.com": "DBS 星展银行",
   "manulife.wd3.myworkdayjobs.com": "Manulife 宏利",
@@ -252,24 +249,7 @@ export function boardLinks(term: string, place: string) {
     ],
   ];
 }
-export function detectTopic(text: string): Topic {
-  if (/counterpart|institutional credit|交易对手|交易對手|机构信用/i.test(text))
-    return "institutions";
-  if (
-    /fixed.income|bonds?|high.yield|credit (research|investments?)|固收|信用债|債券|债券|高收益/i.test(
-      text,
-    )
-  )
-    return "bonds";
-  if (
-    /corporate.bank|corporate credit|credit approv|lending|loan|授信|信贷|信貸/i.test(
-      text,
-    )
-  )
-    return "loans";
-  return "other";
-}
-const names: Record<Topic, string> = {
+const names: Partial<Record<Topic, string>> = {
   bonds:
     "信用分析师 信用分析 信用研究 信用債 债券 债券研究 固定收益 固收 信用債券 信用分析師 credit analyst fixed income research credit research bond bonds",
   institutions:
@@ -335,6 +315,8 @@ export function validRecords(data: any): data is Records {
     data.jobs.length > 1000
   )
     return false;
+  const topics = topicNames(en=>en);
+  const validAnswers=(a:unknown)=>Array.isArray(a) && a.length===3 && a.every(s=>str(s,8000));
   const ids = new Set(),
     links = new Set();
   for (const j of data.jobs) {
@@ -360,7 +342,10 @@ export function validRecords(data: any): data is Records {
       (j.url && (!safeLink(j.url) || links.has(canonical(j.url)))) ||
       !str(j.summary, 16000) ||
       !str(j.english, 16000) ||
-      !Object.hasOwn(names, j.topic) ||
+      !Object.hasOwn(topics, j.topic) ||
+      (j.focus !== undefined && (typeof j.focus !== "string" || !Object.hasOwn(topics,j.focus))) ||
+      (j.practiceHistory !== undefined && (!j.practiceHistory || typeof j.practiceHistory !== "object" ||
+        Array.isArray(j.practiceHistory) || !Object.entries(j.practiceHistory).every(([k,a])=>Object.hasOwn(topics,k)&&validAnswers(a)))) ||
       typeof j.topic !== "string" ||
       !Number.isInteger(j.stage) ||
       j.stage < 0 ||
@@ -369,9 +354,7 @@ export function validRecords(data: any): data is Records {
       !day(j.applied) ||
       !str(j.note, 8000) ||
       !str(j.cv, 90000) ||
-      !Array.isArray(j.answers) ||
-      j.answers.length !== 3 ||
-      !j.answers.every((s: unknown) => str(s, 8000))
+      !validAnswers(j.answers)
     )
       return false;
     ids.add(j.id);
@@ -526,11 +509,8 @@ export function evidence(job: Listing, text: string, t: T, experience: string[] 
   };
 }
 export function questions(job: Listing, t: T) {
-  if (
-    /数[据據]分析|數據分析|data analys|business analytics|经营分析|商业分析/i.test(
-      job.title,
-    )
-  )
+  const kind=practiceTopic(job);
+  if (kind==="data")
     return [
       [
         t(
@@ -563,10 +543,7 @@ export function questions(job: Listing, t: T) {
         ),
       ],
     ];
-  const kind = job.topic;
-  const generalCredit =
-    kind === "other" &&
-    /信用分析|信[貸贷]分析|信用研究|\bcredit\b/i.test(job.title);
+  const generalCredit = kind === "credit";
   const first =
     kind === "bonds" &&
     /评级体系|rating systems/i.test(job.summary + job.english)
@@ -598,7 +575,7 @@ export function questions(job: Listing, t: T) {
                   "Which previous project best demonstrates the main skill this role requires?",
                   "哪段工作最能体现这个岗位需要的能力？",
                 );
-  const highYield = /high.yield|高收益/i.test(job.title + job.summary);
+  const highYield = kind === "bonds" && /high.yield|高收益/i.test(job.title + job.summary);
   const second = highYield
     ? t(
         "How would you stress-test recoveries on a distressed high-yield bond?",
@@ -613,7 +590,8 @@ export function questions(job: Listing, t: T) {
           "Describe an early warning that led you to change a recommendation. What happened next?",
           "讲一次你提前识别风险、改变建议的经历。后来发生了什么？",
         );
-  return [
+  const special = roleQuestions(t);
+  const pair=Object.hasOwn(special,kind) ? special[kind as keyof typeof special] : [
     [
       first,
       generalCredit
@@ -638,6 +616,9 @@ export function questions(job: Listing, t: T) {
             "说明本人职责、采取的行动及可核实的结果，隐去客户名称。",
           ),
     ],
+  ];
+  return [
+    ...pair,
     [
       t("Why this role at ", "为什么考虑这份工作？ ") +
         job.company +

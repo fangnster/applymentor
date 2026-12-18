@@ -142,6 +142,19 @@ export function PublicHeader({
   standalone?: boolean;
   children?: React.ReactNode;
 }) {
+  const header = useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const bar = header.current!;
+    const root = document.documentElement.style;
+    const measure = () => root.setProperty("--am-nav-height", bar.offsetHeight + "px");
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.removeProperty("--am-nav-height");
+    };
+  }, []);
   const inWork = section === "recruit" || section === "seeker";
   const target = inWork ? "_blank" : undefined;
   const href = (route: string) =>
@@ -149,7 +162,7 @@ export function PublicHeader({
     "#/" +
     route;
   return (
-    <div className="am-top">
+    <div ref={header} className="am-top">
       <header className="am-width am-head">
         <a className="brand" href={href("")} target={target} rel="noreferrer">
           <svg

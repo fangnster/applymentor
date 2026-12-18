@@ -108,7 +108,7 @@ const guides = {
         [
           "paste",
           "Can I paste a job link or screenshot without an AI key?",
-          "Choose Add a posting. Paste a supported public URL and choose Read posting to send that link to Parallel. If it fails, paste text or a screenshot. Check the employer and title, save a master résumé and compare your experience locally before saving the job. Verify experience and eligibility yourself.",
+          "Choose Add a posting. Save an HTTPS link, job title or text straight away. Screenshots are read locally. Only choosing Read posting sends the supported public link to Parallel. Fill gaps later with Edit job and compare the requirements with your résumé.",
         ],
         [
           "resume",
@@ -123,7 +123,7 @@ const guides = {
         [
           "practice",
           "How can I practise without an AI subscription?",
-          "The browser edition saves three answers per job. The installed app also offers rule-based follow-ups. For the booking example, explain what would happen if two retries arrived at once. Save your answer and compare it with your next attempt.",
+          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. For the software example, how would you prevent duplicate orders if two retries arrived at once?",
         ],
         [
           "privacy",
@@ -152,7 +152,7 @@ const guides = {
         [
           "paste",
           "不配 AI 密钥，能用网址或截图判断值得投吗？",
-          "点「粘贴职位」。贴入公开职位详情网址并点「读取职位」，该链接会发给 Parallel。读不到时可贴正文或截图。核对职位和公司，导入简历并保存底稿。逐条核对岗位职责，用「补充经历」加入真实案例，原简历不变。请自行核实工作年限和资格。",
+          "点「粘贴职位」，有 HTTPS 链接、职位名或正文之一就能收藏。截图在本机识别。只有点「读取职位」才会把支持的公开链接发给 Parallel。之后可点「编辑职位」补充详情，再导入简历逐条核对要求。",
         ],
         [
           "resume",
@@ -167,7 +167,7 @@ const guides = {
         [
           "practice",
           "没有 AI 订阅，怎么练面试？",
-          "免安装版为每个职位保存三道题的回答。安装版也可按规则追问。比如上面的预订接口，如果两个重试请求同时到达，怎样避免重复下单？保存回答，下次练习时对照改进。",
+          "免安装版按岗位推荐面试方向，在「面试准备」里也可手动切换。每个职位按方向分别保存三道题的回答。比如选择「软件开发与基础设施」，练习回答两个重试请求同时到达时怎样避免重复下单。",
         ],
         [
           "privacy",
