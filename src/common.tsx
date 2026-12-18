@@ -364,8 +364,8 @@ export function Site({ t, zh, toggle, route }: any) {
       <header>
         <Brand zh={zh} />
         <nav>
-          <a href="#/features">{t("Recruiter workflow", "猎头寻访流程")}</a>
-          <a href={demo}>{t("Job seeker demo", "求职者体验")}</a>
+          <a href="#/web-recruit">{t("Recruiter workspace", "猎头工作台")}</a>
+          <a href="#/web-seeker">{t("Job seeker workspace", "求职工作台")}</a>
           <a href="#/library">{t("Resources", "资源")}</a>
           <a href="#/community">{t("Stories", "经验广场")}</a>
           <a href={install}>{t("Quick start", "快速开始")}</a>
@@ -524,6 +524,7 @@ export function Site({ t, zh, toggle, route }: any) {
                   "Real searches save to this browser. Both demos use fictional data. No login, AI key or automatic outreach.",
                   "真实岗位保存在当前浏览器。两个演示均使用虚构资料。无需登录或 AI 密钥，不会自动联系候选人或投递简历。",
                 )}{" "}
+                <a href="#/features">{t("Recruiter workflow", "猎头寻访流程")}</a>{" · "}
                 <a href={install}>{t("Install locally", "本地安装")}</a>
               </small>
               {local && (

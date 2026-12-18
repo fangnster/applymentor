@@ -1,3 +1,5 @@
+import { boardName, jobKey } from "./domesticJobs";
+import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
 import {
   OtherBoards,
   NetworkPanel,
@@ -20,17 +22,12 @@ import {
   readRequirements,
   searchBoards,
   safeQuery,
+  sourcesFor,
   inHK,
   type SearchResult,
   type Hit,
 } from "./jobSearch";
-import {
-  boardLinks,
-  origin,
-  topicNames,
-  type Listing,
-  type T,
-} from "./webJobs";
+import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
 type Props = {
   t: T;
   onSave: (job: Listing) => void;
@@ -44,10 +41,29 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
   const [term, setTerm] = useState("Credit Analyst"),
     [city, setCity] = useState("Hong Kong"),
     [site, setSite] = useState("");
+  const market = mainland(city),
+    role = roleWords(term);
+  const available = sourcesFor(city);
+  function locationChange(value: string) {
+    setCity(value);
+    if (site && !sourcesFor(value).includes(site)) setSite("");
+  }
+  function preset(title: string, place: string) {
+    reset();
+    setTerm(title);
+    setCity(place);
+    setSite("");
+  }
   const [result, setResult] = useState<SearchResult | null>(null),
     [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false),
-    [related, showRelated] = useState(false);
+    [tab, setTab] = useState(0);
+  function bucket(j: Hit) {
+    return j.listUrl ? 2 : j.related ? 1 : 0;
+  }
+  function bestTab(rows: Hit[]) {
+    setTab(rows.length ? Math.min(...rows.map(bucket)) : 0);
+  }
   const [only, setOnly] = useState(""),
     [days, setDays] = useState(0);
   const active = useRef<AbortController | null>(null);
@@ -62,7 +78,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
     setProblem("");
     setOnly("");
     setDays(0);
-    showRelated(false);
+    setTab(0);
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,7 +97,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
         if (remember(latest)) setCache(latest);
         else warnCache(true);
       }
-      showRelated(!response.hits.some((j) => !j.related));
+      bestTab(response.hits);
     } catch (err) {
       if (active.current === controller)
         setProblem(
@@ -99,16 +115,19 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
       }
     }
   }
+  const hasDates = result?.hits.some(
+    (j) => (!only || boardName(j) === only) && j.ageMinutes !== null,
+  );
   const filtered = (result?.hits || []).filter(
     (j) =>
-      (!only || origin(j.url) === only) &&
+      (!only || boardName(j) === only) &&
       (!days ||
         (j.ageMinutes !== null &&
           Date.parse(j.indexed) + 86400000 - j.ageMinutes * 60000 >=
             Date.now() - days * 86400000)),
   );
-  const count = filtered.filter((j) => !j.related).length;
-  const jobs = filtered.filter((j) => j.related === related);
+  const groups = [0, 1, 2].map((n) => filtered.filter((j) => bucket(j) === n));
+  const jobs = groups[tab];
   const sameRole = (j: Hit) =>
     j.title.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
   const duplicate = (j: Hit, i: number) =>
@@ -149,7 +168,9 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
       summary,
       english,
       topic,
-      fromSearch: true,
+      fromSearch: !!url,
+      ...(hit.listUrl ? { listUrl: hit.listUrl } : {}),
+      ...(hit.snippet ? { snippet: true } : {}),
     });
   }
   return (
@@ -168,6 +189,9 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               onChange={(e) => {
                 reset();
                 setTerm(e.target.value);
+                const place = roleWords(e.target.value).place;
+                if (place && safeQuery(e.target.value, place))
+                  locationChange(place);
               }}
             />
           </label>
@@ -180,8 +204,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
             value={city}
             onChange={(e) => {
               reset();
-              setCity(e.target.value);
-              if (!inHK(e.target.value) && site === "JobsDB") setSite("");
+              locationChange(e.target.value);
             }}
           />
           <select
@@ -193,10 +216,16 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
             }}
           >
             <option value="">
-              {inHK(city) ? "LinkedIn + JobsDB" : "LinkedIn"}
+              {market
+                ? t("All five sources", "全部五个平台")
+                : available.join(" + ")}
             </option>
-            <option>LinkedIn</option>
-            <option disabled={!inHK(city)}>JobsDB</option>
+            {available.length > 1 &&
+              available.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
           </select>
           <button className="primary" type="submit" disabled={busy}>
             {busy ? (
@@ -216,13 +245,22 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
         </div>
         <div className="ws-row ws-chips">
           <small>{t("Try", "试试")}</small>
-          {[
-            "Credit Analyst",
-            "Fixed Income Analyst",
-            "Credit Risk Analyst",
-            "Data Analyst",
-            "Software Engineer",
-          ].map((word) => (
+          <button
+            type="button"
+            onClick={() => preset("Data Analyst", "Shanghai")}
+          >
+            {t("Shanghai · Data analyst", "上海 · 数据分析师")}
+          </button>
+          <button
+            type="button"
+            onClick={() => preset("Credit Analyst", "Hong Kong")}
+          >
+            {t("Hong Kong · Credit analyst", "香港 · 信用分析师")}
+          </button>
+          {(market
+            ? ["Software Engineer", "Product Manager"]
+            : ["Fixed Income Analyst", "Credit Risk Analyst"]
+          ).map((word) => (
             <button
               key={word}
               type="button"
@@ -238,10 +276,19 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
             </button>
           ))}
         </div>
+        {market && safeQuery(term, city) && (
+          <div className="ws-market">
+            <b>
+              {market.cn} · {role.cn}
+              {role.cn !== role.en ? " / " + role.en : ""}
+            </b>
+            <small>{site || available.join(" · ")}</small>
+          </div>
+        )}
         <small>
           {t(
-            "Search sends only the role, location and selected board URLs to the Parallel public index. No résumé or account. Results may lag. The last successful search is cached here.",
-            "点击搜索后，仅将含职位词和地点的公开招聘页网址发给 Parallel 搜索服务。不会传送简历或账号资料。索引可能滞后。仅缓存最近一次有结果的搜索。",
+            "Search shares the role, location and selected sites with the Parallel public index. No résumé or account. Results may lag. The last successful search is cached here.",
+            "点击搜索后，将职位词、地点和所选平台发给 Parallel 公开索引。不会传送简历或账号资料。索引可能滞后。仅缓存最近一次有结果的搜索。",
           )}{" "}
           <a
             href="https://parallel.ai/privacy-policy"
@@ -254,7 +301,10 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
         <div className="ws-row ws-links">
           <b>{t("Check the source", "原站核对")}</b>
           {safeQuery(term, city) &&
-            boardLinks(term, city)
+            [
+              ...(market ? mainlandLinks(term, city) : []),
+              ...boardLinks(term, city),
+            ]
               .filter(([name]) => name !== "JobsDB" || inHK(city))
               .map(([name, url]) => (
                 <a key={name} href={url} target="_blank" rel="noreferrer">
@@ -262,7 +312,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                   <ExternalLink />
                 </a>
               ))}
-          {!inHK(city) && (
+          {!market && !inHK(city) && (
             <small>
               {t("JobsDB here covers Hong Kong only.", "JobsDB 仅支持香港。")}
             </small>
@@ -313,7 +363,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                   setSite(cache.site);
                   viewCached(true);
                   setResult(cache.result);
-                  showRelated(!cache.result.hits.some((j) => !j.related));
+                  bestTab(cache.result.hits);
                 }}
               >
                 {t("View saved results", "查看上次结果")}
@@ -340,8 +390,8 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
         <div role="status" className="ws-row ws-card ws-count">
           <span>
             {t(
-              "Looking up public listings…",
-              "正在查询公开职位，通常需要几秒钟…",
+              "Checking public listings. This can take about 30 seconds.",
+              "正在核对公开职位，可能需要约 30 秒。",
             )}
           </span>
           <button onClick={reset}>{t("Cancel", "取消搜索")}</button>
@@ -371,18 +421,17 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
             <>
               <div className="ws-row ws-count">
                 <div className="ws-tools">
-                  <button
-                    aria-pressed={!related}
-                    onClick={() => showRelated(false)}
-                  >
-                    {t("Title matches", "直接匹配")} · {count}
+                  <button aria-pressed={tab === 0} onClick={() => setTab(0)}>
+                    {t("Title matches", "直接匹配")} · {groups[0].length}
                   </button>
-                  <button
-                    aria-pressed={related}
-                    onClick={() => showRelated(true)}
-                  >
-                    {t("Related", "相关岗位")} · {filtered.length - count}
+                  <button aria-pressed={tab === 1} onClick={() => setTab(1)}>
+                    {t("Related", "相关岗位")} · {groups[1].length}
                   </button>
+                  {market && result.hits.some((h) => h.listUrl) && (
+                    <button aria-pressed={tab === 2} onClick={() => setTab(2)}>
+                      {t("List only", "仅列表线索")} · {groups[2].length}
+                    </button>
+                  )}
                 </div>
                 <div className="ws-tools">
                   {result.searched.length > 1 && (
@@ -393,22 +442,52 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                       )}
                       value={only}
                       onChange={(e) => {
-                        setOnly(e.target.value);
-                        showRelated(false);
+                        const value = e.target.value;
+                        setOnly(value);
+                        setDays(0);
+                        const inSource = result.hits.filter(
+                          (j) => !value || boardName(j) === value,
+                        );
+                        bestTab(inSource);
                       }}
                     >
-                      <option value="">{t("Both sources", "全部来源")}</option>
+                      <option value="">{t("All sources", "全部来源")}</option>
                       {result.searched.map((name) => (
-                        <option key={name}>{name}</option>
+                        <option key={name} value={name}>
+                          {name} ·{" "}
+                          {
+                            result.hits.filter((j) => boardName(j) === name)
+                              .length
+                          }
+                        </option>
                       ))}
                     </select>
                   )}
                   <select
                     aria-label={t("Age", "发布时间")}
+                    disabled={!hasDates}
                     value={days}
-                    onChange={(e) => setDays(Number(e.target.value))}
+                    onChange={(e) => {
+                      const limit = Number(e.target.value);
+                      setDays(limit);
+                      const next = result.hits.filter(
+                        (j) =>
+                          (!only || boardName(j) === only) &&
+                          (!limit ||
+                            (j.ageMinutes !== null &&
+                              Date.parse(j.indexed) +
+                                86400000 -
+                                j.ageMinutes * 60000 >=
+                                Date.now() - limit * 86400000)),
+                      );
+                      if (!next.some((j) => bucket(j) === tab)) bestTab(next);
+                    }}
                   >
-                    <option value={0}>{t("Newest first", "最新优先")}</option>
+                    <option value={0}>
+                      {hasDates
+                        ? t("All dates", "全部时间")
+                        : t("Date unknown", "发布时间未知")}
+                    </option>
                     {[1, 7, 30].map((d) => (
                       <option key={d} value={d}>
                         {t("Past " + d + " days", "近 " + d + " 天")}
@@ -417,6 +496,14 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                   </select>
                 </div>
               </div>
+              {tab === 2 && (
+                <p className="ws-split">
+                  {t(
+                    "The source lists these jobs without individual links. Save a lead, then check title and company on the results page.",
+                    "原站公开列表没有提供单独的职位链接。可先收藏线索，再到原站按公司和职位核对。",
+                  )}
+                </p>
+              )}
               <small className="ws-disclaimer">
                 {t(
                   "Public results only. Times are estimates based on the indexed list. Verify availability on the original site.",
@@ -436,9 +523,9 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               )}
               <div className="ws-grid">
                 {jobs.map((j, i) => (
-                  <article key={j.url} className="ws-card ws-job">
+                  <article key={jobKey(j)} className="ws-card ws-job">
                     <div className="ws-row">
-                      <span className="ws-tag">{origin(j.url)}</span>
+                      <span className="ws-tag">{boardName(j)}</span>
                       <small>{ageLabel(j, t)}</small>
                     </div>
                     <h3>{j.title}</h3>
@@ -461,17 +548,32 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                       {j.topic !== "other"
                         ? topicNames(t)[j.topic] + " · "
                         : ""}
-                      {t("Indexed ", "索引日期 ")}
+                      {j.listUrl
+                        ? t(
+                            "List only · check on the board · ",
+                            "仅列表线索 · 到原站核对 · ",
+                          )
+                        : j.snippet
+                          ? t(
+                              "Search snippet · verify on site · ",
+                              "公开摘要 · 在招状态待核实 · ",
+                            )
+                          : ""}
+                      {j.snippet
+                        ? t("Searched ", "搜索日期 ")
+                        : t("Indexed ", "索引日期 ")}
                       {j.indexed}
                     </small>
                     <div className="ws-row">
                       <a
                         className="ws-out"
-                        href={j.url}
+                        href={j.url || j.listUrl}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {t("View posting", "查看原文")}
+                        {j.listUrl
+                          ? t("Open results", "查看原站列表")
+                          : t("View posting", "查看原文")}
                         <ExternalLink />
                       </a>
                       <button

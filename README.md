@@ -5,11 +5,11 @@ ApplyMentor is a free, open-source workspace for recruiters and job seekers. Rec
 - **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
 - **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
 
-**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Find jobs in your browser](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
+**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Find jobs in your browser](https://fangnster.github.io/applymentor/?lang=en#/web-seeker)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
 
-**Job seekers** — Search public LinkedIn and Hong Kong JobsDB listings and save results. Open other boards such as Liepin, 51job and Indeed separately. Tailor a résumé, record applications and practise interviews without AI. [Quick start](docs/seeker.md) · [简明使用说明](docs/seeker.zh-CN.md)
+**Job seekers** — Paste a job link, screenshot or description. Compare the requirements with your résumé on your device, then tailor a copy, track applications and practise interviews. No AI key needed. [Quick start](docs/seeker.md) · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)
 
-Search sends public listing URLs containing the role and location to Parallel. Results may lag or be restricted. Your records stay in this browser. Export a backup before switching devices. Optionally use a DeepSeek or Qwen key to check fit, draft an English profile or review an answer. Only confirmed text goes directly to the provider and calls may cost tokens. Refreshing or closing the page clears the key.
+Search LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job and BOSS Zhipin. Search sends the role, location and sites to Parallel. Reading a posting sends its public URL. Screenshots are processed locally. Records stay in this browser. Optional AI uses your own DeepSeek, Qwen, OpenAI or Claude key. Confirmed text goes directly to the provider and calls may cost tokens.
 
 **Recruiter workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
 

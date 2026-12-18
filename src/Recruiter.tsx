@@ -1086,7 +1086,7 @@ export function StartWorkspace({
             >
               {t("Find people for a role", "为岗位找人")}
             </a>
-            {tour && (
+            {!local && (
               <a href={webBase}>{t("Use my own role", "用真实岗位找人")} →</a>
             )}
           </article>
@@ -1115,7 +1115,7 @@ export function StartWorkspace({
                 {t("Online job search", "联网求职")} →
               </a>
             )}
-            {tour && <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")}</a>}
+            {!local && <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")}</a>}
           </article>
         </div>
       )}
@@ -1313,9 +1313,14 @@ export default function Recruiter({
         <Brand zh={zh} />
         <div className="rail-navigation">
           {web ? (
-            <a className="community-link" href="#/">
-              {t("Back to home", "返回首页")} →
-            </a>
+            <>
+              <a className="community-link" href="#/web-seeker" target="_blank" rel="noreferrer">
+                {t("Job seeker workspace","求职工作台")} ↗
+              </a>
+              <a className="community-link" href="#/">
+                {t("Back to home", "返回首页")} →
+              </a>
+            </>
           ) : (
             <a className="community-link" href={lastWorkspace(demo, false)}>
               {t("Switch to job seeker", "切换到求职工作台")}{" "}

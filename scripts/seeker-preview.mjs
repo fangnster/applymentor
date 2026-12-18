@@ -34,9 +34,16 @@ const { outputFiles } = await build({
     {
       name: "embedded-worker",
       setup(b) {
-        b.onResolve({ filter: /\.mjs\?raw$/ }, (args) => ({
+        b.onResolve({ filter: /\.(?:mjs|wasm\.js)\?raw$/ }, (args) => ({
           path: require.resolve(args.path.split("?")[0]),
           namespace: "text",
+        }));
+        b.onResolve({ filter: /\.traineddata\.gz\?url$/ }, (args) => ({
+          path: require.resolve(args.path.split("?")[0]),
+          namespace: "ocr",
+        }));
+        b.onLoad({ filter: /.*/, namespace: "ocr" }, (args) => ({
+          contents: readFileSync(args.path), loader: "dataurl",
         }));
         b.onLoad({ filter: /.*/, namespace: "text" }, (args) => ({
           contents: readFileSync(args.path, "utf8"),
@@ -48,6 +55,7 @@ const { outputFiles } = await build({
 });
 const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
 const notices = [
+  "tesseract.js-core/LICENSE",
   "pdfjs-dist/LICENSE",
   "react/LICENSE",
   "react-dom/LICENSE",
@@ -57,5 +65,5 @@ const notices = [
   .join("\n");
 writeFileSync(
   process.argv[2] || "dist/ApplyMentor.html",
-  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
+  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
 );

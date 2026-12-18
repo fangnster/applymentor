@@ -523,3 +523,209 @@ test("single-file edition opens in both languages and separates board links from
   }
   expect(sent).toEqual([]);
 });
+
+test("Shanghai checks city, matching, deep links, list-only leads and cached saves", async ({
+  page: p,
+}) => {
+  const calls = [];
+  await p.route(service, async (r) => {
+    const { name, arguments: a } = r.request().postDataJSON().params;
+    calls.push(a);
+    let rows;
+    if (name === "web_fetch") {
+      rows = a.urls.map((url) => ({
+        url,
+        acquired_at: time,
+        full_content: url.includes("liepin.com")
+          ? "[数据分析师 【 上海-浦东 】 20k](https://www.liepin.com/job/123456789.shtml?pgRef=private)\n\n示例一\n\n[数据分析师 【 杭州 】 30k](https://www.liepin.com/a/8234567.shtml)\n\n外地企业"
+          : url.includes("51job.com")
+            ? "投递\n数据分析师\n2万\n上海·黄浦区\nSQL\n[示例二 互联网 民营](https://jobs.51job.com/all/coA1.html)"
+            : listLI
+                .replaceAll(
+                  "Corporate Credit Analyst",
+                  "Sr Analyst Business Analytics",
+                )
+                .replaceAll("Hong Kong SAR", "Shanghai, China"),
+      }));
+    } else if (a.objective.includes("51job")) {
+      rows = [
+        {
+          url: "https://jobs.51job.com/shanghai/100000001.html?ref=private",
+          title: "数据分析师招聘 | 上海 | 2万 | 示例三",
+          excerpts: ["分析订单"],
+        },
+      ];
+    } else {
+      rows = [
+        {
+          url: "https://www.zhipin.com/job_detail/ABC123abcdefgh.html?ref=private",
+          title: "「数据分析师招聘」_示例四招聘",
+          excerpts: ["地点：上海，要求：本科"],
+        },
+        {
+          url: "https://www.zhipin.com/job_detail/ABC123abcdefgz.html",
+          title: "「数据分析师招聘」_上海异地公司招聘",
+          excerpts: ["地点：杭州，要求：本科"],
+        },
+        {
+          url: "https://www.zhipin.com/job_detail/ABC123abcdefgy.html",
+          title: "「数据分析师招聘」_已下架招聘",
+          excerpts: ["地点：上海，职位已关闭"],
+        },
+        {
+          url: "https://www.zhipin.com.evil.invalid/job_detail/ABC123abcdefgx.html",
+          title: "「数据分析师招聘」_伪造招聘",
+          excerpts: ["地点：上海，要求：本科"],
+        },
+        {
+          url: "https://www.zhipin.com/job_detail/ABC123abcdefgw.html",
+          title: "「数据分析培训讲师招聘」_培训公司招聘",
+          excerpts: ["地点：上海，要求：本科"],
+        },
+      ];
+    }
+    await r.fulfill({ contentType: "text/event-stream", body: packets(rows) });
+  });
+  await p.goto(web);
+  await p.getByLabel("职位关键词").fill("上海数据分析师");
+  await expect(p.getByLabel("工作地点")).toHaveValue("上海");
+  await button(p, "联网搜职位").click();
+  await expect(button(p, "重新搜索")).toBeVisible();
+  expect(calls).toHaveLength(3);
+  expect(calls.find((c) => c.urls).urls.map((s) => new URL(s).hostname)).toEqual([
+    "www.linkedin.com", "www.liepin.com", "we.51job.com",
+  ]);
+  for (const host of ["jobs.51job.com", "www.zhipin.com"])
+    expect(calls.some(c => c.objective?.includes(host))).toBe(true);
+  expect(calls.find((c) => c.urls).urls[0]).toContain(
+    "keywords=Data+Analyst&location=Shanghai",
+  );
+  const cards = p.locator(".ws-job");
+  await expect(cards).toHaveCount(3);
+  for (const name of ["示例一", "示例三", "示例四"]) {
+    const card = cards.filter({ hasText: name });
+    await expect(card.locator("a")).not.toHaveAttribute("href", /private/);
+    await card.getByRole("button", { name: "收藏职位" }).click();
+  }
+  await button(p, "相关岗位 · 1").click();
+  await expect(cards).toContainText("Business Analytics");
+  await button(p, "仅列表线索 · 1").click();
+  await expect(cards).toContainText("示例二");
+  await button(p, "收藏职位").click();
+  await button(p, "已收藏 · 打开").click();
+  await expect(button(p, "联网读取岗位要求")).toHaveCount(0);
+  await expect(p.getByText(/这条线索没有单独/)).toBeVisible();
+  await button(p, "面试准备").click();
+  await expect(p.locator("h2")).toContainText("转化率");
+  await p.reload();
+  await button(p, "查看上次结果").click();
+  await expect(cards).toHaveCount(3);
+  await p.getByLabel("筛选搜索结果来源").selectOption("BOSS 直聘");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("已收藏");
+  await expect(p.getByLabel("发布时间")).toBeDisabled();
+  await p.locator("nav button").nth(1).click();
+  await expect(p.locator(".ws-saved")).toHaveCount(4);
+  expect(calls).toHaveLength(3);
+});
+test("OpenAI and Claude use separate protocols, approved preview only, no shared secrets", async ({
+  page: p,
+}) => {
+  const requests = [];
+  await p.route("https://**/*", (r) => {
+    const req = r.request();
+    requests.push({
+      url: req.url(),
+      headers: req.headers(),
+      body: req.postDataJSON(),
+    });
+    return r.fulfill({
+      json: req.url().includes("api.openai.com")
+        ? {
+            choices: [{ message: { content: "Ready" } }],
+            usage: { total_tokens: 15 },
+          }
+        : {
+            content: [
+              { type: "thinking", thinking: "hide me" },
+              { type: "text", text: "First" },
+              { type: "text", text: "Second" },
+            ],
+            usage: { input_tokens: 10, output_tokens: 7 },
+            stop_reason: "end_turn",
+          },
+    });
+  });
+  await p.goto("./ApplyMentor.html?lang=zh");
+  await button(p, "AI 设置").click();
+  const provider = p.getByLabel("模型服务"),
+    secret = p.getByLabel("API 密钥");
+  await provider.selectOption("openai");
+  await secret.fill("demo-only-openai");
+  await expect(p.locator("dialog a")).toHaveAttribute(
+    "href",
+    "https://platform.openai.com/api-keys",
+  );
+  await button(p, "测试连接").click();
+  await expect(p.locator("dialog")).toContainText("15 tokens");
+  expect(requests[0].url).toBe("https://api.openai.com/v1/chat/completions");
+  expect(requests[0].headers.authorization).toBe("Bearer demo-only-openai");
+  expect(requests[0].body.messages[0].content).toBe("Reply only OK.");
+  expect(requests[0].body.store).toBe(false);
+  expect(requests[0].body.enable_thinking).toBeUndefined();
+  await provider.selectOption("claude");
+  await expect(secret).toHaveValue("");
+  await expect(p.locator("dialog a")).toHaveAttribute(
+    "href",
+    "https://platform.claude.com/settings/keys",
+  );
+  await secret.fill("demo-only-anthropic");
+  await button(p, "本页启用").click();
+  await button(p, "查看离线示例").click();
+  await button(p, "收藏并准备").first().click();
+  await button(p, "AI 分析匹配").click();
+  await p.getByLabel("发送前预览").fill("Approved text");
+  expect(requests).toHaveLength(1);
+  await button(p, "确认发送给模型").click();
+  await expect(p.locator("dialog")).toContainText("17 tokens");
+  await expect(p.getByLabel("模型建议")).toHaveValue("First\nSecond");
+  expect(requests[1].url).toBe("https://api.anthropic.com/v1/messages");
+  expect(requests[1].headers["x-api-key"]).toBe("demo-only-anthropic");
+  expect(requests[1].headers.authorization).toBeUndefined();
+  expect(requests[1].headers["anthropic-version"]).toBe("2023-06-01");
+  expect(requests[1].body.messages).toEqual([
+    { role: "user", content: "Approved text" },
+  ]);
+  expect(JSON.stringify(requests[1])).not.toContain("demo-only-openai");
+  expect(
+    await p.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain("demo-only");
+});
+test("both hosted entry points keep the recruiter and job seeker paths separate", async ({
+  page: p,
+}) => {
+  for (const [lang, entry] of [
+    ["zh", "./ApplyMentor.html?lang=zh"],
+    ["en", "./?lang=en#/web-seeker"],
+  ]) {
+    await p.goto(entry);
+    await p.setViewportSize({ width: 390, height: 840 });
+    const recruiter = p.locator(".ws-switch a");
+    await expect(recruiter).toBeInViewport();
+    const next = p.waitForEvent("popup");
+    await recruiter.click();
+    const tab = await next;
+    await expect(tab).toHaveURL(new RegExp("lang=" + lang + "#/web-recruit$"));
+    await expect(tab.locator(".shell.recruit")).toBeVisible();
+    await expect(
+      tab.locator('.rail-navigation a[href="#/web-seeker"]'),
+    ).toHaveCount(1);
+    await expect(p.locator(".ws-query")).toBeVisible();
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    await tab.close();
+  }
+});

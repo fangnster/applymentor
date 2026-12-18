@@ -1,18 +1,31 @@
 import type { T } from "./webJobs";
 
 export type ModelSettings = {
-  provider: "deepseek" | "qwen";
+  provider: "deepseek" | "qwen" | "openai" | "claude";
   model: string;
   secret: string;
   workspace: string;
 };
-export const defaults: ModelSettings = {
-  provider: "deepseek",
-  model: "deepseek-flash",
-  secret: "",
-  workspace: "",
+export const models = {
+  deepseek: ["deepseek-flash", "deepseek-v4-pro"],
+  qwen: ["qwen-plus", "qwen-turbo", "qwen-max"],
+  openai: ["gpt-6.2-sol", "gpt-6-luna"],
+  claude: ["claude-haiku-5-5", "claude-sonnet-5-5"],
 };
+export const keyPages = {
+  deepseek: "https://platform.deepseek.com/api_keys",
+  qwen: "https://help.aliyun.com/zh/model-studio/get-api-key",
+  openai: "https://platform.openai.com/api-keys",
+  claude: "https://platform.claude.com/settings/keys",
+};
+export function fresh(provider: ModelSettings["provider"]): ModelSettings {
+  return { provider, model: models[provider][0], secret: "", workspace: "" };
+}
+export const defaults = fresh("deepseek");
 export function endpoint(s: ModelSettings) {
+  if (s.provider === "openai")
+    return "https://api.openai.com/v1/chat/completions";
+  if (s.provider === "claude") return "https://api.anthropic.com/v1/messages";
   if (s.provider === "deepseek")
     return "https://api.deepseek.com/chat/completions";
   if (
@@ -26,10 +39,17 @@ export function endpoint(s: ModelSettings) {
   return "https://" + host + "/compatible-mode/v1/chat/completions";
 }
 export const providerLabel = (s: ModelSettings, t: T) =>
-  s.provider === "qwen" ? t("Qwen · Beijing", "通义千问 · 北京") : "DeepSeek";
+  ({
+    qwen: t("Qwen · Beijing", "通义千问 · 北京"),
+    deepseek: "DeepSeek",
+    openai: "OpenAI",
+    claude: "Claude · Anthropic",
+  })[s.provider];
 export function usable(s: ModelSettings) {
   return (
     !!endpoint(s) &&
+    !/^sk-/i.test(s.model) &&
+    !/^sk-/i.test(s.workspace) &&
     /^[\w.-]{1,80}$/.test(s.model) &&
     /^[!-~]{6,512}$/.test(s.secret)
   );
@@ -52,6 +72,16 @@ export async function ask(
 ) {
   if (!usable(s)) throw Error("settings");
   if (!preview.trim() || preview.includes(s.secret)) throw Error("input");
+  const claude = s.provider === "claude";
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (claude) {
+    headers["x-api-key"] = s.secret;
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  } else headers.Authorization = "Bearer " + s.secret;
+  const cap = test ? (s.provider === "openai" ? 128 : 16) : 1200;
   const response = await fetch(endpoint(s), {
     method: "POST",
     signal,
@@ -59,17 +89,18 @@ export async function ask(
     redirect: "error",
     referrerPolicy: "no-referrer",
     cache: "no-store",
-    headers: {
-      Authorization: "Bearer " + s.secret,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify({
       model: s.model,
       stream: false,
-      max_tokens: test ? 16 : 1200,
+      ...(s.provider === "openai"
+        ? { max_completion_tokens: cap, store: false }
+        : { max_tokens: cap }),
       ...(s.provider === "deepseek"
         ? { thinking: { type: "disabled" } }
-        : { enable_thinking: false }),
+        : s.provider === "qwen"
+          ? { enable_thinking: false }
+          : {}),
       messages: [{ role: "user", content: preview }],
     }),
   });
@@ -87,13 +118,28 @@ export async function ask(
       )[response.status] || "provider",
     );
   const data = await response.json();
-  const content = data?.choices?.[0]?.message?.content;
+  const content = claude
+    ? Array.isArray(data?.content)
+      ? data.content
+          .filter((b) => b?.type === "text" && typeof b.text === "string")
+          .map((b) => b.text)
+          .join("\n")
+      : ""
+    : data?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw Error("empty");
-  const tokens = data.usage?.total_tokens;
+  const usage = data.usage;
+  const tokens = claude
+    ? usage?.input_tokens +
+      usage?.output_tokens +
+      (usage?.cache_read_input_tokens ?? 0) +
+      (usage?.cache_creation_input_tokens ?? 0)
+    : usage?.total_tokens;
   return {
     content: content.replaceAll(s.secret, "[•••]").trim().slice(0, 15000),
     tokens: Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : null,
-    truncated: data.choices[0].finish_reason === "length",
+    truncated: claude
+      ? data.stop_reason === "max_tokens"
+      : data.choices[0].finish_reason === "length",
   };
 }
 export function explain(code: string, t: T) {

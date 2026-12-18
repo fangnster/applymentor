@@ -1,3 +1,5 @@
+import { mainlandLinks, domestic } from "./jobMarkets";
+import { boardName, isListLink } from "./domesticJobs";
 import React, { useState, useRef, useEffect } from "react";
 import { ExternalLink, Wifi } from "lucide-react";
 import { type T, searchTerm, origin, validRecords } from "./webJobs";
@@ -32,7 +34,7 @@ export function recent(): Snapshot | null {
     const raw = localStorage.getItem(cacheKey);
     if (!raw || raw.length > 350000) return null;
     const s = JSON.parse(raw);
-    const sources = new Set(["LinkedIn", "JobsDB"]);
+    const sources = new Set(["LinkedIn", "JobsDB", ...domestic]);
     if (
       !Number.isSafeInteger(s.time) ||
       s.time > Date.now() + 60000 ||
@@ -61,8 +63,9 @@ export function recent(): Snapshot | null {
       !validRecords({ resume: "", jobs }) ||
       !jobs.every(
         (j) =>
-          publicPosting(j.url) &&
-          sources.has(origin(j.url)) &&
+          (publicPosting(j.url) ||
+            (!j.url && !!j.listUrl && isListLink(j.listUrl))) &&
+          sources.has(boardName(j)) &&
           typeof j.indexed === "string" &&
           /^\d{4}-\d\d-\d\d$/.test(j.indexed) &&
           typeof j.related === "boolean" &&
@@ -103,7 +106,13 @@ async function probe(url: string, signal: AbortSignal): Promise<Diagnostic> {
     if (search)
       return r.ok && (await r.text()).includes("web_fetch") ? "ok" : "unknown";
     // An unauthenticated empty request should stop at the authentication check.
-    return r.status === 401 ? "ok" : "unknown";
+    if (r.status === 401) return "ok";
+    if (r.status === 400 && url.includes("dashscope.aliyuncs.com")) {
+      const detail = await r.json();
+      if (/must provide a model parameter/i.test(detail?.error?.message || ""))
+        return "ok";
+    }
+    return "unknown";
   } catch {
     return "failed";
   }
@@ -255,9 +264,7 @@ export function OtherBoards({
       .replace(/^-|-$/g, ""),
   );
   const mainland = [
-    ["猎聘", "https://www.liepin.com/zhaopin/?key=" + key],
-    ["前程无忧", "https://we.51job.com/pc/search?keyword=" + key],
-    ["BOSS 直聘", "https://www.zhipin.com/web/geek/job?query=" + key],
+    ...mainlandLinks(term, city),
     ["智联招聘", "https://sou.zhaopin.com/?kw=" + key],
   ];
   const international = [
@@ -298,8 +305,8 @@ export function OtherBoards({
         <>
           <small>
             {t(
-              "Links open external sites with the job keyword. Indeed also receives the location. Check the city there. A site may require sign-in or verification. Use Add a posting to save a role here.",
-              "点击链接会带职位词去原站，Indeed 还会带上地点。请在原站确认城市，部分网站需登录或验证。看中后回到这里点「粘贴职位」保存。",
+              "External sites receive job keywords and, when supported, location. Check the city there. A site may require sign-in or verification. Use Add a posting to save a role here.",
+              "打开原站会带上职位词，部分网站还会带上城市。请在原站确认城市，部分网站需登录或验证。看中后回到这里点「粘贴职位」保存。",
             )}
           </small>
           {[mainland, international].map((list, i) => (

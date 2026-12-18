@@ -5,11 +5,11 @@
 - **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
 - **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
 
-**[用真实岗位找人 · 免安装](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)** · **[虚构猎头示例](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[免安装找工作](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
+**[用真实岗位找人 · 免安装](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)** · **[虚构猎头示例](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[免安装找工作](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
 
-**求职者**　输入职位和城市，搜索 LinkedIn 和香港 JobsDB 公开列表，直接收藏。猎聘、前程无忧、Indeed 等可从「更多招聘网站」到原站查看。按职位改简历、记进度、练面试都不需要 AI。[简明使用说明](docs/seeker.zh-CN.md) · [English](docs/seeker.md)
+**求职者**　粘贴职位网址、截图或正文，在本机对照简历，看哪些经历相关、哪些要求还要核实。也能直接搜岗位、改简历、跟踪投递、练面试。无需 AI 密钥。[中文使用说明](docs/seeker.zh-CN.md) · [单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)
 
-点击搜索会把含职位和地点的公开网址发给 Parallel，结果可能滞后或受限。简历和记录保存在当前浏览器，换设备前请导出备份。自带 DeepSeek 或通义千问密钥后可分析匹配、起草英文摘要和点评回答。确认后预览文字直发模型服务商，可能收费。密钥只保留到刷新或关闭页面。
+联网搜索支持 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧和 BOSS 直聘。搜索会将职位词、地点和所选平台发送给 Parallel，读取详情会发送公开职位链接。截图在本机识别。简历和记录留在当前浏览器。可选 AI 功能使用自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，确认后将预览文字直发模型服务商，可能收费。
 
 **猎头网页版**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
 

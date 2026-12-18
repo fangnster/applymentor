@@ -1,3 +1,4 @@
+import { mainland, hkCity, roleWords } from "./jobMarkets";
 export type T = (en: string, zh: string) => string;
 export type Topic = "bonds" | "institutions" | "loans" | "other";
 export type Listing = {
@@ -9,6 +10,8 @@ export type Listing = {
   english: string;
   topic: Topic;
   fromSearch?: boolean;
+  listUrl?: string;
+  snippet?: boolean;
 };
 export type Saved = Listing & {
   id: string;
@@ -120,6 +123,9 @@ export function origin(url: string) {
     const h = new URL(url).hostname;
     if (/(^|\.)linkedin\.com$/i.test(h)) return "LinkedIn";
     if (/(^|\.)jobsdb\.com$/i.test(h)) return "JobsDB";
+    if (h === "www.liepin.com") return "猎聘";
+    if (h === "jobs.51job.com" || h === "we.51job.com") return "前程无忧";
+    if (h === "www.zhipin.com" || h === "m.zhipin.com") return "BOSS 直聘";
     return h;
   } catch {
     return "";
@@ -150,21 +156,23 @@ export function canonical(url: string) {
         ? u.pathname.match(/\/jobs\/view\/(?:[^/]+-)?(\d+)\/?$/)?.[1] ||
           u.searchParams.get("currentJobId")
         : "";
+  if (site === "猎聘" && /^\/(job|a)\/\d+\.shtml$/.test(u.pathname))
+    return site + u.pathname;
+  if (site === "前程无忧" && /^\/[a-z0-9-]+\/\d+\.html$/.test(u.pathname))
+    return site + u.pathname.split("/").pop();
+  if (site === "BOSS 直聘" && /^\/job_detail\/[\w-]+\.html$/.test(u.pathname))
+    return site + u.pathname;
   return number ? site + number : u.href;
 }
 export function searchTerm(term: string) {
-  const value = term.trim().replace(/^香港\s*/, "");
-  if (/^信用分析[师師]?$/.test(value)) return "Credit Analyst";
-  if (/^(固收研究|固定收益研究)$/.test(value)) return "Fixed Income Research";
-  if (/^高收益[债債]$/.test(value)) return "High Yield";
-  return value;
+  return roleWords(term).en;
 }
 export function boardLinks(term: string, place: string) {
   const key = searchTerm(term) || "Credit Analyst",
-    city = place.trim() || "Hong Kong";
+    city = mainland(place)?.en || place.trim() || "Hong Kong";
   const slug = (s: string) =>
     encodeURIComponent(s.toLowerCase().replace(/[\s\/]+/g, "-"));
-  const hk = /^(香港|hk|hong kong|hong kong sar)$/i.test(city);
+  const hk = hkCity(city);
   return [
     [
       "LinkedIn",
@@ -269,6 +277,13 @@ export function validRecords(data: any): data is Records {
     if (
       !j ||
       (j.fromSearch !== undefined && typeof j.fromSearch !== "boolean") ||
+      (j.snippet !== undefined && typeof j.snippet !== "boolean") ||
+      (j.listUrl !== undefined &&
+        (!str(j.listUrl, 1200) ||
+          j.url !== "" ||
+          !/^https:\/\/we\.51job\.com\/pc\/search\?jobArea=\d{6}&keyword=(?:[\w.~-]|%[a-fA-F0-9]{2}){1,900}$/.test(
+            j.listUrl,
+          ))) ||
       !str(j.id, 80) ||
       !/^[a-z0-9-]+$/i.test(j.id) ||
       ids.has(j.id) ||
@@ -301,9 +316,27 @@ export function validRecords(data: any): data is Records {
   return true;
 }
 const evidenceTerms = [
+  [/财务报表|財務報表|财报分析|financial statements?|financial analysis|财务分析|財務分析/i, "financial analysis", "财务分析"],
+  [/现金流|現金流|cash[- ]?flow/i, "cash flow", "现金流"],
+  [/信用风险|信贷风险|風險評估|风险评估|credit risk|risk assessment/i, "risk assessment", "风险评估"],
+  [/信用报告|授信报告|信贷报告|credit (?:proposals?|reports?|memos?)/i, "credit reports", "授信报告"],
+  [/\bpython\b/i, "Python", "Python"],
+  [/数据仓库|数仓|數據倉庫|data warehous/i, "data warehouse", "数据仓库"],
+  [/\bETL\b/i, "ETL", "ETL"],
+  [/数据清洗|數據清洗|data clean/i, "data cleaning", "数据清洗"],
+  [/看板|仪表盘|dashboard/i, "dashboards", "数据看板"],
+  [/数据分析|數據分析|data analy/i, "data analysis", "数据分析"],
+  [/指标|指標|metrics?|kpi/i, "metrics", "指标"],
+  [/实验|實驗|experiments?|a\/b test/i, "experiments", "实验"],
+  [
+    /可视化|可視化|visuali[sz]ation|tableau|power bi/i,
+    "visualization",
+    "可视化",
+  ],
+  [/\bSQL\b/i, "SQL", "SQL"],
   [/高收益|高收益債|high.yield|stressed debt/i, "high yield", "高收益债"],
   [/交易对手|交易對手|counterpart/i, "counterparty", "交易对手"],
-  [/评级|評級|rating/i, "ratings", "评级"],
+  [/评级|評級|\bratings?\b/i, "ratings", "评级"],
   [/保险|保險|insurance/i, "insurance", "保险"],
   [
     /金融机构|金融機構|金融企业|financial institution|institutional credit/i,
@@ -318,7 +351,7 @@ const evidenceTerms = [
   [/信用|信貸|信贷|授信|credit/i, "credit", "信用分析"],
   [/流动性|流動性|liquidity/i, "liquidity", "流动性"],
   [/审批|審批|approv/i, "approvals", "审批"],
-  [/财务模型|建模|modell?ing|financial model/i, "modelling", "财务建模"],
+  [/财务模型|财务建模|financial modell?ing|financial model/i, "modelling", "财务建模"],
   [/研究|research/i, "research", "研究"],
   [/压力测试|壓力測試|stress.test/i, "stress testing", "压力测试"],
   [/违约回收|回收率|recover(y|ies)/i, "recoveries", "违约回收"],
@@ -401,15 +434,62 @@ export function evidence(job: Listing, text: string, t: T) {
     }))
     .filter((v) => v.score > 0)
     .sort((a, b) => b.score - a.score);
+  // A shared term is only a lead. Never promote an explicitly negated skill.
+  const supported = (re: RegExp) => lines.find(l => re.test(l) &&
+    !/不会|不熟悉|没有.{0,15}经验|从未|无相关|no experience|unfamiliar|never used/i.test(l));
   return {
+    matches: terms.flatMap(([re, en, zh]) => {
+      const quote = supported(re);
+      return quote ? [{name:t(en, zh), quote}] : [];
+    }),
     hits: ranked.slice(0, 4).map((v) => v.line),
     missing: terms
-      .filter(([re]) => !lines.some((l) => re.test(l)))
+      .filter(([re]) => !supported(re))
       .map(([, en, zh]) => t(en, zh)),
   };
 }
 export function questions(job: Listing, t: T) {
+  if (
+    /数[据據]分析|數據分析|data analys|business analytics|经营分析|商业分析/i.test(
+      job.title,
+    )
+  )
+    return [
+      [
+        t(
+          "A dashboard shows a 15% drop in conversion. What would you verify first?",
+          "看板显示转化率下降了 15%，你会先检查什么？",
+        ),
+        t(
+          "Check the definition, data freshness and tracking changes before segmenting by channel.",
+          "先核对指标口径、数据延迟和埋点变化，再按渠道拆分。",
+        ),
+      ],
+      [
+        t(
+          "How would you avoid double counting customers after a SQL join?",
+          "用 SQL 关联订单与用户时，你如何避免重复计数？",
+        ),
+        t(
+          "Explain row granularity, join keys and one reconciliation check.",
+          "讲清每行代表什么、关联键和一种对账方法。",
+        ),
+      ],
+      [
+        t(
+          "Which decision changed after your analysis?",
+          "举一个你的分析改变业务决策的例子。",
+        ),
+        t(
+          "Describe the baseline, your contribution and how you measured the outcome.",
+          "说明基线、个人贡献和效果验证方法。",
+        ),
+      ],
+    ];
   const kind = job.topic;
+  const generalCredit =
+    kind === "other" &&
+    /信用分析|信[貸贷]分析|信用研究|\bcredit\b/i.test(job.title);
   const first =
     kind === "bonds" &&
     /评级体系|rating systems/i.test(job.summary + job.english)
@@ -432,17 +512,22 @@ export function questions(job: Listing, t: T) {
                 "How would you assess a group loan if the borrower depends on its parent?",
                 "借款人依赖母公司支持，你怎样分析集团授信和还款来源？",
               )
-            : t(
-                "Which previous project best demonstrates the main skill this role requires?",
-                "哪段工作最能体现这个岗位需要的能力？",
-              );
+            : generalCredit
+              ? t(
+                  "Sales are growing, but collections are slowing. Would you raise the customer’s credit limit?",
+                  "客户销售额增长，回款却变慢了。你会提高它的信用额度吗？",
+                )
+              : t(
+                  "Which previous project best demonstrates the main skill this role requires?",
+                  "哪段工作最能体现这个岗位需要的能力？",
+                );
   const highYield = /high.yield|高收益/i.test(job.title + job.summary);
   const second = highYield
     ? t(
         "How would you stress-test recoveries on a distressed high-yield bond?",
         "高收益债陷入困境，你如何测算不同清偿顺序下的回收率？",
       )
-    : kind === "other"
+    : kind === "other" && !generalCredit
       ? t(
           "What decision was yours and how did you measure its impact?",
           "哪项决策是你做的，怎么验证效果？",
@@ -454,10 +539,15 @@ export function questions(job: Listing, t: T) {
   return [
     [
       first,
-      t(
-        "Walk through the data, a conflicting signal and your decision.",
-        "说明所用数据、相反信号和判断依据。",
-      ),
+      generalCredit
+        ? t(
+            "Compare receivables ageing, cash flow and customer concentration. Explain what would change your limit.",
+            "比较应收账款账龄、经营现金流和客户集中度，说明哪些证据会改变你的额度建议。",
+          )
+        : t(
+            "Walk through the data, a conflicting signal and your decision.",
+            "说明所用数据、相反信号和判断依据。",
+          ),
     ],
     [
       second,

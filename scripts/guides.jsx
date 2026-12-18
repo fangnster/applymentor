@@ -106,7 +106,12 @@ const guides = {
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "Search LinkedIn and Hong Kong JobsDB public listings through Parallel in the browser. Save results with one click. For other sites such as Liepin, 51job and Indeed, open the external site, check the city and use Add a posting. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job and BOSS Zhipin via Parallel. Save a posting or a list-only lead. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+        ],
+        [
+          "paste",
+          "Can I paste a job link or screenshot without an AI key?",
+          "Choose Add a posting. Paste a supported public URL and choose Read posting to send that link to Parallel. If it fails, paste text or a screenshot. Check the employer and title, save a master résumé and compare your experience locally before saving the job. Verify experience and eligibility yourself.",
         ],
         [
           "resume",
@@ -126,7 +131,7 @@ const guides = {
         [
           "privacy",
           "When can a model see my résumé?",
-          "The browser edition works without AI. With your own DeepSeek or Qwen key you can review fit, draft an English profile or get interview feedback. The key stays in this tab until refresh or close. Review the text before sending it directly to the provider. Calls may cost tokens. The full desktop workspace may include your entire résumé in model requests.",
+          "The browser edition works without AI. With your own DeepSeek, Qwen, OpenAI or Claude key you can review fit, draft an English profile or get interview feedback. The key stays in this tab until refresh or close. Review the text before sending it directly to the provider. Calls may cost tokens. The full desktop workspace may include your entire résumé in model requests.",
         ],
       ],
     },
@@ -146,7 +151,12 @@ const guides = {
         [
           "sources",
           "国内和海外的岗位怎么找？",
-          "免安装版通过 Parallel 查询 LinkedIn 和香港 JobsDB 公开列表，可以直接收藏。猎聘、前程无忧和 Indeed 等从「更多招聘网站」进入，在原站选城市，再用「粘贴职位」保存。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+          "免安装版通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧和 BOSS 直聘。可直接收藏，缺少独立链接的职位单列为线索。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+        ],
+        [
+          "paste",
+          "不配 AI 密钥，能用网址或截图判断值得投吗？",
+          "点「粘贴职位」。贴入公开职位详情网址并点「读取职位」，该链接会发给 Parallel。读不到时可贴正文或截图。核对职位和公司，导入简历并保存底稿，即可在本机对照相关经历和缺口。请自行核实工作年限和资格。",
         ],
         [
           "resume",
@@ -166,7 +176,7 @@ const guides = {
         [
           "privacy",
           "什么情况下模型能看到我的简历？",
-          "免安装版无需 AI 即可使用。自带 DeepSeek 或通义千问密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
+          "免安装版无需 AI 即可使用。自带 DeepSeek、通义千问、OpenAI 或 Claude密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
         ],
       ],
     },

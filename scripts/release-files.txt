@@ -115,6 +115,8 @@ src/Interviews.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
+src/PostingFit.tsx
+src/PostingInput.tsx
 src/RecruitChannels.tsx
 src/RecruitResearch.tsx
 src/Recruiter.tsx
@@ -132,14 +134,18 @@ src/craft.css
 src/detail.tsx
 src/discover.css
 src/domain.ts
+src/domesticJobs.ts
 src/fit.worker.ts
 src/funding.json
+src/jobMarkets.ts
 src/jobSearch.ts
 src/main.tsx
 src/match.ts
 src/noticeRules.ts
 src/panels.tsx
 src/pdfText.ts
+src/postingImport.ts
+src/postingOcr.ts
 src/recruiter.css
 src/recruiting.ts
 src/resumeReader.ts
@@ -159,6 +165,7 @@ tests/feedback.spec.ts
 tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
+tests/posting-import.spec.ts
 tests/profile.spec.ts
 tests/recruiter.spec.ts
 tests/search.spec.ts

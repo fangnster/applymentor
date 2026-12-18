@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.16
+
+- Paste a job description, screenshot or supported public link. Compare résumé excerpts with requirements on this device before saving. No AI key required.
+- Browser job search now includes selected mainland cities. The browser and single-file editions support optional OpenAI and Claude keys alongside DeepSeek and Qwen.
+- 免安装求职版支持粘贴职位网址、截图或正文。收藏前即可在本机对照简历，查看相关经历、缺口和需要核实的条件。
+- 增加大陆部分城市的公开职位来源，支持求职与猎头工作台互相切换。未发布桌面安装包。
+
 ## 0.3.0-preview.15
 
 - Search public LinkedIn and Hong Kong JobsDB listings, save jobs, tailor a résumé, track applications and practise interviews in one browser. More boards open on their own sites. Use the same features from source or in the single HTML file.

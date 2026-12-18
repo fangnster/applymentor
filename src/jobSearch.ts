@@ -1,3 +1,18 @@
+import {
+  mainland,
+  mainlandLinks,
+  domestic,
+  hkCity,
+  titleMatch,
+} from "./jobMarkets";
+import {
+  combineChina,
+  domesticQuery,
+  indexedJobs,
+  isDomesticPosting,
+  jobKey,
+  parseDomesticPage,
+} from "./domesticJobs";
 // Stateless reader for public result lists. Never pass a profile, saved record or arbitrary URL.
 import {
   boardLinks,
@@ -19,10 +34,14 @@ export type SearchResult = {
   unavailable: string[];
   searched: string[];
 };
-export const inHK = (city: string) =>
-  /^(香港|香港特別行政區|香港特别行政区|hk|hong kong|hong kong sar)$/i.test(
-    city.trim(),
-  );
+export const inHK = hkCity;
+export function sourcesFor(city: string) {
+  return inHK(city)
+    ? ["LinkedIn", "JobsDB"]
+    : mainland(city)
+      ? [...domestic, "LinkedIn"]
+      : ["LinkedIn"];
+}
 export function resultUrls(term: string, city: string, site: string) {
   const urls: string[] = [];
   for (const [name, url] of boardLinks(term, city)) {
@@ -40,6 +59,9 @@ export function resultUrls(term: string, city: string, site: string) {
       urls.push("https://hk.linkedin.com/jobs/" + key + "-jobs");
     } else urls.push(url + "&sortBy=DD");
   }
+  if (mainland(city))
+    for (const [name, url] of mainlandLinks(term, city).slice(0, 2))
+      if (!site || site === name) urls.push(url);
   return urls;
 }
 const clean = (s: string) =>
@@ -78,34 +100,6 @@ export function ageLabel(j: Hit, t: T) {
   return (
     t("Listed ", "原页标注 ") + Math.floor(m / n) + label + t(" ago", "前")
   );
-}
-function relevance(
-  term: string,
-  title: string,
-  company: string,
-  detail: string,
-) {
-  const words = searchTerm(term).toLowerCase().split(/\s+/).filter(Boolean);
-  const label = title.toLowerCase();
-  if (words.every((w) => label.includes(w))) return 2;
-  if (
-    words.length === 2 &&
-    words.includes("credit") &&
-    words.includes("analyst")
-  ) {
-    if (/信用分析|信[貸贷]分析|信用研究/.test(title)) return 2;
-    if (
-      /credit|信[貸贷用]|fixed income|債券|债券|固收/.test(
-        title.toLowerCase(),
-      ) ||
-      /credit (analys|research)/i.test(detail)
-    )
-      return 1;
-    return 0;
-  }
-  return words.every((w) => (label + " " + detail.toLowerCase()).includes(w))
-    ? 1
-    : 0;
 }
 // Extract only fixed fields from the index's Markdown. Never render provider HTML.
 export function parsePage(
@@ -164,6 +158,17 @@ export function parsePage(
       location.length <= 95
         ? location
         : city;
+    const mkt = mainland(city);
+    if (
+      linked &&
+      mkt &&
+      (!location ||
+        !(
+          location.includes(mkt.cn) ||
+          location.toLowerCase().includes(mkt.en.toLowerCase())
+        ))
+    )
+      continue;
     if (linked && inHK(city) && !/hong kong|香港/i.test(place)) continue;
     const description = linked
       ? ""
@@ -178,7 +183,7 @@ export function parsePage(
           .slice(0, 4)
           .join(" · ")
           .slice(0, 500);
-    const score = relevance(term, title, company, description);
+    const score = titleMatch(term, title, description);
     if (!score) continue;
     hits.push({
       title,
@@ -201,7 +206,7 @@ type IndexedPage = {
   acquired_at: string;
   title: string;
 };
-function readIndex(raw: string, urls: string[], now: number) {
+function readResults(raw: string): any[] {
   const messages = raw
     .split(/\r?\n/)
     .filter((s) => s.startsWith("data:"))
@@ -214,33 +219,33 @@ function readIndex(raw: string, urls: string[], now: number) {
     throw Error(/rate.limit|quota|too many/i.test(raw) ? "limit" : "index");
   const parts = response?.result?.content;
   if (!Array.isArray(parts)) throw Error("format");
-  const entries: IndexedPage[] = [];
-  for (const part of parts) {
-    if (part.type !== "text") continue;
-    let pages;
+  return parts.flatMap((part) => {
     try {
-      pages = JSON.parse(part.text).results;
+      const rows = part.type === "text" ? JSON.parse(part.text).results : null;
+      return Array.isArray(rows) ? rows : [];
     } catch {
+      return [];
+    }
+  });
+}
+function readIndex(raw: string, urls: string[], now: number) {
+  const entries: IndexedPage[] = [];
+  for (const result of readResults(raw)) {
+    if (
+      !result ||
+      !urls.includes(result.url) ||
+      typeof result.full_content !== "string"
+    )
       continue;
-    }
-    if (!Array.isArray(pages)) continue;
-    for (const result of pages) {
-      if (
-        !result ||
-        !urls.includes(result.url) ||
-        typeof result.full_content !== "string"
-      )
-        continue;
 
-      const stamp = Date.parse(result.acquired_at);
-      if (
-        !Number.isFinite(stamp) ||
-        stamp > now + 86400000 ||
-        now - stamp > 7 * 86400000
-      )
-        continue;
-      entries.push(result);
-    }
+    const stamp = Date.parse(result.acquired_at);
+    if (
+      !Number.isFinite(stamp) ||
+      stamp > now + 86400000 ||
+      now - stamp > 7 * 86400000
+    )
+      continue;
+    entries.push(result);
   }
   return entries;
 }
@@ -258,13 +263,16 @@ export function decodePages(
     const source = origin(result.url),
       stamp = Date.parse(result.acquired_at);
     const day = new Date(stamp).toISOString().slice(0, 10);
-    const { hits, parsed: ok } = parsePage(
-      result.full_content,
-      source,
-      term,
-      city,
-      day,
-    );
+    const { hits, parsed: ok } = domestic.includes(source)
+      ? parseDomesticPage(
+          result.full_content,
+          source,
+          term,
+          city,
+          day,
+          result.url,
+        )
+      : parsePage(result.full_content, source, term, city, day);
     if (
       ok ||
       /\b(no jobs found|0 jobs found|no matching jobs)\b/i.test(
@@ -273,7 +281,7 @@ export function decodePages(
     )
       parsed.add(source);
     for (const hit of hits) {
-      const id = canonical(hit.url),
+      const id = jobKey(hit),
         old = byId.get(id);
       if (
         !old ||
@@ -305,11 +313,73 @@ export async function searchBoards(
   signal: AbortSignal,
 ) {
   if (!safeQuery(term, city)) throw Error("fields");
+  if (mainland(city)) {
+    if (/[":@]|\bsite\s*:/i.test(term)) throw Error("fields");
+    const requested = sourcesFor(city).filter((name) => !site || site === name);
+    if (!requested.length) throw Error("fields");
+    const urls = resultUrls(term, city, site);
+    const pending: Promise<SearchResult>[] = [];
+    // A slow source should not hide matches returned by the others.
+    const timeout = AbortSignal.timeout(31000);
+    const limit = AbortSignal.any([signal, timeout]);
+    if (urls.length)
+      pending.push(
+        lookup(urls, limit).then((raw) => decodePages(raw, urls, term, city)),
+      );
+    for (const name of ["前程无忧", "BOSS 直聘"]) {
+      if (!requested.includes(name)) continue;
+      pending.push(
+        callIndex("web_search", domesticQuery(name, term, city), limit).then(
+          (raw) => {
+            const hits = indexedJobs(
+              readResults(raw),
+              name,
+              term,
+              city,
+              new Date().toISOString().slice(0, 10),
+            );
+            return {
+              searched: [name],
+              hits,
+              unavailable: hits.length ? [] : [name],
+            };
+          },
+        ),
+      );
+    }
+    const settled = await Promise.allSettled(pending);
+    signal.throwIfAborted();
+    const groups = settled.flatMap((r) =>
+      r.status === "fulfilled" ? [r.value] : [],
+    );
+    if (!groups.length)
+      throw Error(
+        settled.some(
+          (r) => r.status === "rejected" && r.reason?.message === "limit",
+        )
+          ? "limit"
+          : timeout.aborted
+            ? "timeout"
+            : "network",
+      );
+    return combineChina(groups, requested);
+  }
   const urls = resultUrls(term, city, site);
   if (!urls.length) throw Error("fields");
   return decodePages(await lookup(urls, signal), urls, term, city);
 }
-async function lookup(urls: string[], signal: AbortSignal) {
+function lookup(urls: string[], signal: AbortSignal) {
+  return callIndex(
+    "web_fetch",
+    { urls, full_content: true, allow_live_fetch: true },
+    signal,
+  );
+}
+async function callIndex(
+  name: "web_fetch" | "web_search",
+  args: Record<string, unknown>,
+  signal: AbortSignal,
+) {
   const response = await fetch(indexUrl, {
     method: "POST",
     signal,
@@ -326,8 +396,8 @@ async function lookup(urls: string[], signal: AbortSignal) {
       id: 1,
       method: "tools/call",
       params: {
-        name: "web_fetch",
-        arguments: { urls, full_content: true, allow_live_fetch: true },
+        name,
+        arguments: args,
       },
     }),
   });
@@ -340,6 +410,7 @@ async function lookup(urls: string[], signal: AbortSignal) {
 // Detail requests only accept canonical public job URLs generated by this module.
 export function publicPosting(url: string) {
   return (
+    isDomesticPosting(url) ||
     /^https:\/\/hk\.jobsdb\.com\/job\/\d+$/.test(url) ||
     /^https:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/jobs\/view\/(?:[\w%.-]+-)?\d+$/.test(
       url,
@@ -347,16 +418,53 @@ export function publicPosting(url: string) {
   );
 }
 export async function readRequirements(url: string, signal: AbortSignal) {
+  return (await readPosting(url, signal)).text;
+}
+
+export async function readPosting(url: string, signal: AbortSignal) {
   if (!publicPosting(url)) throw Error("url");
   const [page] = readIndex(await lookup([url], signal), [url], Date.now());
   if (!page) throw Error("unavailable");
   const body = page.full_content;
+  const header = body.slice(0, 4000);
+  const heading =
+    typeof page.title === "string" ? page.title.slice(0, 350) : "";
   if (
     /no longer accepting applications|this job has expired|this job is no longer available|applications (?:are )?closed/i.test(
       body,
     )
   )
     throw Error("closed");
+  if (isDomesticPosting(url)) {
+    if (
+      /职位已关闭|已停止招聘|已下线|已下架|职位已过期|不再接受|已招满|停止招聘|职位不存在/.test(
+        body,
+      )
+    )
+      throw Error("closed");
+    const start = body.search(
+      /职位描述|工作内容|工作职责|岗位职责|职位职责|岗位要求|任职要求|job description|responsibilities/i,
+    );
+    if (
+      start < 0 ||
+      /验证码登录|Access Verification|安全验证|完成安全检查/i.test(
+        body.slice(0, start),
+      )
+    )
+      throw Error("unavailable");
+    const text = body
+      .slice(start)
+      .split(
+        /职位地址|公司信息|企业介绍|公司简介|相似职位|更多职位|工作地址|工商信息|其他职位|举报该职位/,
+      )[0]
+      .split("\n")
+      .map((l) => clean(l).replaceAll("\\.", "."))
+      .filter((l) => l && !/微信|扫码|https?:|联系电话|@|\d{11}/i.test(l))
+      .join("\n")
+      .slice(0, 6000);
+    if (text.length < 70) throw Error("unavailable");
+    return { text, header, heading };
+  }
   const part = body.split(
     /(?:## (?:Unlock job insights|Company profile|Similar jobs|People also viewed|Report this job)|### Seniority level|To apply,|Data held by the Bank|All information provided by applicants)/i,
   )[0];
@@ -382,5 +490,5 @@ export async function readRequirements(url: string, signal: AbortSignal) {
     .replaceAll("**", "")
     .slice(0, 6000);
   if (start < 0 || description.length < 85) throw Error("unavailable");
-  return description;
+  return { text: description, header, heading };
 }

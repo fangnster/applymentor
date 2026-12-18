@@ -227,10 +227,14 @@ function Root() {
         <h1>{t("Local workspace required", "请使用本地工作台")}</h1>
         <p>
           {t(
-            "Real records and model keys belong in your local installation.",
-            "请在本机管理真实资料和模型密钥。",
+            "This link opens the installed app. To work in the browser instead, choose a workspace. Local installation data will stay separate.",
+            "这个链接用于本机安装版。也可选择下面的免安装工作台，安装版资料不会自动带入网页。",
           )}
         </p>
+        <div className="actions">
+          <a className="btn primary" href="#/web-recruit">{t("Recruiter workspace", "猎头工作台")}</a>
+          <a className="btn" href="#/web-seeker">{t("Job seeker workspace", "求职工作台")}</a>
+        </div>
         <a href="#/install">{t("Install locally", "本地安装")}</a> ·{" "}
         <a href={route === "recruit" ? "#/demo-recruit" : "#/demo"}>
           {t("Try demo", "体验演示")}

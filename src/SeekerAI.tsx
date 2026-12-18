@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import {
   ask,
+  fresh,
+  keyPages,
+  models,
   endpoint,
   defaults,
   usable,
@@ -190,24 +193,25 @@ export function SeekerAI({
               disabled={busy}
               value={cfg.provider}
               onChange={(e) =>
-                modify(
-                  e.target.value === "qwen"
-                    ? {
-                        provider: "qwen",
-                        model: "qwen-plus",
-                        workspace: "",
-                        secret: "",
-                      }
-                    : defaults,
-                )
+                modify(fresh(e.target.value as ModelSettings["provider"]))
               }
             >
               <option value="deepseek">DeepSeek</option>
               <option value="qwen">
                 {t("Qwen · Alibaba Cloud Beijing", "通义千问 · 阿里云百炼北京")}
               </option>
+              <option value="openai">OpenAI</option>
+              <option value="claude">Claude · Anthropic</option>
             </select>
           </label>
+          {(cfg.provider === "openai" || cfg.provider === "claude") && (
+            <small>
+              {t(
+                "API access and billing are separate from chat subscriptions. Check availability in your region. Browser keys can be read by page scripts and extensions. Only use a restricted key on a device and copy you trust.",
+                "API 需单独开通和计费，请核对所在地区是否支持。网页脚本或扩展可能读取密钥，请仅在可信设备与网页上使用限额专用密钥。",
+              )}
+            </small>
+          )}
           {cfg.provider === "qwen" && (
             <label>
               {t("Beijing workspace ID (optional)", "北京业务空间 ID（选填）")}
@@ -230,10 +234,7 @@ export function SeekerAI({
             />
           </label>
           <datalist id="ws-models">
-            {(cfg.provider === "qwen"
-              ? ["qwen-plus", "qwen-turbo", "qwen-max"]
-              : ["deepseek-flash", "deepseek-v4-pro"]
-            ).map((v) => (
+            {models[cfg.provider].map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>
@@ -248,16 +249,9 @@ export function SeekerAI({
               onChange={(e) => modify({ secret: e.target.value.trim() })}
             />
           </label>
-          <a
-            target="_blank"
-            rel="noreferrer"
-            href={
-              cfg.provider === "qwen"
-                ? "https://help.aliyun.com/zh/model-studio/get-api-key"
-                : "https://platform.deepseek.com/api_keys"
-            }
-          >
-            {t("Get a key from the provider", "去服务商官网获取密钥")} ↗
+          <a target="_blank" rel="noreferrer" href={keyPages[cfg.provider]}>
+            {t("Get a key from the provider", "去服务商官网获取密钥")} ·{" "}
+            {providerLabel(cfg, t)} ↗
           </a>
           <small>
             {endpoint(cfg) ||

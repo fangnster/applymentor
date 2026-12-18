@@ -20,7 +20,16 @@ def test_readme_destinations_and_media(lang):
     links = re.findall(r"\]\(([^)]+)\)", text)
     assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-recruit"
     assert links[1] == f"https://fangnster.github.io/applymentor/?lang={lang}#/demo-recruit/role/inference"
-    assert links[2] == f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
+    # The smaller web entry defers OCR downloads until the first screenshot.
+    web = f"https://fangnster.github.io/applymentor/?lang={lang}#/web-seeker"
+    standalone = f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
+    assert links[2] == web
+    assert standalone in links
+    guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
+    assert guide in links
+    guide_text = (ROOT / guide).read_text()
+    assert f"]({web})" in guide_text and f"]({standalone})" in guide_text
+    assert ("粘贴职位" if zh else "Add a posting") in guide_text
     assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
@@ -54,7 +63,7 @@ def test_readme_destinations_and_media(lang):
                 assert params.get("lang") == [lang], link
                 assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
                 assert url.fragment in (
-                    "/web-recruit", "/demo-recruit", "/demo-recruit/role/inference", "/try",
+                    "/web-seeker", "/web-recruit", "/demo-recruit", "/demo-recruit/role/inference", "/try",
                     "/demo",
                     "/demo/job/demo0",
                     "/demo/discover",

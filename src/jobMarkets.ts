@@ -1,0 +1,155 @@
+// Only named markets use mainland search. Never send unknown locations to extra sources.
+const cities = [
+  ["上海", "Shanghai", "020", "020000", "101020100"],
+  ["北京", "Beijing", "010", "010000", "101010100"],
+  ["深圳", "Shenzhen", "050090", "040000", "101280600"],
+  ["广州", "Guangzhou", "050020", "030200", "101280100"],
+  ["杭州", "Hangzhou", "070020", "080200", "101210100"],
+  ["南京", "Nanjing", "060020", "070200", "101190100"],
+  ["成都", "Chengdu", "280020", "090200", "101270100"],
+  ["武汉", "Wuhan", "170020", "180200", "101200100"],
+  ["苏州", "Suzhou", "060080", "070300", "101190400"],
+  ["西安", "Xi'an", "270020", "200200", "101110100"],
+];
+export const domestic = ["猎聘", "前程无忧", "BOSS 直聘"];
+export function mainland(city: string) {
+  const value = city
+    .trim()
+    .replace(/(?:市|[,， ]+China|[,， ]+中国)$/i, "")
+    .replace(/['’]/g, "")
+    .toLowerCase();
+  const row = cities.find(
+    ([cn, en]) => value === cn || value === en.toLowerCase().replace("'", ""),
+  );
+  if (!row) return null;
+  const [cn, en, lp, area, boss] = row;
+  return { cn, en, lp, area, boss };
+}
+export const hkCity = (s: string) =>
+  /^(香港|香港特別行政區|香港特别行政区|hk|hong kong|hong kong sar)$/i.test(
+    s.trim(),
+  );
+const roles = [
+  [
+    "数据分析师",
+    "Data Analyst",
+    /^(?:数[据據]分析[师師]?|數據分析[師师]?|data analysts?|data analytics)$/i,
+  ],
+  [
+    "信用分析师",
+    "Credit Analyst",
+    /^(?:信用分析[师師]?|信[贷貸]分析[师師]?|credit analysts?)$/i,
+  ],
+  [
+    "信用风险分析师",
+    "Credit Risk Analyst",
+    /^(?:信用[风風][险險]分析[师師]|credit risk analyst)$/i,
+  ],
+  [
+    "固收研究",
+    "Fixed Income Research",
+    /^(?:固收研究|固定收益研究|fixed income research)$/i,
+  ],
+  ["高收益债", "High Yield", /^(?:高收益[债債]|high yield)$/i],
+  [
+    "软件工程师",
+    "Software Engineer",
+    /^(?:软件工程师|软件开发工程师|software engineer)$/i,
+  ],
+  ["数据工程师", "Data Engineer", /^(?:数据工程师|data engineer)$/i],
+  ["商业分析师", "Business Analyst", /^(?:商业分析师|business analyst)$/i],
+  ["产品经理", "Product Manager", /^(?:产品经理|product manager)$/i],
+  [
+    "机器学习工程师",
+    "Machine Learning Engineer",
+    /^(?:机器学习工程师|machine learning engineer)$/i,
+  ],
+] as const;
+export function roleWords(term: string) {
+  const raw = term.trim().replace(/\s+/g, " ");
+  const place = [["香港", "Hong Kong"], ...cities].find(
+    ([cn, en]) =>
+      raw.startsWith(cn) ||
+      raw.toLowerCase().startsWith(en.toLowerCase() + " "),
+  );
+  const word = place
+    ? raw
+        .slice(raw.startsWith(place[0]) ? place[0].length : place[1].length)
+        .replace(/^市?\s*/, "")
+    : raw;
+  const row = roles.find(([, , match]) => match.test(word));
+  return { cn: row?.[0] || word, en: row?.[1] || word, place: place?.[0] };
+}
+export function mainlandLinks(term: string, city: string) {
+  const m = mainland(city),
+    q = encodeURIComponent(roleWords(term).cn);
+  return [
+    [
+      "猎聘",
+      "https://www.liepin.com/zhaopin/?" +
+        (m ? "city=" + m.lp + "&" : "") +
+        "key=" +
+        q,
+    ],
+    [
+      "前程无忧",
+      "https://we.51job.com/pc/search?" +
+        (m ? "jobArea=" + m.area + "&" : "") +
+        "keyword=" +
+        q,
+    ],
+    [
+      "BOSS 直聘",
+      "https://www.zhipin.com/web/geek/job?" +
+        (m ? "city=" + m.boss + "&" : "") +
+        "query=" +
+        q,
+    ],
+  ];
+}
+export function titleMatch(term: string, title: string, detail = "") {
+  const role = roleWords(term),
+    key = role.en.toLowerCase(),
+    label = title.toLowerCase().replace(/[-_/]+/g, " ");
+  const words = key.split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+  if (key === "data analyst") {
+    if (
+      /数据分析[师岗]?|數據分析[師崗]?|\bdata (?:and insights |insights )?analysts?\b|\banalysts?[, ]+data analytics\b/i.test(
+        label,
+      ) &&
+      !/数据分析(?:课程|培训|讲师|销售|产品经理)|data analytics (?:sales|instructor)/i.test(
+        label,
+      )
+    )
+      return 2;
+    return /\b(?:business|product|marketing|customer|growth|operations?|data) analytics\b|\b(?:business intelligence|bi|insights?) analyst\b|商业分析|商業分析|经营分析|營運分析|运营分析|用戶分析|用户分析|业务分析|数据洞察|數據洞察/i.test(
+      label,
+    )
+      ? 1
+      : 0;
+  }
+  if (key === "credit analyst") {
+    if (
+      /信用分析|信[貸贷]分析|信用研究|\bcredit\s+(?:(?:research|risk|fixed income|investment|ratings?|portfolio|financial)\s+)?analysts?\b|\banalysts?\b[ ,()]+credit(?:\s+(?:research|analysis|risk|markets?|ratings?|fixed income)\b|$)/i.test(
+        label,
+      ) &&
+      !/\b(?:mis|quantitative|administration|collections?|credit cards?)\b|信用卡|催收/i.test(
+        label,
+      )
+    )
+      return 2;
+    return /\bcredit\b|信[贷貸用]|fixed income|債券|债券|固收/i.test(label) ||
+      /credit (analys|research)/i.test(detail)
+      ? 1
+      : 0;
+  }
+  if (
+    words.every((w) => label.includes(w)) ||
+    label.includes(role.cn.toLowerCase())
+  )
+    return 2;
+  return words.every((w) => (label + " " + detail.toLowerCase()).includes(w))
+    ? 1
+    : 0;
+}

@@ -1,3 +1,5 @@
+import { boardName, jobKey as jobId } from "./domesticJobs";
+import { publicPosting } from "./jobSearch";
 import { SeekerAI, prepare, type RequestPreview } from "./SeekerAI";
 import { defaults, usable } from "./seekerModels";
 import { cacheKey } from "./SeekerNetwork";
@@ -23,7 +25,9 @@ import {
   Upload,
 } from "lucide-react";
 import { LiveJobs, JobRequirements } from "./LiveJobs";
-import { postingFields } from "./application";
+import { PostingInput } from "./PostingInput";
+import { PostingFit } from "./PostingFit";
+import { onlyLink } from "./postingImport";
 import { resumeText } from "./resumeReader";
 import {
   type Records,
@@ -36,10 +40,8 @@ import {
   validRecords,
   questions,
   boardLinks,
-  canonical,
   searchListings,
   topicNames,
-  origin,
   evidence,
   safeLink,
   checked,
@@ -72,9 +74,17 @@ function load() {
   return { data: empty(), raw: null, problem: true };
 }
 function Board({ j }: { j: Listing }) {
-  return j.url ? <span className="ws-source">{origin(j.url)}</span> : null;
+  return boardName(j) ? (
+    <span className="ws-source">{boardName(j)}</span>
+  ) : null;
 }
 function linkTo(j: Listing, t: T) {
+  if (j.listUrl && safeLink(j.listUrl))
+    return (
+      <a className="ws-out" href={j.listUrl} target="_blank" rel="noreferrer">
+        {t("Open results", "查看原站列表")} <ExternalLink />
+      </a>
+    );
   return j.url && safeLink(j.url) ? (
     <a className="ws-out" href={j.url} target="_blank" rel="noreferrer">
       {t("View posting", "查看原文")} <ExternalLink />
@@ -91,14 +101,10 @@ function blankListing(): Listing {
     english: "",
     url: "",
     topic: "other",
-    city: "Hong Kong",
+    city: "",
   };
 }
 type Page = "discover" | "saved" | "profile" | "add" | "detail";
-const jobId = (job: Listing) =>
-  canonical(job.url) ||
-  [job.company, job.title, job.city].join("|").trim().toLowerCase();
-
 export default function WebSeeker({
   zh,
   toggle,
@@ -131,6 +137,9 @@ export default function WebSeeker({
   const [site, setSite] = useState(""),
     [topic, setTopic] = useState("");
   const [manual, setManual] = useState(blankListing);
+  const [capturing, setCapturing] = useState(false);
+  const [captureKey, resetCapture] = useState(0);
+  const backToPosting = useRef(false);
   const [stageFilter, setStageFilter] = useState("");
   const [sourceDraft, draft] = useState(data.resume);
   const [importing, start] = useState(false);
@@ -191,6 +200,7 @@ export default function WebSeeker({
       )
     )
       return;
+    backToPosting.current = page === "add" && p === "profile";
     if (p === "profile") draft(data.resume);
     tell("");
     problemSet("");
@@ -323,50 +333,6 @@ export default function WebSeeker({
       );
     } finally {
       start(false);
-    }
-  }
-  function importJob(text: string) {
-    if (!text) {
-      setManual((m) => ({ ...m, summary: "" }));
-      return;
-    }
-    const info = postingFields(text);
-    const rawLinks =
-      text
-        .match(/https:\/\/[^\s<>"，。]+/g)
-        ?.filter((s) => /^(LinkedIn|JobsDB)\d+$/.test(canonical(s))) || [];
-    setManual((m) => ({
-      ...m,
-      summary: text,
-      title: m.title || info.title || "",
-      company: m.company || info.company || "",
-      city: info.location || m.city,
-      url: m.url || info.url || (rawLinks.length === 1 ? rawLinks[0] : ""),
-      topic: m.topic === "other" ? detectTopic(text) : m.topic,
-    }));
-  }
-  function pastePosting(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const html = e.clipboardData.getData("text/html");
-    if (!html || html.length > 600000) return;
-    // Inert template. No clipboard markup is rendered or added to the document.
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    const links = new Map<string, { title: string; url: string }>();
-    for (const node of template.content.querySelectorAll("a[href]")) {
-      const url = node.getAttribute("href") || "",
-        key = canonical(url);
-      if (!/^(LinkedIn|JobsDB)\d+$/.test(key)) continue;
-      const title = node.textContent.trim().slice(0, 250);
-      if (!links.has(key) || !links.get(key).title)
-        links.set(key, { title, url });
-    }
-    if (links.size === 1) {
-      const [job] = links.values();
-      setManual((m) => ({
-        ...m,
-        title: m.title || job.title,
-        url: m.url || job.url,
-      }));
     }
   }
   async function restore(file: File, merge = false) {
@@ -543,6 +509,25 @@ export default function WebSeeker({
         </div>
       </div>
       <main className="ws-wrap">
+        <div className="ws-switch">
+          <strong>{t("Job seeker", "求职工作台")}</strong>
+          <a
+            href={
+              standalone
+                ? (location.protocol === "file:"
+                    ? "https://fangnster.github.io/applymentor/"
+                    : "./") +
+                  "?lang=" +
+                  (zh ? "zh" : "en") +
+                  "#/web-recruit"
+                : "#/web-recruit"
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("Recruiter workspace", "猎头工作台")} ↗
+          </a>
+        </div>
         {desktop && (
           <a className="ws-back" href="#/app">
             <ArrowLeft /> {t("Full desktop workspace", "返回完整桌面工作台")}
@@ -570,8 +555,14 @@ export default function WebSeeker({
           <ol>
             <li>
               {t(
-                "Enter a role and city. Search LinkedIn and Hong Kong JobsDB, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
-                "填职位和城市，点「联网搜职位」。LinkedIn 和香港 JobsDB 的结果可直接收藏。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
+                "Search by job title and city. Already found a role? Choose Add a posting, then paste a screenshot, text or a public link. Choose Read posting to fetch a link.",
+                "输入职位和城市联网搜索。已有岗位？点「粘贴职位」，贴入截图、正文或公开职位网址。贴网址后点「读取职位」。",
+              )}
+            </li>
+            <li>
+              {t(
+                "Check the employer and title. Add your résumé to compare experience and requirements locally, then choose Save & prepare.",
+                "核对公司和职位，点「导入简历并对照」。看完本机分析和需要核实的条件，再点「收藏并准备」。",
               )}
             </li>
             <li>
@@ -588,8 +579,8 @@ export default function WebSeeker({
             </li>
             <li>
               {t(
-                "AI is optional. With your own key, review the text before sending it to DeepSeek or Qwen. Calls may cost tokens.",
-                "AI 可选。用自己的 DeepSeek 或通义千问密钥，先删掉预览中的敏感信息，确认才发送，可能收费。",
+                "AI is optional. With your own key, review the text before sending it to DeepSeek, Qwen, OpenAI or Claude. Calls may cost tokens.",
+                "AI 可选。用自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，先删掉预览中的敏感信息，确认才发送，可能收费。",
               )}
             </li>
           </ol>
@@ -767,6 +758,7 @@ export default function WebSeeker({
               className="ws-card ws-form"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (capturing || onlyLink(manual.summary)) return;
                 if (manual.url && !safeLink(manual.url))
                   return problemSet(
                     t("Use a secure HTTPS URL.", "请使用 https 职位链接。"),
@@ -778,23 +770,9 @@ export default function WebSeeker({
                 });
               }}
             >
-              <p>
-                {t(
-                  "Copy a job from the source. Labelled lines can fill blank fields. Check everything before saving.",
-                  "从原站复制职位名称和要求，粘贴到下方。可识别单个职位超链接及带标签的字段，请核对公司、链接和面试方向。",
-                )}
-              </p>
-              <label>
-                {t("Job description", "岗位描述")}
-                <textarea
-                  value={manual.summary}
-                  onPaste={pastePosting}
-                  maxLength={16000}
-                  rows={6}
-                  required
-                  onChange={(e) => importJob(e.target.value)}
-                />
-              </label>
+              <PostingInput key={captureKey} job={manual} change={setManual} t={t}
+                busy={capturing} setBusy={setCapturing} />
+              <fieldset className="ws-capture-fields" disabled={capturing}>
               {(["title", "company", "city", "url"] as const).map((k, i) => (
                 <label key={k}>
                   {
@@ -831,7 +809,16 @@ export default function WebSeeker({
                   ))}
                 </select>
               </label>
-              <button type="button" onClick={() => setManual(blankListing())}>
+              </fieldset>
+              {manual.summary.trim() && !onlyLink(manual.summary) && !capturing && (
+                <PostingFit job={manual} resume={data.resume} t={t} profile={()=>go("profile")} />
+              )}
+              <div className="ws-row">
+              <button type="button" disabled={capturing} onClick={() => {
+                setManual(blankListing());
+                resetCapture(k=>k+1);
+                problemSet("");
+              }}>
                 {t("Reset form", "清空表单")}
               </button>
               <button
@@ -839,11 +826,12 @@ export default function WebSeeker({
                 disabled={
                   !manual.title.trim() ||
                   !manual.company.trim() ||
-                  !manual.summary.trim()
+                  capturing || onlyLink(manual.summary) || !manual.summary.trim()
                 }
               >
                 {t("Save & prepare", "收藏并准备")}
               </button>
+              </div>
             </form>
           </>
         )}
@@ -889,7 +877,16 @@ export default function WebSeeker({
               >
                 <div>
                   <b>{j.title}</b>
-                  <small>{j.company}</small>
+                  <small>
+                    {[
+                      j.company,
+                      j.city,
+                      boardName(j),
+                      j.listUrl ? t("List only", "仅列表线索") : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
                 </div>
                 <span className="ws-tag">{status[j.stage]}</span>
                 {j.next && j.stage < 4 && (
@@ -910,6 +907,8 @@ export default function WebSeeker({
                 {t("Back to role", "回到职位")}
               </button>
             )}
+            {backToPosting.current && <button className="plain" onClick={()=>go("add")}>
+              <ArrowLeft/>{t("Back to draft posting","返回待收藏职位")}</button>}
             <h1>{t("My résumé", "我的简历底稿")}</h1>
             <div className="ws-card ws-form">
               <p>
@@ -951,7 +950,8 @@ export default function WebSeeker({
                   disabled={blocked || importing}
                   onClick={() => {
                     if (persist({ ...data, resume: sourceDraft })) {
-                      if (current) {
+                      if (backToPosting.current) go("add", true);
+                      else if (current) {
                         choose(1);
                         go("detail", true);
                       }
@@ -1072,7 +1072,23 @@ export default function WebSeeker({
               {linkTo(current, t)}
             </div>
             <p className="ws-brief">{summary(current, zh)}</p>
-            {current.fromSearch && (
+            {current.listUrl && (
+              <p>
+                {t(
+                  "This listing had no individual link. Find the company and title on the original results page.",
+                  "这条线索没有单独的职位链接。请到原站列表按公司和职位核对。",
+                )}
+              </p>
+            )}
+            {current.snippet && (
+              <p>
+                {t(
+                  "This public snippet may be stale. Check the posting before applying.",
+                  "该条来自公开摘要，投递前请在原站核对是否仍在招聘。",
+                )}
+              </p>
+            )}
+            {current.fromSearch && publicPosting(current.url) && (
               <JobRequirements
                 key={current.id}
                 url={current.url}
@@ -1124,6 +1140,7 @@ export default function WebSeeker({
                 "修改自动保存到本浏览器。请去原站投递，再回来手动更新进度。",
               )}
             </small>
+            {tab === 0 && <PostingFit job={current} resume={data.resume} t={t} profile={()=>go("profile")} />}
             {tab === 0 && (
               <div className="ws-card ws-form">
                 {current.stage === 0 && !current.cv && (
