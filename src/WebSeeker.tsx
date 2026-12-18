@@ -1,3 +1,4 @@
+import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { boardName, jobKey as jobId } from "./domesticJobs";
 import { publicPosting } from "./jobSearch";
 import { SeekerAI, prepare, type RequestPreview } from "./SeekerAI";
@@ -16,8 +17,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Globe,
-  LockKeyhole,
   MessagesSquare,
   Plus,
   Search,
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 import { LiveJobs, JobRequirements } from "./LiveJobs";
 import { PostingInput } from "./PostingInput";
+import { ExperienceNotes } from "./ExperienceNotes";
 import { PostingFit } from "./PostingFit";
 import { onlyLink } from "./postingImport";
 import { resumeText } from "./resumeReader";
@@ -38,6 +38,8 @@ import {
   detectTopic,
   empty,
   validRecords,
+  savedReviewer,
+  noNotes,
   questions,
   boardLinks,
   searchListings,
@@ -115,7 +117,6 @@ export default function WebSeeker({
   standalone?: boolean;
 }) {
   const t: T = (a, b) => (zh ? b : a);
-  const [help, showHelp] = useState(false);
   const [model, configure] = useState(defaults);
   const [ai, setAI] = useState<RequestPreview | null | undefined>(undefined);
   const desktop =
@@ -187,6 +188,26 @@ export default function WebSeeker({
       );
       return false;
     }
+  }
+  const notes = data.experience ?? noNotes;
+  function saveNotes(next: string[]) {
+    if (!persist({ ...data, experience: next })) return false;
+    tell(t("Experience updated. Matches use the latest entries.", "补充经历已更新，所有职位按最新经历匹配。"));
+    return true;
+  }
+  const reviewSaved = React.useMemo(() =>
+    page === "saved" && (data.resume.trim() || notes.length)
+      ? savedReviewer(data.resume, notes, t)
+      : null, [page, data.resume, notes, zh]);
+  function savedFit(job: Listing) {
+    if (!reviewSaved || job.summary.trim().length < 30) return null;
+    const {items} = reviewSaved(job);
+    const core = items.filter(i=>!i.optional);
+    if (!core.length) return null;
+    const count = core.filter(i=>i.status === "direct").length;
+    return <small className="ws-match-count">
+      {t("Duties with evidence", "有依据的职责")} · {count}/{core.length}
+    </small>;
   }
   function go(p: Page, saved = false) {
     if (page === "profile" && (importing || p === "profile")) return;
@@ -275,11 +296,12 @@ export default function WebSeeker({
   const activeTab =
     page === "detail" ? "saved" : page === "add" ? "discover" : page;
   const perJob = React.useMemo(
-    () => (current ? evidence(current, data.resume, t) : null),
-    [id, data.resume, zh, current?.summary, current?.title, current?.english],
+    () => (current ? evidence(current, data.resume, t, notes) : null),
+    [id, data.resume, notes, zh, current?.summary, current?.title, current?.english],
   );
   const qa = current ? questions(current, t) : [];
   function aiAction() {
+    // Supplemental entries stay out of AI requests unless deliberately added to a draft.
     const snippets = evidence(current, current.cv || data.resume, t).hits.slice(
       0,
       3,
@@ -360,9 +382,12 @@ export default function WebSeeker({
             return true;
           })
           .map((j) => ({ ...j, id: crypto.randomUUID() }));
-        const resume = data.resume || record.data.resume;
-        if (!incoming.length && resume === data.resume) {
-          tell(t("No new jobs or master to import.", "没有新增职位或底稿。"));
+        const resume = data.resume || (notes.length ? "" : record.data.resume);
+        // A job-only merge must not mix two people's experience.
+        const experience = !data.resume && !notes.length
+          ? record.data.experience ?? [] : notes;
+        if (!incoming.length && resume === data.resume && experience.length === notes.length) {
+          tell(t("No new jobs or profile to import.", "没有新增职位或个人资料。"));
           return;
         }
         if (
@@ -370,13 +395,13 @@ export default function WebSeeker({
             t(
               "Add " +
                 incoming.length +
-                " jobs? Existing jobs and master take priority.",
+                " jobs? Existing jobs, résumé and experience take priority.",
               "新增 " +
                 incoming.length +
-                " 个职位？同一职位和已有底稿均以本机为准。",
+                " 个职位？已有职位、底稿及补充经历以本机为准。",
             ),
           ) &&
-          persist({ resume, jobs: [...incoming, ...data.jobs] })
+          persist({ resume, experience, jobs: [...incoming, ...data.jobs] })
         ) {
           setStageFilter("");
           setId("");
@@ -393,8 +418,8 @@ export default function WebSeeker({
       if (
         confirm(
           t(
-            "Replace this browser’s job search records with the backup?",
-            "用备份替换本浏览器的求职记录和底稿？",
+            "Replace this browser’s job search records and experience with the backup?",
+            "用备份替换本浏览器的求职记录、底稿和补充经历？",
           ),
         ) &&
         persist(record.data)
@@ -426,7 +451,7 @@ export default function WebSeeker({
       )
     : problem;
   return (
-    <div className="ws" spellCheck={false}>
+    <div className="ws am-surface" spellCheck={false}>
       {ai !== undefined && (
         <SeekerAI
           t={t}
@@ -451,118 +476,30 @@ export default function WebSeeker({
           }}
         />
       )}
-      <div className="ws-top">
-        <div className="ws-wrap">
-          <a
-            className="ws-brand"
-            href={standalone ? "#" : "#/"}
-            onClick={
-              standalone
-                ? (e) => {
-                    e.preventDefault();
-                    go("discover");
-                  }
-                : (event) => {
-                    if (
-                      dirty &&
-                      !confirm(
-                        t(
-                          "Discard unsaved résumé changes?",
-                          "放弃未保存的简历底稿修改？",
-                        ),
-                      )
-                    )
-                      event.preventDefault();
-                  }
-            }
-          >
-            <span>
-              <BriefcaseBusiness />
-            </span>
-            {t("ApplyMentor", "千里策")}
-          </a>
-          <nav>
-            {nav.map(([name, Icon, text]) => (
-              <button
-                key={name}
-                aria-pressed={activeTab === name}
-                onClick={() => go(name)}
-              >
-                <Icon />
-                {text}
-                {name === "saved" && <b>{data.jobs.length}</b>}
-              </button>
-            ))}
-          </nav>
-          <div className="ws-actions">
-            <button className="ws-ai-button" onClick={() => setAI(null)}>
-              <Sparkles />
-              {usable(model)
-                ? t("AI ready", "AI 已启用")
-                : t("AI settings", "AI 设置")}
-            </button>
-            <button className="ws-lang" onClick={toggle}>
-              <Globe />
-              {t("中文", "English")}
-            </button>
-          </div>
-        </div>
-      </div>
+      <PublicHeader {...{t,zh,toggle,standalone}} section="seeker">
+        {nav.map(([name, Icon, text]) => (
+          <button key={name} aria-pressed={activeTab === name} onClick={() => go(name)}>
+            <Icon />{text}
+            {name === "saved" && <b>{data.jobs.length}</b>}
+          </button>
+        ))}
+        <button className="ws-ai-button" onClick={() => setAI(null)}>
+          <Sparkles />
+          {usable(model) ? t("AI ready", "AI 已启用") : t("AI settings", "AI 设置")}
+        </button>
+      </PublicHeader>
       <main className="ws-wrap">
-        <div className="ws-switch">
-          <strong>{t("Job seeker", "求职工作台")}</strong>
-          <a
-            href={
-              standalone
-                ? (location.protocol === "file:"
-                    ? "https://fangnster.github.io/applymentor/"
-                    : "./") +
-                  "?lang=" +
-                  (zh ? "zh" : "en") +
-                  "#/web-recruit"
-                : "#/web-recruit"
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t("Recruiter workspace", "猎头工作台")} ↗
-          </a>
-        </div>
         {desktop && (
           <a className="ws-back" href="#/app">
             <ArrowLeft /> {t("Full desktop workspace", "返回完整桌面工作台")}
           </a>
         )}
-        <div className="ws-row ws-help">
-          <div className="ws-private">
-            <LockKeyhole />
-            {t(
-              "Records stay in this browser · AI optional",
-              "求职资料存本浏览器 · 免登录 · AI 可选",
-            )}
-          </div>
-          <button
-            className="plain"
-            type="button"
-            aria-expanded={help}
-            aria-controls="ws-how"
-            onClick={() => showHelp(!help)}
-          >
-            {help ? t("Hide guide", "收起说明") : t("Quick start", "使用说明")}
-          </button>
-        </div>
-        <div hidden={!help} id="ws-how" className="ws-card">
+        <WorkspaceHelp t={t} zh={zh} status={t("Records stay in this browser · Back up regularly","仅此浏览器保存 · 请定期备份")}>
           <ol>
             <li>
               {t(
-                "Search by job title and city. Already found a role? Choose Add a posting, then paste a screenshot, text or a public link. Choose Read posting to fetch a link.",
-                "输入职位和城市联网搜索。已有岗位？点「粘贴职位」，贴入截图、正文或公开职位网址。贴网址后点「读取职位」。",
-              )}
-            </li>
-            <li>
-              {t(
-                "Check the employer and title. Add your résumé to compare experience and requirements locally, then choose Save & prepare.",
-                "核对公司和职位，点「导入简历并对照」。看完本机分析和需要核实的条件，再点「收藏并准备」。",
+                "Enter a role and city. Search LinkedIn, Hong Kong JobsDB or supported mainland sites including Maimai, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
+                "填职位和城市，点「联网搜职位」。可收藏猎聘、前程无忧、BOSS 直聘、脉脉、LinkedIn 和香港 JobsDB 的公开结果。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
               )}
             </li>
             <li>
@@ -584,13 +521,16 @@ export default function WebSeeker({
               )}
             </li>
           </ol>
+          {page === "discover" && !offline && <button className="link" onClick={() => examples(true)}>
+            {t("Offline job archive","离线职位库")}
+          </button>}
           <small>
             {t(
               "Use a regular browser. Export a backup under Résumé & data before switching browsers or devices. Files are not encrypted.",
               "请使用普通浏览器窗口。换浏览器、换设备或清理数据前，先在「简历与数据」导出备份，文件未加密。",
             )}
           </small>
-        </div>
+        </WorkspaceHelp>
         {notice && <div role="alert">{notice}</div>}
         {flash && (
           <div className="ws-flash" role="status">
@@ -611,7 +551,6 @@ export default function WebSeeker({
               key={clearSearch}
               onSave={(j) => saveListing(j, true)}
               isSaved={(j) => !!existing(j)}
-              showExamples={() => examples(true)}
             />
           ) : (
             page === "discover" && (
@@ -681,8 +620,8 @@ export default function WebSeeker({
                 <div className="ws-row ws-count">
                   <h2>
                     {t(
-                      "Offline examples · Hong Kong credit jobs",
-                      "离线示例 · 香港信用分析岗位",
+                      "Offline archive · Hong Kong credit jobs",
+                      "离线职位库 · 香港信用分析岗位",
                     )}{" "}
                     <span>{results.length}</span>
                   </h2>
@@ -811,7 +750,7 @@ export default function WebSeeker({
               </label>
               </fieldset>
               {manual.summary.trim() && !onlyLink(manual.summary) && !capturing && (
-                <PostingFit job={manual} resume={data.resume} t={t} profile={()=>go("profile")} />
+                <PostingFit job={manual} resume={data.resume} notes={notes} saveNotes={saveNotes} t={t} profile={()=>go("profile")} />
               )}
               <div className="ws-row">
               <button type="button" disabled={capturing} onClick={() => {
@@ -881,12 +820,13 @@ export default function WebSeeker({
                     {[
                       j.company,
                       j.city,
-                      boardName(j),
+                      boardName(j) === "脉脉" ? t("Maimai", "脉脉") : boardName(j),
                       j.listUrl ? t("List only", "仅列表线索") : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
+                  {savedFit(j)}
                 </div>
                 <span className="ws-tag">{status[j.stage]}</span>
                 {j.next && j.stage < 4 && (
@@ -968,6 +908,10 @@ export default function WebSeeker({
                 </small>
               </div>
             </div>
+            <div className="ws-card">
+              <ExperienceNotes notes={notes} saveNotes={saveNotes} t={t} />
+              <small>{t("These entries stay separate when you change your résumé. Backups include them.", "补充经历独立保存，换底稿后仍保留，导出备份时一并带走。")}</small>
+            </div>
             <details className="ws-card">
               <summary>
                 {t(
@@ -1032,7 +976,7 @@ export default function WebSeeker({
                       confirm(
                         t(
                           "Delete all job search data in this browser?",
-                          "确认清除本浏览器的求职底稿、职位和练习？",
+                          "确认清除本浏览器的求职底稿、补充经历、职位和练习？",
                         ),
                       ) &&
                       persist(empty())
@@ -1140,7 +1084,7 @@ export default function WebSeeker({
                 "修改自动保存到本浏览器。请去原站投递，再回来手动更新进度。",
               )}
             </small>
-            {tab === 0 && <PostingFit job={current} resume={data.resume} t={t} profile={()=>go("profile")} />}
+            {tab === 0 && <PostingFit job={current} resume={data.resume} notes={notes} saveNotes={saveNotes} t={t} profile={()=>go("profile")} />}
             {tab === 0 && (
               <div className="ws-card ws-form">
                 {current.stage === 0 && !current.cv && (
@@ -1348,6 +1292,7 @@ export default function WebSeeker({
                   </p>
                   {perJob.hits.map((line) => (
                     <div key={line} className="ws-excerpt">
+                      {notes.some(s=>s.includes(line)) && <b>{t("Added experience · ", "补充经历 · ")}</b>}
                       {line}
                       <button
                         className="plain"
@@ -1392,8 +1337,8 @@ export default function WebSeeker({
                   {data.resume && perJob.missing.length > 0 && (
                     <small>
                       {t(
-                        "Not explicit in your master. Verify before adding — ",
-                        "底稿未明确提及，请核实后再补充　",
+                        "Not explicit in your records. Verify before adding — ",
+                        "未明确提及，请核实后再补充　",
                       )}
                       {perJob.missing.join(" / ")}
                     </small>

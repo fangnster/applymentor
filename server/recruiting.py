@@ -1,5 +1,6 @@
 """Local recruiter records. Candidate identity is independent of each search assignment."""
 
+import re
 from datetime import date as CalendarDate
 from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -34,7 +35,31 @@ class Contact(Record):
     evidence: list[Evidence] = Field(max_length=250)
 
 
+class ContributionReview(Record):
+    source: Annotated[str, Field(min_length=1, max_length=2048)]
+    title: Annotated[str, Field(max_length=320)]
+    login: Annotated[str, Field(max_length=39)]
+    account: Annotated[str, Field(max_length=20)]
+    sha: Annotated[str, Field(max_length=40)]
+    files: Text
+    signals: Annotated[str, Field(max_length=80)]
+    checked: CalendarDate
+    notes: Text
+    outcome: Literal["pending", "clarify", "supported", "conflict"]
+
+    @model_validator(mode="after")
+    def check_commit(self) -> Self:
+        if any((self.account, self.login, self.sha, self.files, self.signals)):
+            if not (re.fullmatch(r"https://github\.com/[a-z0-9][a-z0-9-]{0,38}/(?!\.{1,2}/)[a-z0-9_.-]{1,100}/pull/[1-9][0-9]{0,10}/?", self.source, re.I | re.ASCII)
+                    and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", self.login)
+                    and re.fullmatch(r"[0-9]+", self.account)
+                    and re.fullmatch(r"[a-f0-9]{40}", self.sha) and self.files):
+                raise ValueError("Invalid contribution reference")
+        return self
+
+
 class Lead(Record):
+    reviews: list[ContributionReview] = Field(default_factory=list, max_length=50)
     role: Key
     contact: Key
     stage: Literal["shortlist", "contacted", "replied", "presented", "interview", "offer", "placed", "closed"]
@@ -46,6 +71,8 @@ class Lead(Record):
 
     @model_validator(mode="after")
     def require_disclosure_for_client_stages(self) -> Self:
+        if len({r.source.lower() for r in self.reviews}) != len(self.reviews):
+            raise ValueError("Duplicate review")
         if self.stage in {"presented", "interview", "offer", "placed"} and not (self.disclosure and self.consent_date):
             raise ValueError("Record candidate consent date and scope before a client stage")
         return self

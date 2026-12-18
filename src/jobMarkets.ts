@@ -11,7 +11,7 @@ const cities = [
   ["苏州", "Suzhou", "060080", "070300", "101190400"],
   ["西安", "Xi'an", "270020", "200200", "101110100"],
 ];
-export const domestic = ["猎聘", "前程无忧", "BOSS 直聘"];
+export const domestic = ["猎聘", "前程无忧", "BOSS 直聘", "脉脉"];
 export function mainland(city: string) {
   const value = city
     .trim()
@@ -80,6 +80,15 @@ export function roleWords(term: string) {
   const row = roles.find(([, , match]) => match.test(word));
   return { cn: row?.[0] || word, en: row?.[1] || word, place: place?.[0] };
 }
+export function maimaiList(city: string, page = 1) {
+  const m = mainland(city);
+  return (
+    "https://h3.maimai.cn/n/platform/job-list" +
+    (m
+      ? "?city=" + encodeURIComponent(m.cn) + (page > 1 ? "&page=" + page : "")
+      : "")
+  );
+}
 export function mainlandLinks(term: string, city: string) {
   const m = mainland(city),
     q = encodeURIComponent(roleWords(term).cn);
@@ -105,6 +114,7 @@ export function mainlandLinks(term: string, city: string) {
         "query=" +
         q,
     ],
+    ["脉脉", maimaiList(city)],
   ];
 }
 export function titleMatch(term: string, title: string, detail = "") {

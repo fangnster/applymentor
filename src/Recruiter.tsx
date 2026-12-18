@@ -1,3 +1,5 @@
+import { PublicHeader, WorkspaceHelp } from "./PublicUI";
+import { RecruitVerification } from "./RecruitVerification";
 import {
   webBase,
   browserWorkspace,
@@ -9,6 +11,7 @@ import {
   suggestions,
 } from "./webRecruit";
 import {
+  Plus,
   PanelLeft,
   RotateCcw,
   BriefcaseBusiness,
@@ -50,7 +53,7 @@ function ShareRole({ t }: { t: T }) {
   const [status, setStatus] = useState<"copied" | "manual">();
   const link =
     "https://fangnster.github.io/applymentor/" +
-    t("recruit-en.html", "recruit-zh.html");
+    t("?lang=en", "?lang=zh") + "#/demo-recruit/role/inference";
   return (
     <div className="rec-share">
       <button
@@ -604,7 +607,11 @@ function SearchRole({
               href={base + "/lead/" + role.id + "/" + l.contact}
             >
               {s.contacts.find((c) => c.id === l.contact)?.name}
-              <span>{stageName(l.stage, t)} →</span>
+              <span>
+                {!!l.reviews?.length &&
+                  t("Checks", "核验记录") + " " + l.reviews.length + " · "}
+                {stageName(l.stage, t)} →
+              </span>
             </a>
           ))
         ) : (
@@ -805,6 +812,14 @@ function Outreach({
           c.channel
         )}
       </p>
+      {!demo && (
+        <RecruitVerification
+          role={r}
+          contact={c}
+          lead={l}
+          {...{ s, t, save }}
+        />
+      )}
       <h2>{t("Evidence to verify", "待核实的依据")}</h2>
       {c.evidence.length ? (
         c.evidence.map(cite)
@@ -1019,12 +1034,10 @@ export function StartWorkspace({
   t,
   zh,
   local,
-  tour = false,
 }: {
   t: T;
   zh: boolean;
   local: boolean;
-  tour?: boolean;
 }) {
   const [checking, C] = useState(local);
   useEffect(() => {
@@ -1055,19 +1068,7 @@ export function StartWorkspace({
   return (
     <main className="rec-start">
       <Brand zh={zh} />
-      <h1>
-        {tour
-          ? t("Try ApplyMentor", "在线体验千里策")
-          : t("What brings you here?", "今天想做什么？")}
-      </h1>
-      {tour && (
-        <p>
-          {t(
-            "Both demos use fictional records in this browser tab. No account or API key is needed.",
-            "两个演示都使用虚构资料，免登录、免密钥，操作只保存在本标签页。",
-          )}
-        </p>
-      )}
+      <h1>{t("What brings you here?", "今天想做什么？")}</h1>
       {checking ? (
         <p>{t("Opening workspace…", "正在打开工作台…")}</p>
       ) : (
@@ -1076,19 +1077,11 @@ export function StartWorkspace({
             <h2>{t("Technical recruiting", "猎头寻访")}</h2>
             <p>
               {t(
-                "Try an inference engineering search. Inspect one engineer’s project, draft an opener and schedule your next conversation.",
-                "试做一个推理工程师岗位。核对一位工程师的项目依据，写第一句开场白，安排下次跟进。",
+                "Check project evidence, draft an introduction and schedule your next conversation.",
+                "核对候选人的项目依据，准备开场白，安排下次跟进。",
               )}
             </p>
-            <a
-              className="btn primary"
-              href={local ? "#/recruit" : "#/demo-recruit/role/inference"}
-            >
-              {t("Find people for a role", "为岗位找人")}
-            </a>
-            {!local && (
-              <a href={webBase}>{t("Use my own role", "用真实岗位找人")} →</a>
-            )}
+            <a className="btn primary" href="#/recruit">{t("Find people for a role", "为岗位找人")}</a>
           </article>
           <article className="box rec-box">
             <h2>{t("Job search", "个人求职")}</h2>
@@ -1098,24 +1091,8 @@ export function StartWorkspace({
                 "从找岗位、挑经历开始，按岗位改简历，再练一轮面试。",
               )}
             </p>
-            <a
-              className="btn"
-              href={
-                local
-                  ? "#/app"
-                  : zh
-                    ? "?lang=zh&case=developer#/demo"
-                    : "?lang=en&case=tech#/demo"
-              }
-            >
-              {t("Look for work", "找工作")}
-            </a>
-            {local && (
-              <a className="btn primary" href="#/web-seeker">
-                {t("Online job search", "联网求职")} →
-              </a>
-            )}
-            {!local && <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")}</a>}
+            <a className="btn" href="#/app">{t("Look for work", "找工作")}</a>
+            <a className="btn primary" href="#/web-seeker">{t("Online job search", "联网求职")} →</a>
           </article>
         </div>
       )}
@@ -1291,7 +1268,7 @@ export default function Recruiter({
     tasks = t("Follow-ups", "待跟进");
   const nav = (slug: string, label: string, Icon: typeof Search) => (
     <a
-      className="btn rail-destination"
+      className={web ? "am-tab" : "btn rail-destination"}
       aria-current={
         page === slug ||
         (slug === "roles" && ["role", "lead", "new"].includes(page))
@@ -1305,40 +1282,34 @@ export default function Recruiter({
     </a>
   );
   return (
-    <div className="shell recruit">
+    <div className={web ? "shell recruit am-surface am-recruit" : "shell recruit"}>
+      {web ? <PublicHeader {...{zh,t,toggle}} section="recruit">
+        {nav("roles", rolesName, BriefcaseBusiness)}
+        {nav("sourcing", t("External search", "外部寻访"), Search)}
+        {nav("contacts", people, Users)}
+        {nav("follow", tasks, CalendarClock)}
+        {nav("backup", t("Data & backup", "数据与备份"), Settings)}
+      </PublicHeader> : (
       <aside
         className={"rail" + (menuOpen ? " shown" : "")}
         aria-label={t("Recruiter navigation", "猎头导航")}
       >
         <Brand zh={zh} />
         <div className="rail-navigation">
-          {web ? (
-            <>
-              <a className="community-link" href="#/web-seeker" target="_blank" rel="noreferrer">
-                {t("Job seeker workspace","求职工作台")} ↗
-              </a>
-              <a className="community-link" href="#/">
-                {t("Back to home", "返回首页")} →
-              </a>
-            </>
-          ) : (
             <a className="community-link" href={lastWorkspace(demo, false)}>
               {t("Switch to job seeker", "切换到求职工作台")}{" "}
               <span aria-hidden="true">→</span>
             </a>
-          )}
           {nav("roles", rolesName, BriefcaseBusiness)}
           {nav("sourcing", t("External search", "外部寻访"), Search)}
           {nav("contacts", people, Users)}
           {nav("follow", tasks, CalendarClock)}
         </div>
         <WorkspaceSupport t={t} />
-        {web
-          ? nav("backup", t("Data & backup", "数据与备份"), Settings)
-          : nav("channels", t("Channels", "渠道连接"), Settings)}
-      </aside>
+        {nav("channels", t("Channels", "渠道连接"), Settings)}
+      </aside>)}
       <div className="body">
-        <header className="bar">
+        {!web && <header className="bar">
           <button
             className="mobile"
             aria-expanded={menuOpen}
@@ -1375,11 +1346,7 @@ export default function Recruiter({
               <a href="#/install">{t("Install", "安装")} ↗</a>
             </>
           ) : (
-            <strong>
-              {web
-                ? t("Browser workspace", "猎头网页版")
-                : t("Recruiter workspace", "猎头工作台")}
-            </strong>
+            <strong>{t("Recruiter workspace", "猎头工作台")}</strong>
           )}
           {!web && (
             <small className="save-status" role="status">
@@ -1417,21 +1384,17 @@ export default function Recruiter({
           >
             <Users />
           </button>
-        </header>
+        </header>}
         <main className="work rec-layout">
           {web && (
-            <div className="rec-banner web-strip">
-              <span role="status">
-                {busy
-                  ? t("Saving…", "保存中…")
-                  : status ||
-                    t(
-                      "Browser storage only · back up regularly",
-                      "仅此浏览器保存 · 请定期备份",
-                    )}
-              </span>
-              <a href={base + "/backup"}>{t("Manage data", "管理数据")} →</a>
-            </div>
+            <WorkspaceHelp t={t} zh={zh} hiring status={busy ? t("Saving…", "保存中…") : status || t("Records stay in this browser · Back up regularly","仅此浏览器保存 · 请定期备份")}>
+              <ol>
+                <li>{t("Create a search assignment with the role title and requirements. Use an alias for the client.","在「寻访岗位」新建岗位，填写名称和要求。客户可用代号。")}</li>
+                <li>{t("Search with public keywords. Open a paper or merged GitHub pull request, select an author and note what you still need to verify.","只用公开关键词检索。查看论文或 GitHub 已合并的 PR，选署名人，写下待核实的问题。")}</li>
+                <li>{t("Add the person to your shortlist. Edit the draft and save a date in Follow-ups. Nothing is sent automatically.","确认人选并加入名单，修改联系话术，保存跟进日期。在「待跟进」查看，系统不会自动发消息。")}</li>
+              </ol>
+              <small>{t("Export a backup in Data & backup before switching browsers or devices.","换设备或浏览器前，请在「数据与备份」导出备份。")}</small>
+            </WorkspaceHelp>
           )}
           {demo && (
             <div className="rec-banner rec-demo">
@@ -1565,6 +1528,7 @@ export default function Recruiter({
                     <>
                       <a href={base}>← {rolesName}</a>
                       <h1>{t("Data & backup", "数据与备份")}</h1>
+                      <button className="plain" aria-label={t("Theme","切换主题")} onClick={theme}>{dark ? <Sun/> : <Moon/>}{t("Theme","切换主题")}</button>
                       <p>
                         {t(
                           "This browser profile stores records without a password. No cloud sync. Clearing site data or closing a private window can erase them. Use a trusted device and protect your exported file.",
@@ -1579,11 +1543,12 @@ export default function Recruiter({
                   ) : (
                     <>
                       <h1>{rolesName}</h1>
+                      <div className={web ? "am-new-role" : undefined}>
                       {web ? (
                         <p>
                           {t(
-                            "Start with a real job description. Check papers and code, draft an introduction and choose when to follow up. No sign-in or AI key.",
-                            "从真实职位描述开始，核对论文和代码贡献，准备开场白和下次跟进。无需注册或 AI 密钥。",
+                            "Create an assignment, then search papers and code contributions for potential candidates.",
+                            "新建岗位，从论文和代码贡献中找人。",
                           )}
                         </p>
                       ) : (
@@ -1595,8 +1560,9 @@ export default function Recruiter({
                         </p>
                       )}
                       <a className="btn primary" href={base + "/new"}>
-                        {t("New search assignment", "新建寻访岗位")}
+                        {web && <Plus/>}{t("New search assignment", "新建寻访岗位")}
                       </a>
+                      </div>
                       {s.roles.map((r) => (
                         <a
                           className="rec-row"
@@ -1623,7 +1589,7 @@ export default function Recruiter({
                             <p>
                               {t(
                                 "Use a client alias. Select only public keywords to search.",
-                                "客户可用代号，自选公开检索词。",
+                                "客户可用代号，只搜公开关键词。",
                               )}
                             </p>
                           </article>
@@ -1633,7 +1599,7 @@ export default function Recruiter({
                             <p>
                               {t(
                                 "Check authorship and add evidence to your shortlist.",
-                                "从论文署名、已合并 PR 或已有联系人里筛选。",
+                                "核对论文署名和代码贡献。",
                               )}
                             </p>
                           </article>
@@ -1643,7 +1609,7 @@ export default function Recruiter({
                             <p>
                               {t(
                                 "Review the draft and set a date. Nothing is sent for you.",
-                                "按依据起草话术，设置日期。不会自动发送。",
+                                "起草话术，定好日期，不自动发送。",
                               )}
                             </p>
                           </article>

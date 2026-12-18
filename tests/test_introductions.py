@@ -19,11 +19,11 @@ def test_readme_destinations_and_media(lang):
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
     assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-recruit"
-    assert links[1] == f"https://fangnster.github.io/applymentor/?lang={lang}#/demo-recruit/role/inference"
-    # The smaller web entry defers OCR downloads until the first screenshot.
-    web = f"https://fangnster.github.io/applymentor/?lang={lang}#/web-seeker"
+    assert links[1] == f"https://fangnster.github.io/applymentor/recruiting-{lang}.html"
+    assert links[2] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-seeker"
+    assert links[3] == f"https://fangnster.github.io/applymentor/job-search-{lang}.html"
     standalone = f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
-    assert links[2] == web
+    web = links[2]
     assert standalone in links
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
     assert guide in links
@@ -63,7 +63,7 @@ def test_readme_destinations_and_media(lang):
                 assert params.get("lang") == [lang], link
                 assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
                 assert url.fragment in (
-                    "/web-seeker", "/web-recruit", "/demo-recruit", "/demo-recruit/role/inference", "/try",
+                    "/web-recruit", "/web-seeker", "/demo-recruit", "/demo-recruit/role/inference", "/try",
                     "/demo",
                     "/demo/job/demo0",
                     "/demo/discover",
@@ -115,7 +115,7 @@ def test_share_card_matches_recruiter_entry(lang):
         assert page.select_one(f'meta[property="og:{attr}"]')["content"] == value
         assert page.select_one(f'meta[name="twitter:{attr}"]')["content"] == value
     assert bool(re.search("[一-鿿]", page.title.text)) == (lang == "zh")
-    assert page.a["href"] == f"./?lang={lang}#/demo-recruit/role/inference"
+    assert page.a["href"] == f"./?lang={lang}#/web-recruit"
     assert url + name in (ROOT / "docs/launch.md").read_text()
 
 

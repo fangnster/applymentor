@@ -1,35 +1,44 @@
 # ApplyMentor
 
-**[Recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference) · [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [Workflows](#workflows) · [Architecture](#architecture) · [Verification](#validation) · [简体中文](README.zh-CN.md)**
+ApplyMentor is a free, open-source workspace for recruiters and job seekers. Recruiters can start in a browser or install locally. Core features work without an AI key.
 
-ApplyMentor is a free, open-source workspace for hiring and job search. It helps both sides connect job requirements to examples of actual work.
+- **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
+- **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
 
-- **Recruiters** can find people through papers and merged GitHub pull requests, check who did what, and draft a message that asks about a specific contribution.
-- **Job seekers** can compare openings with their experience, spot missing qualifications, tailor a résumé, track applications and rehearse interviews.
+**Recruiters** · [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-recruit) · [User guide](https://fangnster.github.io/applymentor/recruiting-en.html)
 
-Core features work without an AI key. Try either demo with fictional data, or [source candidates](https://fangnster.github.io/applymentor/?lang=en#/web-recruit), [find jobs](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) or [install locally](https://fangnster.github.io/applymentor/?lang=en#/install).
+**Job seekers** · [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [User guide](https://fangnster.github.io/applymentor/job-search-en.html)
 
-<a id="workflows"></a>
+[Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
 
-## Two workflows
+**Already have a posting?** Choose **Add a posting** and paste the text, a screenshot or a public link. Compare individual duties with your résumé. Use **Add experience** to supply an example without changing your master. Screenshot recognition runs locally. · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)
 
-### Recruiters · From a code change to an interview question
+**Job seekers** — Search and save public results from LinkedIn, JobsDB in Hong Kong, and Liepin, 51job, BOSS Zhipin and Maimai in supported mainland cities. Results without a posting link are labelled as leads. Tailor a résumé, record applications and practise interviews without AI. [Quick start](docs/seeker.md) · [简明使用说明](docs/seeker.zh-CN.md)
 
-1. Start with a role and search for related papers or merged pull requests.
-2. Check the author and record what the source establishes. In the demo, a scheduler change batches short requests, but the benchmark covers only synthetic traffic.
-3. Draft a question for the author, such as “How did batching affect latency in production?” Review the message, contact the candidate yourself and schedule a follow-up.
+Search sends the role, location and selected sites to Parallel. Results may lag or be restricted. Your records stay in this browser. Export a backup before switching devices. Optionally use a DeepSeek, Qwen, OpenAI or Claude key to check fit, draft an English profile or review an answer. Only confirmed text goes directly to the provider and calls may cost tokens. Refreshing or closing the page clears the key.
 
-### Job seekers · From an opening to interview practice
+**Recruiter workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
 
-1. Search for roles and check where a remote employer can hire.
-2. Match each requirement to a project, identify missing evidence and tailor a copy of your résumé.
-3. Track the application and practise with the submitted version. For a booking service, explain how you would retry a failed request without creating a second reservation.
+Records stay in this browser's IndexedDB, without cloud sync. Only explicit searches share queries with the selected site. Use a trusted device, avoid private browsing and export JSON from Data & backup before clearing site data. Browser records and backups have no additional encryption.
 
-<a id="architecture"></a>
+[Share the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html)
+
+### How recruiters find and follow up with candidates
+
+1. Create a search assignment and enter the job requirements. Search papers or merged GitHub pull requests with public keywords. Open the source to check attribution.
+2. Choose an author and read the excerpt. In **Recruiter assessment and open questions**, record what you want to verify. For the paper, try “Who designed the benchmark?” For the PR, try “How did batching change latency on real traffic?” Select **Confirm person and add to role** to keep the source and your note together.
+3. On the candidate card, select **Prepare draft and review plan**. Edit the opener to include your question, set a date and select **Save outreach**. Open **Follow-ups** to find the person again. Saving a draft sends no message.
+4. Open the verification section to compare projects, inspect a contribution and prepare a technical question. Choose **Save role check**. Confirm personal responsibility with the candidate.
+
+![Reviewing authorship and evidence for a merged pull request in the sample role](public/recruiter-en.png)
+
+Screenshots use fictional records. The online workspace opens your own records, or starts empty on first use.
+
+[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.17/ApplyMentor-0.3.0-preview.17.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 ## Architecture
 
-Both workspaces process records in the browser and store them in IndexedDB. External searches and optional model calls follow separate data paths.
+Job search records use browser local storage. The recruiter workspace uses IndexedDB. External searches and optional model calls follow separate data paths.
 
 | Browser component | How it works |
 |---|---|
@@ -37,8 +46,6 @@ Both workspaces process records in the browser and store them in IndexedDB. Exte
 | Evidence review | Keep source excerpts and recruiter notes separate. Local OCR reads job screenshots. Match results show supporting experience and flag location conflicts for review. |
 | Storage | Records stay in the browser without cloud sync. Export a JSON backup before clearing site data. Neither browser records nor backups have extra encryption. |
 | Optional AI | Preview and confirm the text sent directly to DeepSeek, Qwen, OpenAI or Claude with your own key. Calls may incur charges. Saving outreach does not send it. |
-
-<a id="validation"></a>
 
 ## Verification
 
@@ -50,49 +57,16 @@ Both workspaces process records in the browser and store them in IndexedDB. Exte
 
 An isolated Workers/D1 test published a group of ten synthetic responses. After withdrawal reduced the group below the reporting threshold, the summary was suppressed. These checks measure software behaviour, not hiring outcomes.
 
-## Getting started
-
-
-**Job seekers** — Paste a job link, screenshot or description. Compare the requirements with your résumé on your device, then tailor a copy, track applications and practise interviews. No AI key needed. [Quick start](docs/seeker.md) · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)
-
-Search LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job and BOSS Zhipin. Search sends the role, location and sites to Parallel. Reading a posting sends its public URL. Screenshots are processed locally. Records stay in this browser. Optional AI uses your own DeepSeek, Qwen, OpenAI or Claude key. Confirmed text goes directly to the provider and calls may cost tokens.
-
-**Recruiter workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
-
-Records stay in this browser's IndexedDB, without cloud sync. Only explicit searches share queries with the selected site. Use a trusted device, avoid private browsing and export JSON from Data & backup before clearing site data. Browser records and backups have no additional encryption.
-
-[Sourcing engineers from papers and code](https://fangnster.github.io/applymentor/recruiting-en.html) · [Local job search guide](https://fangnster.github.io/applymentor/job-search-en.html)
-
-[Share the English demo](https://fangnster.github.io/applymentor/recruit-en.html) · [Optional demo feedback and withdrawal](docs/feedback.md)
-
-### How recruiters find and follow up with candidates
-
-1. Under **Find people by their work**, open the sample paper or choose **Merged GitHub contributions** for the sample PR. Select **Review attribution** to see the paper’s co-authors or the PR submitter.
-2. Choose an author and read the excerpt. In **Recruiter assessment and open questions**, record what you want to verify. For the paper, try “Who designed the benchmark?” For the PR, try “How did batching change latency on real traffic?” Select **Confirm person and add to role** to keep the source and your note together.
-3. On the candidate card, select **Prepare draft and review plan**. Edit the opener to include your question, set a date and select **Save outreach**. Open **Follow-ups** to find the person again. Saving a draft sends no message.
-
-**Optional** · Use **Copy sample link** to share the English example without your records. Open **How did the search go?** to preview a single choice. Only **Agree and send feedback** submits it. No notes or candidate details are sent. You can skip or withdraw.
-
-The public demo uses fictional records. It needs no account or AI key and sends no messages. Install locally to search live arXiv papers and GitHub contributions, review existing contacts and keep a shortlist per role. Drafts, disclosure records and follow-ups stay in your workspace. An optional model key adds bilingual search terms and first-call questions.
-
-[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.15/ApplyMentor-0.3.0-preview.15.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
-
 <details open>
 <summary>Job seeker guide · Find roles, tailor résumés, track applications and practise interviews</summary>
 
 **Find jobs, tailor your résumé, track applications and practice interviews in one place on your computer. Free and open source. No résumé upload required. AI is optional.**
 
-[Data analytics](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=data#/demo/discover) · [AI apps and safety drill](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=apps#/demo/discover) · [Training and inference](https://fangnster.github.io/applymentor/?lang=en&case=tech&focus=core#/demo/discover)
-
-Save a fictional opening and rehearse one requirement. Install locally and select AI and data teams for live search. Check the actual responsibilities when only the description matches.
-
-**[Try a backend search](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · **[Take the retry interview challenge](https://fangnster.github.io/applymentor/?lang=en&case=tech&exercise=retry#/demo/job/demo0)**
-
-The browser demo uses fictional records. Install locally for live searches. Keep personal details out of the demo.
+Enter a job title and location. Search and save a posting, then open My jobs to tailor a résumé, track the application and practise interviews.
 
 ## Your first five minutes
 
-[Follow the English walkthrough](docs/first-application.md) or [open setup instructions](https://fangnster.github.io/applymentor/?lang=en#/install). The public demo uses fictional jobs. Live discovery, your own documents and optional integrations run in your local workspace. The interface language and the language you choose for interview practice can differ.
+[Read the job search guide](docs/seeker.md) or [open setup instructions](https://fangnster.github.io/applymentor/?lang=en#/install).
 
 ## Try one application with Alex
 
@@ -100,15 +74,19 @@ The browser demo uses fictional records. Install locally for live searches. Keep
 2. Open Orbit Grove. Select the reservation project and explain how you tested simultaneous requests. Check every claim before saving a résumé version.
 3. In Rehearse, choose APIs. Explain what happens if a client retries after a timeout. Save your attempt and compare your next answer.
 
+![Backend results with Python evidence](docs/discovery-en.png)
+
 ## Where you can search
 
 | Source | What happens |
 | --- | --- |
 | Employer boards | Search 43 built-in company boards or supply another supported Greenhouse, Lever or Ashby board. Arbeitnow adds a first page of European listings |
 | V2EX | Load recent Chinese community threads on demand. A thread may cover multiple roles. Verify the employer, location and date in the original |
-| LinkedIn, Remote OK, BOSS 直聘, Liepin and Eleduck | Open the site separately, sign in there if needed and paste an authorized description and link |
+| LinkedIn, Remote OK, BOSS 直聘, Liepin, Maimai and Eleduck | Open the site separately, sign in there if needed and paste an authorized description and link |
 
 Source shortcuts replace your selection. Run the search after choosing sources. Save one search to repeat later. Try `frontend React`, `后端 Go -实习` or a location such as `Singapore`. Confirm hiring country, work authorization and overlap hours. [Coverage and search checks](docs/sources.md)
+
+![Alex’s local progress and next actions](docs/preview.png)
 
 ## Optional community feedback
 

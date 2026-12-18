@@ -4,10 +4,12 @@
 
 Open a regular window in Edge or Chrome. No installation, account or AI key is required.
 
+**Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
+
 ## Already found a job?
 
 1. Choose **Find jobs → Add a posting**. Add one job at a time.
-   - **Link** — Paste a public posting URL, review the link and choose **Read posting**. Supported formats include LinkedIn, Hong Kong JobsDB, Liepin, 51job and BOSS Zhipin. Results pages, shortened links and sign-in pages may not work.
+   - **Link** — Paste a public posting URL, review the link and choose **Read posting**. Supported formats include LinkedIn, Hong Kong JobsDB, Liepin, 51job, BOSS Zhipin and Maimai. Results pages, shortened links and sign-in pages may not work.
    - **Screenshot** — Paste into the text box or choose **Choose screenshot**. Crop to the title, employer and requirements. Add more screenshots for a long listing. Use PNG, JPEG or WebP up to 12 MB. Recognition runs on your device. The web app loads recognition files on first use.
    - **Text** — Paste the title, employer, location and requirements. This also works if a link fails.
 2. Check the fields, especially employer, location, numbers and years of experience. Fill in any missing title or employer. Choose **Add résumé and compare**. Import a PDF, Pages, DOCX or TXT file or paste text, review it and choose **Save master**.
@@ -16,7 +18,11 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 ## Still looking?
 
-Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search jobs** and save a result. Hong Kong uses LinkedIn and JobsDB. Shanghai, Beijing, Shenzhen, Guangzhou, Hangzhou, Nanjing, Chengdu, Wuhan, Suzhou and Xi’an also support Liepin, 51job and BOSS Zhipin. For list-only leads, check the company and title on the original results page.
+Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search jobs** and save a result. Hong Kong uses LinkedIn and JobsDB. Shanghai, Beijing, Shenzhen, Guangzhou, Hangzhou, Nanjing, Chengdu, Wuhan, Suzhou and Xi’an also support Liepin, 51job, BOSS Zhipin and Maimai. For list-only leads, check the company and title on the original results page.
+
+**Maimai.** Choose a supported mainland city and select Maimai (脉脉) in **Source**. Each search filters up to six public city pages locally by title. Choose **Check more Maimai listings** to continue when more pages are available. Save a result, then load requirements from **My jobs**. Check the original for undisclosed employers and availability. You can also use **Add a posting** with a public Maimai job link.
+
+**Add experience.** Expand a duty to compare the posting with your résumé. Choose **Add experience** and describe something you did. Preview the changes, then save. **My jobs** updates without changing your master résumé.
 
 **If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Download the single-file edition above while connected to process text, screenshots and résumés offline. Search and URL reading still need a connection.
 

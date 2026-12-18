@@ -80,6 +80,10 @@ export function Stories({
   }
   const tips = [
     [
+      t("Recruiting researchers","猎头核对科研贡献"),
+      t("Choose one public paper. Ask which part the author designed and what result could disprove the claim. Keep uncertainty in your notes.","选一篇公开论文，问清作者独立设计了哪一部分、什么实验能推翻结论。在记录里保留不确定项。"),
+    ],
+    [
       t("Cross-border engineering interviews", "出海开发面试"),
       t(
         "Explain one public or fictional change in English. Name a constraint, an alternative you rejected and the test that could prove you wrong. Ask a peer to challenge your reasoning.",
@@ -110,7 +114,7 @@ export function Stories({
   ];
   return (
     <section className="stories">
-      <h2>{t("Learn from other searches", "求职经验广场")}</h2>
+      {add && <h2>{t("Learn from other searches", "求职经验广场")}</h2>}
       <Checks demo={demo} t={t} useTip={useTip} canSave={!!add} />
       <small>
         {t(
@@ -120,25 +124,6 @@ export function Stories({
       </small>
       <FieldNote t={t} />
       <Patterns t={t} add={add} />
-      <p>
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href={t(
-            "?lang=en&case=tech&exercise=retry#/demo/job/demo0",
-            "?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
-          )}
-        >
-          {t(
-            "Try the retry interview question",
-            "一起练题 · 请求超时，怎样避免重复预订？",
-          )}
-        </a>
-        {" · "}
-        <a {...external} href={browse + "%20Retry"}>
-          {t("Compare public approaches", "看同行公开解法")}
-        </a>
-      </p>
       <p>
         {t(
           "Read a public story, ask a follow-up or react on GitHub. Try one idea and return to the thread with what changed. Include the role type and limits of the advice. Remove identifying details. Public replies show your GitHub account. Keep [Experience] at the start of the title to appear here.",
@@ -300,8 +285,8 @@ export function Stories({
       ) : (
         <p>
           {t(
-            "This draft disappears when you leave. Copy it, or open the experience section in Growth to save a task. Nothing is posted.",
-            "离开本页会清空草稿。可复制到自己的笔记，或在工作台成长页的经验广场保存任务。不会公开发布。",
+            "This draft stays on this page. Copy it to your notes before leaving. Nothing is posted.",
+            "离开本页会清空草稿。请先复制到自己的笔记，不会自动公开。",
           )}
         </p>
       )}

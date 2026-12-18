@@ -245,3 +245,22 @@ def test_public_github_quota_error_is_distinct_from_connection_failure(client, m
     response = client.get("/api/v1/recruit-tools/github-profile/example")
     assert response.status_code == 429
     assert "GitHub" in response.json()["detail"]
+
+
+def test_contribution_review_is_per_assignment_and_validated():
+    from pydantic import ValidationError
+    from server.recruiting import Lead
+
+    old = dict(role="qa", contact="user", stage="shortlist", draft="", note="")
+    assert Lead(**old).reviews == []
+    check = dict(source="https://github.com/example/qa/pull/1",
+                 login="author", account="472", title="training", sha="b"*40,
+                 files="src/engine.py", signals="mixed", checked="2026-05-02",
+                 outcome="pending", notes="Confirm the baseline")
+    assert Lead(**old, reviews=[check]).reviews[0].notes == check["notes"]
+    for overrides in ({"source": "https://example.org/a/b/pull/1"},
+                      {"sha": "invalid"}, {"source": "https://github.com/a/../pull/1"}):
+        with pytest.raises(ValidationError):
+            Lead(**old, reviews=[{**check, **overrides}])
+    with pytest.raises(ValidationError):
+        Lead(**old, reviews=[check, check])

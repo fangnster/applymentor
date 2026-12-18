@@ -1,3 +1,4 @@
+import { createReviewer, reviewDuties, unproven } from "./roleFit";
 import { mainland, hkCity, roleWords } from "./jobMarkets";
 export type T = (en: string, zh: string) => string;
 export type Topic = "bonds" | "institutions" | "loans" | "other";
@@ -22,7 +23,14 @@ export type Saved = Listing & {
   answers: string[];
   applied: string;
 };
-export type Records = { resume: string; jobs: Saved[] };
+export type Records = { resume: string; jobs: Saved[]; experience?: string[] };
+export const noNotes: string[] = [];
+export const maxNotes = 40;
+export const maxNoteLength = 360;
+export function validNote(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length >= 5 &&
+    value.length <= maxNoteLength && !/[@\r\n]|电话|邮箱|出生|现居|住址|\d{10,}/.test(value);
+}
 export const empty = (): Records => ({ resume: "", jobs: [] });
 export const checked = "2026-12-18";
 const jd = "https://hk.jobsdb.com/job/",
@@ -126,6 +134,7 @@ export function origin(url: string) {
     if (h === "www.liepin.com") return "猎聘";
     if (h === "jobs.51job.com" || h === "we.51job.com") return "前程无忧";
     if (h === "www.zhipin.com" || h === "m.zhipin.com") return "BOSS 直聘";
+    if (h === "maimai.cn" || h === "h3.maimai.cn") return "脉脉";
     return h;
   } catch {
     return "";
@@ -162,6 +171,8 @@ export function canonical(url: string) {
     return site + u.pathname.split("/").pop();
   if (site === "BOSS 直聘" && /^\/job_detail\/[\w-]+\.html$/.test(u.pathname))
     return site + u.pathname;
+  if (site === "脉脉" && /^\/n\/job\/geo\/[\w-]{22}\/?$/.test(u.pathname))
+    return site + u.pathname.replace(/\/$/, "");
   return number ? site + number : u.href;
 }
 export function searchTerm(term: string) {
@@ -267,6 +278,11 @@ export function validRecords(data: any): data is Records {
   if (
     !data ||
     !str(data.resume, 80000) ||
+    (data.experience !== undefined && (
+      !Array.isArray(data.experience) || data.experience.length > maxNotes ||
+      !data.experience.every(validNote) ||
+      new Set(data.experience).size !== data.experience.length
+    )) ||
     !Array.isArray(data.jobs) ||
     data.jobs.length > 1000
   )
@@ -350,17 +366,59 @@ const evidenceTerms = [
   ],
   [/信用|信貸|信贷|授信|credit/i, "credit", "信用分析"],
   [/流动性|流動性|liquidity/i, "liquidity", "流动性"],
-  [/审批|審批|approv/i, "approvals", "审批"],
   [/财务模型|财务建模|financial modell?ing|financial model/i, "modelling", "财务建模"],
   [/研究|research/i, "research", "研究"],
   [/压力测试|壓力測試|stress.test/i, "stress testing", "压力测试"],
   [/违约回收|回收率|recover(y|ies)/i, "recoveries", "违约回收"],
   [/场外交易|場外交易|\bOTC\b/i, "OTC", "场外交易"],
-  [/离岸|離岸|offshore/i, "offshore", "离岸"],
+  [/离岸|離岸|offshore|境外(?:债|信用|中资美元债|固定收益)|海外债券|美元债|外币债/i, "offshore", "离岸"],
   [/粤语|粵語|cantonese/i, "Cantonese", "粤语"],
   [/Bloomberg/i, "Bloomberg", "Bloomberg"],
 ] as const;
-export function evidence(job: Listing, text: string, t: T) {
+function matchLines(text: string, experience: string[]) {
+  // Skip proposed work as a whole, including wrapped continuation lines.
+  let proposal = false;
+  const history = text.split(/\n/).filter((line) => {
+    if (
+      line.length <= 42 &&
+      /研究拓展|研究计划|研究兴趣|未来方向|research (interests|plans)|proposed work/i.test(
+        line,
+      )
+    )
+      proposal = true;
+    else if (
+      line.length <= 52 &&
+      /工作经历|研究经历|代表性研究|工作經歷|项目经验|professional experience|employment|work history|education|projects|publications/i.test(
+        line,
+      )
+    )
+      proposal = false;
+    return !proposal;
+  });
+  return [
+    ...new Set(
+      [...history, ...experience.filter(s => !unproven.test(s))]
+        .flatMap((line) => line.split(/(?<=。)/))
+        .map((s) => s.trim())
+        .filter(
+          (s) =>
+            s.length >= 5 &&
+            s.length <= 500 &&
+            !/@|电话|邮箱|出生|现居|住址|\d{10,}|研究兴趣|拟将|拟开展|计划|希望|未来|将探索|关注.{0,8}应用|research interests|plan to|intend to|interested in/i.test(
+              s,
+            ),
+        ),
+    ),
+  ];
+}
+
+const dutiesText = (job: Listing) => [job.title, job.summary, job.english].join("\n");
+export function savedReviewer(text: string, experience: string[], t: T) {
+  const review = createReviewer(matchLines(text, experience), t);
+  return (job: Listing) => review(dutiesText(job));
+}
+
+export function evidence(job: Listing, text: string, t: T, experience: string[] = []) {
   const jd = job.title + " " + job.summary + " " + job.english;
   const terms = evidenceTerms.filter(([re]) => re.test(jd));
   const words = [...new Set(jd.toLowerCase().match(/[a-z][a-z+#.]{3,}/g) || [])]
@@ -381,44 +439,15 @@ export function evidence(job: Listing, text: string, t: T) {
         ].includes(w),
     )
     .slice(0, 80);
-  // Skip proposed work as a whole, including wrapped continuation lines.
-  let proposal = false;
-  const history = text.split(/\n/).filter((line) => {
-    if (
-      line.length <= 42 &&
-      /研究拓展|研究计划|研究兴趣|未来方向|research (interests|plans)|proposed work/i.test(
-        line,
-      )
-    )
-      proposal = true;
-    else if (
-      line.length <= 52 &&
-      /工作经历|研究经历|代表性研究|工作經歷|项目经验|professional experience|employment|work history|education|projects|publications/i.test(
-        line,
-      )
-    )
-      proposal = false;
-    return !proposal;
-  });
-  const lines = [
-    ...new Set(
-      history
-        .flatMap((line) => line.split(/(?<=。)/))
-        .map((s) => s.trim())
-        .filter(
-          (s) =>
-            s.length > 10 &&
-            s.length <= 500 &&
-            !/@|电话|邮箱|出生|现居|住址|\d{10,}|研究兴趣|拟将|拟开展|计划|希望|未来|将探索|关注.{0,8}应用|research interests|plan to|intend to|interested in/i.test(
-              s,
-            ),
-        ),
-    ),
-  ];
+  const lines = matchLines(text, experience);
+  const review = reviewDuties(dutiesText(job), lines, t);
+  const priority = review.items.filter((i) => i.status === "direct").map((i) => i.quote);
   const ranked = lines
+    .filter((line) => !unproven.test(line))
     .map((line) => ({
       line,
       score:
+        (priority.some((quote) => line.includes(quote)) ? 20 : 0) +
         terms.reduce(
           (n, [re]) =>
             n +
@@ -435,9 +464,9 @@ export function evidence(job: Listing, text: string, t: T) {
     .filter((v) => v.score > 0)
     .sort((a, b) => b.score - a.score);
   // A shared term is only a lead. Never promote an explicitly negated skill.
-  const supported = (re: RegExp) => lines.find(l => re.test(l) &&
-    !/不会|不熟悉|没有.{0,15}经验|从未|无相关|no experience|unfamiliar|never used/i.test(l));
+  const supported = (re: RegExp) => lines.find((l) => re.test(l) && !unproven.test(l));
   return {
+    review,
     matches: terms.flatMap(([re, en, zh]) => {
       const quote = supported(re);
       return quote ? [{name:t(en, zh), quote}] : [];

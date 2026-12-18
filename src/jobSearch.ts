@@ -1,6 +1,7 @@
 import {
   mainland,
   mainlandLinks,
+  maimaiList,
   domestic,
   hkCity,
   titleMatch,
@@ -33,6 +34,9 @@ export type SearchResult = {
   hits: Hit[];
   unavailable: string[];
   searched: string[];
+  rateLimited?: boolean;
+  maimaiPages?: number;
+  maimaiNext?: number;
 };
 export const inHK = hkCity;
 export function sourcesFor(city: string) {
@@ -256,6 +260,9 @@ export function decodePages(
   city: string,
   now = Date.now(),
 ): SearchResult {
+  const mmPages = new Set<string>();
+  let lastPage = 0,
+    lastPageCount = 0;
   const parsed = new Set<string>(),
     byId = new Map<string, Hit>();
   const searched = [...new Set(urls.map(origin))];
@@ -273,6 +280,18 @@ export function decodePages(
           result.url,
         )
       : parsePage(result.full_content, source, term, city, day);
+    if (ok && source === "脉脉") {
+      const page = Number(new URL(result.url).searchParams.get("page") || 1);
+      const footer = result.full_content.match(
+        /第\s*(\d+)\s*页[，,]\s*共\s*(\d+)\s*页/,
+      );
+      if (footer && Number(footer[1]) !== page) continue;
+      mmPages.add(result.url);
+      if (page > lastPage) {
+        lastPage = page;
+        lastPageCount = footer ? Math.min(Number(footer[2]), 1000) : page;
+      }
+    }
     if (
       ok ||
       /\b(no jobs found|0 jobs found|no matching jobs)\b/i.test(
@@ -294,6 +313,12 @@ export function decodePages(
   const freshness = (j: Hit) =>
     j.ageMinutes === null ? 0 : Date.parse(j.indexed) - j.ageMinutes * 60000;
   return {
+    ...(mmPages.size
+      ? {
+          maimaiPages: mmPages.size,
+          maimaiNext: lastPage < lastPageCount ? lastPage + 1 : undefined,
+        }
+      : {}),
     hits: [...byId.values()].sort((a, b) => freshness(b) - freshness(a)),
     searched,
     unavailable: searched.filter((s) => !parsed.has(s)),
@@ -305,6 +330,35 @@ export function safeQuery(term: string, city: string) {
     !!city.trim() &&
     !/@|https?:|\d{7}|[\r\n]|(?:\d[() .-]*){8}/i.test(term + " " + city)
   );
+}
+async function maimaiBatch(
+  term: string,
+  city: string,
+  start: number,
+  signal: AbortSignal,
+) {
+  if (!mainland(city) || !Number.isInteger(start) || start < 1 || start > 1000)
+    throw Error("fields");
+  const pages = Array.from({ length: Math.min(6, 1001 - start) }, (_, i) =>
+    maimaiList(city, start + i),
+  );
+  return decodePages(await lookup(pages, signal), pages, term, city);
+}
+export async function extendMaimai(
+  previous: SearchResult,
+  term: string,
+  city: string,
+  signal: AbortSignal,
+) {
+  if (!previous.maimaiNext) throw Error("fields");
+  const batch = await maimaiBatch(term, city, previous.maimaiNext, signal);
+  if (!batch.maimaiPages) throw Error("network");
+  const combined = combineChina([previous, batch], previous.searched);
+  return {
+    ...combined,
+    maimaiPages: (previous.maimaiPages || 0) + batch.maimaiPages,
+    maimaiNext: batch.maimaiNext,
+  };
 }
 export async function searchBoards(
   term: string,
@@ -326,6 +380,10 @@ export async function searchBoards(
       pending.push(
         lookup(urls, limit).then((raw) => decodePages(raw, urls, term, city)),
       );
+    if (requested.includes("脉脉")) {
+      // Keep this city-only batch separate so its availability cannot block the other sites.
+      pending.push(maimaiBatch(term, city, 1, limit));
+    }
     for (const name of ["前程无忧", "BOSS 直聘"]) {
       if (!requested.includes(name)) continue;
       pending.push(
@@ -352,16 +410,12 @@ export async function searchBoards(
     const groups = settled.flatMap((r) =>
       r.status === "fulfilled" ? [r.value] : [],
     );
+    const rateLimited = settled.some(
+      (r) => r.status === "rejected" && r.reason?.message === "limit",
+    );
     if (!groups.length)
-      throw Error(
-        settled.some(
-          (r) => r.status === "rejected" && r.reason?.message === "limit",
-        )
-          ? "limit"
-          : timeout.aborted
-            ? "timeout"
-            : "network",
-      );
+      throw Error(rateLimited ? "limit" : timeout.aborted ? "timeout" : "network");
+    if (rateLimited) return { ...combineChina(groups, requested), rateLimited };
     return combineChina(groups, requested);
   }
   const urls = resultUrls(term, city, site);
@@ -426,7 +480,17 @@ export async function readPosting(url: string, signal: AbortSignal) {
   const [page] = readIndex(await lookup([url], signal), [url], Date.now());
   if (!page) throw Error("unavailable");
   const body = page.full_content;
-  const header = body.slice(0, 4000);
+  // Never import the contact card above a Maimai job description.
+  const header =
+    origin(url) === "脉脉"
+      ? [
+          body.match(/^# ([^\n]{1,160})$/m)?.[1] || "",
+          body.match(/^## 公司信息\s+### ([^\n]{1,100})/m)?.[1] || "",
+          body.match(
+            /^([\u3400-\u9fff]{2,10})\s*·[^\n]*(?:学历不限|本科|专科|大专|硕士|博士)/m,
+          )?.[1],
+        ].join("\n")
+      : body.slice(0, 4000);
   const heading =
     typeof page.title === "string" ? page.title.slice(0, 350) : "";
   if (

@@ -1,6 +1,17 @@
 import { publicPages } from "./scripts/guides.jsx";
 
+import { readFileSync } from "node:fs";
+import { supportPage } from "./scripts/support-pages.mjs";
+
 const pages = publicPages();
+const link = process.env.APPLYMENTOR_APPROVED_STRIPE_TIP_URL;
+if (link) {
+  for (const lang of ["zh", "en"]) {
+    const file = "support-" + lang + ".html";
+    const html = readFileSync(new URL("./public/" + file, import.meta.url), "utf8");
+    pages.set(file, supportPage(html,lang,link));
+  }
+}
 export default {
   plugins: [
     {

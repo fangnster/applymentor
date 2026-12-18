@@ -1,35 +1,44 @@
 # 千里策 · 做自己的伯乐
 
-**[招聘方演示](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference) · [求职者演示](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [使用场景](#workflows) · [技术架构](#architecture) · [验证成果](#validation) · [English](README.md)**
+千里策（ApplyMentor）是给猎头和求职者用的免费开源工作台。可直接用浏览器寻访，完整功能可安装到自己的电脑上。基础功能无需 AI 密钥。
 
-千里策（ApplyMentor）是免费的开源招聘与求职工作台，帮助双方把岗位要求和实际做过的项目一一对照。
+- **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
+- **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
 
-- **招聘方**可以从论文和 GitHub 已合并的代码贡献中发现人才，核对个人贡献，围绕具体工作起草邀约并安排跟进。
-- **求职者**可以对照已有经历筛选岗位，找出能力差距，调整简历，跟踪投递进度，练习面试。
+**猎头工作台** · [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit) · [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html)
 
-基础功能无需 AI 密钥。可以先用虚构案例体验，也可以[用真实岗位找人](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)、[免安装找工作](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker)或[本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install)。
+**求职工作台** · [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) · [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html)
 
-<a id="workflows"></a>
+[本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
 
-## 使用场景
+**已有职位？** 点「粘贴职位」，放入招聘正文、截图或公开职位链接。用「补充经历」记录自己做过的事，逐项查看哪些职责有依据。截图在本机识别，简历底稿不会被改写。 · [单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)
 
-### 招聘方 · 从一次代码提交找到值得追问的问题
+**求职者**　输入职位和城市，搜索并收藏 LinkedIn、香港 JobsDB，以及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉公开职位。缺少独立链接的条目单列为线索。按职位改简历、记进度、练面试都不需要 AI。[简明使用说明](docs/seeker.zh-CN.md) · [English](docs/seeker.md)
 
-1. 根据岗位要求，检索相关论文或 GitHub 上已合并的代码贡献。
-2. 核对署名，记录原文能确认的事实。演示中的候选人提交了合并短请求的调度器改动，基准测试只覆盖了模拟流量。
-3. 据此起草邀约，追问“真实流量下，合并短请求对延迟有什么影响？”审阅后自行联系候选人，再安排跟进。
+点击搜索会把职位词、地点和所选平台发给 Parallel，结果可能滞后或受限。简历和记录保存在当前浏览器，换设备前请导出备份。自带 DeepSeek、通义千问、OpenAI 或 Claude 密钥后可分析匹配、起草英文摘要和点评回答。确认后预览文字直发模型服务商，可能收费。密钥只保留到刷新或关闭页面。
 
-### 求职者 · 从岗位要求准备一道面试题
+**猎头网页版**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
 
-1. 搜索职位，核实远程岗位的雇佣地区。演示中的陈屿需要确认公司能否与在深圳的员工签约。
-2. 将 Go 和 PostgreSQL 等岗位要求与项目经历逐项对照，找出还缺少依据的技能，针对岗位修改一份简历副本。
-3. 跟踪投递进度，用投递时的简历练习面试。例如，结合预约系统解释请求中途失败后，怎样重试才能避免重复预订。
+资料保存在当前浏览器的 IndexedDB，不上传到千里策，不做云同步。主动检索时，所选网站会收到检索条件。请使用可信设备，避免隐私窗口。到「数据与备份」导出 JSON 并妥善保管，清除站点数据前先备份。浏览器存储和备份文件没有额外加密。
 
-<a id="architecture"></a>
+[分享猎头工作台](https://fangnster.github.io/applymentor/recruit-zh.html)
+
+### 猎头如何寻找和跟进候选人
+
+1. 新建寻访岗位，填写岗位要求。用公开关键词检索论文或已合并的 GitHub PR，打开原文核对署名。
+2. 选择署名人，读原文摘录，在「顾问核对与待问问题」记下判断。例如，论文可以问“基准测试由谁设计？”，PR 可以问“在真实流量下，短请求延迟有什么变化？”点「确认人选并加入本岗位」，出处和笔记会一起保存。
+3. 在人选卡点「生成话术和复核安排」，把想问的问题写进开场白，编辑下次跟进日期，点「保存联系记录」。打开「待跟进」即可找回这位人选。保存草稿不会发送消息。
+4. 在人选卡展开核验，查看跨项目记录和个人提交，再用技术面试问题核实分工。点「保存本岗位核验」。公开署名只是线索，不能替代本人确认。
+
+![示例岗位中核对一项已合并代码贡献的署名及依据](public/recruiter-zh.png)
+
+截图使用虚构资料。在线体验从空白工作台开始，已有本机记录会保留。
+
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.17/ApplyMentor-0.3.0-preview.17.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 ## 技术架构
 
-两个工作台都在浏览器中处理资料，使用 IndexedDB 保存记录。外部检索和可选的大模型调用分别处理不同的数据。
+求职记录保存在浏览器本地存储，猎头记录保存在 IndexedDB。外部检索和可选的大模型调用分别处理不同的数据。
 
 | 网页版模块 | 关键设计 |
 |---|---|
@@ -37,8 +46,6 @@
 | 依据核对 | 将原文摘录与招聘方判断分开保存。求职端用本地 OCR 识别岗位截图，展示技能对应的经历，提示地域冲突。 |
 | 记录保存 | 资料保存在浏览器中，无云同步。清除网站数据前可导出 JSON 备份。浏览器记录与备份均无额外加密。 |
 | 可选 AI 辅助 | 使用自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，预览并确认后才将文字发给模型服务商，可能产生费用。保存邀约草稿不会自动发信。 |
-
-<a id="validation"></a>
 
 ## 验证成果
 
@@ -50,45 +57,12 @@
 
 在隔离的 Workers/D1 环境中，10 条模拟反馈达到展示门槛，系统发布汇总。撤回后样本数低于门槛，系统停止展示该组结果。以上验证只涉及软件行为，未评估实际招聘效果。
 
-## 快速上手
-
-
-**求职者**　粘贴职位网址、截图或正文，在本机对照简历，看哪些经历相关、哪些要求还要核实。也能直接搜岗位、改简历、跟踪投递、练面试。无需 AI 密钥。[中文使用说明](docs/seeker.zh-CN.md) · [单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)
-
-联网搜索支持 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧和 BOSS 直聘。搜索会将职位词、地点和所选平台发送给 Parallel，读取详情会发送公开职位链接。截图在本机识别。简历和记录留在当前浏览器。可选 AI 功能使用自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，确认后将预览文字直发模型服务商，可能收费。
-
-**猎头网页版**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
-
-资料保存在当前浏览器的 IndexedDB，不上传到千里策，不做云同步。主动检索时，所选网站会收到检索条件。请使用可信设备，避免隐私窗口。到「数据与备份」导出 JSON 并妥善保管，清除站点数据前先备份。浏览器存储和备份文件没有额外加密。
-
-[从论文和代码贡献找人](https://fangnster.github.io/applymentor/recruiting-zh.html) · [本地求职指南](https://fangnster.github.io/applymentor/job-search-zh.html)
-
-[分享中文演示](https://fangnster.github.io/applymentor/recruit-zh.html) · [自愿反馈与撤回](docs/feedback.zh-CN.md)
-
-### 猎头如何寻找和跟进候选人
-
-1. 在「按项目成果找人」中选示例论文或「GitHub 已合并贡献」。点「查看署名和依据」。论文列出多位作者，PR 显示提交人。
-2. 选择署名人，读原文摘录，在「顾问核对与待问问题」记下判断。例如，论文可以问“基准测试由谁设计？”，PR 可以问“在真实流量下，短请求延迟有什么变化？”点「确认人选并加入本岗位」，出处和笔记会一起保存。
-3. 在人选卡点「生成话术和复核安排」，把想问的问题写进开场白，编辑下次跟进日期，点「保存联系记录」。打开「待跟进」即可找回这位人选。保存草稿不会发送消息。
-
-**可选操作** · 点「复制示例链接」只分享中文示例，不带个人记录。展开「找人顺利吗？」可先预览选项。只有点「同意并发送反馈」才会提交，不发送笔记或人选资料。可以跳过，也可以撤回。
-
-公开演示使用虚构资料，无需注册或模型密钥，操作不会发出联系消息。安装后可以检索真实的 arXiv 论文和 GitHub 贡献，结合已有联系人建立岗位名单。话术、客户推荐前的披露记录和跟进都可以本地管理。配置自己的模型后，还可以扩展双语检索词、准备首轮沟通提纲。
-
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.15/ApplyMentor-0.3.0-preview.15.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
-
 <details open>
 <summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>
 
 **找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**
 
-[数据分析](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=data#/demo/discover) · [AI 应用与防骗演练](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=apps#/demo/discover) · [模型训练与推理优化](https://fangnster.github.io/applymentor/?lang=zh&case=developer&focus=core#/demo/discover)
-
-点开一条虚构职位，加入自己的职位，再选一道技术问题练习。安装后可选「人工智能与数据团队」搜索真实岗位。方向命中可能只来自公司介绍，请核对职责。
-
-**[试搜 Go 后端岗位](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)**　**[直接练一道技术面试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)**
-
-公开演示使用虚构数据。真实搜索需安装本机版。请勿在演示中填写私人资料。
+输入职位和城市，点「联网搜职位」。收藏后在「我的职位」里改简历、记进度、练面试。
 
 ## 三分钟，帮住在深圳的陈屿选一个岗位
 
@@ -96,16 +70,20 @@
 2. 打开 Orbit Grove。用预约服务的并发测试说明你做过什么。没有 Kubernetes 的实际经验，就保留为待补项。
 3. 点「模拟面试」，将提问语言切到 English。回答请求超时后如何安全重试，再解释数据库已提交时怎么办。保存后可以对照上次回答。
 
+![中文开发岗搜索，比较技术依据与地域限制](docs/discovery-zh.png)
+
 ## 安装后能搜到哪里
 
 | 渠道 | 实际用法 |
 | --- | --- |
 | V2EX 酷工作 | 在「找新职位」点中文开发岗快捷按钮，再点搜索。读取近期公开帖，打开原帖核实雇主、地点和时效。多岗帖子可改用全文搜索 |
-| BOSS 直聘、猎聘、电鸭 | 在产品中打开原站，自行筛选，粘贴有权使用的描述和链接。需要时在原站登录 |
+| BOSS 直聘、猎聘、脉脉、电鸭 | 在产品中打开原站，自行筛选，粘贴有权使用的描述和链接。需要时在原站登录 |
 | 海外雇主 | 内置 43 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
 | LinkedIn、Remote OK | 打开原站搜索，手动带回岗位 |
 
 搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[中文来源、安装与连接指南](docs/setup.zh-CN.md)
+
+![陈屿的本机求职进度示例](docs/preview-zh.png)
 
 ## 可选的社区经验
 

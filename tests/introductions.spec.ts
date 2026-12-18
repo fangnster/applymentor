@@ -111,10 +111,10 @@ test("brand, optional model comparison and voluntary support work on desktop and
     if (r.url().startsWith("https://github.com/")) sent.push(r.url());
   });
   await p.goto("/?lang=zh");
-  await expect(p.locator(".hero h1")).toHaveText(
+  await expect(p.locator(".am-intro h1")).toHaveText(
     "帮猎头找人，帮求职者找工作。",
   );
-  await p.getByRole("link", { name: /基础功能与 AI/ }).click();
+  await p.goto("/?lang=zh#/capabilities");
   await expect(p.locator("#capabilities")).toBeInViewport();
   await expect(p.locator("#capabilities")).toContainText("可能包含整份简历");
   await p.goto("/?lang=zh#/app/ai");
@@ -392,3 +392,110 @@ test("public guides can be read and switched on mobile without JavaScript", asyn
   }
   await page.close();
 });
+
+for (const lang of ["zh", "en"]) {
+  test(
+    "public workspace navigation, support and guides " + lang,
+    async ({ page: p }) => {
+      const zh = lang === "zh";
+      const repo = "https://github.com/fangnster/applymentor";
+      for (const [route, guide] of [
+        ["", ""],
+        ["web-recruit", "recruiting"],
+        ["web-seeker", "job-search"],
+      ]) {
+        await p.goto("/?lang=" + lang + "#/" + route);
+        const header = p.locator(".am-head");
+        await expect(header.locator('[aria-current="page"]')).toHaveCount(1);
+        await expect(p.locator('a[href*="#/demo"]')).toHaveCount(0);
+        for (const width of [320, 390, 960, 1024, 1366]) {
+          await p.setViewportSize({ width, height: 820 });
+          await expect(header.locator(".am-tools>a")).toBeInViewport();
+          expect(
+            await p.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          ).toBe(true);
+        }
+        const sponsor = header.getByRole("link", {
+          name: zh ? "赞助" : "Sponsor",
+        });
+        await expect(sponsor).toHaveAttribute(
+          "href",
+          "./support-" + lang + ".html",
+        );
+        await expect(sponsor).toHaveAttribute("rel", /noreferrer/);
+        await header
+          .getByRole("button", { name: zh ? "互动" : "Community" })
+          .click();
+        const dialog = p.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        expect(
+          await dialog
+            .locator("a")
+            .evaluateAll((links) => links.map((l) => l.href)),
+        ).toEqual([
+          repo,
+          repo + "/discussions/1#discussion-11494747",
+          repo + "/discussions/1#issue-comment-box",
+        ]);
+        await p.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        if (route) {
+          await p
+            .getByRole("button", { name: zh ? "使用指南" : "User guide" })
+            .click();
+          await expect(p.locator("#ws-how a")).toHaveAttribute(
+            "href",
+            "./" + guide + "-" + lang + ".html",
+          );
+          await p.locator(".am-guide").click();
+          await expect(p.locator("#ws-how")).toBeHidden();
+        }
+        await header.locator(".am-language").click();
+        await expect(header.locator(".am-tools>a")).toHaveAttribute(
+          "href",
+          zh ? "./support-en.html" : "./support-zh.html",
+        );
+      }
+      for (const [guide, route] of [
+        ["recruiting", "web-recruit"],
+        ["job-search", "web-seeker"],
+      ]) {
+        await p.goto("/?lang=" + lang + "#/");
+        await p
+          .locator('.am-role a[href="./' + guide + "-" + lang + '.html"]')
+          .click();
+        await expect(p.locator(".intro .actions a")).toHaveCount(1);
+        await p.locator(".intro .actions a").click();
+        await expect(p).toHaveURL(
+          new RegExp("lang=" + lang + "#/" + route + "$"),
+        );
+        await expect(p.locator(".am-tabs")).toBeVisible();
+      }
+    },
+  );
+}
+
+test("public library and stories only link to current public workspaces",async({page:p})=>{
+  for(const lang of ["zh","en"]){
+    for(const section of ["library","community","examples","capabilities"]){
+      await p.setViewportSize({width:375,height:800});
+      await p.goto("/?lang="+lang+"#/"+section);
+      await expect(p.locator("main h1")).toBeVisible();
+      if(section==="library"){
+        await expect(p.locator(".am-library details a")).toHaveCount(17);
+        await expect(p.locator('.am-library a[href="./recruiting-'+lang+'.html"]')).toBeVisible();
+        await expect(p.locator('.am-library a[href="./job-search-'+lang+'.html"]')).toBeVisible();
+        await p.locator(".am-library details summary").first().click();
+        await expect(p.locator(".am-library details[open] a")).toBeVisible();
+      }
+      const urls=await p.locator('a[href]').evaluateAll(nodes=>nodes.map(x=>x.getAttribute('href')))
+      for(const url of urls){
+        expect(url).toBeTruthy()
+        expect(url).not.toMatch(/#\/(demo|app\b|recruit\b|try\b|start\b)|\/tours\/|applytrellis|^javascript:|^#$/i)
+      }
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
+    }
+  }
+})

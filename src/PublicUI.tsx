@@ -1,0 +1,348 @@
+import React, { useRef } from "react";
+import {
+  LockKeyhole,
+  Users,
+  BriefcaseBusiness,
+  MessageSquare,
+  Heart,
+  Star,
+  ThumbsUp,
+  Globe,
+  ArrowRight,
+  BookOpen,
+  Download,
+  Layers,
+  X,
+} from "lucide-react";
+import { channels } from "./Funding";
+import "./publicUI.css";
+
+type Text = (en: string, zh: string) => string;
+type Props = { zh: boolean; t: Text; toggle: () => void };
+const base = "https://fangnster.github.io/applymentor/";
+export const publicPath = (page: string) =>
+  (location.protocol === "file:" ? base : "./") + page;
+export const guideURL = (hiring: boolean, zh: boolean) =>
+  publicPath(
+    (hiring ? "recruiting" : "job-search") + (zh ? "-zh.html" : "-en.html"),
+  );
+
+const project = "https://github.com/fangnster/applymentor";
+const discussion = project + "/discussions/1";
+export function SupportLinks({ t, guide = false }) {
+  const actions = [
+    [
+      Star,
+      project,
+      t("Star", "加星"),
+      t("On the repository, select Star.", "在仓库首页点击 Star。"),
+    ],
+    [
+      ThumbsUp,
+      discussion + "#discussion-11494747",
+      t("Like", "点赞"),
+      t("React with 👍 on the feedback post.", "在反馈帖下方选择 👍 表情。"),
+    ],
+    [
+      MessageSquare,
+      discussion + "#issue-comment-box",
+      t("Comment", "留言"),
+      t(
+        "Tell us which step helped or got in the way.",
+        "说说哪一步有帮助，或哪里卡住了。",
+      ),
+    ],
+  ];
+  return (
+    <div className={guide ? "support-guide" : "support-links"}>
+      {actions.map(([Icon, href, label, hint]: any) => (
+        <a
+          key={href}
+          href={href}
+          title={hint}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon aria-hidden="true" />
+          <span>
+            {label}
+            {guide && <small>{hint}</small>}
+          </span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function CommunityActions({ t, zh }: Pick<Props, "t" | "zh">) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const label = t("Community", "互动");
+  return (
+    <div className="am-tools">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => ref.current?.showModal()}
+      >
+        <MessageSquare />
+        {label}
+      </button>
+      <dialog
+        className="support-dialog"
+        ref={ref}
+        aria-label={t("Support on GitHub", "在 GitHub 支持千里策")}
+      >
+        <div className="spread">
+          <strong>{t("Support on GitHub", "在 GitHub 支持千里策")}</strong>
+          <button
+            type="button"
+            aria-label={t("Close", "关闭")}
+            onClick={() => ref.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <SupportLinks t={t} guide />
+        <p>
+          {t(
+            "GitHub interactions are public. Keep résumés, contact details and keys out of comments.",
+            "GitHub 互动公开可见。留言请勿附上简历、联系方式或密钥。",
+          )}
+        </p>
+      </dialog>
+      {channels.length > 0 && (
+        <a
+          className="btn"
+          href={
+            channels[0].name === "Alipay"
+              ? publicPath(zh ? "support-zh.html" : "support-en.html")
+              : channels[0].url
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Heart />
+          {t("Sponsor", "赞助")}
+        </a>
+      )}
+    </div>
+  );
+}
+
+type Section = "home" | "recruit" | "seeker" | "other";
+export function PublicHeader({
+  t,
+  zh,
+  toggle,
+  section,
+  standalone = false,
+  children,
+}: Props & {
+  section: Section;
+  standalone?: boolean;
+  children?: React.ReactNode;
+}) {
+  const inWork = section === "recruit" || section === "seeker";
+  const target = inWork ? "_blank" : undefined;
+  const href = (route: string) =>
+    (standalone ? publicPath("?lang=" + (zh ? "zh" : "en")) : "") +
+    "#/" +
+    route;
+  return (
+    <div className="am-top">
+      <header className="am-width am-head">
+        <a className="brand" href={href("")} target={target} rel="noreferrer">
+          <svg
+            viewBox="0 0 48 44"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            style={{ strokeWidth: 6.5 }}
+          >
+            <path d="M5 23 Q14 6 24 16 T43 11" />
+            <path d="M5 35 Q14 18 24 28 T43 23" />
+          </svg>
+          {zh ? (
+            <span className="brand-cn">
+              千里策<small>ApplyMentor</small>
+            </span>
+          ) : (
+            "ApplyMentor"
+          )}
+        </a>
+        <nav aria-label={t("Main navigation", "主导航")} className="am-mainnav">
+          {(
+            [
+              ["home", "", t("Home", "首页")],
+              [
+                "recruit",
+                "web-recruit",
+                t("Recruiter workspace", "猎头工作台"),
+              ],
+              ["seeker", "web-seeker", t("Job seeker workspace", "求职工作台")],
+            ] as const
+          ).map(([key, route, name]) =>
+            key === section ? (
+              <span key={key} aria-current="page">
+                {name}
+              </span>
+            ) : (
+              <a key={key} href={href(route)} target={target} rel="noreferrer">
+                {name}
+              </a>
+            ),
+          )}
+        </nav>
+        <div className="am-right">
+          <button type="button" className="plain am-language" onClick={toggle}>
+            <Globe />
+            {zh ? "EN" : "中文"}
+          </button>
+          <CommunityActions t={t} zh={zh} />
+        </div>
+      </header>
+      {children && (
+        <div className="am-sub">
+          <nav
+            className="am-tabs am-width"
+            aria-label={t("Workspace navigation", "工作台导航")}
+          >
+            {children}
+          </nav>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function RoleHome({ t, zh, toggle }: Props) {
+  return (
+    <div className="am-surface am-landing">
+      <PublicHeader {...{ t, zh, toggle }} section="home" />
+      <main className="am-width">
+        <div className="am-intro">
+          <h1>
+            <span>{t("Find talent.", "帮猎头找人，")}</span>
+            {!zh && " "}
+            <span>{t("Find your next job.", "帮求职者找工作。")}</span>
+          </h1>
+          <p>
+            {t(
+              "Free and open source. Your records stay on this device. No sign-up or AI key needed.",
+              "免费开源，资料留在本机。无需注册，AI 可选。",
+            )}
+          </p>
+        </div>
+        <div className="am-roles">
+          {[true, false].map((hiring) => {
+            const Icon = hiring ? Users : BriefcaseBusiness;
+            const title = hiring
+              ? t("For recruiters", "我是猎头")
+              : t("For job seekers", "我在找工作");
+            return (
+              <section className="am-role" key={title} aria-label={title}>
+                <div className="am-symbol">
+                  <Icon />
+                </div>
+                <h2>{title}</h2>
+                <p>
+                  {zh ? (
+                    hiring ? (
+                      <>
+                        从论文和代码贡献中找人。
+                        <br />
+                        核实经历，写话术，安排跟进。
+                      </>
+                    ) : (
+                      <>
+                        找职位，改简历，跟踪投递。
+                        <br />
+                        按岗位练面试，简历无需上传。
+                      </>
+                    )
+                  ) : hiring ? (
+                    "Find people through papers and GitHub contributions. Verify their work, draft outreach and plan follow-ups."
+                  ) : (
+                    "Search jobs, tailor your résumé, track applications and practise interviews. No résumé upload required."
+                  )}
+                </p>
+                <div className="am-choices">
+                  <a
+                    className="btn primary"
+                    href={hiring ? "#/web-recruit" : "#/web-seeker"}
+                  >
+                    {t("Try online", "在线体验")}
+                    <ArrowRight />
+                  </a>
+                  <a className="btn" href={guideURL(hiring, zh)}>
+                    <BookOpen />
+                    {t("User guide", "使用指南")}
+                  </a>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <div className="am-resources">
+          <a href="#/library">
+            <Layers />
+            {t("Resources", "资源")}
+          </a>
+          <a href="#/community">
+            <Users />
+            {t("Stories", "经验广场")}
+          </a>
+          <a href="#/install">
+            <Download />
+            {t("Install locally", "本机安装")}
+          </a>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function WorkspaceHelp({
+  t,
+  zh,
+  hiring = false,
+  status,
+  children,
+}: Pick<Props, "zh" | "t"> & {
+  hiring?: boolean;
+  status: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <div className="am-help">
+        <span role={hiring ? "status" : undefined}>
+          <LockKeyhole />
+          {status}
+        </span>
+        <button
+          type="button"
+          className="am-guide"
+          aria-expanded={open}
+          aria-controls="ws-how"
+          onClick={() => setOpen(!open)}
+        >
+          <BookOpen />
+          {open ? t("Hide guide", "收起指南") : t("User guide", "使用指南")}
+        </button>
+      </div>
+      <div hidden={!open} id="ws-how" className="am-instructions">
+        {children}
+        <a
+          href={guideURL(hiring, zh)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("Read the full guide", "查看完整指南")} ↗
+        </a>
+      </div>
+    </>
+  );
+}

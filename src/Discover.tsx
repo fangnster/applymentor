@@ -583,6 +583,7 @@ export function Discover({ t, zh, go, s, save, online, setOnline, demo }: any) {
             {[
               ["BOSS 直聘", "https://www.zhipin.com/"],
               ["猎聘", "https://www.liepin.com/"],
+              ["脉脉", "https://h3.maimai.cn/n/platform/job-list"],
               ["电鸭 · 远程", "https://eleduck.com/"],
               ["V2EX · 酷工作", "https://www.v2ex.com/go/jobs"],
               ["LinkedIn Jobs", "https://www.linkedin.com/jobs/"],

@@ -142,68 +142,13 @@ export function Progress({ jobs, t, demo, open }) {
     </section>
   );
 }
-export function Community({ t, local }) {
+export function Community({ t }) {
   return (
     <main className="reading community">
-      <h1>{t("Help shape ApplyMentor", "一起改进千里策")}</h1>
-      <p>
-        {t(
-          "The local workflow stays free. No purchase or signup is needed here. Replies are public and never include workspace data automatically.",
-          "本机基础流程继续免费。GitHub 上的反馈公开，不会自动附带工作台数据。请勿填写姓名、公司、简历、私信或密钥。",
-        )}
-      </p>
-      <a className="btn" href={local ? "#/app/growth" : "#/demo/growth"}>
-        {local
-          ? t("Save ideas in Growth", "进入本机成长页保存练习")
-          : t(
-              "Try turning a story into a task in the demo",
-              "在演示版体验把经验变成练习任务",
-            )}{" "}
-        →
-      </a>
+      <h1>{t("Community stories","经验广场")}</h1>
+      <p>{t("Explore practical questions, read shared experiences or make a private practice plan. Keep names, résumés and contact details out of public posts.","看看别人如何核实岗位、判断人选，挑一条经验自己试。公开分享时请去掉姓名、公司、简历和联系方式。")}</p>
       <Stories t={t} />
-      <h2>
-        {t(
-          "Which service would save you time?",
-          "下一步，哪件事值得帮你省时间？",
-        )}
-      </h2>
-      <p>
-        {t(
-          "These are proposals only. No payments or orders are being taken. Model costs would be separate.",
-          "以下是待验证的方向，尚未上线，不收款、不预订。若未来收费，软件服务和模型用量将分开说明。",
-        )}
-      </p>
-      <ul>
-        <li>
-          {t(
-            "A daily shortlist across sources, with duplicates removed and reasons to review each role.",
-            "每天合并多个职位来源，去重并说明哪些值得复核。",
-          )}
-        </li>
-        <li>
-          {t(
-            "Coaching across attempts that turns recurring gaps into the next practice session.",
-            "跨轮次复盘，找出反复没讲清的地方，安排下一次练习。",
-          )}
-        </li>
-        <li>
-          {t(
-            "Local setup, training and maintenance for career centers.",
-            "为高校就业中心等机构提供本地部署、培训和维护。",
-          )}
-        </li>
-      </ul>
-      <a {...external} className="btn primary" href={roadmap}>
-        {t("Discuss priorities on GitHub", "去 GitHub 选择优先方向")}
-      </a>
-      <h2>{t("What funding cannot buy", "赞助边界")}</h2>
-      <p>
-        {t(
-          "Any future sponsorship will be labelled. Sponsors cannot buy ranking, change fit checks or access applicant data. There are no sponsored jobs or paid plans today.",
-          "未来如引入赞助，将明确标注。赞助不能购买职位排名、改变匹配规则或获取求职者资料。当前没有付费套餐或赞助岗位。",
-        )}
-      </p>
+      <p><a {...external} href={roadmap}>{t("Suggest an improvement on GitHub","在 GitHub 建议下一步改进")} ↗</a></p>
     </main>
   );
 }

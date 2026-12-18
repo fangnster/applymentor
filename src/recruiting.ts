@@ -1,3 +1,4 @@
+import type { Review } from "./verification";
 export type Role = {
   id: string;
   title: string;
@@ -30,6 +31,7 @@ export type Lead = {
   note: string;
   next: string | null;
   disclosure: string;
+  reviews?: Review[];
   consent_date?: string | null;
 };
 export type RecruitingState = {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.17
+
+- Compare each job duty with your own examples. Add experience without rewriting the master résumé. Search public Maimai listings in supported cities.
+- Recruiters can compare projects, inspect individual code contributions and save interview checks. Both workspaces now share the same navigation and guides.
+- 求职版新增脉脉公开列表、逐项职责对照和补充经历，保留原简历。截图识别资源按需并行加载。
+- 猎头版支持跨项目、个人贡献和技术面试核验。中英文入口与使用指南同步更新。仅提供源码和免安装版。
+
 ## 0.3.0-preview.16
 
 - Paste a job description, screenshot or supported public link. Compare résumé excerpts with requirements on this device before saving. No AI key required.

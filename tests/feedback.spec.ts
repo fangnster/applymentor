@@ -99,7 +99,7 @@ test("job recommendations fetch a generic summary, save a local check and never 
   await p.getByRole("button", { name: /返回关联职位/ }).click();
   await expect(p).toHaveURL(/job\/demo0$/);
 });
-test("explicit language wins over opposite browser preferences through install, tour, résumé and sample", async ({
+test("explicit language wins over opposite browser preferences through install, guides, résumé and workspace", async ({
   browser,
   baseURL,
 }) => {
@@ -117,8 +117,9 @@ test("explicit language wins over opposite browser preferences through install, 
         "lang",
         zh ? "zh-CN" : "en",
       );
+      await p.locator('.am-resources a[href="#/library"]').click();
       await expect(
-        p.locator('a[href="./tours/' + lang + '.html"]'),
+        p.locator('a[href="./job-search-' + lang + '.html"]'),
       ).toBeVisible();
       await p.goto("/?lang=" + lang + "#/install");
       await expect(p.locator('a[href*="127.0.0.1:8765"]')).toHaveAttribute(
@@ -136,11 +137,9 @@ test("explicit language wins over opposite browser preferences through install, 
         "href",
         "./examples/resume-" + lang + ".pdf",
       );
-      await p.locator('a[href*="/demo/discover"]').click();
-      await expect(p).toHaveURL(
-        new RegExp("lang=" + lang + "&case=" + (zh ? "developer" : "tech")),
-      );
-      await expect(p.getByLabel(zh ? "岗位方向" : "Role focus")).toBeVisible();
+      await p.locator('main a[href="#/web-seeker"]').click();
+      await expect(p).toHaveURL(new RegExp("lang="+lang+"#/web-seeker$"));
+      await expect(p.getByLabel(zh ? "职位关键词" : "Job title")).toBeVisible();
     } finally {
       await ctx.close();
     }
@@ -194,9 +193,9 @@ for (const lang of ["zh", "en"]) {
             : { accepted: true },
         });
       });
-      await p.goto("./recruit-" + lang + ".html?private=canary#/app");
+      await p.goto("./?lang=" + lang + "&private=canary#/demo-recruit/role/inference");
       await expect(p).toHaveURL(
-        new RegExp("/\\?lang=" + lang + "#/demo-recruit/role/inference$"),
+        new RegExp("/\\?lang=" + lang + "&private=canary#/demo-recruit/role/inference$"),
       );
       const f = p.locator(".rec-trial");
       const open = () => f.locator("summary").click();
@@ -288,10 +287,10 @@ test("clipboard denial and an older feedback service do not block sourcing", asy
       },
     }),
   );
-  await page.goto("./recruit-zh.html?note=private");
+  await page.goto("./?lang=zh&note=private#/demo-recruit/role/inference");
   await page.getByRole("button", { name: "复制示例链接" }).click();
   await expect(page.getByLabel("请手动复制公开链接")).toHaveValue(
-    "https://fangnster.github.io/applymentor/recruit-zh.html",
+    "https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference",
   );
   const f = page.locator(".rec-trial");
   await f.locator("summary").click();

@@ -37,12 +37,7 @@ test.afterEach(async ({ page }) => expect(violations.get(page)).toEqual([]));
 test("fictional tour stays in this tab and can be reset", async ({
   page: p,
 }) => {
-  await p.goto("/");
-  await p
-    .getByRole("link", { name: /Try live demo/ })
-    .first()
-    .click();
-  await p.getByRole("link", { name: "Look for work", exact: true }).click();
+  await p.goto("/?lang=en&case=tech#/demo");
   await button(p, /Start tour/).click();
   await expect(p.getByText(/US-only restriction detected/)).toBeVisible();
   await button(p, /Compare Orbit Grove/).click();
@@ -64,7 +59,7 @@ test("mobile navigation, language and growth practice", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("/");
   await expect(
-    p.getByRole("link", { name: /Try live demo/ }).first(),
+    p.getByRole("link", { name: /Try online/ }).first(),
   ).toBeVisible();
   await fits(p);
   await p.goto("/#/demo");

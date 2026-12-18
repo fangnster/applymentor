@@ -21,6 +21,7 @@ import {
   publicPosting,
   readRequirements,
   searchBoards,
+  extendMaimai,
   safeQuery,
   sourcesFor,
   inHK,
@@ -32,9 +33,8 @@ type Props = {
   t: T;
   onSave: (job: Listing) => void;
   isSaved: (job: Listing) => boolean;
-  showExamples: () => void;
 };
-export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
+export function LiveJobs({ t, onSave, isSaved }: Props) {
   const [cache, setCache] = useState(recent);
   const [noCache, warnCache] = useState(false);
   const [cached, viewCached] = useState(false);
@@ -44,6 +44,8 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
   const market = mainland(city),
     role = roleWords(term);
   const available = sourcesFor(city);
+  const label = (name: string) =>
+    name === "脉脉" ? t("Maimai", "脉脉") : name;
   function locationChange(value: string) {
     setCity(value);
     if (site && !sourcesFor(value).includes(site)) setSite("");
@@ -80,16 +82,20 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
     setDays(0);
     setTab(0);
   }
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent, more = false) {
     e.preventDefault();
     if (busy) return;
-    reset();
+    if (!more) reset();
+    else setProblem("");
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
     const timer = setTimeout(() => controller.abort(), 40000);
     try {
-      const response = await searchBoards(term, city, site, controller.signal);
+      const response =
+        more && result
+          ? await extendMaimai(result, term, city, controller.signal)
+          : await searchBoards(term, city, site, controller.signal);
       if (active.current !== controller) return;
       setResult(response);
       if (response.hits.length) {
@@ -97,7 +103,11 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
         if (remember(latest)) setCache(latest);
         else warnCache(true);
       }
-      bestTab(response.hits);
+      if (more) {
+        setDays(0);
+        if (only) setOnly("脉脉");
+        bestTab(response.hits.filter((j) => boardName(j) === "脉脉"));
+      } else bestTab(response.hits);
     } catch (err) {
       if (active.current === controller)
         setProblem(
@@ -223,7 +233,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
             {available.length > 1 &&
               available.map((name) => (
                 <option key={name} value={name}>
-                  {name}
+                  {label(name)}
                 </option>
               ))}
           </select>
@@ -282,7 +292,9 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               {market.cn} · {role.cn}
               {role.cn !== role.en ? " / " + role.en : ""}
             </b>
-            <small>{site || available.join(" · ")}</small>
+            <small>
+              {site ? label(site) : available.map(label).join(" · ")}
+            </small>
           </div>
         )}
         <small>
@@ -308,7 +320,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               .filter(([name]) => name !== "JobsDB" || inHK(city))
               .map(([name, url]) => (
                 <a key={name} href={url} target="_blank" rel="noreferrer">
-                  {name}
+                  {label(name)}
                   <ExternalLink />
                 </a>
               ))}
@@ -317,16 +329,6 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               {t("JobsDB here covers Hong Kong only.", "JobsDB 仅支持香港。")}
             </small>
           )}
-          <button
-            type="button"
-            className="plain"
-            onClick={() => {
-              reset();
-              showExamples();
-            }}
-          >
-            {t("Offline examples", "查看离线示例")}
-          </button>
         </div>
       </form>
       <OtherBoards t={t} term={term} city={city} />
@@ -394,7 +396,16 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
               "正在核对公开职位，可能需要约 30 秒。",
             )}
           </span>
-          <button onClick={reset}>{t("Cancel", "取消搜索")}</button>
+          <button
+            onClick={() => {
+              if (!result) return reset();
+              active.current?.abort();
+              active.current = null;
+              setBusy(false);
+            }}
+          >
+            {t("Cancel", "取消搜索")}
+          </button>
         </div>
       )}
       {problem && (
@@ -408,9 +419,38 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
       )}
       {result && (
         <>
+          {!!result.maimaiPages && (!only || only === "脉脉") && (
+            <small className="ws-disclaimer">
+              {t(
+                "Maimai · " +
+                  result.maimaiPages +
+                  " public city pages checked. Only visible job titles are matched. Check other openings on Maimai.",
+                "脉脉 · 已核对 " +
+                  result.maimaiPages +
+                  " 页公开城市列表，按职位名称匹配。更多岗位可到脉脉原站查看。",
+              )}
+              {result.maimaiNext &&
+                !cached &&
+                (site === "脉脉" || only === "脉脉") && (
+                  <button
+                    className="plain"
+                    disabled={busy}
+                    onClick={(e) => submit(e, true)}
+                  >
+                    {t("Check more Maimai listings", "继续搜脉脉")}
+                  </button>
+                )}
+            </small>
+          )}
+          {result.rateLimited && (
+            <p className="ws-unavailable" role="status">
+              {t("Some requests were rate limited. These results are partial. Use the original sites above or try a single source later.",
+                "部分请求被限流，结果可能不全。可点上方「原站核对」，或稍后单选一个平台再搜。")}
+            </p>
+          )}
           {result.unavailable.length > 0 && (
             <p className="ws-unavailable">
-              {result.unavailable.join("、")}
+              {result.unavailable.map(label).join("、")}
               {t(
                 " · No readable recent list. The site may restrict access or the index may be stale. Check the original site.",
                 " 暂无可读取的近期列表，可能受访问限制或索引过旧。请到原站核对。",
@@ -454,7 +494,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                       <option value="">{t("All sources", "全部来源")}</option>
                       {result.searched.map((name) => (
                         <option key={name} value={name}>
-                          {name} ·{" "}
+                          {label(name)} ·{" "}
                           {
                             result.hits.filter((j) => boardName(j) === name)
                               .length
@@ -525,7 +565,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
                 {jobs.map((j, i) => (
                   <article key={jobKey(j)} className="ws-card ws-job">
                     <div className="ws-row">
-                      <span className="ws-tag">{boardName(j)}</span>
+                      <span className="ws-tag">{label(boardName(j))}</span>
                       <small>{ageLabel(j, t)}</small>
                     </div>
                     <h3>{j.title}</h3>

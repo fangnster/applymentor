@@ -6,6 +6,7 @@ const expired =
   /已停止招聘|停止招[聘募]|已下[架线]|职位已关闭|已过期|暂停招聘|已结束招聘|职位不存在|Access Verification|验证码登录|已招满|no longer accepting|job has expired/i;
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 export const isDomesticPosting = (url: string) =>
+  /^https:\/\/maimai\.cn\/n\/job\/geo\/[\w-]{22}$/.test(url) ||
   /^https:\/\/(?:www\.liepin\.com\/(?:job|a)\/\d{5,14}\.shtml|(?:www|m)\.zhipin\.com\/job_detail\/[\w-]{10,75}\.html|jobs\.51job\.com\/[a-z0-9-]+\/\d{6,15}\.html)$/.test(
     url,
   );
@@ -85,6 +86,31 @@ export function parseDomesticPage(
 ) {
   const hits: Hit[] = [];
   let parsed = false;
+  if (source === "脉脉") {
+    // Read only public job cards. Titles can mention other cities, so require
+    // the location field after the salary and an independent job URL.
+    const card =
+      /^\[##\s+(.+?)\s+(\d+(?:\.\d+)?k(?:-\d+(?:\.\d+)?k|以上|以下)?(?:·\d+薪)?|面议)\s+(\S{2,10})\s+(经验不限|应届生|实习|\d+(?:-\d+)?年(?:以内|以上)?)\s+(学历不限|(?:专科|大专|本科|硕士|博士)(?:及以上)?)\s+(.+?)\s+查看职位\]\((https:\/\/maimai\.cn\/n\/job\/geo\/[\w-]{22})(?:\?[^)\s]*)?\)\s*$/gim;
+    for (const match of body.matchAll(card)) {
+      const [, title, salary, place, years, degree, employer, url] = match;
+      if (place !== mainland(city)?.cn) continue;
+      parsed = true;
+      const company = employer
+        .replace(/^某\s+某公司/, "某公司")
+        .split(
+          /\s+(?=\S*[·/]|\d+(?:~\d+)?人|互联网(?:\s|$)|移动互联网|云计算|战略咨询|通信电子)/,
+        )[0];
+      const hit = candidate(term, city, day, {
+        title,
+        place,
+        company,
+        url,
+        summary: [salary, years, degree].join(" · "),
+      });
+      if (hit) hits.push(hit);
+    }
+    if (/找到\s*0\s*个符合条件的职位/.test(body)) parsed = true;
+  }
   if (source === "猎聘") {
     // HR activity timestamps are not posting dates. Exclude staff names and tracking parameters.
     const card =
@@ -256,6 +282,8 @@ export function combineChina(
   hits.sort((a, b) => Number(!!a.listUrl) - Number(!!b.listUrl));
   return {
     hits,
+    maimaiPages: groups.find((g) => g.maimaiPages)?.maimaiPages,
+    maimaiNext: groups.find((g) => g.maimaiNext)?.maimaiNext,
     searched: requested,
     unavailable: requested.filter(
       (s) =>

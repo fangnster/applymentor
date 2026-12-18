@@ -12,8 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "ApplyMentor is a free, open-source workspace for recruiters and job seekers. Recruiters can use the installed app to search arXiv and GitHub, verify contributions and plan outreach.",
-      action: "Try the inference engineer role",
+        "Choose New search assignment. Add a role and its requirements, then search Crossref papers or merged GitHub pull requests. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -39,12 +38,12 @@ const guides = {
         [
           "ai",
           "Do I need an AI API key for sourcing?",
-          "No. Public searches, evidence review, template drafts and follow-ups work without an AI model. A connected model can expand bilingual search terms and suggest questions for the first call. Source platforms may apply their own access limits.",
+          "No. Public searches, evidence review, template drafts and follow-ups work without an AI model. In the installed app, a connected model can expand bilingual search terms and suggest questions for the first call. Source platforms may apply their own access limits.",
         ],
         [
           "privacy",
           "Which data leaves my computer?",
-          "The shortlist and notes are stored locally. Live searches send queries to the relevant source. A remote model receives the inputs you approve. Optional demo feedback sends a choice and withdrawal information, without candidate notes or messages.",
+          "The shortlist and notes are stored locally. Live searches send queries to the relevant source. A remote model receives the inputs you approve.",
         ],
       ],
     },
@@ -52,8 +51,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "千里策（ApplyMentor）是面向猎头和求职者的免费开源工作台。安装到本机后，可以从论文和已合并的 GitHub 拉取请求（PR）查找署名人，核对贡献、起草联系话术、安排跟进。",
-      action: "试用推理工程师岗位",
+        "点「新建寻访岗位」，填写岗位名称和要求。在浏览器里检索 Crossref 论文或 GitHub 已合并的 PR，对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
         "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
@@ -79,12 +77,12 @@ const guides = {
         [
           "ai",
           "不配 AI 密钥也能找人吗？",
-          "可以。公开检索、核对依据、用模板拟稿和安排跟进都无需调用模型。接入模型后，还能扩展中英文搜索词、准备首通电话的问题。外部数据源可能有单独的访问限制。",
+          "可以。公开检索、核对依据、用模板拟稿和安排跟进都无需调用模型。本机安装版接入模型后，还能扩展中英文搜索词、准备首通电话的问题。外部数据源可能有单独的访问限制。",
         ],
         [
           "privacy",
           "候选人资料会传到哪里？",
-          "名单和笔记保存在本机。联网检索会把查询词发给对应的数据源，远程模型会收到你确认发送的内容。演示反馈自愿提交，只含选项及授权、撤回等信息，不含人选笔记或话术。",
+          "名单和笔记保存在本机。联网检索会把查询词发给对应的数据源，远程模型会收到你确认发送的内容。",
         ],
       ],
     },
@@ -95,7 +93,6 @@ const guides = {
       title: "How to tailor your résumé locally and track applications",
       summary:
         "ApplyMentor is a free, open-source workspace for job seekers and recruiters. Find jobs, edit a résumé for each role, track the version you submitted and practise interviews on your computer.",
-      action: "Try a sample job search",
       sample: "What would you put on a backend résumé?",
       evidence:
         "Suppose a booking succeeded but the response timed out. The job asks for reliable APIs. Replace a vague claim about reliability with the change you made and the test you ran.",
@@ -106,7 +103,7 @@ const guides = {
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job and BOSS Zhipin via Parallel. Save a posting or a list-only lead. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
         ],
         [
           "paste",
@@ -116,7 +113,7 @@ const guides = {
         [
           "resume",
           "Can I edit and export a résumé without uploading it?",
-          "In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The installed app also exports Word. Apply on the original site.",
+          "Use Add experience to compare a new example with the job duties without changing your master. In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The installed app also exports Word. Apply on the original site.",
         ],
         [
           "tracking",
@@ -140,7 +137,6 @@ const guides = {
       title: "不上传简历，怎么找工作、跟踪投递和练面试？",
       summary:
         "千里策（ApplyMentor）是面向求职者和猎头的免费开源工作台。在自己的电脑上搜索岗位、按职位修改简历、记录投递版本，再用同一份材料练面试。基础流程不用 AI 密钥。",
-      action: "试用求职工作台",
       sample: "后端岗位要求接口可靠，简历怎么写？",
       evidence:
         "假设预订已经成功，客户端却没收到响应。只写“提升系统稳定性”，面试官很难判断你做了什么。可以写清楚改动和验证方法。",
@@ -151,12 +147,12 @@ const guides = {
         [
           "sources",
           "国内和海外的岗位怎么找？",
-          "免安装版通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧和 BOSS 直聘。可直接收藏，缺少独立链接的职位单列为线索。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+          "免安装版通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉。可直接收藏，缺少独立链接的职位单列为线索。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
         ],
         [
           "paste",
           "不配 AI 密钥，能用网址或截图判断值得投吗？",
-          "点「粘贴职位」。贴入公开职位详情网址并点「读取职位」，该链接会发给 Parallel。读不到时可贴正文或截图。核对职位和公司，导入简历并保存底稿，即可在本机对照相关经历和缺口。请自行核实工作年限和资格。",
+          "点「粘贴职位」。贴入公开职位详情网址并点「读取职位」，该链接会发给 Parallel。读不到时可贴正文或截图。核对职位和公司，导入简历并保存底稿。逐条核对岗位职责，用「补充经历」加入真实案例，原简历不变。请自行核实工作年限和资格。",
         ],
         [
           "resume",
@@ -176,7 +172,7 @@ const guides = {
         [
           "privacy",
           "什么情况下模型能看到我的简历？",
-          "免安装版无需 AI 即可使用。自带 DeepSeek、通义千问、OpenAI 或 Claude密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
+          "免安装版无需 AI 即可使用。自带 DeepSeek、通义千问、OpenAI 或 Claude 密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
         ],
       ],
     },
@@ -202,11 +198,6 @@ function Guide({ topic, lang }) {
         .map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part))
     : guide.title;
   const home = "./?lang=" + lang;
-  const demo =
-    home +
-    (hiring
-      ? "#/demo-recruit/role/inference"
-      : "&case=" + t("tech", "developer") + "#/demo/discover");
   const image = hiring
     ? "recruiter-" + lang + ".png"
     : "examples/resume-" + lang + ".png";
@@ -307,22 +298,9 @@ function Guide({ topic, lang }) {
               <h1>{heading}</h1>
               <p>{guide.summary}</p>
               <div className="actions">
-                {hiring && <a className="try" href={home+"#/web-recruit"}>{t("Use my own role","用真实岗位找人")} →</a>}
-                {!hiring && <a className="try" href={home+"#/web-seeker"}>{t("Start my job search","免安装找工作")} →</a>}
-                {!hiring && <a href={repo+"/blob/main/docs/seeker"+(zh?".zh-CN":"")+".md"}>{t("Quick start","简明使用说明")}</a>}
-                <a href={demo}>
-                  {guide.action} →
-                </a>
-                <a href={home + "#/install"}>
-                  {t("Install locally", "本机安装")}
-                </a>
+                <a className="try" href={home+(hiring?"#/web-recruit":"#/web-seeker")}>{t("Try online","在线体验")} →</a>
               </div>
-              <small>
-                {t(
-                  hiring ? "Demo requires JavaScript · Fictional data only · No login or API key" : "Open the workspace for real jobs or choose the sample walkthrough. No AI key required.",
-                  hiring ? "互动演示需启用 JavaScript · 仅用虚构资料 · 无需登录或密钥" : "点「免安装找工作」查真实职位，或先体验示例。两种方式均无需 AI 密钥。",
-                )}
-              </small>
+              <small>{t("No login or AI key required. Records stay in this browser.","无需登录或 AI 密钥。资料保存在当前浏览器。")}</small>
             </div>
             <aside>
               <span className="label">{t("Worked example", "实例拆解")}</span>
@@ -378,7 +356,7 @@ function Guide({ topic, lang }) {
             href={
               repo +
               "/blob/main/" +
-              (hiring ? "README" : "docs/first-application") +
+              (hiring ? "README" : "docs/seeker") +
               suffix
             }
           >
@@ -407,7 +385,7 @@ export function publicPages() {
     "",
     "> 千里策是本地开源的猎头与求职工作台。猎头从论文和代码贡献发现潜在候选人，核对贡献、起草话术、安排跟进。求职者可以找岗位、改简历、跟踪投递、练面试，简历无需上传。",
     "",
-    "Try the fictional demos or save your own jobs in this browser. AI is optional.",
+    "Use either workspace without installation. Records stay in this browser. AI is optional.",
     "",
     "## Guides",
   ];

@@ -46,6 +46,15 @@ const valid = (text: string) =>
   text.length <= 160 && !/https?:|@|\d{11}|\[|\]|[<>]/.test(text) ? text : "";
 
 export function extractPosting(text: string, url = "", heading = "") {
+  if (url.startsWith("https://maimai.cn/n/job/geo/")) {
+    const [title, company, city] = text.split("\n");
+    return {
+      title: valid(title || ""),
+      company: valid(company || ""),
+      city: valid(city || ""),
+      url,
+    };
+  }
   const labelled = postingFields(text);
   const lines = text
     .slice(0, 4000)

@@ -1,3 +1,4 @@
+import { publicJSON, pull, loginPattern } from "./verification";
 import { stages, type RecruitingState, type Role } from "./recruiting";
 
 export const webBase = "#/web-recruit";
@@ -77,7 +78,7 @@ export function validRecruiting(s: any): s is RecruitingState {
     if (
       !fields(
         l,
-        "role contact stage draft note next disclosure consent_date",
+        "role contact stage draft note next disclosure consent_date reviews",
       ) ||
       !roles.has(l.role) ||
       !contacts.has(l.contact) ||
@@ -91,6 +92,40 @@ export function validRecruiting(s: any): s is RecruitingState {
         (!l.consent_date || !l.disclosure.trim()))
     )
       return false;
+    if (l.reviews !== undefined) {
+      if (!Array.isArray(l.reviews) || l.reviews.length > 50) return false;
+      const seen = new Set<string>();
+      for (const v of l.reviews) {
+        if (
+          !fields(
+            v,
+            "source title login account sha files signals checked notes outcome",
+          ) ||
+          !str(v.source, 2048, true) ||
+          seen.has(v.source.toLowerCase()) ||
+          !str(v.title, 320) ||
+          !str(v.login, 39) ||
+          !str(v.account, 20) ||
+          !str(v.sha, 40) ||
+          !str(v.files) ||
+          !str(v.signals, 80) ||
+          !str(v.checked, 10, true) ||
+          !day(v.checked) ||
+          !str(v.notes) ||
+          !["pending", "clarify", "supported", "conflict"].includes(
+            v.outcome,
+          ) ||
+          ((v.account || v.login || v.sha || v.files || v.signals) &&
+            (!pull(v.source) ||
+              !loginPattern.test(v.login) ||
+              !/^\d+$/.test(v.account) ||
+              !/^[a-f0-9]{40}$/.test(v.sha) ||
+              !v.files.trim()))
+        )
+          return false;
+        seen.add(v.source.toLowerCase());
+      }
+    }
     const pair = l.role + ":" + l.contact;
     if (pairs.has(pair)) return false;
     pairs.add(pair);
@@ -256,18 +291,6 @@ function prSummary(body: unknown) {
     .replace(/^\s*[-*]\s+\[[ xX]\].*$/gm, "")
     .trim();
   return clean.length > 700 ? clean.slice(0, 699).trimEnd() + "…" : clean;
-}
-
-async function publicJSON(url: string) {
-  const r = await fetch(url, {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    redirect: "error",
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!r.ok) throw Error(String(r.status));
-  return r.json();
 }
 
 export async function searchPublic(

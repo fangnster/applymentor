@@ -1,3 +1,4 @@
+import { handles } from "./verification";
 import {
   webBase,
   suggestions,
@@ -72,11 +73,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     };
   }
   const keywords = web ? suggestions(role) : roleKeywords(role);
-  const verifiedHandle =
-    web &&
-    contact?.channel.match(
-      /^https:\/\/github\.com\/([a-z\d][a-z\d-]{0,38})\/?$/i,
-    )?.[1];
+  const verifiedHandle = contact ? handles(contact)[0] : "";
   const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
   const [query, Q] = useState(contact || web ? "" : keywords[0] || "");
   const [repo, R] = useState(""),
@@ -341,6 +338,19 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             norm(c.name) === norm(person) &&
             c.evidence.some((e) => e.source === work.source)),
       );
+    if (
+      github &&
+      prev &&
+      handles(prev).some((h) => h !== norm(work!.authors[0]))
+    ) {
+      E(
+        t(
+          "Conflicting GitHub accounts. Check identity first.",
+          "GitHub 账号冲突，请先核对身份。",
+        ),
+      );
+      return;
+    }
     const id = prev?.id || crypto.randomUUID();
     const merged = [...(prev?.evidence || [])];
     for (const e of evidence)
@@ -470,7 +480,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 />
               </label>
             )}
-            {kind === "pr" && verifiedHandle && (
+            {web && kind === "pr" && verifiedHandle && (
               <button
                 type="button"
                 onClick={() => {

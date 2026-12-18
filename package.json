@@ -15,7 +15,7 @@
     "vite": "^7.3.8"
   },
   "name": "applytrellis",
-  "version": "0.3.0-preview.16",
+  "version": "0.3.0-preview.17",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./ && node scripts/seeker-preview.mjs",

@@ -89,6 +89,7 @@ scripts/guides.jsx
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs
+scripts/support-pages.mjs
 server/ai.py
 server/backup.py
 server/core_files.py
@@ -115,10 +116,12 @@ src/Interviews.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
+src/ExperienceNotes.tsx
 src/PostingFit.tsx
 src/PostingInput.tsx
 src/RecruitChannels.tsx
 src/RecruitResearch.tsx
+src/RecruitVerification.tsx
 src/Recruiter.tsx
 src/Review.tsx
 src/Search.tsx
@@ -128,6 +131,8 @@ src/Stories.tsx
 src/WebSeeker.tsx
 src/application.ts
 src/boards.ts
+src/PublicUI.tsx
+src/publicUI.css
 src/common.tsx
 src/connections.css
 src/craft.css
@@ -149,9 +154,11 @@ src/postingOcr.ts
 src/recruiter.css
 src/recruiting.ts
 src/resumeReader.ts
+src/roleFit.ts
 src/seekerModels.ts
 src/signals.ts
 src/style.css
+src/verification.ts
 src/vocabulary.js
 src/webJobs.ts
 src/webRecruit.ts
@@ -161,6 +168,7 @@ tests/application.test.mjs
 tests/craft.spec.ts
 tests/detail.spec.ts
 tests/domain.test.mjs
+tests/experience.spec.ts
 tests/feedback.spec.ts
 tests/feedback.test.mjs
 tests/introductions.spec.ts
@@ -169,8 +177,10 @@ tests/posting-import.spec.ts
 tests/profile.spec.ts
 tests/recruiter.spec.ts
 tests/search.spec.ts
+tests/role-fit.test.mjs
 tests/search.test.mjs
 tests/signals.test.mjs
+tests/support-pages.test.mjs
 tests/test_ai.py
 tests/test_backup.py
 tests/test_core.py
@@ -180,6 +190,7 @@ tests/test_library.py
 tests/test_recruit_channels.py
 tests/test_release.py
 tests/test_scan.py
+tests/verification.test.mjs
 tests/web-recruit.spec.ts
 tests/web-seeker.spec.ts
 tests/workspace.spec.ts

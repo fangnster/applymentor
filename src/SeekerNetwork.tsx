@@ -36,6 +36,15 @@ export function recent(): Snapshot | null {
     const s = JSON.parse(raw);
     const sources = new Set(["LinkedIn", "JobsDB", ...domestic]);
     if (
+      (s.result.rateLimited !== undefined && typeof s.result.rateLimited !== "boolean") ||
+      (s.result.maimaiPages !== undefined &&
+        (!Number.isSafeInteger(s.result.maimaiPages) ||
+          s.result.maimaiPages < 1 ||
+          s.result.maimaiPages > 1000)) ||
+      (s.result.maimaiNext !== undefined &&
+        (!Number.isSafeInteger(s.result.maimaiNext) ||
+          s.result.maimaiNext < 2 ||
+          s.result.maimaiNext > 1000)) ||
       !Number.isSafeInteger(s.time) ||
       s.time > Date.now() + 60000 ||
       ![s.term, s.city, s.site].every(
@@ -305,8 +314,8 @@ export function OtherBoards({
         <>
           <small>
             {t(
-              "External sites receive job keywords and, when supported, location. Check the city there. A site may require sign-in or verification. Use Add a posting to save a role here.",
-              "打开原站会带上职位词，部分网站还会带上城市。请在原站确认城市，部分网站需登录或验证。看中后回到这里点「粘贴职位」保存。",
+              "Maimai opens its public city list for supported mainland cities. Other sites receive job keywords where supported. Check the city there. A site may require sign-in or verification. Use Add a posting to save a role here.",
+              "脉脉打开公开列表，支持的大陆城市可直接筛选。其他网站按支持情况带上职位词和地点。请在原站确认城市，部分网站需登录或验证。看中后回到这里点「粘贴职位」保存。",
             )}
           </small>
           {[mainland, international].map((list, i) => (
@@ -318,7 +327,7 @@ export function OtherBoards({
               </b>
               {list.map(([name, url]) => (
                 <a href={url} key={name} target="_blank" rel="noreferrer">
-                  {name}
+                  {name === "脉脉" ? t("Maimai", "脉脉") : name}
                   <ExternalLink />
                 </a>
               ))}

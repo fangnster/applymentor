@@ -182,15 +182,6 @@
   accent-color: var(--blue);
 }
 
-.web-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 14px;
-  margin: 0 0 22px;
-}
 .web-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
@@ -266,10 +257,85 @@
     padding: 8px 5px;
     font-size: 13px;
   }
-  .web-strip {
-    font-size: 13px;
+}
+
+.rec-layout .verify-panel {
+  max-width: 760px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.verify-panel > summary {
+  color: var(--tint);
+}
+.verify-panel section {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 6px;
+  margin-top: 14px;
+}
+.verify-panel label,
+.verify-panel details {
+  margin: 12px 0;
+}
+.verify-panel small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.verify-panel select,
+.verify-panel input {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.verify-panel .actions {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.verify-panel button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.verify-panel .actions button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--tint);
+}
+.verify-panel ol {
+  padding-left: 23px;
+}
+.verify-panel li {
+  margin: 10px 0;
+}
+.verify-proof {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 14px;
+}
+.verify-proof p {
+  margin: 6px 0;
+}
+.verify-scroll {
+  max-height: 275px;
+  overflow: auto;
+}
+.verify-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 14px;
+}
+.verify-item button {
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .verify-item {
+    display: grid;
   }
-  .web-steps {
-    gap: 4px;
+  .verify-item button {
+    justify-self: start;
+  }
+  .verify-panel select {
+    font-size: 14px;
   }
 }

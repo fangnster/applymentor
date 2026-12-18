@@ -64,13 +64,13 @@ test("public recruiter workflow, resource categories, search, copy and installat
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await p.goto("/");
-  await p.getByRole("link", { name: "Recruiter workflow", exact: true }).click();
+  await p.goto("/#/features");
   await expect(p.locator("#features")).toBeInViewport();
   await expect(p.locator("#features li")).toHaveCount(3);
   await p.getByRole("link", { name: "Resources" }).first().click();
   const category = p.getByLabel("Category"),
     query = p.getByLabel("Search library");
-  await expect(p.locator("details")).toHaveCount(239);
+  await expect(p.locator("details")).toHaveCount(39);
   for (const value of await category
     .locator("option")
     .allTextContents()
@@ -81,19 +81,20 @@ test("public recruiter workflow, resource categories, search, copy and installat
   await query.fill("no such record zxzx");
   await expect(p.getByText("No matching resources")).toBeVisible();
   await btn(p, "Clear filters").click();
-  await query.fill("LinkedIn alerts");
-  const item = p.locator("details").filter({ hasText: "Set separate alerts" });
+  await query.fill("Crossref DOI");
+  const item = p.locator("details").filter({ hasText: "Check the exact title" });
   await item.locator("summary").click();
-  await expect(item.locator("a")).toHaveAttribute("href", /linkedin.com/);
+  await expect(item.locator("a")).toHaveAttribute("href", /search\.crossref\.org/);
   await item.getByRole("button", { name: "Copy" }).click();
   expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
-    "Set separate alerts",
+    "Check the exact title",
   );
-  await p.getByRole("link", { name: "Quick start" }).click();
+  await p.getByRole("link", { name:"Home", exact:true }).click();
+  await p.getByRole("link", { name: "Install locally" }).click();
   await expect(p.getByText("bash start.sh")).toBeVisible();
-  await p.getByRole("link", { name: "Try live demo" }).click();
-  await expect(p.getByRole("link",{name:"Find people for a role"})).toBeVisible();
-  await p.getByRole("link",{name:"Look for work"}).click();
+  await p.goto("/#/try");
+  await expect(p.locator(".am-role .primary")).toHaveCount(2);
+  await p.goto("/#/demo");
   await expect(btn(p, /Start tour/)).toBeVisible();
 });
 test("dashboard stage drill-down, all stages, reminders, shortcuts and theme", async ({

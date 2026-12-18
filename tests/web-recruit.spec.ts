@@ -67,7 +67,7 @@ test("web recruiter real role saves locally, validates backup, restores and clea
   await p.setViewportSize({ width: 1366, height: 860 });
   await p.goto("./?lang=zh");
   await p
-    .getByRole("link", { name: /用真实岗位找人/ })
+    .locator('.am-role a[href="#/web-recruit"]')
     .first()
     .click();
   await expect(p).toHaveURL(/#\/web-recruit$/);
@@ -466,3 +466,198 @@ if (process.env.APPLYMENTOR_LIVE_SOURCES) {
     );
   }
 }
+
+for (const local of [true, false]) {
+  test(
+    (local ? "local" : "web") +
+      " recruiter verifies commits and interview records without changing stage",
+    async ({ page: p }) => {
+      const account = { login: "author-qa", type: "User", id: 47 },
+        source = "https://github.com/example/one/pull/19",
+        second = "https://github.com/example/two/pull/20";
+      const requests: string[] = [];
+      const sha = "1".repeat(40);
+      await p.route("https://api.github.com/**", async (r) => {
+        const req = r.request(),
+          u = new URL(req.url());
+        requests.push(req.url());
+        expect(req.method()).toBe("GET");
+        expect(req.headers().referer).toBeUndefined();
+        expect(req.headers().authorization).toBeUndefined();
+        const path = u.pathname;
+        if (path === "/search/issues")
+          return r.fulfill({
+            json: {
+              items: [
+                {
+                  html_url: second,
+                  user: account,
+                  title: "Streaming responses",
+                  pull_request: { merged_at: "2026-01-03" },
+                },
+                {
+                  html_url: source + "9",
+                  user: { ...account, id: 12 },
+                  pull_request: { merged_at: "2026-01-01" },
+                },
+              ],
+            },
+          });
+        if (path.endsWith("/commits"))
+          return r.fulfill({
+            json: [
+              { author: account, sha: "a".repeat(40), parents: [{}, {}] },
+              { author: { id: 55 }, sha: "b".repeat(40), parents: [{}] },
+              {
+                author: account,
+                sha,
+                parents: [{}],
+                commit: { message: "routing\nCo-authored-by: Claude" },
+              },
+            ],
+          });
+        if (path.includes("/commits/"))
+          return r.fulfill({
+            json: {
+              author: account,
+              sha,
+              parents: [{}],
+              files: [
+                { filename: "src/request.py" },
+                { filename: "src/tests/test.py" },
+              ],
+            },
+          });
+        const other = path.endsWith("20");
+        return r.fulfill({
+          json: {
+            html_url: other ? second : source,
+            user: account,
+            title: other ? "Fix response body" : "Cache routing",
+            merged_at: "2026-01-01",
+            commits: 3,
+          },
+        });
+      });
+      if (local) {
+        await p.goto("/?lang=zh#/recruit/new");
+        await p.getByLabel("岗位名称").fill("核对 QA");
+        await p.getByLabel("客户或代号").fill(canary);
+        await p.getByLabel("这个人要解决什么问题").fill("routing");
+        await button(p, "创建寻访岗位").click();
+        await p.route("**/api/v1/recruit-tools/artifacts", (r) =>
+          r.fulfill({
+            json: [
+              {
+                source,
+                title: "Routing",
+                authors: [account.login],
+                date: "2026-01-01",
+                excerpt: "demo",
+              },
+            ],
+          }),
+        );
+        await p.getByLabel("寻访方式").selectOption("pr");
+        await p.getByLabel(/GitHub 仓库/).fill("example/one");
+        await p.getByLabel("公开检索词").fill("routing");
+        await button(p, "检索真实成果").click();
+        await button(p, "查看署名和依据").click();
+        await button(p, "确认人选并加入本岗位").click();
+      } else {
+        await p.goto(web);
+        await role(p);
+        await p.getByText("凭已有依据直接加入名单").click();
+        await p.getByLabel("姓名或代号").fill("Alias QA");
+        await p.getByLabel("来源或公开链接").fill(source);
+        await p.getByLabel("经历原文摘录").fill("routing");
+        await button(p, "保存并准备联系").click();
+      }
+      const panel = p.locator(".verify-panel");
+      await panel.locator("summary").first().click();
+      expect(requests).toEqual([]);
+      await button(p, "核对公开贡献").click();
+      await expect(panel.locator(".verify-proof")).toContainText("AI 辅助标注");
+      await expect(panel).toContainText("合并 1");
+      await expect(panel).toContainText("其他账号 1");
+      await expect(panel.locator("ol")).toContainText("排队");
+      await p.getByLabel("面试核对结果").selectOption("clarify");
+      await expect(button(p, "保存本岗位核验")).toBeDisabled();
+      await p.getByLabel("个人分工、回答与待核实项").fill(canary);
+      await button(p, "保存本岗位核验").click();
+      await expect(panel).toContainText("核验已保存");
+      await p.reload();
+      await panel.locator("summary").first().click();
+      await expect(p.getByLabel("个人分工、回答与待核实项")).toHaveValue(
+        canary,
+      );
+      await button(p, "查同账号其他贡献").click();
+      await expect(panel.locator(".verify-item")).toHaveCount(1);
+      await button(p, "核对 example/two #20").click();
+      await expect(panel.locator(".verify-proof")).toContainText(
+        "Fix response body",
+      );
+      await expect(p.getByLabel("面试核对结果")).toHaveValue("pending");
+      await expect(p.getByLabel("个人分工、回答与待核实项")).toHaveValue("");
+      await button(p, "保存本岗位核验").click();
+      await expect(panel).toContainText("2 个仓库 / 2 PR");
+      await p.reload();
+      await panel.locator("summary").first().click();
+      await expect(panel).toContainText("2 个仓库 / 2 PR");
+      await expect(p.getByLabel("本岗位联系状态")).toHaveValue("shortlist");
+      await expect(p.getByLabel("联系话术", { exact: true })).toHaveValue("");
+      expect(requests.length).toBe(7);
+      expect(requests.join("")).not.toContain(canary);
+      await p.setViewportSize({ width: 390, height: 844 });
+      await capture(p, "review-" + local);
+    },
+  );
+}
+
+test("web recruiter verifies ownership without trusting titles or leaking identity on reload", async ({
+  page: p,
+}) => {
+  await p.goto(web);
+  await role(p);
+  await p.getByText("凭已有依据直接加入名单").click();
+  await p.getByLabel("姓名或代号").fill("Demo");
+  await p.getByLabel("联系渠道（选填）").fill("https://github.com/qa-owner");
+  const link = "https://github.com/example/qa/pull/10";
+  await p.getByLabel("来源或公开链接").fill(link);
+  await p.getByLabel("经历原文摘录").fill("GPU runtime");
+  await button(p, "保存并准备联系").click();
+  await p.waitForURL("**/lead/**");
+  await p.goto(p.url().replace("lang=zh", "lang=en"));
+  const panel = p.locator(".verify-panel");
+  await panel.locator("summary").first().click();
+  const calls: string[] = [];
+  await p.route("https://api.github.com/**", (r) => {
+    calls.push(r.request().url());
+    return r.fulfill({
+      json: {
+        html_url: link,
+        merged_at: "2026-05-01",
+        user: { type: "User", login: "different-account", id: 3 },
+      },
+    });
+  });
+  await button(p, "Check public contributions").click();
+  await expect(panel.getByRole("alert")).toContainText("Account mismatch");
+  await expect(panel.locator(".verify-proof")).toHaveCount(0);
+  await expect(
+    panel.getByRole("link", { name: /Review this account/ }),
+  ).toHaveAttribute("href", /qa-owner/);
+  await p
+    .getByLabel("Contribution, answers and open questions")
+    .fill("Awaiting attribution");
+  await button(p, "Save role check").click();
+  await expect(panel).toContainText("Check saved");
+  await p.reload();
+  await panel.locator("summary").first().click();
+  await expect(p.getByLabel("Interview assessment")).toHaveValue("pending");
+  await expect(
+    p.getByLabel("Contribution, answers and open questions"),
+  ).toHaveValue("Awaiting attribution");
+  await expect(panel.locator(".verify-proof")).toHaveCount(0);
+  expect(calls.length).toBe(1);
+});

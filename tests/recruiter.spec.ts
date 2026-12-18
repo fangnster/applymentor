@@ -13,6 +13,7 @@ test("local recruiter goes from a role to evidence, outreach and follow-up witho
   const old = await request.get("/api/v1/state");
   const original = await old.json();
   await p.goto("/?lang=zh");
+  await p.locator('.am-resources a[href="#/install"]').click();
   await p.getByRole("link", { name: "我是猎头", exact: true }).click();
   const link = (s: string) => p.getByRole("link", { name: s, exact: true });
   const btn = (s: string) => p.getByRole("button", { name: s, exact: true });
@@ -103,28 +104,12 @@ test("fictional recruiter demo stays in tab, bilingual, mobile and isolated from
   expect(api).toEqual([]);
 });
 
-test("the online entry offers both demos and recruiter feedback links use fixed GitHub destinations", async ({
+test("the legacy demos share the same fixed GitHub destinations", async ({
   page: p,
 }) => {
   for (const lang of ["en", "zh"]) {
     const zh = lang === "zh";
-    await p.goto("/?lang=" + lang);
-    await p
-      .getByRole("link", {
-        name: zh ? "在线体验" : "Try live demo",
-        exact: true,
-      })
-      .click();
-    await expect(
-      p.getByRole("link", {
-        name: zh ? "找工作" : "Look for work",
-        exact: true,
-      }),
-    ).toBeVisible();
-    await p
-      .getByRole("link", { name: zh ? "为岗位找人" : "Find people for a role" })
-      .click();
-    await expect(p).toHaveURL(/#\/demo-recruit\/role\/inference$/);
+    await p.goto("/?lang="+lang+"#/demo-recruit/role/inference");
     await p.setViewportSize({ width: 1280, height: 900 });
     const support = p.locator(".rail .rail-support");
     await expect(support).toBeVisible();
@@ -439,44 +424,18 @@ for (const lang of ["en", "zh"]) {
       const params = new URLSearchParams({ lang });
       if (process.env.GITHUB_SHA) params.set("rev", process.env.GITHUB_SHA);
       await page.goto("./?" + params);
-      const img = page.locator('.recruit-hero img[src^="./recruiter-"]');
-      const resume = page.locator(
-        '.recruit-hero img[src^="./examples/resume-"]',
-      );
-      await expect(resume).toHaveAttribute(
-        "src",
-        "./examples/resume-" + lang + ".png",
-      );
-      await expect
-        .poll(() => resume.evaluate((i: HTMLImageElement) => i.naturalWidth))
-        .toBeGreaterThan(0);
-      const seeker = page
-        .locator(".role-intro .btn")
-        .filter({
-          hasText: t("Try the job seeker workspace", "试用求职工作台"),
-        });
-      await expect(seeker).toBeInViewport();
-      await seeker.click();
-      await expect(page).toHaveURL(/#\/demo\/discover$/);
-      await expect(page.locator("h1")).toHaveText(
-        t("Explore sample jobs", "体验职位搜索"),
-      );
-      await page.goto("./?" + params);
-      await expect(img).toHaveAttribute("src", "./recruiter-" + lang + ".png");
-      await expect
-        .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
-        .toBeGreaterThan(0);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      await page
-        .getByRole("link", {
-          name: t("Try the recruiter workspace", "试用猎头工作台"),
-        })
-        .click();
-      await expect(page).toHaveURL(/#\/demo-recruit\/role\/inference$/);
+      await expect(page.locator(".am-role")).toHaveCount(2);
+      for (const [i, route, guide] of [[0,"web-recruit","recruiting"],[1,"web-seeker","job-search"]] as const) {
+        const card=page.locator(".am-role").nth(i);
+        await expect(card.getByRole("link")).toHaveCount(2);
+        await expect(card.getByRole("link",{name:t("User guide","使用指南")})).toHaveAttribute("href","./"+guide+"-"+lang+".html");
+        await card.getByRole("link",{name:t("Try online","在线体验")}).click();
+        await expect(page).toHaveURL(new RegExp("#/"+route+"$"));
+        await expect(page.locator(i?".ws-query":".am-new-role")).toBeVisible();
+        await expect(page.locator('a[href*="#/demo"]')).toHaveCount(0);
+        await page.goto("./?" + params);
+      }
+      await page.goto("./?"+params+"#/demo-recruit/role/inference");
       if (zh) await page.getByLabel("寻访方式").selectOption("pr");
       const button = (en: string, cn: string) =>
         page.getByRole("button", { name: t(en, cn), exact: true });
@@ -611,12 +570,14 @@ test("shared demo keeps its language and never shares the current record", async
   for (const lang of ["zh", "en", "zh"]) {
     await p.goto("./recruit-" + lang + ".html?lang=bad#/demo-recruit/contacts");
     await expect(p).toHaveURL(
-      new RegExp("/\\?lang=" + lang + "#/demo-recruit/role/inference$"),
+      new RegExp("/\\?lang=" + lang + "#/web-recruit$"),
     );
     await expect(p.locator("html")).toHaveAttribute(
       "lang",
       lang === "zh" ? "zh-CN" : "en",
     );
+    await expect(p.locator(".am-new-role")).toBeVisible();
+    await p.goto("./?lang="+lang+"#/demo-recruit/role/inference");
     await expect(
       p
         .getByRole("heading", {
@@ -629,7 +590,7 @@ test("shared demo keeps its language and never shares the current record", async
     await expect
       .poll(() => p.evaluate(() => sessionStorage.getItem("copied")))
       .toBe(
-        "https://fangnster.github.io/applymentor/recruit-" + lang + ".html",
+        "https://fangnster.github.io/applymentor/?lang=" + lang + "#/demo-recruit/role/inference",
       );
     p.once("dialog", (d) => d.accept());
     await p

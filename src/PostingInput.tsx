@@ -263,8 +263,8 @@ export function PostingInput({
         <div>
           <p>
             {t(
-              "Use a direct HTTPS job link from LinkedIn, JobsDB HK, Liepin, 51job or BOSS. For other pages, paste text or a screenshot.",
-              "支持 LinkedIn、香港 JobsDB、猎聘、前程无忧、BOSS 直聘的 HTTPS 职位详情链接。其他页面请贴正文或截图。",
+              "Use a direct HTTPS job link from LinkedIn, JobsDB HK, Liepin, 51job, BOSS or Maimai. For other pages, paste text or a screenshot.",
+              "支持 LinkedIn、香港 JobsDB、猎聘、前程无忧、BOSS 直聘、脉脉的 HTTPS 职位详情链接。其他页面请贴正文或截图。",
             )}
           </p>
           {job.summary.trim() && safeLink(raw) && (

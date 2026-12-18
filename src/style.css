@@ -650,7 +650,6 @@ summary {
   }
 }
 @media (max-width: 740px) {
-  .site nav,
   .rail {
     display: none;
   }
@@ -1293,30 +1292,10 @@ dialog.support-dialog {
 }
 
 .recruit-home { max-width: 1140px; margin: auto; }
-.recruit-hero { padding: 48px 0 36px; }
-.recruit-hero h1, :lang(zh) .recruit-hero h1 { font-size: clamp(32px, 4.5vw, 64px); line-height: 1.22; margin: 14px 0 32px; text-wrap: balance; }
-.role-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 5vw, 64px); text-align: left; }
-.role-intro { display: flex; flex-direction: column; }
-.role-intro h2 { font-size: 24px; margin: 0; }
-.recruit-hero h1 span { display: inline-block; max-width: 100%; }
-.role-intro p { margin: 10px 0 20px; }
-.role-intro .actions { justify-content: flex-start; margin-top: auto; }
-.recruit-hero small { display: block; font-size: 14px; margin-top: 24px; }
-.recruit-hero .local-entry { font-size: 14px; margin: 12px auto; }
-.role-previews { margin-top: 28px; }
-.role-previews figure { margin: 0; min-width: 0; }
-.role-previews img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 12px; }
-.role-previews figcaption { margin-top: 8px; font-size: 14px; }
-.recruit-home .features { padding: 24px 0; border-top: 1px solid var(--line); }
 .recruit-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; padding-left: 1.5rem; }
 .recruit-steps li { padding-left: 4px; }
 .recruit-steps li::marker { color: var(--blue); font-weight: 700; }
 .recruit-home .reading { margin-left: 0; padding: 18px 0 40px; }
 @media (max-width: 760px) {
-  .role-pair, .recruit-steps { grid-template-columns: 1fr; }
-  .role-intro h2 { font-size: 20px; }
-  .role-intro p { margin: 6px 0 12px; }
-  .role-intro + .role-intro { border-top: 1px solid var(--line); padding-top: 20px; }
-  .recruit-hero { padding: 26px 0; }
-  .recruit-steps { gap: 8px; }
+  .recruit-steps { grid-template-columns: 1fr; }
 }

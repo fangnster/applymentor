@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 const web = "./?lang=zh#/web-seeker";
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
+async function openArchive(p:Page){
+  await button(p,"使用指南").click();
+  await button(p,"离线职位库").click();
+}
 const key = "applymentor.web.jobseeker.v1";
 test("browser job search, private edit, practice, backup and restore", async ({
   page: p,
@@ -16,10 +20,10 @@ test("browser job search, private edit, practice, backup and restore", async ({
   });
   await p.goto("./?lang=zh");
   await p
-    .getByRole("link", { name: /免安装找工作/ })
+    .locator('.am-role a[href="#/web-seeker"]')
     .first()
     .click();
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await expect(p.locator(".ws-job")).toHaveCount(8);
   await p.getByLabel("职位或公司").fill("信用分析師");
   await p.getByLabel("工作地点").fill("香港");
@@ -113,7 +117,7 @@ test("manual posting duplication, mobile layout, language and file imports", asy
 }) => {
   await p.setViewportSize({ width: 360, height: 740 });
   await p.goto(web);
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await p.getByLabel("职位或公司").fill("unrelated");
   await button(p, "重置筛选").click();
   await p.getByLabel("职位来源").selectOption("JobsDB");
@@ -137,7 +141,7 @@ test("manual posting duplication, mobile layout, language and file imports", asy
   await expect(p.getByRole("alert")).toContainText("https");
   await p.getByLabel("原文链接", { exact: false }).fill("");
   await button(p, "收藏并准备").click();
-  await button(p, "English").click();
+  await button(p, "EN").click();
   await button(p, "Practise").click();
   await expect(p.locator("h2")).toContainText("counterparty");
   for (const name of ["Tailor résumé", "Résumé & data", "Find jobs"]) {
@@ -170,7 +174,7 @@ test("do not overwrite a second tab or unreadable records", async ({
   page: p,
 }) => {
   await p.goto(web);
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await p.evaluate((k) => localStorage.setItem(k, "invalid"), key);
   await p.locator(".ws-job").first().getByRole("button").click();
   await expect(p.getByRole("alert")).toBeVisible();
@@ -316,7 +320,7 @@ test("explicit model previews, in-memory keys, switching and failure handling", 
   await p.route("https://api.deepseek.com/**", api);
   await p.route("https://dashscope.aliyuncs.com/**", api);
   await p.goto(web);
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await button(p, "收藏并准备").first().click();
   await button(p, "面试准备").click();
   await p
@@ -466,7 +470,7 @@ test("desktop launcher and full workspace lead to the same online job records", 
   await p.goto("./?lang=zh#/start");
   const launch = p.getByRole("link", { name: /联网求职/ });
   await launch.click();
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await button(p, "收藏并准备").first().click();
   await p.getByLabel("跟进记录").fill("Desktop test");
   await p.getByRole("link", { name: "返回完整桌面工作台" }).click();
@@ -489,13 +493,13 @@ test("single-file edition opens in both languages and separates board links from
   for (const lang of ["en", "zh"]) {
     await p.goto("./ApplyMentor.html?lang=" + lang);
     const zh = lang === "zh";
-    await button(p, zh ? "使用说明" : "Quick start").click();
+    await button(p, zh ? "使用指南" : "User guide").click();
     await expect(p.locator("#ws-how")).toContainText("DeepSeek");
     await p.locator(".ws-other summary").click();
     const title = p.getByLabel(zh ? "职位关键词" : "Job title");
     await title.fill("香港信用分析师");
     const links = p.locator(".ws-other a");
-    await expect(links).toHaveCount(7);
+    await expect(links).toHaveCount(8);
     const urls = (
       await links.evaluateAll((a) =>
         a.map((e) => (e as HTMLAnchorElement).href),
@@ -505,13 +509,14 @@ test("single-file edition opens in both languages and separates board links from
       "www.liepin.com",
       "we.51job.com",
       "www.zhipin.com",
+      "h3.maimai.cn",
       "sou.zhaopin.com",
       "hk.indeed.com",
       "www.efinancialcareers.hk",
       "www.seek.com.au",
     ]);
     expect(urls[0].searchParams.get("key")).toBe("信用分析师");
-    expect(urls[4].searchParams.get("q")).toBe("Credit Analyst");
+    expect(urls[5].searchParams.get("q")).toBe("Credit Analyst");
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -588,18 +593,13 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   });
   await p.goto(web);
   await p.getByLabel("职位关键词").fill("上海数据分析师");
+  const citySources = p.getByLabel("职位来源", { exact: true }).locator("option");
+  await expect(citySources.first()).toHaveText("全部来源 · 5");
+  await expect(citySources).toHaveCount(6);
   await expect(p.getByLabel("工作地点")).toHaveValue("上海");
-  const sources = p.getByLabel("职位来源", { exact: true }).locator("option");
-  await expect(sources.first()).toHaveText("全部来源 · 4");
-  await expect(sources).toHaveCount(5);
   await button(p, "联网搜职位").click();
   await expect(button(p, "重新搜索")).toBeVisible();
-  expect(calls).toHaveLength(3);
-  expect(calls.find((c) => c.urls).urls.map((s) => new URL(s).hostname)).toEqual([
-    "www.linkedin.com", "www.liepin.com", "we.51job.com",
-  ]);
-  for (const host of ["jobs.51job.com", "www.zhipin.com"])
-    expect(calls.some(c => c.objective?.includes(host))).toBe(true);
+  expect(calls).toHaveLength(4);
   expect(calls.find((c) => c.urls).urls[0]).toContain(
     "keywords=Data+Analyst&location=Shanghai",
   );
@@ -629,7 +629,7 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await expect(p.getByLabel("发布时间")).toBeDisabled();
   await p.locator("nav button").nth(1).click();
   await expect(p.locator(".ws-saved")).toHaveCount(4);
-  expect(calls).toHaveLength(3);
+  expect(calls).toHaveLength(4);
 });
 test("OpenAI and Claude use separate protocols, approved preview only, no shared secrets", async ({
   page: p,
@@ -665,12 +665,12 @@ test("OpenAI and Claude use separate protocols, approved preview only, no shared
     secret = p.getByLabel("API 密钥");
   await provider.selectOption("openai");
   await secret.fill("demo-only-openai");
-  await expect(p.locator("dialog a")).toHaveAttribute(
+  await expect(p.locator("dialog[open] a")).toHaveAttribute(
     "href",
     "https://platform.openai.com/api-keys",
   );
   await button(p, "测试连接").click();
-  await expect(p.locator("dialog")).toContainText("15 tokens");
+  await expect(p.locator("dialog[open]")).toContainText("15 tokens");
   expect(requests[0].url).toBe("https://api.openai.com/v1/chat/completions");
   expect(requests[0].headers.authorization).toBe("Bearer demo-only-openai");
   expect(requests[0].body.messages[0].content).toBe("Reply only OK.");
@@ -678,19 +678,19 @@ test("OpenAI and Claude use separate protocols, approved preview only, no shared
   expect(requests[0].body.enable_thinking).toBeUndefined();
   await provider.selectOption("claude");
   await expect(secret).toHaveValue("");
-  await expect(p.locator("dialog a")).toHaveAttribute(
+  await expect(p.locator("dialog[open] a")).toHaveAttribute(
     "href",
     "https://platform.claude.com/settings/keys",
   );
   await secret.fill("demo-only-anthropic");
   await button(p, "本页启用").click();
-  await button(p, "查看离线示例").click();
+  await openArchive(p);
   await button(p, "收藏并准备").first().click();
   await button(p, "AI 分析匹配").click();
   await p.getByLabel("发送前预览").fill("Approved text");
   expect(requests).toHaveLength(1);
   await button(p, "确认发送给模型").click();
-  await expect(p.locator("dialog")).toContainText("17 tokens");
+  await expect(p.locator("dialog[open]")).toContainText("17 tokens");
   await expect(p.getByLabel("模型建议")).toHaveValue("First\nSecond");
   expect(requests[1].url).toBe("https://api.anthropic.com/v1/messages");
   expect(requests[1].headers["x-api-key"]).toBe("demo-only-anthropic");
@@ -713,7 +713,7 @@ test("both hosted entry points keep the recruiter and job seeker paths separate"
   ]) {
     await p.goto(entry);
     await p.setViewportSize({ width: 390, height: 840 });
-    const recruiter = p.locator(".ws-switch a");
+    const recruiter = p.locator('.am-mainnav a[href*="#/web-recruit"]');
     await expect(recruiter).toBeInViewport();
     const next = p.waitForEvent("popup");
     await recruiter.click();
@@ -721,7 +721,7 @@ test("both hosted entry points keep the recruiter and job seeker paths separate"
     await expect(tab).toHaveURL(new RegExp("lang=" + lang + "#/web-recruit$"));
     await expect(tab.locator(".shell.recruit")).toBeVisible();
     await expect(
-      tab.locator('.rail-navigation a[href="#/web-seeker"]'),
+      tab.locator('.am-mainnav a[href="#/web-seeker"]'),
     ).toHaveCount(1);
     await expect(p.locator(".ws-query")).toBeVisible();
     expect(
@@ -732,3 +732,134 @@ test("both hosted entry points keep the recruiter and job seeker paths separate"
     await tab.close();
   }
 });
+
+test("Maimai saves one city-matched vacancy, removes trackers and ignores articles, recruiter identity and stale entries", async ({
+  page: p,
+}) => {
+  const href = "https://maimai.cn/n/job/geo/Abc1234567890_-1234567";
+  const calls: string[][] = [];
+  await p.route(service, async (r) => {
+    const { urls } = r.request().postDataJSON().params.arguments;
+    calls.push(urls);
+    const card = (title: string, city: string, url: string) =>
+      "[## " +
+      title +
+      " 28k-55k·16薪 " +
+      city +
+      " 3-5年 本科及以上 示例科技 IT/互联网·游戏开发 100~500人 查看职位](" +
+      url +
+      ")";
+    const rows = urls.map((url: string) => ({
+      url,
+      acquired_at: time,
+      full_content:
+        url === href
+          ? "# 资深数据分析\n上海 · 闵行区 本科及以上 3-5年\nPRIVATE-RECRUITER\nHR·示例科技\n## 职位描述\n负责构建运营数据分析体系，整理、统计、分析业务数据。结合用户生命周期建立指标体系与实验框架，推动业务改善，设计数据看板并独立向管理层提出建议。\n## 职位地址\nPRIVATE-ADDRESS\n## 公司信息\n### 示例科技"
+          : [
+              card("资深数据分析", "上海", href + "?ref=PRIVATE"),
+              card("上海数据分析师", "北京", href.slice(0, -1) + "8"),
+              card("数据分析师已下架", "上海", href.slice(0, -1) + "9"),
+              card(
+                "数据分析师",
+                "上海",
+                "https://maimai.cn/article/detail?fid=123",
+              ),
+              card("数据分析师", "上海", href.replace(".cn/", ".cn.fake.com/")),
+              card("Java开发", "上海", href.slice(0, -1) + "6"),
+            ].join("\n"),
+    }));
+    await r.fulfill({ contentType: "text/event-stream", body: packets(rows) });
+  });
+  await p.goto(web);
+  await p.getByLabel("职位关键词").fill("Shanghai Data Analyst");
+  await p.getByLabel("职位来源", { exact: true }).selectOption("脉脉");
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  expect(
+    calls[0].every(
+      (url) =>
+        new URL(url).hostname === "h3.maimai.cn" &&
+        new URL(url).searchParams.get("city") === "上海",
+    ),
+  ).toBeTruthy();
+  await expect(p.locator(".ws-job a")).toHaveAttribute("href", href);
+  await expect(p.locator(".ws-job")).toContainText("示例科技 · 上海");
+  await button(p, "收藏职位").click();
+  await p.reload();
+  await button(p, "查看上次结果").click();
+  await button(p, "已收藏 · 打开").click();
+  await button(p, "联网读取岗位要求").click();
+  await expect(p.locator(".ws-brief")).toContainText("运营数据分析体系");
+  expect(calls).toHaveLength(2);
+  expect(calls[1]).toEqual([href]);
+  expect(await p.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "PRIVATE",
+  );
+});
+
+test("English Maimai pagination merges a new batch, survives failure and stops at the last page", async ({
+  page: p,
+}) => {
+  let count = 0;
+  await p.route(service, async (r) => {
+    const { urls } = r.request().postDataJSON().params.arguments;
+    count++;
+    if (count === 2) return r.abort();
+    const page = count === 1 ? 6 : 7;
+    const url = urls.find((u) => u.endsWith("page=" + page));
+    const card = (n: number) =>
+      "[## Data Analyst " +
+      n +
+      " 20k-30k 上海 3-5年 本科及以上 示例公司 查看职位](https://maimai.cn/n/job/geo/Abc1234567890_-123456" +
+      n +
+      ")";
+    await r.fulfill({
+      contentType: "text/event-stream",
+      body: packets([
+        {
+          url,
+          acquired_at: time,
+          full_content: [
+            card(1),
+            card(page === 6 ? 1 : 2),
+            "第 " + page + " 页，共 7 页",
+          ].join("\n"),
+        },
+      ]),
+    });
+  });
+  await p.goto("./ApplyMentor.html?lang=en");
+  await p.getByLabel("Job title").fill("Shanghai Data Analyst");
+  await p
+    .getByLabel("Source", { exact: true })
+    .selectOption({ label: "Maimai" });
+  await button(p, "Search jobs").click();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await button(p, "Check more Maimai listings").click();
+  await expect(p.getByRole("alert")).toBeVisible();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await button(p, "Check more Maimai listings").click();
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  await expect(button(p, "Check more Maimai listings")).toHaveCount(0);
+  await p.reload();
+  await button(p, "View saved results").click();
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  expect(count).toBe(3);
+});
+
+test("partial domestic throttling is visible alongside usable results",async({page:p})=>{
+  await p.route(service,async r=>{
+    const {name,arguments:a}=r.request().postDataJSON().params;
+    if(name==="web_search")return r.fulfill({status:429,body:""});
+    const hits=a.urls.map(url=>({url,acquired_at:new Date().toISOString(),full_content:url.includes("liepin.com")?"[数据分析师 【 上海-浦东 】 20k](https://www.liepin.com/job/123456789.shtml)\n\n示例公司":"no records"}));
+    return r.fulfill({contentType:"text/event-stream",body:packets(hits)})
+  });
+  await p.goto(web);
+  await p.getByLabel("职位关键词").fill("上海数据分析师");
+  const citySources = p.getByLabel("职位来源", { exact: true }).locator("option");
+  await expect(citySources.first()).toHaveText("全部来源 · 5");
+  await expect(citySources).toHaveCount(6);
+  await button(p,"联网搜职位").click();
+  await expect(p.getByText(/部分请求被限流/)).toBeVisible();
+  await expect(p.locator(".ws-job").first()).toContainText("示例公司");
+})

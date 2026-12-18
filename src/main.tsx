@@ -176,8 +176,7 @@ function Root() {
     if (local && !route.startsWith("demo"))
       localStorage.setItem("applymentor.mode", route);
   }, [hash, route]);
-  if (route === "try")
-    return <StartWorkspace {...{ t, zh }} local={false} tour />;
+  if (route === "try" || (route === "start" && !local)) return <Site {...props}/>;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
   if (route === "web-seeker")
     return <React.Suspense fallback={<p>{t("Loading…", "加载中…")}</p>}><WebSeeker zh={zh} toggle={props.toggle} /></React.Suspense>;
@@ -235,10 +234,7 @@ function Root() {
           <a className="btn primary" href="#/web-recruit">{t("Recruiter workspace", "猎头工作台")}</a>
           <a className="btn" href="#/web-seeker">{t("Job seeker workspace", "求职工作台")}</a>
         </div>
-        <a href="#/install">{t("Install locally", "本地安装")}</a> ·{" "}
-        <a href={route === "recruit" ? "#/demo-recruit" : "#/demo"}>
-          {t("Try demo", "体验演示")}
-        </a>
+        <a href="#/install">{t("Install locally", "本地安装")}</a>
       </main>
     );
   return <Site {...props} />;
