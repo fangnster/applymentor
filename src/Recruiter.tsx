@@ -1,3 +1,4 @@
+import { Opening } from "./Opening";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { RecruitVerification } from "./RecruitVerification";
 import {
@@ -1281,6 +1282,7 @@ export default function Recruiter({
       {label}
     </a>
   );
+  if (web && !s && !error) return <Opening zh={zh} hiring />;
   return (
     <div className={web ? "shell recruit am-surface am-recruit" : "shell recruit"}>
       {web ? <PublicHeader {...{zh,t,toggle}} section="recruit">

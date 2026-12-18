@@ -499,3 +499,63 @@ test("public library and stories only link to current public workspaces",async({
     }
   }
 })
+
+test("sponsorship preview opens the same excerpt from both languages", async ({page}) => {
+  await page.goto("/support-zh.html");
+  for (const lang of ["zh", "en"]) {
+    const zh = lang === "zh";
+    await expect(page).toHaveTitle(zh ? "支持千里策" : "Support ApplyMentor");
+    const preview = page.locator("#preview img");
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1106);
+    for (const width of [320, 390, 820, 1280]) {
+      await page.setViewportSize({width, height: 800});
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    const [tab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.locator("figcaption a").click(),
+    ]);
+    await expect(tab).toHaveURL(/\/review-card-preview\.png$/);
+    await expect(tab.locator("img")).toBeVisible();
+    await tab.close();
+    await page.getByRole("link", { name: zh ? "English" : "简体中文" }).click();
+  }
+  await expect(page).toHaveTitle("支持千里策");
+});
+
+test("cold start shows progress before the shell and during workspace download", async ({page}) => {
+  await page.setViewportSize({width: 375, height: 800});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  let shellReady!: () => void, seekerReady!: () => void;
+  const shell = new Promise<void>(resolve => { shellReady = resolve; });
+  const seeker = new Promise<void>(resolve => { seekerReady = resolve; });
+  await page.route("**/assets/index-*.js", async route => { await shell; await route.continue(); });
+  await page.route("**/assets/WebSeeker-*.js", async route => { await seeker; await route.continue(); });
+  const progress = page.getByRole("progressbar");
+  try {
+    await page.goto("./?lang=zh#/web-seeker", {waitUntil:"commit"});
+    await expect(progress).toBeInViewport();
+    await expect(progress).toHaveAccessibleName(/正在加载页面/);
+    await expect(progress).not.toHaveAttribute("aria-valuenow", /./);
+    expect(await progress.evaluate(el => getComputedStyle(el,"::after").animationName)).toBe("none");
+    await expect(page.getByRole("link",{name:"重新加载当前页面"})).toHaveAttribute("href",/retry=\d+#\/web-seeker$/, {timeout:11000});
+    shellReady();
+    await expect(progress).toHaveAccessibleName(/正在准备工作台/);
+    seekerReady();
+    await expect(page.getByLabel("职位关键词")).toBeVisible();
+    await expect(progress).toHaveCount(0);
+  } finally {shellReady();seekerReady();}
+});
+
+test("failed job seeker download offers a route-preserving retry", async ({page}) => {
+  // Block both the preload and the dynamic import until the connection returns.
+  await page.route("**/assets/WebSeeker-*.js", route => route.abort());
+  await page.goto("./?lang=en#/web-seeker");
+  await expect(page.getByRole("status")).toContainText("Could not load");
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await page.unroute("**/assets/WebSeeker-*.js");
+  await page.getByRole("link",{name:"Reload this page"}).click();
+  await expect(page).toHaveURL(/lang=en&retry=\d+#\/web-seeker$/);
+  await expect(page.getByLabel("Job title",{exact:true})).toBeVisible();
+});

@@ -54,6 +54,11 @@ const { outputFiles } = await build({
   ],
 });
 const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
+// Show the same inline indicator while the self-contained OCR bundle downloads.
+const shell = readFileSync("index.html", "utf8");
+const bootStyle = shell.match(/<style id="boot-style">[\s\S]*?<\/style>/)?.[0];
+const bootScreen = shell.split("<!-- boot:start -->")[1]?.split("<!-- boot:end -->")[0];
+if (!bootStyle || !bootScreen) throw Error("Missing startup indicator");
 const notices = [
   "tesseract.js-core/LICENSE",
   "pdfjs-dist/LICENSE",
@@ -65,5 +70,5 @@ const notices = [
   .join("\n");
 writeFileSync(
   process.argv[2] || "dist/ApplyMentor.html",
-  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
+  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title>${bootStyle}<div id="app">${bootScreen}</div><style>${asset(".css")}</style><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
 );

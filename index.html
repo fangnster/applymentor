@@ -33,13 +33,100 @@
       }
     </script>
     <link rel="icon" href="./mark.svg" />
+      <style id="boot-style">
+        .am-boot {
+          max-width: 28rem;
+          margin: clamp(3rem, 20vh, 12rem) auto 0;
+          padding: 1.5rem;
+          box-sizing: border-box;
+          font: 16px/1.6 system-ui, sans-serif;
+          color: var(--ink, #142444);
+        }
+        .am-boot strong {font-size: 1.45rem; letter-spacing: -.03em}
+        .am-boot p {margin: .75rem 0; color: var(--muted, #4e607a)}
+        .am-boot a {color: var(--blue, #294ced); text-decoration: underline}
+        .am-boot [role=progressbar] {
+          margin: 1rem 0;
+          height: 7px;
+          border-radius: 7px;
+          background: var(--soft, #e6ecff);
+          overflow: hidden;
+        }
+        .am-boot [role=progressbar]::after {
+          content: "";
+          display: block;
+          height: 100%;
+          width: 40%;
+          background: var(--blue, #294ced);
+          border-radius: inherit;
+          animation: am-loading 1.35s ease-in-out infinite alternate;
+        }
+        @keyframes am-loading { to {transform: translateX(150%)} }
+        @media (prefers-reduced-motion: reduce) {
+          .am-boot [role=progressbar]::after {animation: none}
+        }
+      </style>
   </head>
   <body>
     <div id="root">
-      <div id="startup" style="font: 16px/1.6 system-ui; max-width: 32rem; margin: 15vh auto; padding: 1.5rem">
-        <h1>ApplyMentor · <span lang="zh-CN">千里策</span></h1>
+      <!-- boot:start -->
+
+      <div id="startup" class="am-boot" hidden>
+        <strong></strong>
+        <div role="progressbar"></div>
         <p role="status"></p>
         <a hidden></a>
+      </div>
+      <script>
+        (() => {
+          const box = document.getElementById("startup");
+          const single = box.parentElement.id === "app";
+          const url = new URL(location.href);
+          let lang = url.searchParams.get("lang");
+          if (single) lang = lang === "en" ? "en" : "zh";
+          if (lang !== "en" && lang !== "zh") {
+            try { lang = localStorage.getItem("language"); } catch {}
+          }
+          const zh = (lang || navigator.language).toLowerCase().startsWith("zh");
+          document.documentElement.lang = zh ? "zh-CN" : "en";
+          const status = box.querySelector("[role=status]");
+          const bar = box.querySelector("[role=progressbar]");
+          const retry = box.querySelector("a");
+          const seeker = single || location.hash.startsWith("#/web-seeker");
+          const recruiting = location.hash.startsWith("#/web-recruit");
+          const title = seeker ? (zh ? "求职工作台" : "Job seeker workspace")
+            : recruiting ? (zh ? "猎头工作台" : "Recruiter workspace")
+            : (zh ? "千里策" : "ApplyMentor");
+          box.querySelector("strong").textContent = title;
+          status.textContent = zh ? "正在加载页面，请稍候…" : "Loading the page…";
+          bar.setAttribute("aria-label", status.textContent);
+          box.hidden = false;
+          function retryLink() {
+            const target = new URL(location.href);
+            target.searchParams.set("retry", Date.now());
+            retry.href = target.href;
+            retry.textContent = zh ? "重新加载当前页面" : "Reload this page";
+            retry.hidden = false;
+          }
+          const timer = setTimeout(() => {
+            if (!box.isConnected) return;
+            status.textContent = zh ? "加载时间较长，可以继续等待或重新加载。" : "Still loading. You can wait or reload this page.";
+            retryLink();
+          }, 8000);
+          function failed(event) {
+            if (!box.isConnected || !(event.target instanceof HTMLScriptElement)) return;
+            clearTimeout(timer);
+            bar.hidden = true;
+            status.textContent = zh ? "页面加载失败，请检查网络后重试。" : "Could not load the page. Check your connection and retry.";
+            retryLink();
+          }
+          window.addEventListener("error", failed, true);
+          document.addEventListener("DOMContentLoaded", () => window.removeEventListener("error", failed, true), {once:true});
+        })();
+      </script>
+      <!-- boot:end -->
+      <div id="fallback" style="font: 16px/1.6 system-ui; max-width: 32rem; margin: 8vh auto; padding: 1.5rem">
+        <h1>ApplyMentor · <span lang="zh-CN">千里策</span></h1>
         <noscript>Enable JavaScript to use the workspaces. <span lang="zh-CN">在线工作台需启用 JavaScript，下方指南可直接阅读。</span></noscript>
         <p>Free, open-source software for technical recruiting and job search. Find engineers through arXiv papers and GitHub contributions, check the evidence and plan outreach. Job seekers can find jobs, tailor résumés, track applications and practise interviews locally.</p>
         <a href="./recruiting-en.html">Technical recruiting guide</a> · <a href="./job-search-en.html">Job search guide</a>
@@ -49,31 +136,7 @@
         </div>
         <p><a href="https://github.com/fangnster/applymentor" rel="noreferrer">GitHub · MIT</a></p>
       </div>
-      <script>
-        (() => {
-          const box = document.getElementById("startup");
-          const url = new URL(location.href);
-          const lang = url.searchParams.get("lang");
-          const zh = lang === "zh" || (lang !== "en" && navigator.language.startsWith("zh"));
-          const message = box.querySelector("[role=status]");
-          const retry = box.querySelector("a[hidden]");
-          message.textContent = zh ? "正在打开工作台…" : "Opening the workspace…";
-          function stalled() {
-            if (!box.isConnected) return;
-            message.textContent = zh
-              ? "工作台还没加载完成。请检查网络，或切换线路后重试。"
-              : "The workspace is taking longer to load. Check your connection and try again.";
-            url.searchParams.set("retry", Date.now());
-            retry.href = url.href;
-            retry.textContent = zh ? "重新加载当前页面" : "Reload this page";
-            retry.hidden = false;
-          }
-          window.addEventListener("error", (event) => {
-            if (event.target instanceof HTMLScriptElement) stalled();
-          }, true);
-          setTimeout(stalled, 8000);
-        })();
-      </script>
+      <script>document.getElementById("fallback").hidden = true;</script>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

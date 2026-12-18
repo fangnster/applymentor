@@ -6,6 +6,8 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 **Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
 
+![Searching and saving example Hong Kong credit analyst jobs](discovery-en.png)
+
 ## Already found a job?
 
 1. Choose **Find jobs → Add a posting**. Add one job at a time.

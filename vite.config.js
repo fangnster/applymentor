@@ -15,6 +15,22 @@ if (link) {
 export default {
   plugins: [
     {
+      // A blocking stylesheet in the head would hide the loader on slow links.
+      // Inline just the shell CSS. Lazy workspace styles stay separate.
+      name: "inline-shell-style",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, { bundle }) {
+          if (!bundle) return html;
+          return html.replace(/<link rel="stylesheet"[^>]*href="\.\/(assets\/index-[^"]+\.css)"[^>]*>/g, (tag, file) => {
+            const css = bundle[file];
+            if (css?.type !== "asset" || typeof css.source !== "string") return tag;
+            return "<style>" + css.source + "</style>";
+          });
+        },
+      },
+    },
+    {
       name: "applymentor-public-guides",
       generateBundle() {
         for (const [fileName, source] of pages)

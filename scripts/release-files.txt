@@ -31,6 +31,8 @@ docs/funding.md
 docs/integrations.md
 docs/launch.md
 docs/local.md
+docs/practice-en.png
+docs/practice-zh.png
 docs/preview-zh.png
 docs/preview.png
 docs/resources.md
@@ -39,6 +41,8 @@ docs/seeker.zh-CN.md
 docs/setup.zh-CN.md
 docs/social.png
 docs/sources.md
+docs/sourcing-en.png
+docs/sourcing-zh.png
 docs/tour-zh.gif
 docs/tour.gif
 docs/verification.md
@@ -64,8 +68,10 @@ public/recruit-en.html
 public/recruit-zh.html
 public/recruiter-en.png
 public/recruiter-zh.png
+public/review-card-preview.png
 public/support-en.html
 public/support-zh.html
+public/support.css
 public/tours/en-1.png
 public/tours/en-2.png
 public/tours/en-3.png
@@ -117,6 +123,7 @@ src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
 src/ExperienceNotes.tsx
+src/Opening.tsx
 src/PostingFit.tsx
 src/PostingInput.tsx
 src/RecruitChannels.tsx

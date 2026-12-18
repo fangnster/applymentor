@@ -1,151 +1,84 @@
 # 千里策 · 做自己的伯乐
 
-千里策（ApplyMentor）是给猎头和求职者用的免费开源工作台。可直接用浏览器寻访，完整功能可安装到自己的电脑上。基础功能无需 AI 密钥。
+猎头可以从论文和代码贡献找到人，核实分工，再写联系话术。求职者可以搜职位、对照简历、跟踪投递、练面试。两个工作台都免费开源，打开浏览器就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
-- **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
-- **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
-
-**猎头工作台** · [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit) · [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html)
-
-**求职工作台** · [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) · [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html)
-
-[本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
-
-**已有职位？** 点「粘贴职位」，放入招聘正文、截图或公开职位链接。用「补充经历」记录自己做过的事，逐项查看哪些职责有依据。截图在本机识别，简历底稿不会被改写。 · [单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)
-
-**求职者**　输入职位和城市，搜索并收藏 LinkedIn、香港 JobsDB，以及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉公开职位。缺少独立链接的条目单列为线索。按职位改简历、记进度、练面试都不需要 AI。[简明使用说明](docs/seeker.zh-CN.md) · [English](docs/seeker.md)
-
-点击搜索会把职位词、地点和所选平台发给 Parallel，结果可能滞后或受限。简历和记录保存在当前浏览器，换设备前请导出备份。自带 DeepSeek、通义千问、OpenAI 或 Claude 密钥后可分析匹配、起草英文摘要和点评回答。确认后预览文字直发模型服务商，可能收费。密钥只保留到刷新或关闭页面。
-
-**猎头网页版**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
-
-资料保存在当前浏览器的 IndexedDB，不上传到千里策，不做云同步。主动检索时，所选网站会收到检索条件。请使用可信设备，避免隐私窗口。到「数据与备份」导出 JSON 并妥善保管，清除站点数据前先备份。浏览器存储和备份文件没有额外加密。
-
-[分享猎头工作台](https://fangnster.github.io/applymentor/recruit-zh.html)
-
-### 猎头如何寻找和跟进候选人
-
-1. 新建寻访岗位，填写岗位要求。用公开关键词检索论文或已合并的 GitHub PR，打开原文核对署名。
-2. 选择署名人，读原文摘录，在「顾问核对与待问问题」记下判断。例如，论文可以问“基准测试由谁设计？”，PR 可以问“在真实流量下，短请求延迟有什么变化？”点「确认人选并加入本岗位」，出处和笔记会一起保存。
-3. 在人选卡点「生成话术和复核安排」，把想问的问题写进开场白，编辑下次跟进日期，点「保存联系记录」。打开「待跟进」即可找回这位人选。保存草稿不会发送消息。
-4. 在人选卡展开核验，查看跨项目记录和个人提交，再用技术面试问题核实分工。点「保存本岗位核验」。公开署名只是线索，不能替代本人确认。
-
-![示例岗位中核对一项已合并代码贡献的署名及依据](public/recruiter-zh.png)
-
-截图使用虚构资料。在线体验从空白工作台开始，已有本机记录会保留。
-
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.17/ApplyMentor-0.3.0-preview.17.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
-
-## 技术架构
-
-求职记录保存在浏览器本地存储，猎头记录保存在 IndexedDB。外部检索和可选的大模型调用分别处理不同的数据。
-
-| 网页版模块 | 关键设计 |
-|---|---|
-| 公开信息检索 | 招聘方自选公开关键词检索 Crossref 论文与 GitHub 贡献。求职搜索向 Parallel 发送岗位词、地点和所选平台，读取详情时发送公开职位网址。 |
-| 依据核对 | 将原文摘录与招聘方判断分开保存。求职端用本地 OCR 识别岗位截图，展示技能对应的经历，提示地域冲突。 |
-| 记录保存 | 资料保存在浏览器中，无云同步。清除网站数据前可导出 JSON 备份。浏览器记录与备份均无额外加密。 |
-| 可选 AI 辅助 | 使用自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，预览并确认后才将文字发给模型服务商，可能产生费用。保存邀约草稿不会自动发信。 |
-
-## 验证成果
-
-[0.3.0-preview.8 本地验证记录](docs/verification.md)涵盖语言路由、授权确认、失败重试、重复回执与反馈撤回等场景。
-
-| Python 测试 | Node 测试 | Chrome 浏览器场景 |
-|---:|---:|---:|
-| 96 项 | 56 项 | 51 个 |
-
-在隔离的 Workers/D1 环境中，10 条模拟反馈达到展示门槛，系统发布汇总。撤回后样本数低于门槛，系统停止展示该组结果。以上验证只涉及软件行为，未评估实际招聘效果。
-
-<details open>
-<summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>
-
-**找岗位、改简历、跟踪投递、练面试，在自己的电脑上就能搞定。免费开源，简历无需上传，AI 可选。**
-
-输入职位和城市，点「联网搜职位」。收藏后在「我的职位」里改简历、记进度、练面试。
-
-## 三分钟，帮住在深圳的陈屿选一个岗位
-
-1. 搜 `Go 后端 -实习`。对比深圳混合办公、全球远程和仅限美国的岗位。再核实签约地、工作许可和时区。
-2. 打开 Orbit Grove。用预约服务的并发测试说明你做过什么。没有 Kubernetes 的实际经验，就保留为待补项。
-3. 点「模拟面试」，将提问语言切到 English。回答请求超时后如何安全重试，再解释数据库已提交时怎么办。保存后可以对照上次回答。
-
-![中文开发岗搜索，比较技术依据与地域限制](docs/discovery-zh.png)
-
-## 安装后能搜到哪里
-
-| 渠道 | 实际用法 |
-| --- | --- |
-| V2EX 酷工作 | 在「找新职位」点中文开发岗快捷按钮，再点搜索。读取近期公开帖，打开原帖核实雇主、地点和时效。多岗帖子可改用全文搜索 |
-| BOSS 直聘、猎聘、脉脉、电鸭 | 在产品中打开原站，自行筛选，粘贴有权使用的描述和链接。需要时在原站登录 |
-| 海外雇主 | 内置 43 个公司招聘板，可增填受支持的 Greenhouse、Lever、Ashby 招聘板。另有 Arbeitnow 首页 |
-| LinkedIn、Remote OK | 打开原站搜索，手动带回岗位 |
-
-搜索范围取决于选中的来源。切换快捷按钮会替换来源选择。可保存一组常用筛选，下次重新查询。试试 `前端开发 React`、`后端 Go -实习`，或在地点栏填 `新加坡`。远程不保证能在中国大陆签约。[中文来源、安装与连接指南](docs/setup.zh-CN.md)
-
-![陈屿的本机求职进度示例](docs/preview-zh.png)
-
-## 可选的社区经验
-
-**[这个岗位真在招吗？](https://fangnster.github.io/applymentor/?lang=zh&check=headcount#/community)** 试试七个求职场景。无需登录即可拿到一句能直接问招聘方的话，也可以只转发问题，不公开自己的经历。
-
-**觉得 JD 不靠谱？** 打开职位详情的「这个岗位，下一步核实什么」。可以只在本机查看建议，也可以主动读取跨雇主汇总。无需登录即可自愿贡献亲身结果，凭码撤回。网络信息可能关联身份。GitHub 发帖仍然公开，单独计数。均无需 AI token。[发送内容与撤回规则](docs/feedback.zh-CN.md) · [公开分享与防骗](docs/community.md)
-
-## 邀请同行练同一道题
-
-[中文重试题](https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0)只打开虚构项目。可以在练习区复制固定链接发给朋友，各自答一次，再到[经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)讨论解法。欢迎带一个反例、一次失败测试或一条搜错的职位反馈。请用虚构数据。
-
-[⭐ 给项目加星](https://github.com/fangnster/applymentor)　[👍 点赞](https://github.com/fangnster/applymentor/discussions/1#discussion-11494747)　[💬 留言反馈](https://github.com/fangnster/applymentor/discussions/1#issue-comment-box)
-
-GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享脱敏经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [参与产品规划](https://github.com/fangnster/applymentor/discussions/2)
-
-保留[运营案例](https://fangnster.github.io/applymentor/?lang=zh&case=retail#/demo/discover)和[首次使用指南](docs/first-application.zh-CN.md)。[中文视频](https://fangnster.github.io/applymentor/tours/zh.html)和[中文动图](docs/tour-zh.gif)演示更名前的运营流程。播放页提供下载与图文步骤。ApplyMentor 原名 ApplyTrellis，仓库已更名为 applymentor。请更新演示收藏并升级旧版本以使用社区搜索。本机数据目录保持兼容。
-
-## 不配密钥能做什么？接入 AI 后有什么不同？
-
-**日常跟踪可以全程使用 0 个 AI token。** 邮箱授权和模型密钥相互独立。配置密钥不会自动读信，也不会替你投递或接受录用。没有回复不会被当成失败。
-
-1. 找到岗位后，系统按本机规则匹配。你决定投不投。实际提交后，在职位里核对材料并登记，阶段转为已申请。
-2. 打开职位 → 申请阶段 → 从通知判断阶段。粘贴一条脱敏通知，适用于 QQ、163、Outlook 和招聘平台私信。摘句仅临时展示。规则会标出匹配词，你核对公司、岗位和时间后确认。含义不清时手动选择。
-3. 使用 Gmail 时，可另行[配置 Google 授权](docs/setup.zh-CN.md)。在外部连接选择职位、主动搜索并关联邮件，再核对主题建议。每次最多 15 封，不持续监控。关联会保存邮件头并暂停默认跟进，正文需另行请求。回执不能代替实际投递版本。
-4. 自己填写时间，保存本机面试安排会推进较早阶段。收到录用和接受录用分开。未通过可根据明确通知确认，撤回、接受和归档由你决定。
-
-| 环节 | 免费基础功能，无需模型 | 接入自己的模型后增加 |
+| 选择工作台 | 直接使用 | 操作说明 |
 | --- | --- | --- |
-| 找职位 | 粘贴国内岗位、查询支持的公开招聘板、按规则核对经历和限制 | 分析匹配理由、风险和待确认问题，每批最多审核五个岗位 |
-| 准备投递 | 本机导入简历、勾选经历、编辑申请材料、检查遗漏、导出 PDF 和 Word | 提取简历要点，按岗位改写简历、求职信和申请短答 |
-| 跟踪进度 | 自行在招聘方网站提交，记录投递版本、状态、面试和下一步 | 按你提供的上下文起草回复和跟进邮件 |
-| 面试陪练 | 按投递材料练习、规则追问、自评、保存并对照上一次回答 | 点评具体回答，提出改进建议和追问 |
+| 猎头工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit) | [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
+| 求职工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) | [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
 
-**API 密钥用于授权，token 是用量单位。** 在本机「模型与预算」填写兼容 OpenAI 的接口地址、模型名称和所需密钥。部分本地模型不需要密钥。
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
-保存配置不会发送简历。选择远程模型后，服务商会收到你确认发送的内容，可能包含完整简历，请先预览、删减。测试连接和实际调用都可能收费。可设日、月用量或费用限额，批量任务需先设限额。实际费用以服务商账单为准。
+以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
 
-[查看功能对照](https://fangnster.github.io/applymentor/?lang=zh#/capabilities) · [密钥与预算中文说明](docs/ai.md#中文速览)
+## 猎头怎么从一段代码找到值得聊的人
 
-**省用量的办法**是先用规则筛选，只对少数值得投的岗位调用模型。假设比较 30 个岗位，仅对 3 个各做一次模型分析，就是 3 次分析请求。实际 token 取决于每次输入和输出长度。长简历、重复改稿和批量任务会叠加。只保存配置、查看提示词、用模板或确认阶段均不消耗模型 token。测试模型可能收费。
+1. 点「新建寻访岗位」，填写岗位要求。比如找推理平台工程师，可以用公开关键词 `KV cache routing` 检索 GitHub 已合并的 PR 或 Crossref 论文，也能打开 arXiv、领英进一步核对。
+2. 点「查看署名和依据」，核对原文，选择署名人，记下还要追问的问题。PR 能说明谁提交了代码，设计分工和上线效果还需核实。
+3. 点「确认人选并加入本岗位」。在人选卡展开「跨项目验证 · 个人贡献验证 · 技术面试验证」，对照其他项目和个人提交，追问“长短请求混在一起时，你怎么测首个 token 的延迟？”，再点「保存本岗位核验」。
+4. 点「生成话术和复核安排」，改好开场白，填下次跟进日期，再点「保存联系记录」。回到「待跟进」就能找到这位人选。联系由你自行决定，系统不会自动发消息。
 
-### 让一次求职经验帮到更多人
+![新版猎头工作台展示示例 PR、顾问核对笔记和三项核验入口](public/recruiter-zh.png)
 
-到[经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)主动加载公开投稿。按最新或讨论数量浏览，在 GitHub 原帖点赞、追问。发帖请保留标题中的 `[Experience]`，写明适用岗位、做法、结果和局限，删去个人及公司信息。GitHub 账号对外可见。
+<details>
+<summary>查看检索词和匹配到的 GitHub 代码贡献</summary>
 
-在「成长 → 经验广场」选一条方法，改写成自己的练习任务。完成后可以回原帖反馈。练习记录不会自动发布。无法访问 GitHub 时仍可用内置示例。社区内容不自动进入匹配规则或模型训练。
-
-## 简历样例
-
-[查看中文简历大图](https://fangnster.github.io/applymentor/examples/resume-zh.png) · [打开 PDF](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [下载 Word](https://fangnster.github.io/applymentor/examples/resume-zh.docx) · [切换中英文样例](https://fangnster.github.io/applymentor/?lang=zh#/examples)
+![用公开关键词为推理平台工程师岗位查找已合并的代码贡献](docs/sourcing-zh.png)
 
 </details>
 
+## 求职者怎么从搜岗位走到面试
+
+**搜索和收藏。** 点「香港 · 信用分析师」和「联网搜职位」，核对公司与岗位后点「收藏职位」。支持搜索 LinkedIn、香港 JobsDB，以及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉公开信息。只有列表的结果会标成线索。职位可能重复或滞后，请在原站确认是否仍在招聘。
+
+![香港信用分析师搜索页面，展示 LinkedIn 和 JobsDB 虚构结果及收藏入口](docs/discovery-zh.png)
+
+**逐项对照经历。** 已有岗位时，点「粘贴职位」，放入正文、截图或支持的公开链接。在「简历与数据」保存简历底稿，展开「值得投吗？」里的职责，核对岗位和简历原句。确实做过但没写进简历的事，可以用「补充经历」记下来，原底稿保持不变。
+
+![本机区分有直接依据的固收研究和仍需核实的离岸债研究经历](docs/preview-zh.png)
+
+**准备投递和面试。** 在「我的职位」打开收藏，点「修改简历」编辑岗位专用副本，可打印成 PDF。自行到原站申请，回来在「投递跟踪」手动更新进度和跟进日期。点「面试准备」，按岗位练习和复盘。
+
+<details>
+<summary>查看信用分析师如何练习回答现金流问题</summary>
+
+![新版面试准备页面，包含信用分析师练习题和虚构回答](docs/practice-zh.png)
+
+</details>
+
+[简明使用说明](docs/seeker.zh-CN.md) · [免安装单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh) · [中文简历样例](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [可编辑 Word 样例](https://fangnster.github.io/applymentor/examples/resume-zh.docx)
+
+## 哪些数据留在本机，什么时候需要 AI
+
+| 场景 | 使用与数据说明 |
+| --- | --- |
+| 网页版保存 | 求职记录保存在浏览器本地存储，猎头资料保存在 IndexedDB。不同浏览器、网页版与本机副本之间不会自动同步。清理数据、换设备前请导出备份，备份文件未加密。 |
+| 联网检索 | 求职搜索把职位词、地点和所选网站发给 Parallel，读取职位时会发送公开网址。猎头检索使用公开关键词和成果链接。请去掉客户机密，原站可能限流或要求登录。 |
+| 不配 AI 密钥 | 可以收藏职位、对照经历、准备联系话术、记录进度和练习面试。截图在浏览器本机识别，网页版首次识图需联网加载资源。单文件版可离线处理正文和截图，实时搜索需要网络。 |
+| 求职网页版可选 AI | 在「AI 设置」填自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，可分析匹配、起草英文摘要、点评面试回答。预览并确认的文本直接发送到服务商，可能收费。刷新或关页后密钥清除。 |
+| 源码安装版 | 另有本机记录、可选 Google 连接和模型预算。邮件需单独授权，配置模型密钥不会开通邮箱读取权限。[本机配置](docs/setup.zh-CN.md) · [模型与预算](docs/ai.md#中文速览) |
+
+## 交流与支持
+
+[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)
+
+GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资料、简历和密钥。[了解自愿反馈的工作方式](docs/feedback.zh-CN.md)
+
+千里策免费开源。你可以自愿一次性赞助项目维护，不会自动续费。
+
+**中英双语面试复盘卡 · 感谢礼预览**　海外赞助开放后，我们会把完整版作为一次性赞助的感谢礼。目前仅供预览。
+
+[查看赞助说明和大图](https://fangnster.github.io/applymentor/support-zh.html#preview)
+
+<img src="public/review-card-preview.png" width="520" alt="45 秒重答练习节选。10 秒讲任务与限制，20 秒讲行动与取舍，15 秒讲结果与边界。" />
+
 ## 在自己电脑上使用
 
-从源码启动后，点「联网求职」进入相同工作台。运行 `npm run build` 也会生成可单独打开的 `dist/ApplyMentor.html`。
+运行 `npm run build` 也会生成可单独打开的 `dist/ApplyMentor.html`。
 
 从 [GitHub 发布页](https://github.com/fangnster/applymentor/releases) 下载源码并解压。本版提供开源代码和免安装求职网页，不发布桌面安装包。请勿使用其他账号提供的安装程序。
 
 在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
-
-已有 Git 克隆可运行 `git remote set-url origin https://github.com/fangnster/applymentor.git`。旧版社区搜索请升级。[社区冷启动计划](docs/community-pilot.zh-CN.md)
 
 也可直接从 GitHub 安装。
 
@@ -155,10 +88,10 @@ cd applymentor
 bash start.sh
 ```
 
-启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/start`。公开演示不能访问你的本机工作台。
+启动后在浏览器输入 `http://127.0.0.1:8765/?lang=zh#/start`。网页版与本机服务各自保存记录。
 
 - **国内职位**。进入「职位 → 添加职位」，粘贴有权使用的招聘内容。把职位、公司、工作地点和链接各写一行，点击「从描述补全空栏」，核对后再保存。无需提供招聘平台密码。
-- **海外职位**。「找新职位」支持按需查询 [45 个公开来源（含中文社区，英文说明）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
+- **海外职位**。「找新职位」支持按需查询 [公开来源列表（英文）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
 [本地配置](docs/setup.zh-CN.md) · [中文资源库](https://fangnster.github.io/applymentor/?lang=zh#/library)
@@ -171,11 +104,11 @@ bash start.sh
 
 ## 测试与打包
 
-在已安装 `requirements.txt` 的 Python 环境中运行以下命令。
+[查看最新自动检查](https://github.com/fangnster/applymentor/actions/workflows/ci.yml)。在已安装 `requirements.txt` 的 Python 环境中运行以下命令。
 
 ```sh
-python -m pytest -q
 npm ci && npm test && npm run build
+python -m pytest -q
 npx playwright install chromium
 npm run e2e
 python scripts/release.py
@@ -187,14 +120,14 @@ python scripts/release.py
 python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMentor.zip
 ```
 
-压缩包仅收录[白名单](scripts/release-files.txt)内的文件。检查会拦截缺失项、符号链接、清单外已跟踪文件及部分密钥、邮箱和本机路径。清单外未跟踪文件不会打包。推送前务必在本机检查私密词表，并人工核对暂存内容、历史、元数据、截图和[中文动图](docs/tour-zh.gif)每一帧。自动检测无法识别所有个人信息或画面文字。持续集成仅使用公开规则。
+压缩包仅收录[白名单](scripts/release-files.txt)内的文件。检查会拦截缺失项、符号链接、清单外已跟踪文件及部分密钥、邮箱和本机路径。清单外未跟踪文件不会打包。推送前务必在本机检查私密词表，并人工核对暂存内容、历史、元数据、截图和动图每一帧。自动检测无法识别所有个人信息或画面文字。持续集成仅使用公开规则。
 
-## 托管公开演示
+## 托管网页版
 
-在仓库 Pages 设置中选择 GitHub Actions，核对分支后手动运行 **Static demo**。工作流检查输入，将仓库地址写入构建，仅部署 `dist`。在生成的网址后添加 `#/demo` 即可体验。公开演示会显示仓库地址。请保持 Python 服务私有，勿把密钥写入 Vite 环境变量。
+在仓库 Pages 设置中选择 GitHub Actions，核对分支后手动运行 **Static demo**。工作流检查输入，将仓库地址写入构建，仅部署 `dist`。部署后分别打开 `?lang=zh#/web-recruit` 和 `?lang=zh#/web-seeker`，检查中英文切换。网页版会显示仓库地址。请保持 Python 服务私有，勿把密钥写入 Vite 环境变量。
 
 [参与贡献（英文）](CONTRIBUTING.md) · [更新记录（英文）](CHANGELOG.md) · [发布清单（英文）](docs/launch.md) · [Career-Ops 对比测试计划（英文）](docs/benchmark.md) · [MIT 许可](LICENSE)
 
-[测试范围与限制（英文）](docs/verification.md)
+[历史测试与限制（英文）](docs/verification.md)
 
 随附的 Noto Sans SC 字体按 [SIL OFL 1.1](server/fonts/OFL.txt) 分发。

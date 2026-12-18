@@ -7,88 +7,91 @@
     <meta name="robots" content="noindex" />
     <title>Support ApplyMentor</title>
     <link rel="icon" href="./mark.svg" />
-    <style>
-      body {
-        max-width: 34rem;
-        margin: 2rem auto;
-        padding: 0 1.25rem;
-        font: 1.05rem/1.6 system-ui;
-        color: #182537;
-        background: #f5f8fb;
-      }
-      nav {
-        display: flex;
-        justify-content: space-between;
-      }
-      a {
-        color: #174dab;
-      }
-      main {
-        margin-top: 1.5rem;
-        background: white;
-        padding: 1.3rem;
-        border: 1px solid #dce3eb;
-        border-radius: 16px;
-      }
-      h1 {
-        font-size: 1.55rem;
-        margin: 0;
-      }
-      img {
-        display: block;
-        width: min(100%, 300px);
-        height: auto;
-        margin: auto;
-      }
-      small {
-        display: block;
-        margin-top: 1rem;
-      }
-      .button {
-        display: inline-block;
-        padding: 0.55rem 0.9rem;
-        border-radius: 0.5rem;
-        background: #194ca2;
-        color: white;
-        text-decoration: none;
-      }
-    </style>
+    <link rel="stylesheet" href="./support.css" />
   </head>
   <body>
     <nav>
-      <a href="./?lang=en">← ApplyMentor</a
-      ><a href="./support-zh.html">简体中文</a>
+      <a class="brand" href="./?lang=en"
+        ><img src="./mark.svg" width="30" height="30" alt="" />ApplyMentor</a
+      >
+      <a lang="zh" href="./support-zh.html">简体中文</a>
     </nav>
     <main>
       <h1>Support ApplyMentor</h1>
       <p>
-        A voluntary one-time contribution helps maintain ApplyMentor.
-        There is no recurring charge. The software is free and open source.
+        A voluntary one-time contribution helps maintain ApplyMentor. There is
+        no recurring charge. The software is free and open source.
       </p>
-      <h2>Alipay</h2>
+      <div class="columns">
+        <section id="preview">
+          <p class="label">Thank-you gift preview</p>
+          <h2>Bilingual Interview Review Card</h2>
+          <p>
+            Pick a follow-up question you struggled with. Write down a few cues,
+            then try again in 45 seconds. The full six-page PDF is fillable and
+            printable.
+          </p>
+          <p class="notice">
+            When international sponsorship opens, we’ll offer the full card as a
+            thank-you for a one-time contribution. For now, only the preview is
+            available.
+          </p>
+          <figure>
+            <a
+              href="./review-card-preview.png"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <img
+                src="./review-card-preview.png"
+                width="1106"
+                height="1060"
+                alt="45-second rehearsal excerpt. Spend 10 seconds on context, 20 on your decision and 15 on the outcome and its limits."
+              />
+            </a>
+            <figcaption>
+              Page 3 excerpt · Rehearse a 45-second answer
+              <a
+                href="./review-card-preview.png"
+                target="_blank"
+                rel="noreferrer"
+                >Enlarge preview ↗</a
+              >
+            </figcaption>
+          </figure>
+        </section>
+        <section>
+          <h2>Alipay</h2>
+          <p>
+            If you use Alipay, scan the code in the app. On the same phone, save
+            the image and select it from the scanner’s photo album. Choose your
+            own amount.
+          </p>
+          <img class="qr" src="./alipay.png" alt="Alipay receiving QR code" />
+          <p>
+            <a
+              class="button"
+              download="ApplyMentor-Alipay.png"
+              href="./alipay.png"
+              >Save QR code</a
+            >
+          </p>
+          <small
+            >Check the recipient and amount before confirming. Alipay may show
+            account details to both parties. This page does not process
+            payments. Never send a payment code, password or verification code
+            to anyone.</small
+          >
+        </section>
+      </div>
+    </main>
+    <footer>
       <p>
-        If you use Alipay, scan the code in the app. On the same phone, save the
-        image and select it from the scanner’s photo album. Choose your own
-        amount.
-      </p>
-      <img src="./alipay.png" alt="Alipay receiving QR code" />
-      <p>
-        <a class="button" download="ApplyMentor-Alipay.png" href="./alipay.png"
-          >Save QR code</a
+        No Alipay? A GitHub star or a reproducible bug report also helps.
+        <a href="https://github.com/fangnster/applymentor" rel="noreferrer"
+          >GitHub ↗</a
         >
       </p>
-      <small
-        >Check the recipient and amount before confirming. Alipay may show
-        account details to both parties. This page does not process payments.
-        Never send a payment code, password or verification code to
-        anyone.</small
-      >
-    </main>
-    <p>
-      No Alipay? A GitHub star or a reproducible bug report also helps.
-      <a href="https://github.com/fangnster/applymentor" rel="noreferrer"
-        >GitHub ↗</a
-      >
-    </p>
+    </footer>
   </body>
 </html>

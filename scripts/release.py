@@ -15,12 +15,16 @@ MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang i
 MEDIA["docs/preview-zh.png"] = MEDIA["docs/preview.png"]
 MEDIA["docs/tour-zh.gif"] = b"GIF8"
 for lang in ("zh", "en"):
+    for screen in ("practice", "sourcing"):
+        MEDIA[f"docs/{screen}-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/recruiter-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/tours/{lang}.mp4"] = b"ftyp"
     for step in range(1, 8):
         MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
+MEDIA["public/review-card-preview.png"] = MEDIA["docs/preview.png"]
 REVIEWED = {
+    "public/review-card-preview.png": "e735ca6f9584bcb0a31c4928af3fc536857df8c1477003b45482cbe2754a4e13",
     "public/alipay.png": "3df9a8ea4d1b4ad04e29f5fe659eeeab47d2727ac43e28d1120de509accc3750",
     "public/examples/resume-en.docx": "5817e5159028199ff3461484ee06f8b54f006b39d262f52998a4505b51cf9c60",
     "public/examples/resume-en.pdf": "3b9fabcd22cefef37ef3ff1f5d498b0aac0592e0a68b8ac6caff6bd06cafa03a",

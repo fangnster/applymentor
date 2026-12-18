@@ -1,0 +1,50 @@
+import { useEffect, useState } from "react";
+
+// The inline shell handles the first network request. Keep its visual treatment
+// while the seeker chunk or the recruiter's browser storage is opening.
+export function Opening({
+  zh,
+  hiring = false,
+  failed = false,
+}: {
+  zh: boolean;
+  hiring?: boolean;
+  failed?: boolean;
+}) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (failed) return;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [failed]);
+  const retry = new URL(location.href);
+  retry.searchParams.set("retry", String(Date.now()));
+  const title = hiring
+    ? zh
+      ? "猎头工作台"
+      : "Recruiter workspace"
+    : zh
+      ? "求职工作台"
+      : "Job seeker workspace";
+  const message = failed
+    ? zh
+      ? "工作台加载失败，请检查网络后重试。"
+      : "Could not load the workspace. Check your connection and retry."
+    : slow
+      ? zh
+        ? "仍在准备工作台，可以继续等待或重新加载。"
+        : "Still opening the workspace. You can wait or reload."
+      : zh
+        ? "正在准备工作台…"
+        : "Opening your workspace…";
+  return (
+    <div className="am-boot">
+      <strong>{title}</strong>
+      {!failed && <div role="progressbar" aria-label={message} />}
+      <p role="status">{message}</p>
+      {(failed || slow) && (
+        <a href={retry.href}>{zh ? "重新加载当前页面" : "Reload this page"}</a>
+      )}
+    </div>
+  );
+}

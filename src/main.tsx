@@ -50,7 +50,12 @@ import { normalizeInterviews } from "./Interviews";
 import AI from "./AI";
 import Connections from "./Connections";
 import Recruiter, { StartWorkspace, lastWorkspace } from "./Recruiter";
-const WebSeeker = React.lazy(() => import("./WebSeeker"));
+import { Opening } from "./Opening";
+const WebSeeker = React.lazy<typeof import("./WebSeeker").default>(() =>
+  import("./WebSeeker").catch(() => ({
+    default: ({ zh }: { zh: boolean }) => <Opening zh={zh} failed />,
+  })),
+);
 const pages = ["today", "jobs", "applications", "profile", "growth"],
   icons = [House, BriefcaseBusiness, Columns3, UserRound, Sprout];
 const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
@@ -179,7 +184,7 @@ function Root() {
   if (route === "try" || (route === "start" && !local)) return <Site {...props}/>;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
   if (route === "web-seeker")
-    return <React.Suspense fallback={<p>{t("Loading…", "加载中…")}</p>}><WebSeeker zh={zh} toggle={props.toggle} /></React.Suspense>;
+    return <React.Suspense fallback={<Opening zh={zh} />}><WebSeeker zh={zh} toggle={props.toggle} /></React.Suspense>;
   if (route === "web-recruit" || route === "demo-recruit" || (route === "recruit" && local))
     return (
       <Recruiter

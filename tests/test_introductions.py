@@ -33,8 +33,10 @@ def test_readme_destinations_and_media(lang):
     assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
-    assert f"docs/tour{suffix}.gif" in links
-    assert f"https://fangnster.github.io/applymentor/tours/{lang}.html" in links
+    for screen in ("practice", "sourcing"):
+        assert f"docs/{screen}-{lang}.png" in links
+    assert not any("/tours/" in link or "#/demo" in link or link.endswith(".gif") for link in links)
+    assert "0.3.0-preview.8" not in text
     for link in links:
         url = urlsplit(link)
         assert url.hostname != "127.0.0.1"
@@ -97,9 +99,30 @@ def test_support_page_language_and_download(lang, other):
     assert page.html["lang"].split("-")[0] == lang
     links = {a["href"] for a in page.select("nav a")}
     assert {f"./?lang={lang}", f"./support-{other}.html"} <= links
-    assert page.img["src"] == page.select_one("a[download]")["href"] == "./alipay.png"
+    assert page.select_one("img.qr")["src"] == page.select_one("a[download]")["href"] == "./alipay.png"
     assert (public / "alipay.png").read_bytes().startswith(b"\x89PNG")
     assert not page.select("script, form, iframe")
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_sponsorship_preview_is_local_and_bilingual(lang):
+    zh = lang == "zh"
+    public = ROOT / "public"
+    page = BeautifulSoup((public / f"support-{lang}.html").read_text(), "html.parser")
+    preview = page.select_one("#preview")
+    image = preview.select_one("figure img")
+    assert image["src"] == "./review-card-preview.png"
+    assert image["alt"] and all(link["href"] == image["src"] for link in preview.select("a"))
+    assert (public / image["src"]).read_bytes().startswith(b"\x89PNG")
+    assert (public / page.select_one('link[rel="stylesheet"]')["href"]).is_file()
+    gift = "感谢礼" if zh else "thank-you"
+    assert gift in preview.get_text().lower()
+    assert not page.select('a[href$=".pdf"], object, embed')
+    url = f"https://fangnster.github.io/applymentor/support-{lang}.html"
+    assert url in (ROOT / ".github/FUNDING.yml").read_text()
+    readme = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
+    assert gift in readme.lower() and url + "#preview" in readme
+    assert 'src="public/review-card-preview.png"' in readme
 
 
 @pytest.mark.parametrize("lang", ["en", "zh"])
@@ -124,6 +147,10 @@ def test_public_guide_discovery_and_visible_answers():
     base = "https://fangnster.github.io/applymentor/"
     home = BeautifulSoup((dist / "index.html").read_text(), "html.parser")
     assert home.select_one('link[rel="canonical"]')["href"] == base
+    assert home.select_one('#startup [role="progressbar"]')
+    assert not home.select('head link[rel="stylesheet"]')
+    standalone = (dist / "ApplyMentor.html").read_text()
+    assert standalone.index('role="progressbar"') < 10000
     product = json.loads(home.select_one('script[type="application/ld+json"]').string)
     assert product["@id"] == base + "#software"
     sitemap = ET.parse(dist / "sitemap.xml")

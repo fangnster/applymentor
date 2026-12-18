@@ -4,11 +4,11 @@
 
 ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
-[Try the fictional recruiter demo](https://fangnster.github.io/applymentor/recruit-en.html) · [Source](https://github.com/fangnster/applymentor)
+[Open the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html) · [Source](https://github.com/fangnster/applymentor)
 
 千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
 
-[试用虚构猎头岗位](https://fangnster.github.io/applymentor/recruit-zh.html) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
+[打开猎头工作台](https://fangnster.github.io/applymentor/recruit-zh.html) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
 
 ## For engineering articles
 
@@ -16,23 +16,23 @@ Keep the article’s original subject. If an example helps, use one fictional de
 
 ## Recruiter walkthrough
 
-Invite a technical recruiter to try one sample role. Ask which source they chose, what they would verify and whether they could reopen the saved follow-up. Use voluntary feedback and record its denominator.
+Invite a technical recruiter to enter one role without confidential details. Ask which source they chose, what they would verify and whether they could reopen the saved follow-up. Use voluntary feedback and record its denominator.
 
 ## Job seeker communities
 
-Invite engineers already comparing mainland and cross-border roles. Start with one technical task. Share the fixed retry link after practice. Invite a counterexample or a reproducible search failure with fictional inputs. Ask permission before quoting anyone. Mark corrected cases in release notes and add regression tests.
+Invite engineers already comparing mainland and cross-border roles. Start with one technical task. Share the public job search guide after practice. Invite a counterexample or a reproducible search failure with fictional inputs. Ask permission before quoting anyone. Mark corrected cases in release notes and add regression tests.
 
 For the first ten voluntary walkthroughs, record how many people found one plausible role, rejected an ineligible one, saved evidence, repeated practice within seven days and voluntarily shared an exercise. Report the denominator and unanswered follow-ups. Ask where installation or network access failed. Fix the most common failure first. No background tracking, rewards for stars or automated outreach.
 
 ## Before release
 
 - Review the entire public tree and history for secrets, account metadata, local paths and personal records. Use a clean public history if needed. Verify license notices, private reporting availability, installation from scratch, tests, dependency inventory and recovery instructions.
-- Review the captioned 49-second walkthrough using only fictional inputs. Show one requirement, its supporting evidence, a gap and a manual review. Inspect each frame and file metadata. State actual storage boundaries, network dependencies and limitations.
+- Check the current English and Chinese screenshots using only fictional inputs. Show one requirement, its supporting evidence, a gap and a manual review. Inspect each frame and file metadata. State actual storage boundaries, network dependencies and limitations.
 - Prepare tagged release notes, a reproducible setup command, screenshots with alt text and links to contribution and security guidance. Obtain publication authorization before pushing or posting.
 
 ## Campaign
 
-Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Try a fictional recruiting assignment. What would you want to verify before the first call?” Include the verified release link.
+Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Start with a role you can describe without client details. What would you want to verify before the first call?” Include the verified release link.
 
 Days 1–3 adapt the walkthrough for developer and bilingual job-search communities that permit project posts. Disclose maintainer affiliation. Follow each community's rules. Avoid bulk messages and requests for artificial stars.
 
@@ -53,7 +53,7 @@ Record independent completion, elapsed time, confusion and confidence by task. P
 
 ## Release desk
 
-Verify both campaign links before posting. Check brand and domain availability before a public announcement. Enable private vulnerability reporting. Set the repository website to the demo, upload [the social preview](social.png), and pin the repository on the maintainer profile. Use the approved account nickname and GitHub-provided private commit address. Inspect both author and committer metadata before pushing any history.
+Verify both campaign links before posting. Check brand and domain availability before a public announcement. Enable private vulnerability reporting. Set the repository website to the product homepage, upload [the social preview](social.png), and pin the repository on the maintainer profile. Use the approved account nickname and GitHub-provided private commit address. Inspect both author and committer metadata before pushing any history.
 
 Suggested description
 
@@ -63,11 +63,11 @@ Suggested topics
 
 `job-search` `job-tracker` `resume` `interview-preparation` `local-first` `career` `ai-agent`
 
-Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English player](https://fangnster.github.io/applymentor/tours/en.html) and [Chinese player](https://fangnster.github.io/applymentor/tours/zh.html). Make platform limitations, manual steps and optional network services visible.
+Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English homepage](https://fangnster.github.io/applymentor/?lang=en) and [Chinese homepage](https://fangnster.github.io/applymentor/?lang=zh). Make platform limitations, manual steps and optional network services visible.
 
 ### Job seeker directories
 
-ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en#/demo).
+ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker workspace](https://fangnster.github.io/applymentor/?lang=en#/web-seeker).
 
 ### Measurement
 
