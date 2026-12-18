@@ -61,13 +61,15 @@ export function fileKind(file: string) {
 }
 const aiSignal =
   /(?:co-authored-by:\s*(?:claude|copilot|codex|gemini|chatgpt)\b|\bai assistance was used\b|\b(?:generated|assisted) (?:by|with) (?:claude|copilot|codex|gemini|chatgpt)\b)/i;
-export async function publicJSON(url: string) {
+export async function publicJSON(url: string, signal?: AbortSignal) {
   const r = await fetch(url, {
     credentials: "omit",
     referrerPolicy: "no-referrer",
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.timeout(15000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+      : AbortSignal.timeout(15000),
   });
   if (!r.ok) {
     const reset = Number(r.headers.get("x-ratelimit-reset")) * 1000;

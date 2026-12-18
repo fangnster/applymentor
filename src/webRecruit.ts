@@ -297,6 +297,7 @@ export async function searchPublic(
   kind: "paper" | "pr",
   query: string,
   repo: string,
+  signal?: AbortSignal,
 ) {
   if (!query.trim() || query.length > 160) throw Error("query");
   if (kind === "pr") {
@@ -312,6 +313,7 @@ export async function searchPublic(
     const data = await publicJSON(
       "https://api.github.com/search/issues?" +
         new URLSearchParams({ q, per_page: "12" }),
+      signal,
     );
     return data.items
       .filter(
@@ -338,6 +340,7 @@ export async function searchPublic(
         rows: "12",
         select: "DOI,title,author,published",
       }),
+    signal,
   );
   return data.message.items.flatMap((v: any) => {
     if (

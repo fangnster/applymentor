@@ -63,14 +63,24 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
   function bucket(j: Hit) {
     return j.listUrl ? 2 : j.related ? 1 : 0;
   }
+  function selectTab(n: number) {
+    choseView.current = true;
+    setTab(n);
+  }
   function bestTab(rows: Hit[]) {
     setTab(rows.length ? Math.min(...rows.map(bucket)) : 0);
   }
   const [only, setOnly] = useState(""),
     [days, setDays] = useState(0);
+  const [waiting, setWaiting] = useState<string[]>([]);
+  const [stopped, setStopped] = useState(false);
+  const choseView = useRef(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   function reset() {
+    choseView.current = false;
+    setStopped(false);
+    setWaiting([]);
     active.current?.abort();
     active.current = null;
     setBusy(false);
@@ -90,14 +100,30 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
+    setStopped(false);
+    setWaiting(more ? ["脉脉"] : available.filter((n) => !site || n === site));
+    function display(next: SearchResult) {
+      setResult(next);
+      if (!more && !choseView.current) bestTab(next.hits);
+    }
     const timer = setTimeout(() => controller.abort(), 40000);
     try {
       const response =
         more && result
           ? await extendMaimai(result, term, city, controller.signal)
-          : await searchBoards(term, city, site, controller.signal);
+          : await searchBoards(
+              term,
+              city,
+              site,
+              controller.signal,
+              (partial, pending) => {
+                if (active.current !== controller) return;
+                setWaiting(pending);
+                if (partial.hits.length) display(partial);
+              },
+            );
       if (active.current !== controller) return;
-      setResult(response);
+      display(response);
       if (response.hits.length) {
         const latest = { term, city, site, time: Date.now(), result: response };
         if (remember(latest)) setCache(latest);
@@ -107,7 +133,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
         setDays(0);
         if (only) setOnly("脉脉");
         bestTab(response.hits.filter((j) => boardName(j) === "脉脉"));
-      } else bestTab(response.hits);
+      }
     } catch (err) {
       if (active.current === controller)
         setProblem(
@@ -170,6 +196,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
   };
   function save(hit: Hit) {
     const { title, company, city, url, summary, english, topic } = hit;
+    choseView.current = true;
     onSave({
       title,
       company,
@@ -239,7 +266,11 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
           </select>
           <button className="primary" type="submit" disabled={busy}>
             {busy ? (
-              t("Searching…", "搜索中…")
+              jobs.length ? (
+                t(jobs.length + " shown ↓", "已显示 " + jobs.length + " 条 ↓")
+              ) : (
+                t("Searching…", "搜索中…")
+              )
             ) : result ? (
               <>
                 <RefreshCw />
@@ -391,14 +422,15 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
       {busy && (
         <div role="status" className="ws-row ws-card ws-count">
           <span>
-            {t(
-              "Checking public listings. This can take about 30 seconds.",
-              "正在核对公开职位，可能需要约 30 秒。",
-            )}
+            {!!result?.hits.length &&
+              t("Results ready to save · ", "可先收藏 · ")}
+            {t("Checking ", "正在查 ")}
+            {waiting.map(label).join(t(", ", "、"))}…
           </span>
           <button
             onClick={() => {
               if (!result) return reset();
+              setStopped(true);
               active.current?.abort();
               active.current = null;
               setBusy(false);
@@ -407,6 +439,14 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
             {t("Cancel", "取消搜索")}
           </button>
         </div>
+      )}
+      {stopped && (
+        <small role="status">
+          {t(
+            "Stopped. Showing results so far.",
+            "已停止搜索，仅显示已返回的结果。",
+          )}
+        </small>
       )}
       {problem && (
         <div role="alert">
@@ -444,8 +484,10 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
           )}
           {result.rateLimited && (
             <p className="ws-unavailable" role="status">
-              {t("Some requests were rate limited. These results are partial. Use the original sites above or try a single source later.",
-                "部分请求被限流，结果可能不全。可点上方「原站核对」，或稍后单选一个平台再搜。")}
+              {t(
+                "Some requests were rate limited. These results are partial. Use the original sites above or try a single source later.",
+                "部分请求被限流，结果可能不全。可点上方「原站核对」，或稍后单选一个平台再搜。",
+              )}
             </p>
           )}
           {result.unavailable.length > 0 && (
@@ -461,14 +503,17 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
             <>
               <div className="ws-row ws-count">
                 <div className="ws-tools">
-                  <button aria-pressed={tab === 0} onClick={() => setTab(0)}>
+                  <button aria-pressed={tab === 0} onClick={() => selectTab(0)}>
                     {t("Title matches", "直接匹配")} · {groups[0].length}
                   </button>
-                  <button aria-pressed={tab === 1} onClick={() => setTab(1)}>
+                  <button aria-pressed={tab === 1} onClick={() => selectTab(1)}>
                     {t("Related", "相关岗位")} · {groups[1].length}
                   </button>
                   {market && result.hits.some((h) => h.listUrl) && (
-                    <button aria-pressed={tab === 2} onClick={() => setTab(2)}>
+                    <button
+                      aria-pressed={tab === 2}
+                      onClick={() => selectTab(2)}
+                    >
                       {t("List only", "仅列表线索")} · {groups[2].length}
                     </button>
                   )}
@@ -482,6 +527,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
                       )}
                       value={only}
                       onChange={(e) => {
+                        choseView.current = true;
                         const value = e.target.value;
                         setOnly(value);
                         setDays(0);
@@ -508,6 +554,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
                     disabled={!hasDates}
                     value={days}
                     onChange={(e) => {
+                      choseView.current = true;
                       const limit = Number(e.target.value);
                       setDays(limit);
                       const next = result.hits.filter(
@@ -550,7 +597,7 @@ export function LiveJobs({ t, onSave, isSaved }: Props) {
                   "仅含公开列表可见的岗位。发布时间按索引日期与原页标注估算，是否仍在招请以原站为准。",
                 )}
               </small>
-              {jobs.length === 0 && (
+              {!busy && jobs.length === 0 && (
                 <div className="ws-card">
                   <h3>{t("No matches in this view", "当前筛选下暂无结果")}</h3>
                   <p>

@@ -234,7 +234,7 @@ test("search both boards, deduplicate, filter, save in place and load requiremen
   await button(p, "联网搜职位").click();
   const cards = p.locator(".ws-job");
   await expect(cards).toHaveCount(2);
-  await expect(cards.first()).toContainText("Demo Bank");
+  await expect(cards.filter({hasText:"Demo Bank"})).toHaveCount(1);
   await p.getByLabel("发布时间").selectOption("1");
   await expect(cards).toHaveCount(1);
   await p.getByLabel("发布时间").selectOption("0");
@@ -251,13 +251,15 @@ test("search both boards, deduplicate, filter, save in place and load requiremen
   await expect(p.locator(".ws-brief")).toContainText("commercial borrowers");
   await expect(p.locator(".ws-brief")).not.toContainText("Not part");
   await expect(p.getByLabel("跟进记录")).toHaveValue("PRIVATE-NOTE");
-  expect(calls).toHaveLength(2);
+  expect(calls).toHaveLength(3);
   expect(calls.join("")).not.toMatch(/PRIVATE|ref=abc|tracking/);
-  expect(JSON.parse(calls[0]).params.arguments.urls).toEqual([
+  const lists = calls.slice(0, 2).map(call => JSON.parse(call).params.arguments.urls);
+  expect(lists.map(batch => batch.length).sort()).toEqual([1,2]);
+  expect(lists.flat().sort()).toEqual([
     "https://hk.linkedin.com/jobs/credit-analyst-jobs",
     "https://hk.jobsdb.com/credit-analyst-jobs",
     "https://hk.jobsdb.com/credit-analyst-jobs?sortmode=ListedDate",
-  ]);
+  ].sort());
   await p.reload();
   await p.locator("nav button").nth(1).click();
   await expect(p.locator(".ws-saved")).toHaveCount(2);
@@ -458,7 +460,7 @@ test("optional connectivity check, cached results, transfer and merge", async ({
   expect(merged.resume).toBe("Current master");
   expect(merged.jobs).toHaveLength(2);
   expect(merged.jobs[1].note).toBe("");
-  expect(replies).toBe(4);
+  expect(replies).toBe(5);
 });
 
 test("desktop launcher and full workspace lead to the same online job records", async ({
@@ -599,8 +601,12 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await expect(p.getByLabel("工作地点")).toHaveValue("上海");
   await button(p, "联网搜职位").click();
   await expect(button(p, "重新搜索")).toBeVisible();
-  expect(calls).toHaveLength(4);
-  expect(calls.find((c) => c.urls).urls[0]).toContain(
+  expect(calls).toHaveLength(6);
+  const batches = calls.filter(c => c.urls).map(c => c.urls);
+  expect(batches).toHaveLength(4);
+  for (const urls of batches)
+    expect(new Set(urls.map(url => new URL(url).hostname)).size).toBe(1);
+  expect(batches.flat().find(url => url.includes("linkedin.com"))).toContain(
     "keywords=Data+Analyst&location=Shanghai",
   );
   const cards = p.locator(".ws-job");
@@ -629,7 +635,7 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await expect(p.getByLabel("发布时间")).toBeDisabled();
   await p.locator("nav button").nth(1).click();
   await expect(p.locator(".ws-saved")).toHaveCount(4);
-  expect(calls).toHaveLength(4);
+  expect(calls).toHaveLength(6);
 });
 test("OpenAI and Claude use separate protocols, approved preview only, no shared secrets", async ({
   page: p,
@@ -863,3 +869,84 @@ test("partial domestic throttling is visible alongside usable results",async({pa
   await expect(p.getByText(/部分请求被限流/)).toBeVisible();
   await expect(p.locator(".ws-job").first()).toContainText("示例公司");
 })
+
+test("a slower board cannot block saving, override a filter or revive cancelled jobs", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  let gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await p.route(service, async (route) => {
+    const { urls } = route.request().postDataJSON().params.arguments;
+    const slow = urls[0].includes("jobsdb");
+    if (slow) await gate;
+    await route.fulfill({
+      body: packets(
+        urls.map((url) => ({
+          url,
+          acquired_at: time,
+          full_content: slow ? listJD : listLI,
+        })),
+      ),
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  await expect(p.getByText(/正在查 JobsDB/)).toBeVisible();
+  await expect(p.locator(".ws-unavailable")).toHaveCount(0);
+  await button(p, "收藏职位").click();
+  await p.getByLabel("筛选搜索结果来源").selectOption("LinkedIn");
+  release();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  await expect(p.getByLabel("筛选搜索结果来源")).toHaveValue("LinkedIn");
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  await p.getByLabel("筛选搜索结果来源").selectOption("");
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await button(p, "重新搜索").click();
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  await button(p, "取消搜索").click();
+  release();
+  await expect(p.getByText(/已停止搜索/)).toBeVisible();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await button(p, "上海 · 数据分析师").click();
+  await expect(p.locator(".ws-job")).toHaveCount(0);
+});
+
+test("mainland queue caps parallel requests and cancels queued work", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  const seen: string[] = [];
+  await p.route(service, async (route) => {
+    const { name, arguments: a } = route.request().postDataJSON().params;
+    seen.push(name === "web_search" ? "index" : new URL(a.urls[0]).hostname);
+    await gate;
+    await route.fulfill({ body: packets([]) });
+  });
+  await p.goto(web);
+  await button(p, "上海 · 数据分析师").click();
+  await button(p, "联网搜职位").click();
+  await expect.poll(() => seen.length).toBe(4);
+  expect(seen.sort()).toEqual([
+    "h3.maimai.cn",
+    "index",
+    "index",
+    "www.liepin.com",
+  ]);
+  await button(p, "取消搜索").click();
+  release();
+  await p.getByLabel("职位来源", { exact: true }).selectOption("LinkedIn");
+  await button(p, "联网搜职位").click();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  expect(seen.slice(4)).toEqual(["www.linkedin.com"]);
+  await expect(p.locator(".ws-unavailable")).toContainText("LinkedIn");
+  await expect(p.locator(".ws-unavailable")).not.toContainText("猎聘");
+});

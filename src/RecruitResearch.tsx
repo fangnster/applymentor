@@ -6,7 +6,7 @@ import {
   samePaperTitle,
   supportingChange,
 } from "./webRecruit";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./common";
 import {
   linkedInProfile,
@@ -19,6 +19,8 @@ import {
 } from "./recruiting";
 
 type T = (en: string, zh: string) => string;
+type Source = "paper" | "pr";
+const platform = (method: Source) => (method === "pr" ? "GitHub" : "Crossref");
 type Work = {
   source: string;
   title: string;
@@ -26,6 +28,8 @@ type Work = {
   authors: string[];
   date: string | null;
 };
+const workSource = (work: Work): Source =>
+  work.source.startsWith("https://github.com/") ? "pr" : "paper";
 type Props = {
   role: Role;
   contact?: Contact;
@@ -74,25 +78,41 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
   }
   const keywords = web ? suggestions(role) : roleKeywords(role);
   const verifiedHandle = contact ? handles(contact)[0] : "";
-  const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
+  const [method, K] = useState<Source | "linkedin" | "both">("paper");
+  const active = useRef<AbortController | null>(null);
+  const [pending, setPending] = useState<Source[]>([]);
+  const [failed, setFailed] = useState<Source[]>([]);
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => () => active.current?.abort(), []);
+  function stop() {
+    active.current?.abort();
+    active.current = null;
+    setPending([]);
+    setStopped(true);
+  }
   const [query, Q] = useState(contact || web ? "" : keywords[0] || "");
   const [repo, R] = useState(""),
     [busy, B] = useState(false),
     [error, E] = useState("");
   const [works, W] = useState<Work[] | null>(null),
     [work, A] = useState<Work | null>(null);
+  const kind = method === "both" && work ? workSource(work) : method;
+  const isSupport = (v: Work) => workSource(v) === "pr" && supportingChange(v);
+  const [filter, setFilter] = useState<Source | "all">("all");
+  const filtered =
+    filter === "all" ? works : works?.filter((v) => workSource(v) === filter);
   const [hideSupport, setHideSupport] = useState(false);
   const supportCount =
-    web && kind === "pr"
-      ? works?.filter((v) => supportingChange(v)).length || 0
+    web && (method === "pr" || method === "both")
+      ? filtered?.filter(isSupport).length || 0
       : 0;
   const visibleWorks =
     supportCount && hideSupport
-      ? works?.filter((v) => !supportingChange(v))
-      : works;
+      ? filtered?.filter((v) => !isSupport(v))
+      : filtered;
   const exactPaper =
     web &&
-    kind === "paper" &&
+    method === "paper" &&
     works?.some((v) => samePaperTitle(query, v.title));
   const [name, N] = useState(""),
     [link, L] = useState(""),
@@ -180,6 +200,10 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
   }
   function reset() {
+    if (active.current) stop();
+    setStopped(false);
+    setFailed([]);
+    setFilter("all");
     setHideSupport(false);
     setPublicName("");
     setAssessment("");
@@ -192,13 +216,52 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     E("");
   }
   async function search() {
-    B(true);
+    if (active.current || busy || method === "linkedin") return;
     reset();
+    if (web) {
+      const controller = new AbortController();
+      active.current = controller;
+      const sources: Source[] = method === "both" ? ["pr", "paper"] : [method];
+      setPending(sources);
+      await Promise.all(
+        sources.map(async (source) => {
+          try {
+            const rows: Work[] = await searchPublic(
+              source,
+              query.trim(),
+              method === "pr" ? repo.trim() : "",
+              controller.signal,
+            );
+            if (controller.signal.aborted) return;
+            W((previous) => [...(previous || []), ...rows]);
+          } catch (err) {
+            if (controller.signal.aborted) return;
+            if (String(err) === "Error: repo")
+              E(
+                t(
+                  "Use owner/repository or leave it blank.",
+                  "请填 所有者/仓库名，或留空。",
+                ),
+              );
+            else if (String(err) === "Error: 422" && method === "pr")
+              E(
+                t(
+                  "GitHub rejected this query. Check the repository name, public access and search syntax.",
+                  "GitHub 未接受检索条件。请检查仓库名、公开访问权限和检索语法。",
+                ),
+              );
+            else setFailed((prev) => [...prev, source]);
+          } finally {
+            if (!controller.signal.aborted)
+              setPending((prev) => prev.filter((item) => item !== source));
+          }
+        }),
+      );
+      if (active.current === controller) active.current = null;
+      return;
+    }
+    B(true);
     try {
-      if (web && kind !== "linkedin") {
-        W(await searchPublic(kind, query.trim(), repo.trim()));
-        return;
-      }
       W(
         await api("recruit-tools/artifacts", {
           kind,
@@ -208,29 +271,6 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
         }),
       );
     } catch (e) {
-      if (web) {
-        if (String(e) === "Error: 422" && kind === "pr") {
-          E(
-            t(
-              "GitHub rejected this query. Check the repository name, public access and search syntax.",
-              "GitHub 未接受检索条件。请检查仓库名、公开访问权限和检索语法。",
-            ),
-          );
-          return;
-        }
-        E(
-          String(e) === "Error: repo"
-            ? t(
-                "Use owner/repository or leave it blank.",
-                "请填 所有者/仓库名，或留空。",
-              )
-            : t(
-                "Search unavailable or rate limited. Try the original site or add a source manually.",
-                "暂时无法查询或已达限额。请打开原站检索，或手动录入来源。",
-              ),
-        );
-        return;
-      }
       let msg = String(e).replace(/^Error: /, "");
       try {
         msg = JSON.parse(msg).detail || msg;
@@ -393,7 +433,12 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
         ? v.authors.find(
             (a) =>
               norm(a) ===
-              norm((kind === "pr" && verifiedHandle) || contact.name),
+              norm(
+                ((method === "pr" ||
+                  (method === "both" && workSource(v) === "pr")) &&
+                  verifiedHandle) ||
+                  contact.name,
+              ),
           ) || ""
         : v.authors.length === 1
           ? v.authors[0]
@@ -413,12 +458,20 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
           <select
             aria-label={t("Discovery method", "寻访方式")}
             disabled={busy}
-            value={kind}
+            value={method}
             onChange={(e) => {
               reset();
-              K(e.target.value as typeof kind);
+              K(e.target.value as typeof method);
             }}
           >
+            {web && (
+              <option value="both">
+                {t(
+                  "GitHub + Crossref · code and papers",
+                  "GitHub + Crossref · 代码和论文一起查",
+                )}
+              </option>
+            )}
             <option value="paper">
               {web
                 ? t("Crossref papers and authors", "Crossref 论文与作者")
@@ -463,7 +516,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
               if (kind !== "linkedin") void search();
             }}
           >
-            {kind === "pr" && (
+            {method === "pr" && (
               <label>
                 {web
                   ? t("GitHub repository (optional)", "GitHub 仓库（选填）")
@@ -480,7 +533,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 />
               </label>
             )}
-            {web && kind === "pr" && verifiedHandle && (
+            {web && method === "pr" && verifiedHandle && (
               <button
                 type="button"
                 onClick={() => {
@@ -494,10 +547,15 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             <label>
               {web && (
                 <small>
-                  {t(
-                    "Choose a skill or type a term. Only the public query goes to the selected site.",
-                    "选技能词或手动输入，仅在查询时向所选网站发送检索条件。",
-                  )}
+                  {method === "both"
+                    ? t(
+                        "Only the public terms below go to both GitHub and Crossref. Review either source as it arrives.",
+                        "仅将下方公开检索词发给 GitHub 和 Crossref。哪边先返回，就能先核对。",
+                      )
+                    : t(
+                        "Choose a skill or type a term. Only the public query goes to the selected site.",
+                        "选技能词或手动输入，仅在查询时向所选网站发送检索条件。",
+                      )}
                 </small>
               )}
               {t("Public search terms", "公开检索词")}
@@ -571,10 +629,11 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                   className={web ? "primary" : undefined}
                   disabled={
                     busy ||
+                    !!pending.length ||
                     (!query.trim() && !(contact && !web && kind === "paper"))
                   }
                 >
-                  {busy
+                  {busy || !!pending.length
                     ? t("Searching…", "查询中…")
                     : t("Find contributions", "检索真实成果")}
                 </button>
@@ -582,30 +641,65 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             )}
           </form>
         )}
+        {!!pending.length && (
+          <div className="actions">
+            <span role="status">
+              {t("Checking ", "正在查 ")}
+              {pending.map(platform).join(" + ")}…
+            </span>
+            <button type="button" onClick={stop}>
+              {t("Cancel search", "取消搜索")}
+            </button>
+          </div>
+        )}
+        {stopped && (
+          <p role="status">
+            {works?.length
+              ? t(
+                  "Stopped. Showing results so far.",
+                  "已停止搜索，仅显示已返回的成果。",
+                )
+              : t("Search cancelled.", "已取消搜索。")}
+          </p>
+        )}
+        {!!failed.length && (
+          <p role="alert">
+            {failed.map(platform).join(" + ")} ·{" "}
+            {t(
+              "Search unavailable or rate limited. Try the original site or add a source manually.",
+              "暂时无法查询或已达限额。请打开原站检索，或手动录入来源。",
+            )}
+          </p>
+        )}
         {web && (
           <div className="actions">
-            {query.trim() && kind !== "linkedin" && (
-              <a
-                rel="noreferrer"
-                target="_blank"
-                href={
-                  kind === "pr"
-                    ? "https://github.com/search?type=pullrequests&q=" +
-                      encodeURIComponent(
-                        "is:pr is:merged " +
-                          (repo.trim() ? "repo:" + repo.trim() + " " : "") +
-                          query.trim(),
-                      )
-                    : "https://arxiv.org/search/?searchtype=all&query=" +
-                      encodeURIComponent(query.trim())
-                }
-              >
-                {kind === "pr"
-                  ? t("Open GitHub search", "打开 GitHub 检索")
-                  : t("Search on arXiv", "去 arXiv 检索")}{" "}
-                ↗
-              </a>
-            )}
+            {query.trim() &&
+              method !== "linkedin" &&
+              (method === "both" ? ["pr", "paper"] : [method]).map((target) => (
+                <a
+                  key={target}
+                  rel="noreferrer"
+                  target="_blank"
+                  href={
+                    target === "pr"
+                      ? "https://github.com/search?type=pullrequests&q=" +
+                        encodeURIComponent(
+                          "is:pr is:merged " +
+                            (method === "pr" && repo.trim()
+                              ? "repo:" + repo.trim() + " "
+                              : "") +
+                            query.trim(),
+                        )
+                      : "https://arxiv.org/search/?searchtype=all&query=" +
+                        encodeURIComponent(query.trim())
+                  }
+                >
+                  {target === "pr"
+                    ? t("Open GitHub search", "打开 GitHub 检索")
+                    : t("Search on arXiv", "去 arXiv 检索")}{" "}
+                  ↗
+                </a>
+              ))}
             {!contact && (
               <button
                 type="button"
@@ -630,17 +724,48 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             <p role="status">
               {t("Works found", "找到成果")} · {works.length}
             </p>
-            {web && !works.length && (
-              <p>
-                {t(
-                  "No results. Try fewer terms or search the original site.",
-                  "没有结果，请减少关键词或使用原站检索。",
-                )}
-              </p>
+            {method === "both" && !work && works.length > 0 && (
+              <div className="actions">
+                {(["all", "pr", "paper"] as const).map((source) => {
+                  const count =
+                    source === "all"
+                      ? works.length
+                      : works.filter((v) => workSource(v) === source).length;
+                  return (
+                    <button
+                      key={source}
+                      type="button"
+                      aria-pressed={filter === source}
+                      disabled={!count}
+                      onClick={() => {
+                        setFilter(source);
+                        setHideSupport(false);
+                      }}
+                    >
+                      {source === "all"
+                        ? t("All sources", "全部来源")
+                        : platform(source)}{" "}
+                      · {count}
+                    </button>
+                  );
+                })}
+              </div>
             )}
             {web &&
+              !works.length &&
+              !pending.length &&
+              !stopped &&
+              !failed.length && (
+                <p>
+                  {t(
+                    "No results. Try fewer terms or search the original site.",
+                    "没有结果，请减少关键词或使用原站检索。",
+                  )}
+                </p>
+              )}
+            {web &&
               !work &&
-              kind === "paper" &&
+              method === "paper" &&
               works.length > 0 &&
               !exactPaper && (
                 <p className="rec-banner">
@@ -676,14 +801,23 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
             {(!web || !work) &&
               visibleWorks?.map((v) => (
                 <article key={v.source} className="rec-evidence">
+                  {method === "both" && (
+                    <p>
+                      <small>
+                        {workSource(v) === "pr"
+                          ? t("GitHub · Merged PR", "GitHub · 已合并 PR")
+                          : t("Crossref · Paper", "Crossref · 论文")}
+                      </small>
+                    </p>
+                  )}
                   {web &&
-                    kind === "paper" &&
+                    workSource(v) === "paper" &&
                     samePaperTitle(query, v.title) && (
                       <p>
                         <strong>{t("Title match", "题名一致")}</strong>
                       </p>
                     )}
-                  {web && kind === "pr" && supportingChange(v) && (
+                  {web && isSupport(v) && (
                     <p>
                       <small>
                         {t(
@@ -693,23 +827,25 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                       </small>
                     </p>
                   )}
-                  {web && kind === "pr" && /\bproposal\b/i.test(v.excerpt) && (
-                    <p>
-                      <small>
-                        {t(
-                          "This PR mentions a proposal. It may also include code.",
-                          "摘要提到提案，可能也有代码实现。",
-                        )}{" "}
-                        <a
-                          href={v.source + "/files"}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {t("Inspect files", "查看改动文件")} ↗
-                        </a>
-                      </small>
-                    </p>
-                  )}
+                  {web &&
+                    workSource(v) === "pr" &&
+                    /\bproposal\b/i.test(v.excerpt) && (
+                      <p>
+                        <small>
+                          {t(
+                            "This PR mentions a proposal. It may also include code.",
+                            "摘要提到提案，可能也有代码实现。",
+                          )}{" "}
+                          <a
+                            href={v.source + "/files"}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {t("Inspect files", "查看改动文件")} ↗
+                          </a>
+                        </small>
+                      </p>
+                    )}
                   {demo ? (
                     <strong>{v.title}</strong>
                   ) : (

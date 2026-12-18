@@ -661,3 +661,84 @@ test("web recruiter verifies ownership without trusting titles or leaking identi
   await expect(panel.locator(".verify-proof")).toHaveCount(0);
   expect(calls.length).toBe(1);
 });
+
+test("combined search preserves a PR review while papers arrive, and can stop with a paper", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  let gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let codeFirst = true;
+  await p.route("https://api.github.com/**", async (r) => {
+    const q = new URL(r.request().url()).searchParams.get("q");
+    expect(q).toBe("is:pr is:merged archived:false ROCm");
+    if (!codeFirst) await gate;
+    await r.fulfill({
+      json: {
+        items: [
+          {
+            title: "Speed up ROCm",
+            body: "Batch patch",
+            html_url: "https://github.com/example/qa/pull/7",
+            user: { login: "example-qa", type: "User" },
+            pull_request: { merged_at: "2026-01-01T00:00:00Z" },
+          },
+        ],
+      },
+    });
+  });
+  await p.route("https://api.crossref.org/**", async (r) => {
+    expect(new URL(r.request().url()).searchParams.get("query.title")).toBe(
+      "ROCm",
+    );
+    if (codeFirst) await gate;
+    await r.fulfill({
+      json: {
+        message: {
+          items: [
+            {
+              DOI: "10.1234/abc",
+              title: ["ROCm scheduling"],
+              author: [{ given: "Kai", family: "QA" }],
+            },
+          ],
+        },
+      },
+    });
+  });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto(web);
+  await role(p);
+  await p.getByLabel("寻访方式").selectOption("pr");
+  await p.getByLabel(/GitHub 仓库/).fill("example/private");
+  await p.getByLabel("寻访方式").selectOption("both");
+  await button(p, "ROCm").click();
+  await button(p, "检索真实成果").click();
+  await button(p, "查看署名和依据").click();
+  await expect(p.getByText(/正在查 Crossref/)).toBeVisible();
+  release();
+  await expect(p.getByText("找到成果 · 2")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Speed up ROCm" })).toBeVisible();
+  await p.getByText("返回全部结果", { exact: false }).click();
+  await expect(button(p, "查看署名和依据")).toHaveCount(2);
+  await button(p, "Crossref · 1").click();
+  await expect(button(p, "查看署名和依据")).toHaveCount(1);
+  await expect(p.getByText("ROCm scheduling")).toBeVisible();
+  await button(p, "全部来源 · 2").click();
+  await capture(p, "dual-results");
+  codeFirst = false;
+  gate = new Promise<void>((done) => {
+    release = done;
+  });
+  await button(p, "检索真实成果").click();
+  await expect(p.getByText("ROCm scheduling")).toBeVisible();
+  await button(p, "取消搜索").click();
+  release();
+  await button(p, "查看署名和依据").click();
+  await expect(p.getByText(/论文署名可证明/)).toBeVisible();
+  await button(p, "确认人选并加入本岗位").click();
+  await expect(
+    p.getByRole("heading", { name: /Kai QA/ }).first(),
+  ).toBeVisible();
+});

@@ -365,28 +365,27 @@ export async function searchBoards(
   city: string,
   site: string,
   signal: AbortSignal,
-) {
-  if (!safeQuery(term, city)) throw Error("fields");
-  if (mainland(city)) {
-    if (/[":@]|\bsite\s*:/i.test(term)) throw Error("fields");
-    const requested = sourcesFor(city).filter((name) => !site || site === name);
-    if (!requested.length) throw Error("fields");
-    const urls = resultUrls(term, city, site);
-    const pending: Promise<SearchResult>[] = [];
-    // A slow source should not hide matches returned by the others.
-    const timeout = AbortSignal.timeout(31000);
-    const limit = AbortSignal.any([signal, timeout]);
-    if (urls.length)
-      pending.push(
-        lookup(urls, limit).then((raw) => decodePages(raw, urls, term, city)),
-      );
-    if (requested.includes("脉脉")) {
-      // Keep this city-only batch separate so its availability cannot block the other sites.
-      pending.push(maimaiBatch(term, city, 1, limit));
-    }
-    for (const name of ["前程无忧", "BOSS 直聘"]) {
-      if (!requested.includes(name)) continue;
-      pending.push(
+  progress?: (partial: SearchResult, waiting: string[]) => void,
+): Promise<SearchResult> {
+  const china = mainland(city);
+  const requested = sourcesFor(city).filter((name) => !site || site === name);
+  if (
+    !requested.length ||
+    !safeQuery(term, city) ||
+    (china && /[":@]|\bsite\s*:/i.test(term))
+  )
+    throw Error("fields");
+
+  const timeout = AbortSignal.timeout(31000);
+  const limit = AbortSignal.any([signal, timeout]);
+  const tasks: { source: string; run: () => Promise<SearchResult> }[] = [];
+  const urls = resultUrls(term, city, site);
+  // Queue the small index queries before the much larger full-page reads.
+  for (const name of ["前程无忧", "BOSS 直聘"]) {
+    if (!requested.includes(name)) continue;
+    tasks.push({
+      source: name,
+      run: () =>
         callIndex("web_search", domesticQuery(name, term, city), limit).then(
           (raw) => {
             const hits = indexedJobs(
@@ -403,24 +402,67 @@ export async function searchBoards(
             };
           },
         ),
-      );
-    }
-    const settled = await Promise.allSettled(pending);
-    signal.throwIfAborted();
-    const groups = settled.flatMap((r) =>
-      r.status === "fulfilled" ? [r.value] : [],
-    );
-    const rateLimited = settled.some(
-      (r) => r.status === "rejected" && r.reason?.message === "limit",
-    );
-    if (!groups.length)
-      throw Error(rateLimited ? "limit" : timeout.aborted ? "timeout" : "network");
-    if (rateLimited) return { ...combineChina(groups, requested), rateLimited };
-    return combineChina(groups, requested);
+    });
   }
-  const urls = resultUrls(term, city, site);
-  if (!urls.length) throw Error("fields");
-  return decodePages(await lookup(urls, signal), urls, term, city);
+  // Isolate slow boards. Only group pages from the same site (e.g. the
+  // two JobsDB sort orders). 51job already has a fast index task above.
+  for (const source of requested
+    .slice()
+    .sort((a, b) => Number(a === "前程无忧") - Number(b === "前程无忧"))) {
+    if (source === "脉脉") {
+      tasks.push({ source, run: () => maimaiBatch(term, city, 1, limit) });
+      continue;
+    }
+    const batch = urls.filter((url) => origin(url) === source);
+    if (batch.length)
+      tasks.push({
+        source,
+        run: async () =>
+          decodePages(await lookup(batch, limit), batch, term, city),
+      });
+  }
+  if (!tasks.length) throw Error("fields");
+  const groups: SearchResult[] = [];
+  const pending = new Set(tasks);
+  let rateLimited = false;
+  let failure: unknown;
+  function snapshot() {
+    const result = combineChina(groups, requested);
+    if (rateLimited) result.rateLimited = true;
+    return result;
+  }
+  // Up to four in flight, including the smaller queries. Do not start
+  // queued requests after a quota error, cancellation or the shared deadline.
+  const queue = tasks.slice();
+  async function worker() {
+    while (!limit.aborted && !rateLimited) {
+      const task = queue.shift();
+      if (!task) return;
+      try {
+        groups.push(await task.run());
+      } catch (err) {
+        failure = err;
+        if (err instanceof Error && err.message === "limit") rateLimited = true;
+      }
+      pending.delete(task);
+      if (signal.aborted || !pending.size || !progress) continue;
+      const waiting = [...new Set([...pending].map((t) => t.source))];
+      const partial = snapshot();
+      // A site with a pending list or index is not yet unavailable.
+      partial.unavailable = partial.unavailable.filter(
+        (name) => !waiting.includes(name),
+      );
+      progress(partial, waiting);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, worker));
+  signal.throwIfAborted();
+  if (!groups.length) {
+    if (rateLimited || timeout.aborted)
+      throw Error(rateLimited ? "limit" : "timeout");
+    throw failure;
+  }
+  return snapshot();
 }
 function lookup(urls: string[], signal: AbortSignal) {
   return callIndex(

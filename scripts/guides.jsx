@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "Choose New search assignment. Add a role and its requirements, then search Crossref papers or merged GitHub pull requests. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
+        "Choose New search assignment. Add a role and its requirements, then select GitHub + Crossref to search code and papers together. Review the first results while the other source loads. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -51,7 +51,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "点「新建寻访岗位」，填写岗位名称和要求。在浏览器里检索 Crossref 论文或 GitHub 已合并的 PR，对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
+        "点「新建寻访岗位」，填写岗位名称和要求。选「GitHub + Crossref」同时查代码和论文，先返回的成果可以先核对。对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
         "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
@@ -103,7 +103,7 @@ const guides = {
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead as soon as it appears. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
         ],
         [
           "paste",
@@ -147,7 +147,7 @@ const guides = {
         [
           "sources",
           "国内和海外的岗位怎么找？",
-          "免安装版通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉。可直接收藏，缺少独立链接的职位单列为线索。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+          "免安装版通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉。结果分批显示，可边搜边收藏，缺少独立链接的职位单列为线索。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
         ],
         [
           "paste",
