@@ -217,7 +217,7 @@ export function LiveJobs({ t, onSave, isSaved, showExamples }: Props) {
           >
             <option value="">
               {market
-                ? t("All five sources", "全部五个平台")
+                ? t("All sources", "全部来源") + " · " + available.length
                 : available.join(" + ")}
             </option>
             {available.length > 1 &&

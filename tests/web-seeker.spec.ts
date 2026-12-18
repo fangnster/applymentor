@@ -589,6 +589,9 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await p.goto(web);
   await p.getByLabel("职位关键词").fill("上海数据分析师");
   await expect(p.getByLabel("工作地点")).toHaveValue("上海");
+  const sources = p.getByLabel("职位来源", { exact: true }).locator("option");
+  await expect(sources.first()).toHaveText("全部来源 · 4");
+  await expect(sources).toHaveCount(5);
   await button(p, "联网搜职位").click();
   await expect(button(p, "重新搜索")).toBeVisible();
   expect(calls).toHaveLength(3);
