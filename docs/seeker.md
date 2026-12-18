@@ -6,7 +6,7 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 **Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. Save jobs as results arrive. **Cancel** stops pending searches and keeps the results on screen. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
 
-**Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The browser downloads a public directory and matches locally. It focuses on Hong Kong finance and mainland data roles. Updates are attempted daily. Check the posting before applying. The downloaded HTML also needs an internet connection to fetch the directory.
+**Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The browser downloads a public directory and matches locally. The directory samples public postings from Bank of China (Hong Kong), HSBC, Standard Chartered, Fitch, Tencent, ByteDance, Bilibili, Xiaohongshu and miHoYo, among others. It refreshes daily when possible and retains unavailable feeds for up to seven days. Title matches are listed separately from related roles such as corporate credit and portfolio risk. Check the posting before applying. The downloaded HTML also needs an internet connection to fetch the directory.
 
 **Save from a job site.** Drop a posting link on **Save from a job site** or drag **Save to ApplyMentor** to the desktop bookmarks bar. Click the bookmark on a job page, then check the title, employer and link before saving. Use **Add a posting** for unsupported links or restricted sites.
 

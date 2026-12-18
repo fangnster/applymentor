@@ -93,6 +93,7 @@ public/tours/zh.mp4
 requirements.txt
 scripts/guides.jsx
 scripts/jobs.py
+scripts/job-pages.mjs
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs

@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { postingLink } from "./extraJobs";
 import {
   detectTopic,
   employerName,
+  hosts,
   origin,
   type Listing,
   type T,
@@ -42,9 +43,9 @@ function bookmark(zh: boolean) {
     prefix;
   const code = `(()=>{
     const u=new URL(location.href);
-    if(u.protocol!=="https:"||!/(^|\\.)(linkedin\\.com|jobsdb\\.com|liepin\\.com|51job\\.com|zhipin\\.com|maimai\\.cn|myworkdayjobs\\.com|job-boards\\.greenhouse\\.io|jobs\\.standardchartered\\.com|careers\\.tencent\\.com)$/.test(u.hostname))return alert(${JSON.stringify(zh ? "请在支持的招聘网站打开职位详情" : "Open a supported job posting first")});
+    if(u.protocol!=="https:"||!/(^|\\.)(linkedin\\.com|jobsdb\\.com|liepin\\.com|51job\\.com|zhipin\\.com|maimai\\.cn)$/.test(u.hostname)&&!${JSON.stringify(Object.keys(hosts))}.includes(u.hostname))return alert(${JSON.stringify(zh ? "请在支持的招聘网站打开职位详情" : "Open a supported job posting first")});
     const id=u.searchParams.get('currentJobId'),post=u.searchParams.get('postId');
-    u.search="";u.hash="";u.username="";u.password="";
+    u.search="";u.hash=u.hostname==="jobs.mihoyo.com"&&/^#\\/position\\/\\d+$/.test(u.hash.split("?")[0])?u.hash.split("?")[0]:"";u.username="";u.password="";
     if(id&&/^\\d+$/.test(id)&&u.hostname.endsWith("linkedin.com"))u.searchParams.set("currentJobId",id);
     if(post&&/^\\d+$/.test(post)&&u.hostname==="careers.tencent.com")u.searchParams.set("postId",post);
     let title=document.querySelector("h1")?.innerText||document.title,company="";
@@ -71,7 +72,7 @@ export function JobClip({
   const [job, set] = useState(initial);
   const [error, fail] = useState(() => isClip() && !job);
   const ref = useRef<HTMLAnchorElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isClip()) history.replaceState(null, "", "#/web-seeker");
     ref.current?.setAttribute("href", bookmark(zh));
   }, [zh]);

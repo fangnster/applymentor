@@ -21,7 +21,7 @@ export function postingLink(value: string) {
     return "https://www.linkedin.com/jobs/view/" + current;
   const id = u.searchParams.get("postId");
   u.search = "";
-  u.hash = "";
+  u.hash = u.hostname === "jobs.mihoyo.com" ? u.hash.split("?")[0] : "";
   if (u.hostname === "careers.tencent.com" && id)
     u.searchParams.set("postId", id);
   if (origin(value) === "LinkedIn") u.pathname = u.pathname.replace(/\/$/, "");

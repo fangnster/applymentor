@@ -920,10 +920,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     </div>
                     <p>
                       {j.summary ||
-                        t(
-                          "Open the posting to check requirements and application details.",
-                          "请打开原文核对工作职责及申请要求。",
-                        )}
+                        (boardName(j) === employer && j.url.includes(".myworkdayjobs.com/")
+                          ? t(
+                              "Workday may limit access. If the page fails, search the employer’s careers site by requisition ID ",
+                              "Workday 可能限流。若打不开，可到企业招聘官网搜索职位编号 ",
+                            ) + j.url.split("_").pop()
+                          : t(
+                              "Open the posting to check requirements and application details.",
+                              "请打开原文核对工作职责及申请要求。",
+                            ))}
                     </p>
                     <small>
                       {j.topic !== "other"

@@ -127,6 +127,15 @@ export const topicNames = (t: T) => ({
   other: t("General", "综合"),
 });
 export const hosts: Record<string,string> = {
+  "dbs.wd3.myworkdayjobs.com": "DBS 星展银行",
+  "manulife.wd3.myworkdayjobs.com": "Manulife 宏利",
+  "careers.pageuppeople.com": "Bank of China (Hong Kong) 中银香港",
+  "apply.careers.hsbc.com": "HSBC 汇丰",
+  "careers.fitch.group": "Fitch Group 惠誉",
+  "jobs.bilibili.com": "Bilibili 哔哩哔哩",
+  "jobs.bytedance.com": "ByteDance 字节跳动",
+  "job.xiaohongshu.com": "Xiaohongshu 小红书",
+  "jobs.mihoyo.com": "miHoYo 米哈游",
   "citi.wd5.myworkdayjobs.com": "Citi",
   "mufgub.wd3.myworkdayjobs.com": "MUFG",
   "spgi.wd5.myworkdayjobs.com": "S&P Global",
@@ -136,16 +145,30 @@ export const hosts: Record<string,string> = {
   "jobs.standardchartered.com": "Standard Chartered 渣打银行",
   "careers.tencent.com": "Tencent 腾讯",
 };
+const employerPaths: Record<string, RegExp> = {
+  "jobs.bilibili.com": /^\/social\/positions\/\d+$/,
+  "jobs.bytedance.com": /^\/experienced\/position\/\d+\/detail$/,
+  "job.xiaohongshu.com": /^\/social\/position\/\d+$/,
+  "careers.pageuppeople.com": /^\/798\/cw\/en\/job\/\d+\/[a-z0-9-]+$/,
+  "dbs.wd3.myworkdayjobs.com": /^\/en-US\/DBS_Careers\/job\/[\w.,%&()/+-]+$/,
+  "manulife.wd3.myworkdayjobs.com": /^\/en-US\/MFCJH_Jobs\/job\/[\w.,%&()/+-]+$/,
+};
 export function employerName(url: string) {
   if (typeof url!=="string" || !safeLink(url)) return "";
   const u=new URL(url);
-  if (u.port || u.hash || !Object.hasOwn(hosts,u.hostname)) return "";
+  if (u.port || !Object.hasOwn(hosts,u.hostname)) return "";
+  if (u.hostname === "jobs.mihoyo.com")
+    return !u.search && u.pathname === "/" && /^#\/position\/\d+$/.test(u.hash) ? hosts[u.hostname] : "";
+  if (u.hash) return "";
+  if (employerPaths[u.hostname])
+    return !u.search && employerPaths[u.hostname].test(u.pathname) ? hosts[u.hostname] : "";
   if (u.hostname==="job-boards.greenhouse.io")
     return !u.search && /^\/flexport\/jobs\/\d+$/.test(u.pathname) ? hosts[u.hostname] : "";
-  if (u.hostname==="jobs.standardchartered.com")
+  if (["jobs.standardchartered.com","apply.careers.hsbc.com","careers.fitch.group"].includes(u.hostname))
     return !u.search && /^\/job\/[\w.,%&()+-]+\/\d+\/$/.test(u.pathname) ? hosts[u.hostname] : "";
   if (u.hostname==="careers.tencent.com")
     return /^\/jobdesc\.html\?postId=\d{10,22}$/.test(u.pathname+u.search) ? hosts[u.hostname] : "";
+  if (!u.hostname.endsWith(".myworkdayjobs.com")) return "";
   return !u.search && /^\/(?:en-US\/)?[\w-]+\/job\/[\w.,%&()/+-]+$/.test(u.pathname)
     ? hosts[u.hostname] : "";
 }

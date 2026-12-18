@@ -1450,10 +1450,44 @@ test("dropping a supported job strips tracking and rejects unrelated pages", asy
   }
   await drop("https://evil.invalid/?id=11");
   await expect(p.locator(".ws-clip [role=alert]")).toBeVisible();
+  await drop("https://jobs.mihoyo.com/#/position/12345?source=private");
+  await expect(p.locator(".ws-clip form a")).toHaveAttribute("href","https://jobs.mihoyo.com/#/position/12345");
   await drop(official+"?ref=private#tracking");
   await expect(p.locator(".ws-clip form a")).toHaveAttribute("href",official);
   await p.getByLabel("收藏职位名称").fill("Product Data Analyst");
   await button(p,"确认收藏").click();
   await expect(button(p,"修改简历")).toBeVisible();
   expect(await p.evaluate(k=>localStorage.getItem(k),key)).not.toContain("private");
+});
+
+test("expanded employer directory restricts tenants and preserves hash-based jobs", async ({page: p}) => {
+  const china = [
+    "https://jobs.bilibili.com/social/positions/12345",
+    "https://job.xiaohongshu.com/social/position/12345",
+    "https://jobs.bytedance.com/experienced/position/1234567890123456789/detail",
+    "https://jobs.mihoyo.com/#/position/12345",
+    "https://jobs.mihoyo.com/#/position/12346",
+  ];
+  const hk = [
+    "https://careers.pageuppeople.com/798/cw/en/job/123456/credit-analyst",
+    "https://apply.careers.hsbc.com/job/Central-Credit-Analyst/12345/",
+    "https://careers.fitch.group/job/Central-Credit-Analyst/12345/",
+    "https://dbs.wd3.myworkdayjobs.com/en-US/DBS_Careers/job/Central/Analyst_1",
+    "https://manulife.wd3.myworkdayjobs.com/en-US/MFCJH_Jobs/job/Central/Analyst_2",
+  ];
+  const jobs = [
+    ...[...china, "https://jobs.mihoyo.com/#/position/123?x=private", china[1]+"?ref=a", china[0]+"/bad"].map(
+      url=>({title:"数据分析师",city:"上海",url})),
+    ...[...hk,hk[0].replace("798","799"),hk[3].replace("DBS_Careers","other")].map(
+      url=>({title:"Credit Analyst",city:"Hong Kong",url})),
+  ];
+  await p.route("**/employer-jobs.json", r=>r.fulfill({json:{checked:time,jobs}}));
+  await p.goto(web);
+  await p.getByLabel("职位来源", {exact:true}).selectOption("Employer");
+  for (const [term,links] of [["上海 · 数据分析师",china],["香港 · 信用分析师",hk]] as const) {
+    await button(p, term).click();
+    await button(p,"联网搜职位").click();
+    const anchors=p.locator(".ws-job a");
+    await expect.poll(async()=> (await anchors.evaluateAll(items=>items.map(a=>a.getAttribute("href")))).sort()).toEqual([...links].sort());
+  }
 });
