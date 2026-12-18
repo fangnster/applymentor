@@ -649,8 +649,8 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 {hideSupport
                   ? t("Show all", "显示全部")
                   : t(
-                      "Hide likely docs, tests and proposals",
-                      "隐藏疑似文档、测试及提案",
+                      "Hide likely docs, tests and maintenance by title",
+                      "隐藏疑似文档、测试和维护改动（按标题）",
                     )}{" "}
                 · {supportCount}
               </button>
@@ -680,6 +680,23 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                           "Possible supporting change. Check the files.",
                           "可能是文档、测试或维护类改动，请核对变更文件。",
                         )}
+                      </small>
+                    </p>
+                  )}
+                  {web && kind === "pr" && /\bproposal\b/i.test(v.excerpt) && (
+                    <p>
+                      <small>
+                        {t(
+                          "This PR mentions a proposal. It may also include code.",
+                          "摘要提到提案，可能也有代码实现。",
+                        )}{" "}
+                        <a
+                          href={v.source + "/files"}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t("Inspect files", "查看改动文件")} ↗
+                        </a>
                       </small>
                     </p>
                   )}

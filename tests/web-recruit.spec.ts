@@ -344,8 +344,18 @@ test("web recruiter separates maintenance from code and checks source identity",
   await button(p, "routing").click();
   await button(p, "检索真实成果").click();
   await p.getByRole("button", { name: /隐藏疑似/ }).click();
-  await expect(button(p, "查看署名和依据")).toHaveCount(1);
-  await button(p, "查看署名和依据").click();
+  await expect(button(p, "查看署名和依据")).toHaveCount(2);
+  const proposal = p
+    .getByRole("article")
+    .filter({ hasText: "[Feat] priority routing" });
+  await expect(proposal).toContainText("可能也有代码实现");
+  await expect(
+    proposal.getByRole("link", { name: /查看改动文件/ }),
+  ).toHaveAttribute("href", "https://github.com/example/test/pull/1/files");
+  await p.getByRole("button", { name: /显示全部/ }).click();
+  await expect(button(p, "查看署名和依据")).toHaveCount(4);
+  await p.getByRole("button", { name: /隐藏疑似/ }).click();
+  await button(p, "查看署名和依据").last().click();
   await expect(p.getByRole("link", { name: /核对变更文件/ })).toHaveAttribute(
     "href",
     "https://github.com/example/test/pull/4/files",

@@ -230,19 +230,11 @@ export function suggestions(role: Role) {
     .slice(0, 14);
 }
 
-// These are text hints, never evidence of a person's seniority or authorship.
-export const supportingChange = ({
-  title,
-  excerpt,
-}: {
-  title: string;
-  excerpt: string;
-}) =>
+// A PR may start as a proposal and ship code without changing its summary.
+// Only explicit title labels are eligible for the optional filter.
+export const supportingChange = ({ title }: { title: string }) =>
   /^(?:\[(?:docs?|documentation|ci(?:\/cd|\/build)?|tests?|release)\]|(?:docs?|ci|tests?|chore|release)(?:\([^)]+\))?:|bump(?:ing)? (?:the )?version\b)/i.test(
     title.trim(),
-  ) ||
-  /^(?:(?:this pr )?adds? (?:a )?(?:new )?(?:design )?proposal\b|(?:this pr )?(?:only )?(?:adds?|updates?) (?:the )?documentation\b)/im.test(
-    excerpt,
   );
 
 export function samePaperTitle(a: string, b: string) {
