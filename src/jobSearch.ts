@@ -460,14 +460,12 @@ async function linkedInList(
       const ready = await Promise.race([first, slow]);
       if (ready) return ready;
     } catch (err) {
-      // Retry transport failures and transient server errors only.
+      // A CORS-hidden quota rejection also looks like a TypeError.
+      // Only retry explicit transient server responses.
       if (
         signal.aborted ||
         !canRetry(false) ||
-        !(
-          err instanceof TypeError ||
-          (err instanceof Error && err.message === "upstream")
-        )
+        !(err instanceof Error && err.message === "upstream")
       )
         throw err;
       return await read(alternate);
@@ -557,6 +555,7 @@ export async function searchBoards(
                 limit,
                 (parallel) =>
                   !rateLimited &&
+                  !opaqueFailure &&
                   navigator.onLine &&
                   (!parallel || pending.size < 4),
               )
@@ -566,7 +565,8 @@ export async function searchBoards(
   if (!tasks.length) throw Error("fields");
   const groups: SearchResult[] = [];
   const pending = new Set(tasks);
-  let rateLimited = false;
+  let rateLimited = false,
+    opaqueFailure = false;
   let failure: unknown;
   let linkedinIssue: SearchResult["linkedinIssue"];
   function snapshot() {
@@ -623,21 +623,24 @@ export async function searchBoards(
             requested,
           );
       })
-      .catch(() => {
-        /* Optional preview. The full listings handle errors. */
+      .catch((err) => {
+        if (preview.signal.aborted || limit.aborted) return;
+        if (err instanceof Error && err.message === "limit") rateLimited = true;
+        if (err instanceof TypeError) opaqueFailure = true;
       });
   }
   // Up to four in flight, including the smaller queries. Do not start
   // queued requests after a quota error, cancellation or the shared deadline.
   const queue = tasks.slice();
   async function worker() {
-    while (!limit.aborted && !rateLimited) {
+    while (!limit.aborted && !rateLimited && !opaqueFailure) {
       const task = queue.shift();
       if (!task) return;
       try {
         groups.push(await task.run());
       } catch (err) {
         failure = err;
+        if (err instanceof TypeError) opaqueFailure = true;
         if (err instanceof Error && err.message === "limit") rateLimited = true;
         else if (task.source === "LinkedIn") {
           if (

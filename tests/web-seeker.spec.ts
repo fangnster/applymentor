@@ -293,12 +293,13 @@ test("one source stale, offline, cancellation and quota do not show sample jobs"
   mode = "limit";
   await button(p, "重新搜索").click();
   await expect(p.getByRole("alert")).toContainText("额度");
-  await expect(p.locator(".ws-job")).toHaveCount(0);
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator(".ws-cache")).toContainText("本机缓存");
   mode = "offline";
-  await button(p, "联网搜职位").click();
+  await button(p, "重新搜索").click();
   await expect(p.getByRole("alert")).toContainText("检查网络");
   mode = "wait";
-  await button(p, "联网搜职位").click();
+  await button(p, "重新搜索").click();
   await button(p, "取消搜索").click();
   await p.getByLabel("职位关键词").fill("example@example.org");
   await button(p, "联网搜职位").click();
@@ -1187,7 +1188,7 @@ test("LinkedIn transient error recovers once, quota or cancellation does not ret
   await expect(p.getByRole("alert")).toContainText("额度");
   expect(calls).toBe(3);
   status = 0;
-  await button(p, "联网搜职位").click();
+  await button(p, "重新搜索").click();
   await expect.poll(() => calls).toBe(4);
   await button(p, "取消搜索").click();
   release();
@@ -1258,4 +1259,38 @@ test("LinkedIn deadline leaves other boards usable and identifies the timeout", 
   release();
   await button(p, "收藏职位").click();
   await expect(button(p, "已收藏 · 打开")).toBeVisible();
+});
+
+test("opaque quota errors do not retry or erase matching jobs, and pause automatic refresh", async ({
+  page: p,
+}) => {
+  let blocked = false,
+    calls = 0;
+  await p.route(service, async (route) => {
+    calls++;
+    if (blocked) return route.abort("failed");
+    const url = route.request().postDataJSON().params.arguments.urls?.[0];
+    return route.fulfill({
+      body: packets(
+        url ? [{ url, acquired_at: time, full_content: listLI }] : [],
+      ),
+    });
+  });
+  await p.goto(web);
+  await p.getByLabel("职位来源", { exact: true }).selectOption("LinkedIn");
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  expect(calls).toBe(2);
+  blocked = true;
+  await button(p, "重新搜索").click();
+  await expect(p.getByRole("alert")).toContainText("公共额度受限");
+  await expect(p.locator(".ws-cache")).toContainText("本机缓存");
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  await p.reload();
+  await expect(p.getByRole("alert")).toContainText("暂缓自动更新");
+  expect(calls).toBe(3);
+  await button(p, "上海 · 数据分析师").click();
+  await button(p, "联网搜职位").click();
+  await expect(p.getByRole("alert")).toContainText("公共额度受限");
+  await expect(p.locator(".ws-job")).toHaveCount(0);
 });

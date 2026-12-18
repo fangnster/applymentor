@@ -29,7 +29,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Choose **Hong Kong · Credit analyst**, then **Search jobs**. Results appear in batches. Check the title and employer and choose **Save job** while other sources load. The browser searches public LinkedIn listings, JobsDB in Hong Kong and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai. List-only leads are marked. If a LinkedIn list stalls, the public index can try one alternate list for the same role and location. Results may repeat or lag. Always check the original posting.
+**Search and save.** Choose **Hong Kong · Credit analyst**, then **Search jobs**. Results appear in batches. Check the title and employer and choose **Save job** while other sources load. The browser searches public LinkedIn listings, JobsDB in Hong Kong and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai. List-only leads are marked. If a LinkedIn list stalls, the public index can try one alternate list for the same role and location. LinkedIn and JobsDB share an index quota. If it is exhausted, use the original links. A failed repeat search retains matching local results. Results may repeat or lag. Always check the original posting.
 
 ![Hong Kong search with fictional LinkedIn and JobsDB results and Save job actions](docs/discovery-en.png)
 

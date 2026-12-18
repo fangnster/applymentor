@@ -36,6 +36,26 @@ type Props = {
   onSave: (job: Listing) => void;
   isSaved: (job: Listing) => boolean;
 };
+// A timestamp only. Avoid re-spending a shared public quota on repeated
+// page reloads. An explicit search is always possible.
+const pauseKey = cacheKey + ".pause";
+function pauseRefresh(minutes: number) {
+  try {
+    if (minutes)
+      sessionStorage.setItem(pauseKey, String(Date.now() + minutes * 60000));
+    else sessionStorage.removeItem(pauseKey);
+  } catch {
+    /* Storage is optional. */
+  }
+}
+function paused() {
+  try {
+    const delay = Number(sessionStorage.getItem(pauseKey)) - Date.now();
+    return delay > 0 && delay <= 3600000;
+  } catch {
+    return false;
+  }
+}
 export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [cache, setCache] = useState(recent);
   const [noCache, warnCache] = useState(false);
@@ -106,8 +126,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         return;
       restoring.current = false;
       const stored = recent();
-      if (navigator.onLine && stored?.refresh && stored.time === cache?.time)
-        void submit(undefined, false, true);
+      if (navigator.onLine && stored?.refresh && stored.time === cache?.time) {
+        if (paused()) setProblem("paused");
+        else void submit(undefined, false, true);
+      }
     }, 250);
     return () => clearTimeout(timer);
   }, []);
@@ -133,6 +155,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   async function submit(e?: React.FormEvent, more = false, refresh = false) {
     e?.preventDefault();
     if (busy) return;
+    const repeat =
+      !more &&
+      cache &&
+      cache.term === term &&
+      cache.city === city &&
+      cache.site === site &&
+      recent()?.time === cache.time;
     if (!more && !refresh) reset();
     else setProblem("");
     background.current = refresh;
@@ -158,8 +187,17 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       if (remember(latest)) setCache(latest);
       else warnCache(true);
     }
+    function failed(reason: string) {
+      if (reason === "network" || reason === "limit")
+        pauseRefresh(reason === "limit" ? 60 : 5);
+      if (repeat && recent()?.time === cache.time) {
+        viewCached(true);
+        display(cache.result);
+      }
+      setProblem(reason);
+    }
     function withPrevious(next: SearchResult, pending: string[] = []) {
-      if (!refresh || !cache) return next;
+      if (!repeat || !cache || (!refresh && pending.length)) return next;
       const retry = new Set([...next.unavailable, ...pending]);
       const current = new Set(next.hits.map(jobKey));
       const previous = cache.result.hits
@@ -184,7 +222,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   display(withPrevious(partial, pending));
                   // A user can leave with one useful board still waiting on another.
                   // Provisional LinkedIn snippets must never seed the next visit.
-                  if (!refresh) {
+                  if (!repeat) {
                     const hits = partial.hits.filter(
                       (hit) => !hit.snippet || boardName(hit) !== "LinkedIn",
                     );
@@ -192,7 +230,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   }
                 }
               },
-              !refresh,
+              !repeat && !paused(),
             );
       if (active.current !== controller) return;
       if (refresh) {
@@ -201,21 +239,28 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
       const response = withPrevious(live);
       if (
-        refresh &&
+        repeat &&
         live.unavailable.length === live.searched.length &&
         !live.hits.length
       ) {
-        setProblem(
+        failed(
           response.rateLimited ? "limit" : response.linkedinIssue || "network",
         );
         return;
       }
+      pauseRefresh(
+        response.rateLimited
+          ? 60
+          : response.linkedinIssue === "network"
+            ? 5
+            : 0,
+      );
       viewCached(false);
       display(response);
       if (response.hits.length) {
         storeResult(response, false);
       }
-      if (refresh && !response.hits.length && recent()?.time === cache?.time) {
+      if (repeat && !response.hits.length && recent()?.time === cache?.time) {
         try {
           localStorage.removeItem(cacheKey);
           setCache(null);
@@ -230,12 +275,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
     } catch (err) {
       if (active.current === controller)
-        setProblem(
+        failed(
           controller.signal.aborted
             ? "timeout"
-            : err instanceof Error
-              ? err.message
-              : "network",
+            : err instanceof TypeError || !(err instanceof Error)
+              ? "network"
+              : err.message,
         );
     } finally {
       clearTimeout(timer);
@@ -270,6 +315,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             j.company.split(/[ (]/)[0].toLowerCase(),
       );
   const issues: Record<string, string> = {
+    paused: t(
+      "Showing local results. Automatic checks are paused to conserve public search quota. Use Refresh or check the original sites.",
+      "正在显示本机结果。为节省公共额度，暂缓自动更新。可手动重新搜索或到原站核对。",
+    ),
+    network: t(
+      "The shared search index is unreachable or may be rate limited. Check your connection or use the source links above.",
+      "公共索引暂时无法连接，可能是网络故障或公共额度受限。请检查网络，或点上方「原站核对」。",
+    ),
     storage: t("Cannot clear browser storage.", "浏览器无法清除缓存。"),
     timeout: t(
       "Search timed out. Retry with one source.",

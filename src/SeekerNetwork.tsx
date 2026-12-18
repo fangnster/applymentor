@@ -42,6 +42,8 @@ export function recent(): Snapshot | null {
     }
     const sources = new Set(["LinkedIn", "JobsDB", ...domestic]);
     if (
+      (s.result.linkedinIssue !== undefined &&
+        !["network", "timeout"].includes(s.result.linkedinIssue)) ||
       (s.result.rateLimited !== undefined &&
         typeof s.result.rateLimited !== "boolean") ||
       (s.result.maimaiPages !== undefined &&
