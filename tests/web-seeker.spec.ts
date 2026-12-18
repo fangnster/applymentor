@@ -1491,3 +1491,41 @@ test("expanded employer directory restricts tenants and preserves hash-based job
     await expect.poll(async()=> (await anchors.evaluateAll(items=>items.map(a=>a.getAttribute("href")))).sort()).toEqual([...links].sort());
   }
 });
+
+for (const variant of ["same", "multiple", "similar", "different city", "unrecognized company"]) {
+  test("employer route distinguishes " + variant, async ({page:p})=>{
+    const url = "https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FTEST";
+    const row = {
+      title: variant === "similar" ? "Senior Credit Analyst" : "Corporate Credit Analyst",
+      city: variant === "different city" ? "Singapore" : "Hong Kong",
+      url,
+    };
+    const jobs = [row, {...row, url:url+"2", checked:"2020-01-01"}, {...row,url:url+"&next=example.org"}];
+    if(variant==="multiple") jobs.push({...row,url:url+"3"});
+    await p.route("**/employer-jobs.json", r=>r.fulfill({json:{checked:time,jobs}}));
+    await p.route(service, r=>{
+      const urls = r.request().postDataJSON().params.arguments.urls || [];
+      const bank = "China Construction Bank (Asia) Corporation Limited" + (variant==="unrecognized company"?" Partners":"");
+      return r.fulfill({body:packets(urls.map(url=>({url,acquired_at:time,full_content:url.includes("linkedin")?listLI.replace("Demo Bank",bank):""})))});
+    });
+    await p.goto(web);
+    await button(p,"香港 · 信用分析师").click();
+    await button(p,"联网搜职位").click();
+    const card=p.locator(".ws-job").filter({has:p.locator('.ws-out[href*="linkedin.com"]')}).first();
+    await expect(card).toBeVisible();
+    const match=card.locator(".ws-employer");
+    if(variant==="unrecognized company") return expect(match).toHaveCount(0);
+    if(variant==="different city") return expect(match.getByRole("link",{name:"企业招聘官网"})).toBeVisible();
+    if(variant==="same") {
+      await expect(match.getByRole("link",{name:"官网同名职位"})).toHaveAttribute("href",url);
+      await card.getByRole("button",{name:"收藏职位"}).click();
+      await card.getByRole("button",{name:"已收藏 · 打开"}).click();
+      await expect(p.getByRole("link",{name:"官网同名职位"})).toHaveAttribute("href",url);
+      return;
+    }
+    await expect(match.locator("summary")).toContainText(variant==="multiple"?"多个同名岗位":"官网相近岗位");
+    await match.locator("summary").click();
+    await expect(match.locator('a[href*="posno="]')).toHaveCount(variant==="multiple"?2:1);
+    await expect(match.locator("a").first()).toHaveAttribute("href",url);
+  });
+}

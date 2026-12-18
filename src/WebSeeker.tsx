@@ -1,9 +1,9 @@
+import { EmployerRoute } from "./EmployerRoute";
 import { JobClip, isClip } from "./JobClip";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { boardName, jobKey as jobId } from "./domesticJobs";
 import { publicPosting } from "./jobSearch";
-import { SeekerAI, prepare, type RequestPreview } from "./SeekerAI";
-import { defaults, usable } from "./seekerModels";
+import { defaults, usable, prepare, type RequestPreview } from "./seekerModels";
 import { cacheKey } from "./SeekerNetwork";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -151,6 +151,18 @@ function savedKey(j: Listing) {
     ? key
     : JSON.stringify([key, j.summary]);
 }
+// Keep optional AI controls out of the first search and manual workflows.
+const SeekerAI = React.lazy<typeof import("./SeekerAI").SeekerAI>(() =>
+  import("./SeekerAI")
+    .then(({SeekerAI}) => ({default: SeekerAI}))
+    .catch(() => ({default: ({t,close}) => (
+      <div role="alert">
+        {t("Could not load AI settings. Reload when online.", "AI 设置加载失败，联网后请刷新重试。")}
+        <button type="button" onClick={close}>{t("Close","关闭")}</button>
+      </div>
+    )})),
+);
+
 export default function WebSeeker({
   zh,
   toggle,
@@ -676,28 +688,30 @@ export default function WebSeeker({
   return (
     <div className="ws am-surface" spellCheck={false}>
       {ai !== undefined && (
-        <SeekerAI
-          t={t}
-          settings={model}
-          update={configure}
-          request={ai}
-          close={() => setAI(undefined)}
-          append={(text) => {
-            if (
-              !current ||
-              !edit({ cv: [text, current.cv].filter(Boolean).join("\n\n") })
-            )
-              return false;
-            review(false);
-            tell(
-              t(
-                "Profile added to this draft only.",
-                "摘要已插入当前职位简历，底稿未变。",
-              ),
-            );
-            return true;
-          }}
-        />
+        <React.Suspense fallback={<p role="status">{t("Loading AI settings…","正在加载 AI 设置…")}</p>}>
+          <SeekerAI
+            t={t}
+            settings={model}
+            update={configure}
+            request={ai}
+            close={() => setAI(undefined)}
+            append={(text) => {
+              if (
+                !current ||
+                !edit({ cv: [text, current.cv].filter(Boolean).join("\n\n") })
+              )
+                return false;
+              review(false);
+              tell(
+                t(
+                  "Profile added to this draft only.",
+                  "摘要已插入当前职位简历，底稿未变。",
+                ),
+              );
+              return true;
+            }}
+          />
+        </React.Suspense>
       )}
       <PublicHeader {...{ t, zh, toggle, standalone }} section="seeker">
         {nav.map(([name, Icon, text]) => (
@@ -1374,6 +1388,7 @@ export default function WebSeeker({
               </span>
               {linkTo(current, t)}
             </div>
+            <EmployerRoute job={current} t={t} />
             {summary(current, zh) ? (
               <p className="ws-brief">{summary(current, zh)}</p>
             ) : (

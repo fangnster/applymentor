@@ -14,6 +14,7 @@ export const employer = "Employer";
 export const custom = "Tavily";
 export function postingLink(value: string) {
   if (!safeLink(value)) return "";
+  if (employerName(value)) return value;
   const u = new URL(value);
   if (u.port) return "";
   const current = u.searchParams.get("currentJobId");
@@ -33,13 +34,41 @@ export function supportsDirectory(city: string) {
 }
 const day = 86400000;
 declare const __PUBLIC_EMPLOYER_JOBS__: {checked: string; jobs: unknown[]} | null;
+type Directory = {checked:string; jobs:unknown[]};
+export type OfficialRole = {title:string;city:string;url:string;checked:number};
+const bundled: Directory | null = typeof __PUBLIC_EMPLOYER_JOBS__ === "undefined" ? null : __PUBLIC_EMPLOYER_JOBS__;
+let latest = bundled;
+let cleanRows: OfficialRole[] | undefined;
+
+// Only public, allowlisted detail URLs can be promoted to an employer match.
+// A board-only search, pasted post or restored record must not trigger a lookup.
+export function officialRolesVersion() {return latest?.checked;}
+export function officialRoles() {
+  const stamp = Date.parse(latest?.checked ?? "");
+  if (!Number.isFinite(stamp) || stamp > Date.now()+300000 || stamp < Date.now()-7*day ||
+      !Array.isArray(latest?.jobs)) return [];
+  if (!cleanRows) {
+    cleanRows=[];
+    for (const item of latest.jobs.slice(0,2000)) {
+      const job=item as Partial<Record<"title"|"city"|"url"|"checked",string>>;
+      if (!job || typeof job.title!=="string" || !job.title.trim() || job.title.length>250 ||
+          typeof job.city!=="string" || typeof job.url!=="string" || !employerName(job.url)) continue;
+      const checked = job.checked === undefined ? stamp : Date.parse(job.checked);
+      if (Number.isFinite(checked) && checked<=stamp)
+        cleanRows.push({title:job.title,city:job.city,url:job.url,checked});
+    }
+  }
+  return cleanRows.filter(job=>job.checked>=Date.now()-7*day);
+}
+
 async function readDirectory(signal: AbortSignal) {
   // Distributed in the lazy seeker chunk, never the homepage or recruiter.
   // A tab left open across daily builds still requests the current file.
-  const snapshot = typeof __PUBLIC_EMPLOYER_JOBS__ === "undefined" ? null : __PUBLIC_EMPLOYER_JOBS__;
+  const snapshot = latest;
   const age = snapshot ? Date.now() - Date.parse(snapshot.checked) : Infinity;
-  if (snapshot?.jobs?.length && age >= -300000 && age < day) return snapshot;
-  const file=location.protocol==="file:"?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
+  if (snapshot?.jobs?.length && age >= -300000 && age < day && bundled) return snapshot;
+  const file=location.protocol==="file:" || location.hostname==="applymentor-web.pages.dev" ?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
+  try {
   const r = await fetch(file, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
     credentials: "omit",
@@ -48,7 +77,15 @@ async function readDirectory(signal: AbortSignal) {
     cache: "no-cache",
   });
   if (!r.ok) throw Error("directory");
-  return r.json();
+  const fresh = await r.json();
+  if (!Array.isArray(fresh?.jobs) || !fresh.jobs.length || !Number.isFinite(Date.parse(fresh.checked)) || Date.parse(fresh.checked)>Date.now()+300000 || Date.parse(fresh.checked)<Date.now()-7*day) throw Error("directory");
+  return fresh;
+  } catch (error) {
+    // A mirror or a long-lived tab may lose access to the primary site.
+    // Never reset the original per-vacancy timestamps or ignore cancellation.
+    if (!signal.aborted && bundled && snapshot && age >= -300000 && age <= 7*day) return snapshot;
+    throw error;
+  }
 }
 
 async function directory(
@@ -67,24 +104,15 @@ async function directory(
     !data.jobs.length
   )
     throw Error("directory");
+  if (latest !== data) {latest=data;cleanRows=undefined;}
   const hits: Hit[] = [];
-  for (const job of data.jobs.slice(0, 2000)) {
-    if (
-      !job ||
-      typeof job.title !== "string" ||
-      !job.title.trim() ||
-      job.title.length > 250 ||
-      typeof job.city !== "string"
-    )
-      continue;
+  for (const job of officialRoles()) {
     if (
       !(hkCity(city)
         ? hkCity(job.city)
         : mainland(city)?.cn === mainland(job.city)?.cn)
     )
       continue;
-    const sourceStamp = job.checked === undefined ? stamp : Date.parse(job.checked);
-    if (!Number.isFinite(sourceStamp) || sourceStamp > stamp || sourceStamp < Date.now()-7*day) continue;
     const company = employerName(job.url),
       score = titleMatch(term, job.title);
     if (!company || !score) continue;
@@ -96,7 +124,7 @@ async function directory(
       summary: "",
       english: "",
       topic: detectTopic(job.title),
-      indexed: new Date(sourceStamp).toISOString().slice(0, 10),
+      indexed: new Date(job.checked).toISOString().slice(0, 10),
       ageMinutes: null,
       related: score !== 2,
     });

@@ -7,6 +7,8 @@
 | 猎头工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit) | [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
 | 求职工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) | [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
 
+主站打不开时，可用[求职备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-recruit)。两个站点的本地记录不互通，建议固定使用一个，切换前先导出备份。
+
 [中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
@@ -30,6 +32,8 @@
 ## 求职者怎么从搜岗位走到面试
 
 **搜索和收藏。** 点「香港 · 信用分析师」或「上海 · 数据分析师」，默认一起查企业直招和招聘平台。选「仅企业直招」可在本机匹配公开目录，无需密钥。目录重点覆盖这两个市场，职位状态请在原站核对。
+
+招聘网站打不开时，先看「官网同名职位」。千里策在本机核对公司、城市和职位名。请再核对岗位编号和部门。「官网相近岗位」只供参考，「企业招聘官网」只通往招聘列表。目录未覆盖的公司可能没有官网入口。
 
 **从原站带回职位。** 拖入支持的职位链接，或点「收藏到千里策」浏览器书签。也可用自己的 Tavily 密钥和额度搜索。[搜索与隐私说明](docs/seeker.zh-CN.md)
 

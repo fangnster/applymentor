@@ -44,7 +44,7 @@
         }
         .am-boot strong {font-size: 1.45rem; letter-spacing: -.03em}
         .am-boot p {margin: .75rem 0; color: var(--muted, #4e607a)}
-        .am-boot a {color: var(--blue, #294ced); text-decoration: underline}
+        .am-boot a:not([hidden]) {display:block; margin-top:.5rem; color: var(--blue, #294ced); text-decoration: underline}
         .am-boot [role=progressbar] {
           margin: 1rem 0;
           height: 7px;
@@ -107,6 +107,17 @@
             retry.href = target.href;
             retry.textContent = zh ? "重新加载当前页面" : "Reload this page";
             retry.hidden = false;
+            if (box.querySelector("[data-alternate]")) return;
+            const alt = location.hostname === "fangnster.github.io" && location.pathname.startsWith("/applymentor/") ? "https://applymentor-web.pages.dev/"
+              : location.hostname === "applymentor-web.pages.dev" ? "https://fangnster.github.io/applymentor/" : "";
+            if (!alt) return;
+            const link = document.createElement("a");
+            link.dataset.alternate = "true";
+            link.href = alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
+            link.rel = "noopener noreferrer";
+            link.target = "_blank";
+            link.textContent = zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
+            box.append(link);
           }
           const timer = setTimeout(() => {
             if (!box.isConnected) return;

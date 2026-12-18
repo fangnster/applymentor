@@ -19,6 +19,13 @@ export function Opening({
   }, [failed]);
   const retry = new URL(location.href);
   retry.searchParams.set("retry", String(Date.now()));
+  const alternate =
+    location.hostname === "fangnster.github.io" &&
+    location.pathname.startsWith("/applymentor/")
+      ? "https://applymentor-web.pages.dev/"
+      : location.hostname === "applymentor-web.pages.dev"
+        ? "https://fangnster.github.io/applymentor/"
+        : "";
   const title = hiring
     ? zh
       ? "猎头工作台"
@@ -44,6 +51,22 @@ export function Opening({
       <p role="status">{message}</p>
       {(failed || slow) && (
         <a href={retry.href}>{zh ? "重新加载当前页面" : "Reload this page"}</a>
+      )}
+      {(failed || slow) && alternate && (
+        <a
+          href={
+            alternate +
+            "?lang=" +
+            (zh ? "zh" : "en") +
+            (hiring ? "#/web-recruit" : "#/web-seeker")
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {zh
+            ? "改用另一入口（本地记录不互通）"
+            : "Open alternate site (separate local records)"}
+        </a>
       )}
     </div>
   );

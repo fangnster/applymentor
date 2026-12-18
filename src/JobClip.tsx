@@ -45,7 +45,10 @@ function bookmark(zh: boolean) {
     const u=new URL(location.href);
     if(u.protocol!=="https:"||!/(^|\\.)(linkedin\\.com|jobsdb\\.com|liepin\\.com|51job\\.com|zhipin\\.com|maimai\\.cn)$/.test(u.hostname)&&!${JSON.stringify(Object.keys(hosts))}.includes(u.hostname))return alert(${JSON.stringify(zh ? "请在支持的招聘网站打开职位详情" : "Open a supported job posting first")});
     const id=u.searchParams.get('currentJobId'),post=u.searchParams.get('postId');
+    const pos=u.searchParams.get("posno"),anchor=u.hash;
     u.search="";u.hash=u.hostname==="jobs.mihoyo.com"&&/^#\\/position\\/\\d+$/.test(u.hash.split("?")[0])?u.hash.split("?")[0]:"";u.username="";u.password="";
+    if(u.hostname==="online.asia.ccb.com"&&pos&&/^[A-Z0-9-]+(?:\\/[A-Z0-9-]+)*$/.test(pos)){u.searchParams.set("lang","english");u.searchParams.set("posno",pos);}
+    if(u.hostname==="www.bankcomm.com.hk"&&/^#J\\d+$/.test(anchor)){u.search="?channelId=2012886";u.hash=anchor;}
     if(id&&/^\\d+$/.test(id)&&u.hostname.endsWith("linkedin.com"))u.searchParams.set("currentJobId",id);
     if(post&&/^\\d+$/.test(post)&&u.hostname==="careers.tencent.com")u.searchParams.set("postId",post);
     let title=document.querySelector("h1")?.innerText||document.title,company="";

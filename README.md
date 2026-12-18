@@ -7,6 +7,8 @@ Find technical candidates through papers and code, or find a job and prepare for
 | Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
 | Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
 
+If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
+
 [Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Run locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
@@ -30,6 +32,8 @@ The screenshots show the current browser workspaces with fictional employers, ca
 ## Job seekers · from a posting to an interview
 
 **Search and save.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
+
+If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
 
 **Other ways to save.** Drop a supported job link into the workspace or use the **Save to ApplyMentor** bookmark. Optional Tavily search uses your own key and credits. [Search and privacy guide](docs/seeker.md)
 

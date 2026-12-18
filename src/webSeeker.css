@@ -656,3 +656,18 @@
   .ws .ws-trail:has(.ws-trail-job) > :nth-child(-n+2) { display: none; }
   .ws .ws-trail .ws-trail-job { max-width: 31vw; }
 }
+
+.ws .ws-employer {
+  margin: 6px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--tint);
+  background: var(--soft);
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+}
+.ws .ws-employer :is(a,small) { display: block; }
+.ws .ws-employer :is(summary,a) { font-weight: 600; color: var(--tint); cursor: pointer; }
+.ws .ws-employer a { padding-block: 3px; text-decoration: none; }
+.ws .ws-employer a:hover { text-decoration: underline; }
+.ws .ws-employer svg { vertical-align: middle; width: 14px; height: 14px; }
+.ws .ws-employer small { color: var(--muted); }

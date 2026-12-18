@@ -1,3 +1,4 @@
+import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
 import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
 import {
@@ -881,8 +882,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               )}
               <small className="ws-disclaimer">
                 {t(
-                  "Public results only. Times are estimates based on the indexed list. Verify availability on the original site.",
-                  "仅含公开列表可见的岗位。发布时间按索引日期与原页标注估算，是否仍在招请以原站为准。",
+                  "Board blocked? Look for “Same title on employer site”. Dates are estimates. Verify the opening with the employer.",
+                  "原站打不开？优先看「官网同名职位」。发布时间为估算，是否在招请以企业官网为准。",
                 )}
               </small>
               {!busy && jobs.length === 0 && (
@@ -950,6 +951,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         : t("Indexed ", "索引日期 ")}
                       {j.indexed}
                     </small>
+                    <EmployerRoute job={j} t={t} />
                     <div className="ws-row">
                       <a
                         className="ws-out"

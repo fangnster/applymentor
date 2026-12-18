@@ -64,3 +64,33 @@ def test_mainland_official_lists(monkeypatch):
                  addressDetailList=[dict(addressDetail=city)]) for i, city in enumerate(['深圳', '上海'])]
     monkeypatch.setattr(jobs, 'request', lambda *a: dict(code=0, data=dict(list=rows)))
     assert [r['url'] for r in jobs.mihoyo()] == ['https://jobs.mihoyo.com/#/position/1']
+
+
+def test_official_bank_postings_keep_role_identifiers(monkeypatch):
+    page = """<tr><a onclick="OpenDetailWindow('CR/QA/P')">Corporate Credit Analyst</a>DisplayValue("Hong Kong")</tr>
+    <tr><a onclick="OpenDetailWindow('CR/ZZ')">Credit Analyst</a>DisplayValue("Singapore")</tr>
+    <tr><a onclick="OpenDetailWindow('CR/QA/P&amp;next=other')">Credit Analyst</a>DisplayValue("Hong Kong")</tr>
+    <tr><a onclick="OpenDetailWindow('HR/QA')">Recruiter</a>DisplayValue("Hong Kong")</tr>"""
+    monkeypatch.setattr(jobs, "public_page", lambda _: page)
+    assert list(jobs.ccb()) == [dict(title="Corporate Credit Analyst", city="Hong Kong",
+        url="https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FQA%2FP")]
+    page = """<a href="#J001"><span>Officer, Credit Analysis</span></a><section id="J001">
+    <a href="#J002"><span>Senior Credit Analyst</span></a>"""
+    rows = list(jobs.bocom())
+    assert len(rows) == 1 and rows[0]["url"].endswith("?channelId=2012886#J001")
+
+
+def test_official_job_requires_live_application_city_and_employer(monkeypatch):
+    record = dict(title="Data Analyst", identifier=dict(value="R123"),
+                  jobLocation=dict(address=dict(addressLocality="Shanghai")),
+                  hiringOrganization=dict(name="Kering"), **{"@type": "JobPosting"})
+    monkeypatch.setattr(jobs, "public_page", lambda _: '<script type="application/ld+json">' +
+                        json.dumps(record) + '</script><a href="https://careers.kering.com/careers/R123?x">')
+    assert len(list(jobs.kering())) == 1
+    for field, change in (("jobLocation", dict(address=dict(addressLocality="Beijing"))),
+                          ("identifier", dict(value="R124")), ("hiringOrganization", dict(name="Unknown")),
+                          ("validThrough", "2001-01-01")):
+        previous = record.get(field)
+        record[field] = change
+        assert not list(jobs.kering())
+        record[field] = previous

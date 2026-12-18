@@ -128,6 +128,64 @@ def mihoyo():
             yield dict(title=row['title'], city='上海', url='https://jobs.mihoyo.com/#/position/' + job_id)
 
 
+def public_page(url):
+    return subprocess.check_output(['curl', '-fsS', '--max-time', '16', '--max-filesize', '1500000',
+                                    url], timeout=20).decode()
+
+
+def ccb():
+    root = 'https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/'
+    page = public_page(root + 'webForm/actShowList.do')
+    rows = re.findall(r'<tr\b[^>]*>(.*?)</tr>', page, re.I | re.S)
+    if not any("OpenDetailWindow('" in row for row in rows):
+        raise ValueError('Invalid CCB vacancy list')
+    for row in rows:
+        m = re.search(r"OpenDetailWindow\('([A-Z0-9/-]+)'\)[^>]*>([^<]+)</a>", row)
+        if not m or 'DisplayValue("Hong Kong")' not in row:
+            continue
+        title = ' '.join(unescape(m[2]).split())
+        if re.search(r'credit (?:analyst|risk|approval|analysis)', title, re.I):
+            yield dict(title=title, city='Hong Kong', url=root +
+                       'actGetCareerJobList.do?lang=english&posno=' + quote(m[1], safe=''))
+
+
+def bocom():
+    url = 'https://www.bankcomm.com.hk/hk/shtml/bhk/en/2012886/2012940/2500146/2500163/list.shtml?channelId=2012886'
+    page = public_page(url)
+    links = re.findall(r'<a href="#(J[0-9]+)"[^>]*><span[^>]*>([^<]+)</span></a>', page)
+    if not links:
+        raise ValueError('Unexpected BOCOM vacancies')
+    for anchor, text in links:
+        title = ' '.join(unescape(text).split())
+        if f'id="{anchor}"' in page and re.search('credit analysis|credit analyst', title, re.I):
+            yield dict(title=title, city='Hong Kong', url=url + '#' + anchor)
+
+
+def kering():
+    # Re-check the named vacancy against the publisher's structured data on each build.
+    url = 'https://www.kering.com/en/talent/job-offers/asia/kering-procurement-systems-data-analyst/'
+    page = public_page(url)
+    for raw in re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        row = json.loads(raw)
+        if not isinstance(row, dict) or row.get('@type') != 'JobPosting':
+            continue
+        expires = row.get('validThrough')
+        if expires and expires[:10] < datetime.now(timezone.utc).date().isoformat():
+            return
+        ref = row['identifier']['value']
+        if (row['jobLocation']['address']['addressLocality'] == 'Shanghai'
+                and row['hiringOrganization']['name'] == 'Kering'
+                and re.fullmatch(r'R[0-9]+', ref)
+                and 'href="https://careers.kering.com/careers/' + ref + '?' in page):
+            yield dict(title=row['title'], city='Shanghai', url=url)
+        return
+    if 'JobPosting' in page:
+        raise ValueError('Unexpected Kering job markup')
+
+
+PORTALS = {'nio': 'nio.jobs.feishu.cn', 'dewu': 'careers.dewu.com', 'moonton': 'moonton.jobs.feishu.cn'}
+
+
 def rendered(source):
     script = Path(__file__).with_name('job-pages.mjs')
     data = subprocess.check_output(['node', str(script), source], timeout=45)
@@ -136,6 +194,8 @@ def rendered(source):
         if re.fullmatch(r'\d{4,22}', ident):
             url = ('https://jobs.bilibili.com/social/positions/' + ident if source == 'bilibili' else
                    'https://jobs.bytedance.com/experienced/position/' + ident + '/detail')
+            if source in PORTALS:
+                url = f'https://{PORTALS[source]}/index/position/{ident}/detail'
             yield dict(title=job['title'], city='上海', url=url)
 
 
@@ -144,7 +204,8 @@ EXTRA = {
     'tencent': tencent, 'flexport': flexport,
     'standard': lambda: rss_jobs('https://jobs.standardchartered.com', HK_CREDIT),
     'standard-title': lambda: rss_jobs('https://jobs.standardchartered.com', '(title:credit)%20AND%20locationSearch:(Hong%20Kong)'),
-    'bochk': bochk,
+    'bochk': bochk, 'ccb': ccb, 'kering': kering, 'bocom': bocom,
+    **{source: (lambda name=source: rendered(name)) for source in PORTALS},
     'hsbc': lambda: rss_jobs('https://apply.careers.hsbc.com', HK_CREDIT),
     'fitch': lambda: rss_jobs('https://careers.fitch.group', 'Hong%20Kong', 'en_US'),
     'xiaohongshu': xiaohongshu, 'mihoyo': mihoyo,

@@ -124,6 +124,12 @@ export const listings = [
   ),
 ];
 export const hosts: Record<string,string> = {
+  "online.asia.ccb.com": "China Construction Bank (Asia) 建行亚洲",
+  "www.bankcomm.com.hk": "Bank of Communications Hong Kong Branch 交通银行香港分行",
+  "www.kering.com": "Kering 开云集团",
+  "nio.jobs.feishu.cn": "NIO 蔚来",
+  "moonton.jobs.feishu.cn": "Moonton 沐瞳科技",
+  "careers.dewu.com": "Dewu 得物",
   "dbs.wd3.myworkdayjobs.com": "DBS 星展银行",
   "manulife.wd3.myworkdayjobs.com": "Manulife 宏利",
   "careers.pageuppeople.com": "Bank of China (Hong Kong) 中银香港",
@@ -143,6 +149,10 @@ export const hosts: Record<string,string> = {
   "careers.tencent.com": "Tencent 腾讯",
 };
 const employerPaths: Record<string, RegExp> = {
+  "nio.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
+  "moonton.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
+  "careers.dewu.com": /^\/index\/position\/\d{15,22}\/detail$/,
+  "www.kering.com": /^\/en\/talent\/job-offers\/asia\/[a-z0-9-]+\/$/,
   "jobs.bilibili.com": /^\/social\/positions\/\d+$/,
   "jobs.bytedance.com": /^\/experienced\/position\/\d+\/detail$/,
   "job.xiaohongshu.com": /^\/social\/position\/\d+$/,
@@ -154,6 +164,12 @@ export function employerName(url: string) {
   if (typeof url!=="string" || !safeLink(url)) return "";
   const u=new URL(url);
   if (u.port || !Object.hasOwn(hosts,u.hostname)) return "";
+  if (u.hostname === "online.asia.ccb.com")
+    return !u.hash && u.pathname === "/PersonalHKWeb/careeropportunity/actGetCareerJobList.do" &&
+      /^\?lang=english&posno=[A-Z0-9-]+(?:%2F[A-Z0-9-]+)*$/.test(u.search) ? hosts[u.hostname] : "";
+  if (u.hostname === "www.bankcomm.com.hk")
+    return u.pathname + u.search === "/hk/shtml/bhk/en/2012886/2012940/2500146/2500163/list.shtml?channelId=2012886" &&
+      /^#J\d+$/.test(u.hash) ? hosts[u.hostname] : "";
   if (u.hostname === "jobs.mihoyo.com")
     return !u.search && u.pathname === "/" && /^#\/position\/\d+$/.test(u.hash) ? hosts[u.hostname] : "";
   if (u.hash) return "";

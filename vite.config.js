@@ -26,7 +26,9 @@ function workspacePreloads(bundle) {
     const entry = Object.values(bundle).find(
       (chunk) =>
         chunk.type === "chunk" &&
-        chunk.facadeModuleId?.endsWith("/src/" + name + ".tsx"),
+        // A deferred settings panel can share exports with its parent chunk.
+        // Rollup then gives the parent a null facade.
+        chunk.moduleIds.some((id) => id.endsWith("/src/" + name + ".tsx")),
     );
     if (!entry) throw Error("Missing workspace entry " + name);
     const files = new Set();

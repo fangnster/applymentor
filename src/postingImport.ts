@@ -160,6 +160,7 @@ export function withText(
 // Saving a local bookmark never requires the optional public-page reader.
 export function savedLink(raw: string) {
   const link = raw.trim().replace(/^www\./i, "https://www.");
+  if (employerName(link)) return link;
   const known = publicDetail(link);
   if (known) return known;
   if (!safeLink(link) || /[\s\\]/.test(link)) return "";

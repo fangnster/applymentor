@@ -2,9 +2,13 @@
 
 [Open job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en) · [简体中文](seeker.zh-CN.md)
 
+If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
+
 Open a regular window in Edge or Chrome. No installation, account or AI key is required.
 
 **Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. Save jobs as results arrive. **Cancel** stops pending searches and keeps the results on screen. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
+
+If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
 
 **Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The web workspace loads the public directory with the job search screen and matches locally. If that copy is at least 24 hours old, a search requests the latest file. The directory samples public postings from Bank of China (Hong Kong), HSBC, Standard Chartered, Fitch, Tencent, ByteDance, Bilibili, Xiaohongshu and miHoYo, among others. It refreshes daily when possible and retains unavailable feeds for up to seven days. Title matches are listed separately from related roles such as corporate credit and portfolio risk. Check the posting before applying. The downloaded HTML also needs an internet connection to fetch the directory.
 

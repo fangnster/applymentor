@@ -125,6 +125,7 @@ src/JobClip.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
+src/EmployerRoute.tsx
 src/ExperienceNotes.tsx
 src/Opening.tsx
 src/PostingFit.tsx
