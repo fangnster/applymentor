@@ -1,3 +1,4 @@
+import { lastWorkspace } from "./lastWorkspace";
 import { Opening } from "./Opening";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { RecruitVerification } from "./RecruitVerification";
@@ -25,7 +26,6 @@ import {
   Bell,
 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { RecruitDemoFeedback } from "./Feedback";
 import { Brand, download, safe, Support, WorkspaceSupport } from "./common";
 import {
   type Contact,
@@ -46,6 +46,13 @@ import {
 import "./recruiter.css";
 import { RecruitResearch } from "./RecruitResearch";
 import { RemoteSearch, Channels, ChannelOutreach } from "./RecruitChannels";
+
+const RecruitDemoFeedback = React.lazy(() =>
+  import("./Feedback")
+    .then(({ RecruitDemoFeedback }) => ({ default: RecruitDemoFeedback }))
+    .catch(() => ({ default: ({ t }) => <small>{t("Feedback unavailable", "反馈暂不可用")}</small> })),
+);
+
 type T = (en: string, zh: string) => string;
 type Save = (s: RecruitingState) => Promise<boolean>;
 const sessionKey = "applymentor.recruiting.demo.v1";
@@ -1017,20 +1024,6 @@ function Outreach({
     </>
   );
 }
-export function lastWorkspace(demo: boolean, recruiter: boolean) {
-  const prefix = demo
-    ? recruiter
-      ? "#/demo-recruit"
-      : "#/demo"
-    : recruiter
-      ? "#/recruit"
-      : "#/app";
-  const last = sessionStorage.getItem("applymentor.last." + prefix);
-  return last && (last === prefix || last.startsWith(prefix + "/"))
-    ? last
-    : prefix;
-}
-
 export function StartWorkspace({
   t,
   zh,
@@ -1408,7 +1401,7 @@ export default function Recruiter({
                 )}
               </span>
               <ShareRole key={String(zh)} t={t} />
-              <RecruitDemoFeedback t={t} />
+              <React.Suspense fallback={null}><RecruitDemoFeedback t={t} /></React.Suspense>
             </div>
           )}
           {error && (

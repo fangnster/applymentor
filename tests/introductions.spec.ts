@@ -559,3 +559,38 @@ test("failed job seeker download offers a route-preserving retry", async ({page}
   await expect(page).toHaveURL(/lang=en&retry=\d+#\/web-seeker$/);
   await expect(page.getByLabel("Job title",{exact:true})).toBeVisible();
 });
+
+for (const [route, chunk] of [
+  ["web-seeker", "WebSeeker"],
+  ["web-recruit", "Recruiter"],
+] as const) {
+  test("cold start preloads only the selected workspace " + route, async ({ page }) => {
+    // Hold the shell. A request made by React after it executes is too late.
+    const files: string[] = [];
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes("/assets/")) files.push(path.split("/").pop()!);
+    });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/assets/index-*.js", async request => {
+      await gate;
+      await request.continue();
+    });
+    try {
+      await page.goto("./?lang=zh#/" + route, { waitUntil: "commit" });
+      await expect.poll(() => files.some(file => file.startsWith(chunk + "-") && file.endsWith(".js"))).toBe(true);
+      await expect(page.getByRole("progressbar")).toBeVisible();
+    } finally {
+      release();
+    }
+    if (route === "web-seeker") {
+      await page.getByLabel("职位关键词").fill("Credit Analyst");
+    } else {
+      await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
+      await page.getByLabel("岗位名称").fill("Inference engineer");
+    }
+    expect(files.filter(name => name.endsWith(".js")).map(name => name.split("-")[0]).sort()).toEqual([chunk, "index"]);
+    expect(files.filter(name => name.endsWith(".css"))).toHaveLength(1);
+  });
+}

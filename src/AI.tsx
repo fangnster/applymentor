@@ -209,7 +209,8 @@ export default function AI({ s, t }: any) {
           <button onClick={() => note("")}>{t("Dismiss", "关闭")}</button>
         </div>
       )}
-      <div className="grid">
+      {/* Keep the open request history mounted while status messages change. */}
+      <div className="grid" key="provider-and-usage">
         <div>
           <section className="box">
             <h2>{t("Model providers", "模型服务")}</h2>

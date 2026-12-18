@@ -1,10 +1,20 @@
 import { PublicHeader, RoleHome, SupportLinks, guideURL } from "./PublicUI";
 export { SupportLinks } from "./PublicUI";
 import { Funding } from "./Funding";
-import { Community } from "./Mentor";
 import { matches } from "./match";
 import React, { useState, useEffect } from "react";
 import { Star, X, Search, ChevronRight, BookOpen } from "lucide-react";
+const Community = React.lazy(() =>
+  import("./Mentor")
+    .then(({ Community }) => ({ default: Community }))
+    .catch(() => ({
+      default: ({ t }) => (
+        <a href={location.href} onClick={(e) => { e.preventDefault(); location.reload(); }}>
+          {t("Reload community", "重新加载经验广场")}
+        </a>
+      ),
+    })),
+);
 export const repo =
   import.meta.env.VITE_REPOSITORY_URL ||
   "https://github.com/fangnster/applymentor";
@@ -385,7 +395,9 @@ export function Site({ t, zh, toggle, route }: any) {
       <PublicHeader {...{ t, zh, toggle }} section="other" />
       <div className="site am-secondary">
         {route === "community" ? (
-          <Community t={t} />
+          <React.Suspense fallback={<p role="status">{t("Loading…", "加载中…")}</p>}>
+            <Community t={t} />
+          </React.Suspense>
         ) : route === "examples" ? (
           <main className="reading">
             <h1>{t("Résumé examples", "中英文简历样例")}</h1>

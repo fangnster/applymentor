@@ -8,11 +8,86 @@ const link = process.env.APPLYMENTOR_APPROVED_STRIPE_TIP_URL;
 if (link) {
   for (const lang of ["zh", "en"]) {
     const file = "support-" + lang + ".html";
-    const html = readFileSync(new URL("./public/" + file, import.meta.url), "utf8");
-    pages.set(file, supportPage(html,lang,link));
+    const html = readFileSync(
+      new URL("./public/" + file, import.meta.url),
+      "utf8",
+    );
+    pages.set(file, supportPage(html, lang, link));
   }
 }
+// Only warm the requested workspace, including its static imports. The
+// recruiter, job seeker and installed workspaces have separate lazy entries.
+function workspacePreloads(bundle) {
+  const paths = {};
+  for (const [route, name] of [
+    ["web-seeker", "WebSeeker"],
+    ["web-recruit", "Recruiter"],
+  ]) {
+    const entry = Object.values(bundle).find(
+      (chunk) =>
+        chunk.type === "chunk" &&
+        chunk.facadeModuleId?.endsWith("/src/" + name + ".tsx"),
+    );
+    if (!entry) throw Error("Missing workspace entry " + name);
+    const files = new Set();
+    function collect(chunk) {
+      if (!chunk || chunk.isEntry || files.has(chunk.fileName)) return;
+      files.add(chunk.fileName);
+      for (const css of chunk.viteMetadata?.importedCss || []) files.add(css);
+      for (const dep of chunk.imports) collect(bundle[dep]);
+    }
+    collect(entry);
+    paths[route] = [...files];
+  }
+  return `<script>
+    (() => {
+      const routes = ${JSON.stringify(paths)};
+      const route = location.hash.split("/")[1];
+      if (!Array.isArray(routes[route])) return;
+      for (const file of routes[route]) {
+        const link = document.createElement("link");
+        link.rel = file.endsWith(".css") ? "preload" : "modulepreload";
+        if (link.rel === "preload") link.as = "style";
+        link.crossOrigin = "";
+        link.href = "./" + file;
+        document.head.append(link);
+      }
+    })();
+  </script>`;
+}
+
 export default {
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep tiny shared helpers in the shell instead of adding separate
+        // requests on every cold start. Heavy features remain lazy.
+        manualChunks(id) {
+          if (
+            id.endsWith("/index.html") ||
+            /\/src\/(main\.tsx|lastWorkspace\.ts|Review\.tsx|application\.ts)$/.test(
+              id,
+            ) ||
+            id.includes("/lucide-react/")
+          )
+            return "index";
+        },
+        banner: () => "/*! Preact license: see preact-license.txt */",
+      },
+    },
+  },
+  resolve: {
+    alias: [
+      { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+      { find: /^react-dom$/, replacement: "preact/compat" },
+      { find: /^react\/jsx-runtime$/, replacement: "preact/jsx-runtime" },
+      {
+        find: /^react\/jsx-dev-runtime$/,
+        replacement: "preact/jsx-dev-runtime",
+      },
+      { find: /^react$/, replacement: "preact/compat" },
+    ],
+  },
   plugins: [
     {
       // A blocking stylesheet in the head would hide the loader on slow links.
@@ -22,17 +97,27 @@ export default {
         order: "post",
         handler(html, { bundle }) {
           if (!bundle) return html;
-          return html.replace(/<link rel="stylesheet"[^>]*href="\.\/(assets\/index-[^"]+\.css)"[^>]*>/g, (tag, file) => {
-            const css = bundle[file];
-            if (css?.type !== "asset" || typeof css.source !== "string") return tag;
-            return "<style>" + css.source + "</style>";
-          });
+          html = html.replace("</head>", workspacePreloads(bundle) + "</head>");
+          return html.replace(
+            /<link rel="stylesheet"[^>]*href="\.\/(assets\/index-[^"]+\.css)"[^>]*>/g,
+            (tag, file) => {
+              const css = bundle[file];
+              if (css?.type !== "asset" || typeof css.source !== "string")
+                return tag;
+              return "<style>" + css.source + "</style>";
+            },
+          );
         },
       },
     },
     {
       name: "applymentor-public-guides",
       generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "assets/preact-license.txt",
+          source: readFileSync("node_modules/preact/LICENSE", "utf8"),
+        });
         for (const [fileName, source] of pages)
           this.emitFile({ type: "asset", fileName, source });
       },

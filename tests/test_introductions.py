@@ -1,5 +1,6 @@
 """Prevent README links drifting back to unplayable GitHub binary views."""
 
+import gzip
 import json
 from pathlib import Path
 import re
@@ -187,3 +188,14 @@ def test_public_guide_discovery_and_visible_answers():
                 assert section.h2.get_text() == question["name"]
                 assert section.p.get_text() == question["acceptedAnswer"]["text"]
     assert urls == expected
+
+@pytest.mark.parametrize("chunk", ["WebSeeker", "Recruiter"])
+def test_cold_start_transfer_budget(chunk):
+    """Keep the shell and a usable workspace below 110 KiB compressed."""
+    dist = ROOT / "dist"
+    files = [dist / "index.html"]
+    for pattern in ("index-*.js", chunk + "-*.js", chunk + "-*.css"):
+        (asset,) = (dist / "assets").glob(pattern)
+        files.append(asset)
+    sizes = {path.name: len(gzip.compress(path.read_bytes())) for path in files}
+    assert sum(sizes.values()) < 110 * 1024, sizes
