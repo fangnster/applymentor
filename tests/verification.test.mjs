@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  publicJSON,
   pull,
   handles,
   inspectPull,
@@ -127,4 +128,46 @@ test("interview follows source, specific files and local brief", () => {
     interview({ task: "GPU" }, "optimizer", "", (en) => en)[1][0],
     /throughput/,
   );
+});
+
+test("a slow GitHub body previews only complete items, including split UTF-8 and escaped braces", async (t) => {
+  const first = {
+    title: '推理 "}, {',
+    user: { login: "demo" },
+    labels: [{ id: 2 }],
+  };
+  const second = { title: "Other" };
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ items: [first, second] }),
+  );
+  let stream;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            stream = c;
+          },
+        }),
+      ),
+  );
+  const previews = [];
+  const full = publicJSON(
+    "https://api.github.com/search/issues",
+    undefined,
+    (items) => {
+      previews.push(items);
+      return true;
+    },
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  for (const byte of bytes.slice(0, -8)) stream.enqueue(Uint8Array.of(byte));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(previews, [[first]]);
+  stream.enqueue(bytes.slice(-8));
+  stream.close();
+  assert.deepEqual(await full, { items: [first, second] });
+  assert.equal(previews.length, 1);
 });

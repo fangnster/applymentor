@@ -4,6 +4,7 @@ import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { RecruitVerification } from "./RecruitVerification";
 import {
   webBase,
+  warmPublicSearch,
   browserWorkspace,
   emptyRecruiting,
   forgetWorks,
@@ -189,6 +190,7 @@ function RoleForm({
 }) {
   return (
     <form
+      onFocus={web ? () => warmPublicSearch("both") : undefined}
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);

@@ -205,7 +205,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         live.unavailable.length === live.searched.length &&
         !live.hits.length
       ) {
-        setProblem(response.rateLimited ? "limit" : "network");
+        setProblem(
+          response.rateLimited ? "limit" : response.linkedinIssue || "network",
+        );
         return;
       }
       viewCached(false);
@@ -609,9 +611,27 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               )}
             </p>
           )}
-          {result.unavailable.length > 0 && (
+          {result.linkedinIssue && (
+            <p className="ws-unavailable" role="status">
+              {result.linkedinIssue === "timeout"
+                ? t(
+                    "LinkedIn listings timed out. Try LinkedIn alone or check the original site.",
+                    "LinkedIn 职位列表加载超时，可单选 LinkedIn 重试或到原站核对。",
+                  )
+                : t(
+                    "The public index could not load LinkedIn. Try again later or check the original site.",
+                    "公开索引未能加载 LinkedIn，请稍后重试或到原站核对。",
+                  )}
+            </p>
+          )}
+          {result.unavailable.some(
+            (name) => name !== "LinkedIn" || !result.linkedinIssue,
+          ) && (
             <p className="ws-unavailable">
-              {result.unavailable.map(label).join("、")}
+              {result.unavailable
+                .filter((name) => name !== "LinkedIn" || !result.linkedinIssue)
+                .map(label)
+                .join("、")}
               {t(
                 " · No readable recent list. The site may restrict access or the index may be stale. Check the original site.",
                 " 暂无可读取的近期列表，可能受访问限制或索引过旧。请到原站核对。",

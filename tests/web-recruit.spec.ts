@@ -207,6 +207,7 @@ test("web recruiter phone layout and English publication attribution", async ({
       },
     });
   });
+  await p.getByLabel("Discovery method").selectOption("paper");
   await button(p, "inference").click();
   await button(p, "Find contributions").click();
   await button(p, "Review attribution").click();
@@ -403,6 +404,7 @@ test("web recruiter distinguishes exact and related paper titles", async ({
       },
     }),
   );
+  await p.getByLabel("寻访方式").selectOption("paper");
   await p.getByLabel("公开检索词").fill("Another paper");
   await button(p, "检索真实成果").click();
   await expect(p.getByText(/本页为相关论文/)).toBeVisible();
@@ -710,6 +712,8 @@ test("combined search preserves a PR review while papers arrive, and can stop wi
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(web);
   await role(p);
+  await expect(p.getByLabel("寻访方式")).toHaveValue("both");
+  await expect(p.locator("link[data-research]")).toHaveCount(2);
   await p.getByLabel("寻访方式").selectOption("pr");
   await p.getByLabel(/GitHub 仓库/).fill("example/private");
   await p.getByLabel("寻访方式").selectOption("both");
@@ -775,6 +779,7 @@ test("last public work search is scoped to the assignment and refreshes without 
   });
   await p.goto(web);
   await role(p);
+  await p.getByLabel("寻访方式").selectOption("paper");
   await p.getByLabel("公开检索词").fill("ROCm");
   await button(p, "检索真实成果").click();
   await expect(p.getByText("Old Paper")).toBeVisible();

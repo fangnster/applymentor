@@ -13,7 +13,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Recruiters · from a contribution to a conversation
 
-1. Choose **New search assignment** and enter the role. For an inference engineer, try a public search term such as `KV cache routing`. Choose **GitHub + Crossref** to search merged pull requests and papers in parallel. Review the first results while the other source loads, or search just one site. Open arXiv or LinkedIn for further checks.
+1. Choose **New search assignment** and enter the role. For an inference engineer, try a public search term such as `KV cache routing`. New assignments default to **GitHub + Crossref**. The browser can connect ahead of time. Only the public terms are sent when you search. Review the first results while the other source loads, or search just one site. Open arXiv or LinkedIn for further checks.
 2. Choose **Review attribution**. Check the original, select the contributor and record what you still need to ask. A merged PR identifies its author. It takes more evidence to establish who designed the change or measured its effect.
 3. Choose **Confirm person and add to role**. On the person's card, open **Cross-project, contribution & interview checks**. Compare other projects and individual commits. Ask how the author measured latency under mixed traffic, then **Save role check**.
 4. Choose **Prepare draft and review plan**, edit the message and set **Next follow-up**. **Save outreach** saves a record in **Follow-ups**. You decide whether to send anything in your own messaging app.
@@ -29,7 +29,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Choose **Hong Kong · Credit analyst**, then **Search jobs**. Results appear in batches. Check the title and employer and choose **Save job** while other sources load. The browser searches public LinkedIn listings, JobsDB in Hong Kong and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai. List-only leads are marked. Results may repeat or lag. Always check the original posting.
+**Search and save.** Choose **Hong Kong · Credit analyst**, then **Search jobs**. Results appear in batches. Check the title and employer and choose **Save job** while other sources load. The browser searches public LinkedIn listings, JobsDB in Hong Kong and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai. List-only leads are marked. If a LinkedIn list stalls, the public index can try one alternate list for the same role and location. Results may repeat or lag. Always check the original posting.
 
 ![Hong Kong search with fictional LinkedIn and JobsDB results and Save job actions](docs/discovery-en.png)
 

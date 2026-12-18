@@ -257,7 +257,7 @@ test("search both boards, deduplicate, filter, save in place and load requiremen
   const lists = calls.slice(0, 3).map(call => JSON.parse(call).params.arguments.urls).filter(Boolean);
   expect(lists.map(batch => batch.length).sort()).toEqual([1,2]);
   expect(lists.flat().sort()).toEqual([
-    "https://hk.linkedin.com/jobs/credit-analyst-jobs",
+    "https://hk.linkedin.com/jobs/credit-analyst-jobs?sortBy=DD",
     "https://hk.jobsdb.com/credit-analyst-jobs",
     "https://hk.jobsdb.com/credit-analyst-jobs?sortmode=ListedDate",
   ].sort());
@@ -1108,4 +1108,154 @@ test("a failed source keeps its previous timestamp alongside fresh jobs, and exp
   await expect(p.locator(".ws-job")).toHaveCount(0);
   expect(await p.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
   expect(calls).toBe(5);
+});
+
+test("slow LinkedIn list uses one alternate, keeps JobsDB and ignores late data", async ({
+  page: p,
+}) => {
+  const lists: string[] = [];
+  let release: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await p.route(service, async (route) => {
+    const url = route.request().postDataJSON().params.arguments.urls?.[0];
+    if (!url) return route.fulfill({ body: packets([]) });
+    const jobs = url.includes("jobsdb");
+    if (!jobs) lists.push(url);
+    const primary = url.startsWith("https://hk.linkedin.com/");
+    if (primary) await gate;
+    return route.fulfill({
+      body: packets([
+        {
+          url,
+          acquired_at: time,
+          full_content: jobs
+            ? listJD
+            : primary
+              ? listLI.replace("Demo Bank", "Late Bank")
+              : listLI,
+        },
+      ]),
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Sample Finance");
+  await button(p, "收藏职位").click();
+  expect(lists).toHaveLength(1);
+  await expect(button(p, "重新搜索")).toBeEnabled({ timeout: 10000 });
+  release();
+  expect(lists).toEqual([
+    "https://hk.linkedin.com/jobs/credit-analyst-jobs?sortBy=DD",
+    "https://www.linkedin.com/jobs/search/?keywords=Credit+Analyst&location=Hong+Kong&sortBy=DD",
+  ]);
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  await expect(
+    p.locator(".ws-job").filter({ hasText: "Demo Bank" }),
+  ).toHaveCount(1);
+});
+
+test("LinkedIn transient error recovers once, quota or cancellation does not retry", async ({
+  page: p,
+}) => {
+  let status = 503;
+  let calls = 0;
+  let release: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await p.route(service, async (route) => {
+    const url = route.request().postDataJSON().params.arguments.urls?.[0];
+    if (!url) return route.fulfill({ body: packets([]) });
+    calls++;
+    if (!status) await gate;
+    if (calls === 2)
+      return route.fulfill({
+        body: packets([{ url, acquired_at: time, full_content: listLI }]),
+      });
+    return route.fulfill({ status: status || 503, body: "" });
+  });
+  await p.goto(web);
+  await p.getByLabel("职位来源", { exact: true }).selectOption("LinkedIn");
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  expect(calls).toBe(2);
+  status = 429;
+  await button(p, "重新搜索").click();
+  await expect(p.getByRole("alert")).toContainText("额度");
+  expect(calls).toBe(3);
+  status = 0;
+  await button(p, "联网搜职位").click();
+  await expect.poll(() => calls).toBe(4);
+  await button(p, "取消搜索").click();
+  release();
+  await expect(button(p, "联网搜职位")).toBeEnabled();
+  expect(calls).toBe(4);
+});
+
+test("a completed index reply is usable even when the event stream stays open", async ({
+  page: p,
+}) => {
+  const url = "https://hk.linkedin.com/jobs/credit-analyst-jobs?sortBy=DD";
+  const reply = packets([{ url, acquired_at: time, full_content: listLI }]);
+  await p.addInitScript(
+    ({ service, reply }) => {
+      const request = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (input !== service) return request(input, init);
+        const stream = new ReadableStream({
+          start(controller) {
+            const enc = new TextEncoder();
+            controller.enqueue(
+              enc.encode(
+                ': hello\r\ndata: {"id":0}\r\n\r\n' + reply.slice(0, 40),
+              ),
+            );
+            controller.enqueue(enc.encode(reply.slice(40)));
+          },
+        });
+        return new Response(stream, {
+          headers: { "content-type": "text/event-stream; charset=utf-8" },
+        });
+      };
+    },
+    { service, reply },
+  );
+  await p.goto(web);
+  await p.getByLabel("职位来源", { exact: true }).selectOption("LinkedIn");
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  await expect(button(p, "重新搜索")).toBeEnabled();
+});
+
+test("LinkedIn deadline leaves other boards usable and identifies the timeout", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => timeout(ms === 20000 ? 350 : ms);
+  });
+  let release: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await p.route(service, async (route) => {
+    const url = route.request().postDataJSON().params.arguments.urls?.[0];
+    if (!url) return route.fulfill({ body: packets([]) });
+    if (url.includes("linkedin")) await gate;
+    return route.fulfill({
+      body: packets([{ url, acquired_at: time, full_content: listJD }]),
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-unavailable")).toContainText(
+    "LinkedIn 职位列表加载超时",
+  );
+  await expect(p.locator(".ws-job")).toContainText("Sample Finance");
+  release();
+  await button(p, "收藏职位").click();
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
 });

@@ -7,6 +7,7 @@ import {
   type PublicWork as Work,
   suggestions,
   searchPublic,
+  warmPublicSearch,
   samePaperTitle,
   supportingChange,
 } from "./webRecruit";
@@ -95,7 +96,7 @@ export function RecruitResearch({
   const refreshEnabled = useRef(auto);
   const background = useRef(false);
   const [method, K] = useState<Source | "linkedin" | "both">(
-    cache?.method || "paper",
+    cache?.method || (canCache ? "both" : "paper"),
   );
   const active = useRef<AbortController | null>(null);
   const [pending, setPending] = useState<Source[]>([]);
@@ -272,6 +273,7 @@ export function RecruitResearch({
         } else setCacheError(true);
       }
       const fresh: Work[] = [];
+      let early: Work[] = [];
       const remaining = new Set<Source>();
       function merged() {
         if (!refresh || !cache) return [...fresh];
@@ -293,16 +295,30 @@ export function RecruitResearch({
               query.trim(),
               method === "pr" ? repo.trim() : "",
               controller.signal,
+              refresh
+                ? undefined
+                : (rows) => {
+                    if (controller.signal.aborted || fresh.length) return;
+                    early = rows;
+                    W(rows);
+                  },
             );
             if (controller.signal.aborted) return;
-            fresh.push(...rows);
+            if (source === "pr" && early.length) {
+              fresh.unshift(...rows);
+              early = [];
+            } else fresh.push(...rows);
             remaining.delete(source);
-            W(merged());
+            W([...early, ...merged()]);
             if (canCache && !refresh && remaining.size && fresh.length)
               storeResult([...fresh], true);
           } catch (err) {
             if (controller.signal.aborted) return;
 
+            if (source === "pr" && early.length) {
+              early = [];
+              W(merged());
+            }
             if (String(err) === "Error: repo")
               E(
                 t(
@@ -546,7 +562,9 @@ export function RecruitResearch({
             value={method}
             onChange={(e) => {
               reset();
-              K(e.target.value as typeof method);
+              const selected = e.target.value as typeof method;
+              K(selected);
+              if (web) warmPublicSearch(selected);
             }}
           >
             {web && (
@@ -596,6 +614,7 @@ export function RecruitResearch({
           </div>
         ) : (
           <form
+            onFocus={web ? () => warmPublicSearch(method) : undefined}
             onSubmit={(e) => {
               e.preventDefault();
               if (kind !== "linkedin") void search();

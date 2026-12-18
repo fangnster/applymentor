@@ -36,6 +36,7 @@ export type SearchResult = {
   unavailable: string[];
   searched: string[];
   rateLimited?: boolean;
+  linkedinIssue?: "timeout" | "network";
   maimaiPages?: number;
   maimaiNext?: number;
 };
@@ -61,7 +62,7 @@ export function resultUrls(term: string, city: string, site: string) {
           .toLowerCase()
           .replace(/[\s/]+/g, "-"),
       );
-      urls.push("https://hk.linkedin.com/jobs/" + key + "-jobs");
+      urls.push("https://hk.linkedin.com/jobs/" + key + "-jobs?sortBy=DD");
     } else urls.push(url + "&sortBy=DD");
   }
   if (mainland(city))
@@ -422,6 +423,73 @@ function hkPreview(raw: string, term: string): Hit[] {
   return hits;
 }
 
+// Keep one source slot. Only hedge a slow read when the queue has spare
+// capacity. Both URLs describe the same public search, never a member page.
+async function linkedInList(
+  primary: string,
+  term: string,
+  city: string,
+  parent: AbortSignal,
+  canRetry: (parallel: boolean) => boolean,
+): Promise<SearchResult> {
+  const alternate = inHK(city)
+    ? "https://www.linkedin.com/jobs/search/?" +
+      new URLSearchParams({
+        keywords: searchTerm(term),
+        location: "Hong Kong",
+        sortBy: "DD",
+      })
+    : primary.replace(/&sortBy=DD$/, "");
+  const stop = new AbortController();
+  const deadline = AbortSignal.timeout(20000);
+  const signal = AbortSignal.any([parent, stop.signal, deadline]);
+  async function read(url: string) {
+    const raw = await lookup([url], signal);
+    const result = decodePages(raw, [url], term, city);
+    // A page with zero matches is still a successful answer.
+    if (result.unavailable.length) throw Error("unreadable");
+    return result;
+  }
+  let timer: ReturnType<typeof setTimeout>;
+  try {
+    const first = read(primary);
+    const slow = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), 5500);
+    });
+    try {
+      const ready = await Promise.race([first, slow]);
+      if (ready) return ready;
+    } catch (err) {
+      // Retry transport failures and transient server errors only.
+      if (
+        signal.aborted ||
+        !canRetry(false) ||
+        !(
+          err instanceof TypeError ||
+          (err instanceof Error && err.message === "upstream")
+        )
+      )
+        throw err;
+      return await read(alternate);
+    }
+    if (!canRetry(true)) return await first;
+    // A fast stale or malformed page must not beat a slower usable list.
+    return await Promise.any([first, read(alternate)]);
+  } catch (err) {
+    parent.throwIfAborted();
+    const errors = err instanceof AggregateError ? err.errors : [err];
+    const reasons = errors.map((e) => e?.message);
+    if (reasons.includes("limit")) throw Error("limit");
+    if (deadline.aborted) throw Error("timeout");
+    if (reasons.includes("unreadable"))
+      return { hits: [], searched: ["LinkedIn"], unavailable: ["LinkedIn"] };
+    throw errors[0];
+  } finally {
+    clearTimeout(timer);
+    stop.abort();
+  }
+}
+
 export async function searchBoards(
   term: string,
   city: string,
@@ -481,7 +549,18 @@ export async function searchBoards(
       tasks.push({
         source,
         run: async () =>
-          decodePages(await lookup(batch, limit), batch, term, city),
+          source === "LinkedIn"
+            ? linkedInList(
+                batch[0],
+                term,
+                city,
+                limit,
+                (parallel) =>
+                  !rateLimited &&
+                  navigator.onLine &&
+                  (!parallel || pending.size < 4),
+              )
+            : decodePages(await lookup(batch, limit), batch, term, city),
       });
   }
   if (!tasks.length) throw Error("fields");
@@ -489,9 +568,11 @@ export async function searchBoards(
   const pending = new Set(tasks);
   let rateLimited = false;
   let failure: unknown;
+  let linkedinIssue: SearchResult["linkedinIssue"];
   function snapshot() {
     const result = combineChina(groups, requested);
     if (rateLimited) result.rateLimited = true;
+    if (linkedinIssue) result.linkedinIssue = linkedinIssue;
     return result;
   }
   // Race a small, speculative index request against the full HK lists.
@@ -558,6 +639,18 @@ export async function searchBoards(
       } catch (err) {
         failure = err;
         if (err instanceof Error && err.message === "limit") rateLimited = true;
+        else if (task.source === "LinkedIn") {
+          if (
+            timeout.aborted ||
+            (err instanceof Error && err.message === "timeout")
+          )
+            linkedinIssue = "timeout";
+          else if (
+            err instanceof TypeError ||
+            (err instanceof Error && err.message === "upstream")
+          )
+            linkedinIssue = "network";
+        }
       }
       pending.delete(task);
       if (signal.aborted || !pending.size || !progress) continue;
@@ -618,10 +711,52 @@ async function callIndex(
       },
     }),
   });
-  if (!response.ok) throw Error(response.status === 429 ? "limit" : "index");
-  const data = await response.text();
-  if (data.length > 3000000) throw Error("format");
-  return data;
+  if (!response.ok)
+    throw Error(
+      response.status === 429
+        ? "limit"
+        : response.status >= 500 || response.status === 408
+          ? "upstream"
+          : "index",
+    );
+  return indexBody(response);
+}
+
+// The index can keep an SSE connection open after its JSON-RPC reply.
+// Read through the matching event, not until the socket is closed.
+async function indexBody(response: Response) {
+  if (
+    !response.body ||
+    !response.headers.get("content-type")?.includes("text/event-stream")
+  ) {
+    const text = await response.text();
+    if (text.length > 3000000) throw Error("format");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let data = "",
+    start = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      data += decoder.decode(value, { stream: !done });
+      if (data.length > 3000000) throw Error("format");
+      if (done) return data;
+      let end: number;
+      while ((end = data.indexOf("\n", start)) !== -1) {
+        const line = data.slice(start, end).trimEnd();
+        start = end + 1;
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        const message = JSON.parse(payload);
+        if (message?.id === 1 && (message.result || message.error)) return line;
+      }
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
 }
 
 // Detail requests only accept canonical public job URLs generated by this module.

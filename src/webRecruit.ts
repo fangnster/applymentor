@@ -404,11 +404,48 @@ function prSummary(body: unknown) {
   return clean.length > 700 ? clean.slice(0, 699).trimEnd() + "…" : clean;
 }
 
+// Only hint the origins. The public query is built at submit time.
+export function warmPublicSearch(method: WorkCache["method"] | "linkedin") {
+  if (!navigator.onLine || method === "linkedin") return;
+  for (const kind of method === "both" ? ["pr", "paper"] : [method]) {
+    if (document.querySelector('link[data-research="' + kind + '"]')) continue;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.crossOrigin = "anonymous";
+    link.href =
+      kind === "pr" ? "https://api.github.com" : "https://api.crossref.org";
+    link.dataset.research = kind;
+    document.head.appendChild(link);
+    window.setTimeout(() => link.remove(), 12000);
+  }
+}
+
+function contributions(items: unknown[]): PublicWork[] {
+  return items
+    .filter(
+      (v: any) =>
+        v.pull_request?.merged_at &&
+        /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(
+          v.html_url,
+        ) &&
+        v.user?.type === "User" &&
+        /^[\w-]+$/.test(v.user.login),
+    )
+    .map((v: any) => ({
+      source: v.html_url,
+      title: String(v.title).slice(0, 320),
+      excerpt: prSummary(v.body),
+      authors: [v.user.login],
+      date: v.pull_request.merged_at.slice(0, 10),
+    }));
+}
+
 export async function searchPublic(
   kind: "paper" | "pr",
   query: string,
   repo: string,
   signal?: AbortSignal,
+  preview?: (rows: PublicWork[]) => void,
 ) {
   if (!query.trim() || query.length > 160) throw Error("query");
   if (kind === "pr") {
@@ -425,24 +462,15 @@ export async function searchPublic(
       "https://api.github.com/search/issues?" +
         new URLSearchParams({ q, per_page: "12" }),
       signal,
+      preview
+        ? (items) => {
+            const rows = contributions(items);
+            if (rows.length) preview(rows);
+            return !!rows.length;
+          }
+        : undefined,
     );
-    return data.items
-      .filter(
-        (v: any) =>
-          v.pull_request?.merged_at &&
-          /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(
-            v.html_url,
-          ) &&
-          v.user?.type === "User" &&
-          /^[\w-]+$/.test(v.user.login),
-      )
-      .map((v: any) => ({
-        source: v.html_url,
-        title: String(v.title).slice(0, 320),
-        excerpt: prSummary(v.body),
-        authors: [v.user.login],
-        date: v.pull_request.merged_at.slice(0, 10),
-      }));
+    return contributions(data.items);
   }
   const data = await publicJSON(
     "https://api.crossref.org/works?" +

@@ -61,8 +61,53 @@ export function fileKind(file: string) {
 }
 const aiSignal =
   /(?:co-authored-by:\s*(?:claude|copilot|codex|gemini|chatgpt)\b|\bai assistance was used\b|\b(?:generated|assisted) (?:by|with) (?:claude|copilot|codex|gemini|chatgpt)\b)/i;
-export async function publicJSON(url: string, signal?: AbortSignal) {
+// GitHub can send large PR bodies across several chunks. Only preview a
+// syntactically complete prefix of the top-level items array. The caller
+// still needs the complete response for its cache.
+async function readSearch(r: Response, preview: (items: unknown[]) => boolean) {
+  const reader = r.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "",
+    depth = 0,
+    quoted = false,
+    escaped = false,
+    shown = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return JSON.parse(text + decoder.decode());
+    const start = text.length;
+    text += decoder.decode(value, { stream: true });
+    if (shown || text.length > 128 * 1024) continue;
+    let boundary = 0;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (escaped) escaped = false;
+      else if (quoted && ch === "\\") escaped = true;
+      else if (ch === '"') quoted = !quoted;
+      else if (!quoted) {
+        if (ch === "{" || ch === "[") depth++;
+        if (ch === "}" || ch === "]") depth--;
+        if (depth === 2 && ch === "}") boundary = i + 1;
+      }
+    }
+    if (boundary && depth > 0) {
+      let prefix;
+      try {
+        prefix = JSON.parse(text.slice(0, boundary) + "]}");
+      } catch {
+        continue;
+      }
+      if (Array.isArray(prefix.items)) shown = preview(prefix.items);
+    }
+  }
+}
+export async function publicJSON(
+  url: string,
+  signal?: AbortSignal,
+  preview?: (items: unknown[]) => boolean,
+) {
   const r = await fetch(url, {
+    priority: "high",
     credentials: "omit",
     referrerPolicy: "no-referrer",
     redirect: "error",
@@ -81,7 +126,7 @@ export async function publicJSON(url: string, signal?: AbortSignal) {
       throw Error("quota:" + new Date(reset).toLocaleTimeString());
     throw Error(String(r.status));
   }
-  return r.json();
+  return preview && r.body ? readSearch(r, preview) : r.json();
 }
 
 const api = "https://api.github.com/";
