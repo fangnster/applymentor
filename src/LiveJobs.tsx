@@ -20,7 +20,6 @@ import {
   ageLabel,
   publicPosting,
   readRequirements,
-  searchBoards,
   extendMaimai,
   indexUrl,
   safeQuery,
@@ -29,6 +28,7 @@ import {
   type SearchResult,
   type Hit,
 } from "./jobSearch";
+import { discover, employer, custom, supportsDirectory } from "./extraJobs";
 import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
 type Props = {
   initialVisit: boolean;
@@ -67,18 +67,34 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [term, setTerm] = useState(cache?.term || "Credit Analyst"),
     [city, setCity] = useState(cache?.city || "Hong Kong"),
     [site, setSite] = useState(cache?.site || "");
+  const [searchKey, setSearchKey] = useState("");
   const market = mainland(city),
     role = roleWords(term);
   const available = sourcesFor(city);
   const label = (name: string) =>
-    name === "脉脉" ? t("Maimai", "脉脉") : name;
+    name === employer
+      ? t("Employer sites", "企业直招")
+      : name === "脉脉"
+        ? t("Maimai", "脉脉")
+        : name;
   function locationChange(value: string) {
     setCity(value);
-    if (site && !sourcesFor(value).includes(site)) setSite("");
+    if (
+      site &&
+      site !== custom &&
+      site !== employer &&
+      !sourcesFor(value).includes(site)
+    )
+      setSite("");
   }
   // A connection hint on search intent sends no terms, cookies or request body.
   function warmIndex() {
-    if (!navigator.onLine || document.querySelector("link[data-job-index]"))
+    if (
+      site === custom ||
+      site === employer ||
+      !navigator.onLine ||
+      document.querySelector("link[data-job-index]")
+    )
       return;
     const link = document.createElement("link");
     link.rel = "preconnect";
@@ -91,7 +107,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     reset();
     setTerm(title);
     setCity(place);
-    setSite("");
+    if (site !== custom && site !== employer) setSite("");
   }
   const [result, setResult] = useState<SearchResult | null>(
       cache?.result || null,
@@ -127,7 +143,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       restoring.current = false;
       const stored = recent();
       if (navigator.onLine && stored?.refresh && stored.time === cache?.time) {
-        if (paused()) setProblem("paused");
+        if (site !== employer && paused()) setProblem("paused");
         else void submit(undefined, false, true);
       }
     }, 250);
@@ -169,12 +185,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     active.current = controller;
     setBusy(true);
     setStopped(false);
-    setWaiting(more ? ["脉脉"] : available.filter((n) => !site || n === site));
+    setWaiting(more ? ["脉脉"] : site ? [site] : available);
     function display(next: SearchResult) {
       setResult(next);
       if (!more && !choseView.current) bestTab(next.hits);
     }
     function storeResult(response: SearchResult, partial: boolean) {
+      if (site === custom) return;
       const latest = {
         term,
         city,
@@ -210,7 +227,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       const live =
         more && result
           ? await extendMaimai(result, term, city, controller.signal)
-          : await searchBoards(
+          : await discover(
               term,
               city,
               site,
@@ -231,6 +248,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 }
               },
               !repeat && !paused(),
+              searchKey,
             );
       if (active.current !== controller) return;
       if (refresh) {
@@ -248,13 +266,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         );
         return;
       }
-      pauseRefresh(
-        response.rateLimited
-          ? 60
-          : response.linkedinIssue === "network"
-            ? 5
-            : 0,
-      );
+      if (site !== custom && site !== employer)
+        pauseRefresh(
+          response.rateLimited
+            ? 60
+            : response.indexFailed || response.linkedinIssue === "network"
+              ? 5
+              : 0,
+        );
       viewCached(false);
       display(response);
       if (response.hits.length) {
@@ -323,6 +342,19 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       "The shared search index is unreachable or may be rate limited. Check your connection or use the source links above.",
       "公共索引暂时无法连接，可能是网络故障或公共额度受限。请检查网络，或点上方「原站核对」。",
     ),
+    key: t("Check your Tavily API key.", "请检查 Tavily 搜索密钥。"),
+    api: t(
+      "Tavily is unavailable. Check your connection or switch to employer sites.",
+      "Tavily 暂时无法连接，可切换到企业直招。",
+    ),
+    apiLimit: t(
+      "Tavily quota reached. Check your account or switch to employer sites.",
+      "Tavily 额度受限，请核对账户或切换到企业直招。",
+    ),
+    directory: t(
+      "Employer listings are unavailable or over seven days old. Check the original sites.",
+      "企业目录暂不可用或已超过 7 天，请到原站核对。",
+    ),
     storage: t("Cannot clear browser storage.", "浏览器无法清除缓存。"),
     timeout: t(
       "Search timed out. Retry with one source.",
@@ -352,7 +384,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       summary,
       english,
       topic,
-      fromSearch: !!url,
+      fromSearch: !!url && site !== custom && boardName(hit) !== employer,
       ...(hit.listUrl ? { listUrl: hit.listUrl } : {}),
       ...(hit.snippet ? { snippet: true } : {}),
     });
@@ -396,15 +428,22 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             value={site}
             onChange={(e) => {
               reset();
+              setSearchKey("");
               setSite(e.target.value);
             }}
           >
             <option value="">
-              {market
-                ? t("All sources", "全部来源") + " · " + available.length
-                : available.join(" + ")}
+              {supportsDirectory(city)
+                ? t("Employer sites + boards", "企业直招 + 招聘平台")
+                : t("Job boards", "招聘平台")}
             </option>
-            {available.length > 1 &&
+            <option value={employer}>
+              {t("Employer sites only", "仅企业直招")}
+            </option>
+            <option value={custom}>
+              {t("Tavily · own key", "Tavily · 自备密钥")}
+            </option>
+            {available.length > 0 &&
               available.map((name) => (
                 <option key={name} value={name}>
                   {label(name)}
@@ -480,40 +519,83 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             </small>
           </div>
         )}
-        <small>
-          {t(
-            "Search shares the role, location and selected sites with the Parallel public index. No résumé or account. Results may lag. The last successful search is cached here.",
-            "点击搜索后，将职位词、地点和所选平台发给 Parallel 公开索引。不会传送简历或账号资料。索引可能滞后。仅缓存最近一次有结果的搜索。",
-          )}{" "}
-          <a
-            href="https://parallel.ai/privacy-policy"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t("Privacy", "隐私说明")}
-          </a>
-        </small>
-        <label className="ws-auto">
-          <input
-            type="checkbox"
-            checked={auto}
-            onChange={(e) => {
-              const enabled = e.currentTarget.checked;
-              setAuto(enabled);
-              refreshEnabled.current = enabled;
-              if (!enabled && background.current) cancel();
-              if (cache && recent()?.time === cache.time) {
-                const updated = { ...cache, refresh: enabled };
-                if (remember(updated)) setCache(updated);
-                else warnCache(true);
-              }
-            }}
-          />
-          {t(
-            "Refresh the last search via Parallel when I return (7 days)",
-            "下次打开时，通过 Parallel 自动更新上次搜索（保留 7 天）",
-          )}
-        </label>
+        {site === custom ? (
+          <div className="ws-secret">
+            <label>
+              {t("Tavily API key", "Tavily 搜索密钥")}
+              <input
+                type="password"
+                autoComplete="off"
+                maxLength={256}
+                value={searchKey}
+                onChange={(e) => setSearchKey(e.target.value.trim())}
+              />
+            </label>
+            <button type="button" onClick={() => setSearchKey("")}>
+              {t("Clear key", "清除密钥")}
+            </button>
+            <a href="https://app.tavily.com/" target="_blank" rel="noreferrer">
+              {t("Get key", "获取密钥")} ↗
+            </a>
+            <small>
+              {t(
+                "Sends your role and city to Tavily when you search. Uses your quota and may cost money. Key held in memory only. No automatic refresh. Verify snippets and employer names.",
+                "点击搜索才会向 Tavily 发送职位词和城市。消耗个人搜索额度，可能收费。密钥仅在当前页面内存中，不自动刷新。摘要和雇主名请回原站核实。",
+              )}
+            </small>
+          </div>
+        ) : (
+          <>
+            {site === employer ? (
+              <small>
+                {t(
+                  "Match locally against a daily directory focused on Hong Kong finance and mainland data jobs. Check the original posting. No search service or key required.",
+                  "在本机匹配每日更新的公开目录，重点覆盖香港金融和内地数据岗。无需搜索服务或密钥，在招状态请以原站为准。",
+                )}
+              </small>
+            ) : (
+              <small>
+                {t(
+                  "Employer listings match locally. Job board searches share the role, city and sites with Parallel. No résumé or login.",
+                  "企业直招在本机匹配。招聘平台查询把职位、城市和平台名发给 Parallel，不发送简历或账号。",
+                )}{" "}
+                <a
+                  href="https://parallel.ai/privacy-policy"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("Privacy", "隐私说明")}
+                </a>
+              </small>
+            )}
+            <label className="ws-auto">
+              <input
+                type="checkbox"
+                checked={auto}
+                onChange={(e) => {
+                  const enabled = e.currentTarget.checked;
+                  setAuto(enabled);
+                  refreshEnabled.current = enabled;
+                  if (!enabled && background.current) cancel();
+                  if (cache && recent()?.time === cache.time) {
+                    const updated = { ...cache, refresh: enabled };
+                    if (remember(updated)) setCache(updated);
+                    else warnCache(true);
+                  }
+                }}
+              />
+              {site === employer
+                ? t(
+                    "Refresh local matches when I return (7 days)",
+                    "下次打开时更新企业直招结果（保留 7 天）",
+                  )
+                : t(
+                    "Refresh the last search via Parallel when I return (7 days)",
+                    "下次打开时，通过 Parallel 自动更新上次搜索（保留 7 天）",
+                  )}
+            </label>
+          </>
+        )}
         <div className="ws-row ws-links">
           <b>{t("Check the source", "原站核对")}</b>
           {safeQuery(term, city) &&
@@ -536,12 +618,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         </div>
       </form>
       <OtherBoards t={t} term={term} city={city} />
-      <NetworkPanel
-        t={t}
-        city={city}
-        term={term}
-        expand={!!problem || !!result?.unavailable.length}
-      />
+      {site !== custom && site !== employer && (
+        <NetworkPanel
+          t={t}
+          city={city}
+          term={term}
+          expand={!!problem || !!result?.unavailable.length}
+        />
+      )}
       {noCache && (
         <p role="status">
           {t(
@@ -550,7 +634,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           )}
         </p>
       )}
-      {cache && (cached || !busy) && (
+      {site !== custom && cache && (cached || !busy) && (
         <div className="ws-row ws-cache">
           <small>
             {cached
@@ -656,6 +740,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 )}
             </small>
           )}
+          {result.indexFailed && !result.rateLimited && (
+            <p className="ws-unavailable" role="status">
+              {t(
+                "Job board index unavailable or rate limited. Employer listings remain available.",
+                "招聘平台索引暂不可用或受限，仍可查看企业直招。",
+              )}
+            </p>
+          )}
           {result.rateLimited && (
             <p className="ws-unavailable" role="status">
               {t(
@@ -677,21 +769,25 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   )}
             </p>
           )}
-          {result.unavailable.some(
-            (name) => name !== "LinkedIn" || !result.linkedinIssue,
-          ) && (
-            <p className="ws-unavailable">
-              {result.unavailable
-                .filter((name) => name !== "LinkedIn" || !result.linkedinIssue)
-                .map(label)
-                .join("、")}
-              {t(
-                " · No readable recent list. The site may restrict access or the index may be stale. Check the original site.",
-                " 暂无可读取的近期列表，可能受访问限制或索引过旧。请到原站核对。",
-              )}
-            </p>
-          )}
-          {result.unavailable.length < result.searched.length && (
+          {!result.indexFailed &&
+            result.unavailable.some(
+              (name) => name !== "LinkedIn" || !result.linkedinIssue,
+            ) && (
+              <p className="ws-unavailable">
+                {result.unavailable
+                  .filter(
+                    (name) => name !== "LinkedIn" || !result.linkedinIssue,
+                  )
+                  .map(label)
+                  .join("、")}
+                {t(
+                  " · No readable recent list. The site may restrict access or the index may be stale. Check the original site.",
+                  " 暂无可读取的近期列表，可能受访问限制或索引过旧。请到原站核对。",
+                )}
+              </p>
+            )}
+          {(result.hits.length > 0 ||
+            result.unavailable.length < result.searched.length) && (
             <>
               <div className="ws-row ws-count">
                 <div className="ws-tools">

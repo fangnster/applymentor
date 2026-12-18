@@ -29,7 +29,9 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Choose **Hong Kong · Credit analyst**, then **Search jobs**. Results appear in batches. Check the title and employer and choose **Save job** while other sources load. The browser searches public LinkedIn listings, JobsDB in Hong Kong and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai. List-only leads are marked. If a LinkedIn list stalls, the public index can try one alternate list for the same role and location. LinkedIn and JobsDB share an index quota. If it is exhausted, use the original links. A failed repeat search retains matching local results. Results may repeat or lag. Always check the original posting.
+**Search and save.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
+
+**Other ways to save.** Drop a supported job link into the workspace or use the **Save to ApplyMentor** bookmark. Optional Tavily search uses your own key and credits. [Search and privacy guide](docs/seeker.md)
 
 ![Hong Kong search with fictional LinkedIn and JobsDB results and Save job actions](docs/discovery-en.png)
 
@@ -54,7 +56,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 | --- | --- |
 | Browser records | Job search uses local storage. Recruiting uses IndexedDB. Records do not sync between browsers, the website and local copies. Export a backup before switching or clearing site data. Keep unencrypted files private. |
 | Last search | Each web workspace keeps its last successful search in this browser’s localStorage for up to 7 days. By default, it shows saved results first and refreshes the public query with the selected sources. Recruiter results reopen only under the original assignment. Contact checks stay out of the cache. Uncheck automatic refresh or choose **Forget search**. |
-| Public search | Job searches send the role, location and selected sites to Parallel. Reading a link sends the URL. Recruiter queries use public terms and references. Sites may limit access or require sign-in. Remove confidential details before searching. |
+| Public search | Employer matching runs locally. Job board searches send the role, location and sites to Parallel. Tavily is optional and manual only. Reading a link sends the URL. Recruiter queries use public terms and references. Sites may limit access or require sign-in. Remove confidential details before searching. |
 | Without AI | Save jobs, compare evidence, draft outreach, track progress and practise answers. Screenshot OCR runs locally after its first download. The standalone file supports offline text and screenshot processing. Live search needs a connection. |
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |
@@ -80,6 +82,8 @@ Running `npm run build` also generates a self-contained `dist/ApplyMentor.html`.
 Download and extract the [source release](https://github.com/fangnster/applymentor/releases). This release provides source and a standalone HTML job workspace. There is no official desktop installer in this release.
 
 On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
+
+To enable the employer directory in a self-hosted build, run `python3 scripts/jobs.py` before `bash start.sh`. See [local setup](docs/local.md) for refresh details.
 
 Alternatively, clone the repository.
 

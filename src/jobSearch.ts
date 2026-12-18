@@ -36,6 +36,7 @@ export type SearchResult = {
   unavailable: string[];
   searched: string[];
   rateLimited?: boolean;
+  indexFailed?: boolean;
   linkedinIssue?: "timeout" | "network";
   maimaiPages?: number;
   maimaiNext?: number;

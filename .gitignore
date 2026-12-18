@@ -19,3 +19,4 @@ build/
 .wrangler/
 feedback/wrangler.live.json
 .dev.vars*
+public/employer-jobs.json

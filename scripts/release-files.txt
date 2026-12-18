@@ -92,6 +92,7 @@ public/tours/zh.html
 public/tours/zh.mp4
 requirements.txt
 scripts/guides.jsx
+scripts/jobs.py
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs
@@ -119,6 +120,7 @@ src/Feedback.tsx
 src/FieldNotes.tsx
 src/Funding.tsx
 src/Interviews.tsx
+src/JobClip.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
@@ -148,6 +150,7 @@ src/detail.tsx
 src/discover.css
 src/domain.ts
 src/domesticJobs.ts
+src/extraJobs.ts
 src/fit.worker.ts
 src/funding.json
 src/jobMarkets.ts
@@ -198,6 +201,7 @@ tests/test_introductions.py
 tests/test_library.py
 tests/test_recruit_channels.py
 tests/test_release.py
+tests/test_jobs_feed.py
 tests/test_scan.py
 tests/verification.test.mjs
 tests/web-recruit.spec.ts

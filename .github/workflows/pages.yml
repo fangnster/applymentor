@@ -1,6 +1,8 @@
 name: Static demo
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 21 * * *'
 permissions:
   contents: read
 concurrency:
@@ -8,6 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    # A feed refresh must never publish unreviewed changes to main.
+    if: github.event_name != 'schedule' || github.repository == 'fangnster/applymentor'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -19,12 +23,24 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Check the last published revision for scheduled refreshes
+        if: github.event_name == 'schedule'
+        run: |
+          live=$(curl -fsS --max-time 20 https://fangnster.github.io/applymentor/published-commit.txt)
+          test "$live" = "$GITHUB_SHA"
       - run: python scripts/release.py
+      - name: Refresh public employer directory
+        run: |
+          if [ "$GITHUB_REPOSITORY" = 'fangnster/applymentor' ]; then
+            curl -fsS --max-time 12 --max-filesize 1000000 https://fangnster.github.io/applymentor/employer-jobs.json -o /tmp/last-jobs.json && cp /tmp/last-jobs.json public/employer-jobs.json || true
+          fi
+          python scripts/jobs.py
       - run: npm ci && npm run build
         env:
           APPLYMENTOR_APPROVED_STRIPE_TIP_URL: ${{ vars.APPLYMENTOR_APPROVED_STRIPE_TIP_URL }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
+      - run: echo "$GITHUB_SHA" > dist/published-commit.txt
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

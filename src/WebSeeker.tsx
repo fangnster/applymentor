@@ -1,3 +1,4 @@
+import { JobClip, isClip } from "./JobClip";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { boardName, jobKey as jobId } from "./domesticJobs";
 import { publicPosting } from "./jobSearch";
@@ -133,7 +134,7 @@ export default function WebSeeker({
     [tab, choose] = useState(0);
   const [clearSearch, resetSearch] = useState(0);
   // Switching panels or returning from an offline example is not a new visit.
-  const firstVisit = useRef(true);
+  const firstVisit = useRef(!isClip());
   useEffect(() => {firstVisit.current = false;}, []);
   const [offline, examples] = useState(false);
   const [term, setTerm] = useState("Credit Analyst"),
@@ -501,8 +502,8 @@ export default function WebSeeker({
           <ol>
             <li>
               {t(
-                "Enter a role and city. Search LinkedIn, Hong Kong JobsDB or supported mainland sites including Maimai, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
-                "填职位和城市，点「联网搜职位」。可收藏猎聘、前程无忧、BOSS 直聘、脉脉、LinkedIn 和香港 JobsDB 的公开结果。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
+                "Enter a role and city. Select Employer sites only to search locally, or use Tavily with your own key. Search LinkedIn, Hong Kong JobsDB or supported mainland sites including Maimai, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
+                "填职位和城市，点「联网搜职位」。选「仅企业直招」可在本机搜索，也可选择自备密钥的 Tavily。可收藏猎聘、前程无忧、BOSS 直聘、脉脉、LinkedIn 和香港 JobsDB 的公开结果。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
               )}
             </li>
             <li>
@@ -548,6 +549,7 @@ export default function WebSeeker({
               {t("Add a posting", "粘贴职位")}
             </button>
           </div>
+          {!offline && <JobClip t={t} zh={zh} save={j=>saveListing(j)} />}
           {!offline ? (
             <LiveJobs
               initialVisit={firstVisit.current && page === "discover" && !blocked}

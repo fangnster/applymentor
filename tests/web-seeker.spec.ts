@@ -185,6 +185,10 @@ test("do not overwrite a second tab or unreadable records", async ({
   );
 });
 const service = "https://mcp.parallel.ai/mcp";
+// Existing board fixtures are independent of the changing public directory.
+test.beforeEach(async ({page}) => {
+  await page.route("**/employer-jobs.json", r=>r.fulfill({json:{jobs:[]}}));
+});
 const time = new Date().toISOString();
 const packets = (results: any[]) =>
   "event: message\ndata: " +
@@ -601,8 +605,8 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await p.goto(web);
   await p.getByLabel("职位关键词").fill("上海数据分析师");
   const citySources = p.getByLabel("职位来源", { exact: true }).locator("option");
-  await expect(citySources.first()).toHaveText("全部来源 · 5");
-  await expect(citySources).toHaveCount(6);
+  await expect(citySources.first()).toHaveText("企业直招 + 招聘平台");
+  await expect(citySources).toHaveCount(8);
   await expect(p.getByLabel("工作地点")).toHaveValue("上海");
   await p.getByRole("checkbox",{name:/下次打开时|Refresh the last search/}).uncheck();
   await button(p, "联网搜职位").click();
@@ -871,8 +875,8 @@ test("partial domestic throttling is visible alongside usable results",async({pa
   await p.goto(web);
   await p.getByLabel("职位关键词").fill("上海数据分析师");
   const citySources = p.getByLabel("职位来源", { exact: true }).locator("option");
-  await expect(citySources.first()).toHaveText("全部来源 · 5");
-  await expect(citySources).toHaveCount(6);
+  await expect(citySources.first()).toHaveText("企业直招 + 招聘平台");
+  await expect(citySources).toHaveCount(8);
   await button(p,"联网搜职位").click();
   await expect(p.getByText(/部分请求被限流/)).toBeVisible();
   await expect(p.locator(".ws-job").first()).toContainText("示例公司");
@@ -1293,4 +1297,163 @@ test("opaque quota errors do not retry or erase matching jobs, and pause automat
   await button(p, "联网搜职位").click();
   await expect(p.getByRole("alert")).toContainText("公共额度受限");
   await expect(p.locator(".ws-job")).toHaveCount(0);
+});
+
+const official = "https://job-boards.greenhouse.io/flexport/jobs/123456";
+const employerJobs = [
+  { title: "Data Analyst", city: "Shanghai", url: official },
+  { title: "Data Analyst", city: "Beijing", url: official + "7" },
+  {
+    title: "Data Analyst",
+    city: "Shanghai",
+    url: "https://job-boards.greenhouse.io.example.org/flexport/jobs/1",
+  },
+  {
+    title: "Expired Data Analyst",
+    city: "Shanghai",
+    url: official + "8",
+    checked: "2020-01-01",
+  },
+  {
+    title: "Credit Analyst",
+    city: "Hong Kong",
+    url: "https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon/Officer_123",
+  },
+];
+test("employer-only mode matches locally, saves, refreshes and does not send keywords", async ({
+  page: p,
+}) => {
+  const outbound = [];
+  p.on("request", (r) => {
+    if (r.url().startsWith("https://")) outbound.push(r.url());
+  });
+  let count = 0;
+  await p.route("**/employer-jobs.json", (r) => {
+    count++;
+    return r.fulfill({ json: { checked: time, jobs: employerJobs } });
+  });
+  await p.goto(web);
+  await p.getByLabel("职位来源", { exact: true }).selectOption("Employer");
+  await button(p, "上海 · 数据分析师").click();
+  await button(p, "联网搜职位").click();
+  const cards = p.locator(".ws-job");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.locator("a")).toHaveAttribute("href", official);
+  await button(p, "收藏职位").click();
+  await p.reload();
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  await expect.poll(() => count).toBe(2);
+  await expect(p.getByLabel("职位来源", { exact: true })).toHaveValue(
+    "Employer",
+  );
+  await button(p, "香港 · 信用分析师").click();
+  await button(p, "联网搜职位").click();
+  await expect(cards).toContainText("Citi");
+  expect(outbound).toEqual([]);
+});
+test("employer results survive a shared quota failure", async ({ page: p }) => {
+  await p.route("**/employer-jobs.json", (r) =>
+    r.fulfill({ json: { checked: time, jobs: employerJobs } }),
+  );
+  await p.route(service, (r) => r.fulfill({ status: 429 }));
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Credit Analyst");
+  await expect(p.locator(".ws-unavailable")).toContainText("限流");
+  await button(p, "收藏职位").click();
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+});
+test("Tavily is opt-in, restricted, memory-only and never auto-refreshes", async ({
+  page: p,
+}) => {
+  const requests = [];
+  await p.route("https://**/*", (r) => {
+    const req = r.request();
+    requests.push([req.url(), req.postData(), req.headers().authorization]);
+    return r.fulfill({
+      json: {
+        results: [
+          {
+            url: official + "?tracking=bad",
+            title: "Data Analyst",
+            content: "Shanghai",
+          },
+          { url: official + "1", title: "Data Analyst", content: "Beijing" },
+          {
+            url: "https://evil.invalid/job/12",
+            title: "Data Analyst",
+            content: "Shanghai",
+          },
+        ],
+      },
+    });
+  });
+  await p.goto("./?lang=en#/web-seeker");
+  await p.getByLabel("Source", { exact: true }).selectOption("Tavily");
+  await p.getByLabel("Job title", { exact: true }).fill("Data Analyst");
+  await p.getByLabel("Location", { exact: true }).fill("Shanghai");
+  await p.getByLabel("Tavily API key").fill("sample-token-not-for-use");
+  expect(requests).toHaveLength(0);
+  await button(p, "Search jobs").click();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator(".ws-job a")).toHaveAttribute("href", official);
+  await button(p, "Save job").click();
+  expect(requests).toHaveLength(1);
+  expect(requests[0][0]).toBe("https://api.tavily.com/search");
+  expect(requests[0][1]).not.toContain("sample-token");
+  expect(requests[0][2]).toBe("Bearer sample-token-not-for-use");
+  expect(
+    await p.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain("sample-token");
+  await p.reload();
+  await expect(button(p, "Search jobs")).toBeEnabled();
+  expect(requests).toHaveLength(1);
+});
+test("bookmark hands off a single clean job and needs explicit confirmation", async ({
+  page: p,
+}) => {
+  await p.goto(web);
+  const href = await p.locator(".ws-clip-link").getAttribute("href");
+  expect(href).toMatch(/^javascript:/);
+  await p.route("https://hk.jobsdb.com/**", (r) =>
+    r.fulfill({
+      contentType: "text/html",
+      body: '<h1>Credit Analyst</h1><input value="private"><script type="application/ld+json">{"@type":"JobPosting","title":"Credit Analyst","hiringOrganization":{"name":"Example Co"}}</script>',
+    }),
+  );
+  await p.goto("https://hk.jobsdb.com/job/111111?session=private");
+  const ready = p.context().waitForEvent("page");
+  await p.evaluate((href) => {
+    location.href = href;
+  }, href);
+  const tab = await ready;
+  await expect(button(tab, "确认收藏")).toBeEnabled();
+  expect(tab.url()).not.toContain("private");
+  expect(await tab.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+  await button(tab, "确认收藏").click();
+  await expect(button(tab, "修改简历")).toBeVisible();
+  const raw = await tab.evaluate((k) => localStorage.getItem(k), key);
+  expect(raw).not.toContain("private");
+  expect(JSON.parse(raw).jobs[0].url).toBe("https://hk.jobsdb.com/job/111111");
+});
+
+test("dropping a supported job strips tracking and rejects unrelated pages", async ({page:p})=>{
+  await p.goto(web);
+  async function drop(link:string){
+    const dataTransfer=await p.evaluateHandle((href)=>{
+      const data=new DataTransfer();
+      data.setData("text/uri-list",href);
+      return data;
+    },link);
+    await p.locator(".ws-clip").dispatchEvent("drop",{dataTransfer});
+    await dataTransfer.dispose();
+  }
+  await drop("https://evil.invalid/?id=11");
+  await expect(p.locator(".ws-clip [role=alert]")).toBeVisible();
+  await drop(official+"?ref=private#tracking");
+  await expect(p.locator(".ws-clip form a")).toHaveAttribute("href",official);
+  await p.getByLabel("收藏职位名称").fill("Product Data Analyst");
+  await button(p,"确认收藏").click();
+  await expect(button(p,"修改简历")).toBeVisible();
+  expect(await p.evaluate(k=>localStorage.getItem(k),key)).not.toContain("private");
 });

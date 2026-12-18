@@ -126,7 +126,32 @@ export const topicNames = (t: T) => ({
   loans: t("Corporate banking", "企业授信"),
   other: t("General", "综合"),
 });
+export const hosts: Record<string,string> = {
+  "citi.wd5.myworkdayjobs.com": "Citi",
+  "mufgub.wd3.myworkdayjobs.com": "MUFG",
+  "spgi.wd5.myworkdayjobs.com": "S&P Global",
+  "kone.wd3.myworkdayjobs.com": "KONE",
+  "springernature.wd3.myworkdayjobs.com": "Springer Nature",
+  "job-boards.greenhouse.io": "Flexport",
+  "jobs.standardchartered.com": "Standard Chartered 渣打银行",
+  "careers.tencent.com": "Tencent 腾讯",
+};
+export function employerName(url: string) {
+  if (typeof url!=="string" || !safeLink(url)) return "";
+  const u=new URL(url);
+  if (u.port || u.hash || !Object.hasOwn(hosts,u.hostname)) return "";
+  if (u.hostname==="job-boards.greenhouse.io")
+    return !u.search && /^\/flexport\/jobs\/\d+$/.test(u.pathname) ? hosts[u.hostname] : "";
+  if (u.hostname==="jobs.standardchartered.com")
+    return !u.search && /^\/job\/[\w.,%&()+-]+\/\d+\/$/.test(u.pathname) ? hosts[u.hostname] : "";
+  if (u.hostname==="careers.tencent.com")
+    return /^\/jobdesc\.html\?postId=\d{10,22}$/.test(u.pathname+u.search) ? hosts[u.hostname] : "";
+  return !u.search && /^\/(?:en-US\/)?[\w-]+\/job\/[\w.,%&()/+-]+$/.test(u.pathname)
+    ? hosts[u.hostname] : "";
+}
+
 export function origin(url: string) {
+  if (employerName(url)) return "Employer";
   try {
     const h = new URL(url).hostname;
     if (/(^|\.)linkedin\.com$/i.test(h)) return "LinkedIn";

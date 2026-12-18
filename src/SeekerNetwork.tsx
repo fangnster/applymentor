@@ -2,7 +2,7 @@ import { mainlandLinks, domestic } from "./jobMarkets";
 import { boardName, isListLink } from "./domesticJobs";
 import React, { useState, useRef, useEffect } from "react";
 import { ExternalLink, Wifi } from "lucide-react";
-import { type T, searchTerm, origin, validRecords } from "./webJobs";
+import { employerName, type T, searchTerm, origin, validRecords } from "./webJobs";
 import {
   safeQuery,
   inHK,
@@ -40,8 +40,9 @@ export function recent(): Snapshot | null {
       localStorage.removeItem(cacheKey);
       return null;
     }
-    const sources = new Set(["LinkedIn", "JobsDB", ...domestic]);
+    const sources = new Set(["LinkedIn", "JobsDB", "Employer", ...domestic]);
     if (
+      (s.result.indexFailed !== undefined && typeof s.result.indexFailed !== "boolean") ||
       (s.result.linkedinIssue !== undefined &&
         !["network", "timeout"].includes(s.result.linkedinIssue)) ||
       (s.result.rateLimited !== undefined &&
@@ -92,7 +93,7 @@ export function recent(): Snapshot | null {
       !validRecords({ resume: "", jobs }) ||
       !jobs.every(
         (j) =>
-          (publicPosting(j.url) ||
+          (publicPosting(j.url) || !!employerName(j.url) ||
             (!j.url && !!j.listUrl && isListLink(j.listUrl))) &&
           sources.has(boardName(j)) &&
           typeof j.indexed === "string" &&

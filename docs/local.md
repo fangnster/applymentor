@@ -2,6 +2,8 @@
 
 Use Python 3.11 or newer, Node.js 22.13 or newer, and npm. From the project root, run `./start.sh` on macOS or Linux. The first run downloads dependencies and builds the web app if needed. Open [the workspace](http://127.0.0.1:8765/#/app) or [the landing page](http://127.0.0.1:8765/). Stop the server with Ctrl+C. After updating frontend code, run `npm ci && npm run build` and refresh.
 
+**Optional employer directory**. Run `python3 scripts/jobs.py` with Python 3.11+ and curl before building or starting. Repeat to refresh. This writes public titles, locations, source labels, URLs and check dates to `public/employer-jobs.json`. The directory is excluded from Git and source archives. No user data or API key is required. On the official Pages site, the workflow attempts a daily refresh at 21:23 UTC only while main matches the published revision. A failed feed can keep records for at most seven days. The check date is not the posting date.
+
 For manual setup, create a virtual environment, install `requirements.txt`, and build the frontend as above. In that environment run
 
 ```sh

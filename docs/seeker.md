@@ -6,7 +6,13 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 **Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. Save jobs as results arrive. **Cancel** stops pending searches and keeps the results on screen. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
 
-**When you return** the same browser shows your previous results and refreshes the role, location and selected sites through Parallel. Turn off automatic refresh or choose **Forget search** to clear the cache. Saved jobs stay in place. Results expire after 7 days. Hong Kong searches may show early leads labelled **Search snippet** until the lists arrive. Check the original posting before applying.
+**Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The browser downloads a public directory and matches locally. It focuses on Hong Kong finance and mainland data roles. Updates are attempted daily. Check the posting before applying. The downloaded HTML also needs an internet connection to fetch the directory.
+
+**Save from a job site.** Drop a posting link on **Save from a job site** or drag **Save to ApplyMentor** to the desktop bookmarks bar. Click the bookmark on a job page, then check the title, employer and link before saving. Use **Add a posting** for unsupported links or restricted sites.
+
+**Optional search key.** Select **Tavily · own key**. Searching sends the role and city directly to Tavily and may use paid credits. The key stays in page memory. Results do not auto-refresh or enter the search cache. Jobs you save remain in this browser.
+
+**When you return** the same browser shows your previous results and refreshes the selected sources. Turn off automatic refresh or choose **Forget search** to clear the cache. Saved jobs stay in place. Results expire after 7 days. Hong Kong searches may show early leads labelled **Search snippet** until the lists arrive. Check the original posting before applying.
 
 ![Searching and saving example Hong Kong credit analyst jobs](discovery-en.png)
 
@@ -30,6 +36,6 @@ Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search job
 
 **If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Download the single-file edition above while connected to process text, screenshots and résumés offline. Search and URL reading still need a connection.
 
-**Privacy and cost** — Search sends the role, location and selected sites to Parallel. Reading a posting sends its public URL. Screenshots, résumés and records stay on your device by default. In **AI settings**, optionally use your own DeepSeek, Qwen, OpenAI or Claude key for further analysis, an English profile or interview feedback. Remove sensitive details before confirming. Confirmed text goes directly to the provider and calls may cost tokens. Only use a restricted key on a trusted device and page. Refreshing clears the key.
+**Privacy and cost** — Job board search sends the role, location and selected sites to Parallel. Reading a posting sends its public URL. Screenshots, résumés and records stay on your device by default. In **AI settings**, optionally use your own DeepSeek, Qwen, OpenAI or Claude key for further analysis, an English profile or interview feedback. Remove sensitive details before confirming. Confirmed text goes directly to the provider and calls may cost tokens. Only use a restricted key on a trusted device and page. Refreshing clears the key.
 
 **Back up your work** — Use the same browser and entry point. Before changing devices, opening a local copy or clearing browser storage, export a backup under **Résumé & data** and restore it in the new workspace. Keep this unencrypted file private. The **Recruiter workspace** link opens a separate tab without copying your records.
