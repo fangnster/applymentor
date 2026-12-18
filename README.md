@@ -1,11 +1,57 @@
 # ApplyMentor
 
-ApplyMentor is a free, open-source workspace for recruiters and job seekers. Recruiters can start in a browser or install locally. Core features work without an AI key.
+**[Recruiter demo](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference) · [Job seeker demo](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover) · [Workflows](#workflows) · [Architecture](#architecture) · [Verification](#validation) · [简体中文](README.zh-CN.md)**
 
-- **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
-- **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
+ApplyMentor is a free, open-source workspace for hiring and job search. It helps both sides connect job requirements to examples of actual work.
 
-**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Find jobs in your browser](https://fangnster.github.io/applymentor/?lang=en#/web-seeker)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
+- **Recruiters** can find people through papers and merged GitHub pull requests, check who did what, and draft a message that asks about a specific contribution.
+- **Job seekers** can compare openings with their experience, spot missing qualifications, tailor a résumé, track applications and rehearse interviews.
+
+Core features work without an AI key. Try either demo with fictional data, or [source candidates](https://fangnster.github.io/applymentor/?lang=en#/web-recruit), [find jobs](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) or [install locally](https://fangnster.github.io/applymentor/?lang=en#/install).
+
+<a id="workflows"></a>
+
+## Two workflows
+
+### Recruiters · From a code change to an interview question
+
+1. Start with a role and search for related papers or merged pull requests.
+2. Check the author and record what the source establishes. In the demo, a scheduler change batches short requests, but the benchmark covers only synthetic traffic.
+3. Draft a question for the author, such as “How did batching affect latency in production?” Review the message, contact the candidate yourself and schedule a follow-up.
+
+### Job seekers · From an opening to interview practice
+
+1. Search for roles and check where a remote employer can hire.
+2. Match each requirement to a project, identify missing evidence and tailor a copy of your résumé.
+3. Track the application and practise with the submitted version. For a booking service, explain how you would retry a failed request without creating a second reservation.
+
+<a id="architecture"></a>
+
+## Architecture
+
+Both workspaces process records in the browser and store them in IndexedDB. External searches and optional model calls follow separate data paths.
+
+| Browser component | How it works |
+|---|---|
+| Discovery | Recruiters choose public terms for Crossref and GitHub. Job searches send terms, location and selected sites to Parallel. Opening details sends the public job URL. |
+| Evidence review | Keep source excerpts and recruiter notes separate. Local OCR reads job screenshots. Match results show supporting experience and flag location conflicts for review. |
+| Storage | Records stay in the browser without cloud sync. Export a JSON backup before clearing site data. Neither browser records nor backups have extra encryption. |
+| Optional AI | Preview and confirm the text sent directly to DeepSeek, Qwen, OpenAI or Claude with your own key. Calls may incur charges. Saving outreach does not send it. |
+
+<a id="validation"></a>
+
+## Verification
+
+[Recorded local checks for 0.3.0-preview.8](docs/verification.md) cover language routing, consent, retries, duplicate receipts and feedback withdrawal.
+
+| Python tests | Node tests | Chrome scenarios |
+|---:|---:|---:|
+| 96 | 56 | 51 |
+
+An isolated Workers/D1 test published a group of ten synthetic responses. After withdrawal reduced the group below the reporting threshold, the summary was suppressed. These checks measure software behaviour, not hiring outcomes.
+
+## Getting started
+
 
 **Job seekers** — Paste a job link, screenshot or description. Compare the requirements with your résumé on your device, then tailor a copy, track applications and practise interviews. No AI key needed. [Quick start](docs/seeker.md) · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)
 
@@ -26,8 +72,6 @@ Records stay in this browser's IndexedDB, without cloud sync. Only explicit sear
 3. On the candidate card, select **Prepare draft and review plan**. Edit the opener to include your question, set a date and select **Save outreach**. Open **Follow-ups** to find the person again. Saving a draft sends no message.
 
 **Optional** · Use **Copy sample link** to share the English example without your records. Open **How did the search go?** to preview a single choice. Only **Agree and send feedback** submits it. No notes or candidate details are sent. You can skip or withdraw.
-
-![Reviewing authorship and evidence for a merged pull request in the sample role](public/recruiter-en.png)
 
 The public demo uses fictional records. It needs no account or AI key and sends no messages. Install locally to search live arXiv papers and GitHub contributions, review existing contacts and keep a shortlist per role. Drafts, disclosure records and follow-ups stay in your workspace. An optional model key adds bilingual search terms and first-call questions.
 
@@ -56,8 +100,6 @@ The browser demo uses fictional records. Install locally for live searches. Keep
 2. Open Orbit Grove. Select the reservation project and explain how you tested simultaneous requests. Check every claim before saving a résumé version.
 3. In Rehearse, choose APIs. Explain what happens if a client retries after a timeout. Save your attempt and compare your next answer.
 
-![Backend results with Python evidence](docs/discovery-en.png)
-
 ## Where you can search
 
 | Source | What happens |
@@ -67,8 +109,6 @@ The browser demo uses fictional records. Install locally for live searches. Keep
 | LinkedIn, Remote OK, BOSS 直聘, Liepin and Eleduck | Open the site separately, sign in there if needed and paste an authorized description and link |
 
 Source shortcuts replace your selection. Run the search after choosing sources. Save one search to repeat later. Try `frontend React`, `后端 Go -实习` or a location such as `Singapore`. Confirm hiring country, work authorization and overlap hours. [Coverage and search checks](docs/sources.md)
-
-![Alex’s local progress and next actions](docs/preview.png)
 
 ## Optional community feedback
 
