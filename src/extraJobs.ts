@@ -32,12 +32,13 @@ export function supportsDirectory(city: string) {
   return hkCity(city) || !!mainland(city);
 }
 const day = 86400000;
-async function directory(
-  term: string,
-  city: string,
-  signal: AbortSignal,
-): Promise<SearchResult> {
-  if (!supportsDirectory(city)) throw Error("directory");
+declare const __PUBLIC_EMPLOYER_JOBS__: {checked: string; jobs: unknown[]} | null;
+async function readDirectory(signal: AbortSignal) {
+  // Distributed in the lazy seeker chunk, never the homepage or recruiter.
+  // A tab left open across daily builds still requests the current file.
+  const snapshot = typeof __PUBLIC_EMPLOYER_JOBS__ === "undefined" ? null : __PUBLIC_EMPLOYER_JOBS__;
+  const age = snapshot ? Date.now() - Date.parse(snapshot.checked) : Infinity;
+  if (snapshot?.jobs?.length && age >= -300000 && age < day) return snapshot;
   const file=location.protocol==="file:"?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
   const r = await fetch(file, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
@@ -47,7 +48,16 @@ async function directory(
     cache: "no-cache",
   });
   if (!r.ok) throw Error("directory");
-  const data = await r.json(),
+  return r.json();
+}
+
+async function directory(
+  term: string,
+  city: string,
+  signal: AbortSignal,
+): Promise<SearchResult> {
+  if (!supportsDirectory(city)) throw Error("directory");
+  const data = await readDirectory(signal),
     stamp = Date.parse(data.checked);
   if (
     !Number.isFinite(stamp) ||

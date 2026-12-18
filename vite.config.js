@@ -56,7 +56,14 @@ function workspacePreloads(bundle) {
   </script>`;
 }
 
+// Only the official Pages build opts in. Keep local and single-file builds
+// independent of any directory that happens to exist on the builder's machine.
+const publicJobs = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
+  ? JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8"))
+  : null;
+
 export default {
+  define: { __PUBLIC_EMPLOYER_JOBS__: JSON.stringify(publicJobs) },
   build: {
     rollupOptions: {
       output: {

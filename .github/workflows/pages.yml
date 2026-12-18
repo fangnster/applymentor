@@ -38,6 +38,7 @@ jobs:
           python scripts/jobs.py
       - run: npm run build
         env:
+          APPLYMENTOR_BUNDLE_PUBLIC_JOBS: ${{ github.repository == 'fangnster/applymentor' && '1' || '0' }}
           APPLYMENTOR_APPROVED_STRIPE_TIP_URL: ${{ vars.APPLYMENTOR_APPROVED_STRIPE_TIP_URL }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
