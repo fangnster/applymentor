@@ -7,7 +7,7 @@ Find technical candidates through papers and code, or find a job and prepare for
 | Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
 | Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
 
-[Product home](https://fangnster.github.io/applymentor/?lang=en) · [简体中文](README.zh-CN.md) · [Run locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Run locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
 
