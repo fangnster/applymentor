@@ -99,9 +99,14 @@ export function evidenceTerms(query: string) {
   return [...new Set(words)];
 }
 export function matchingEvidence(contact: Contact, terms: string[]) {
-  return contact.evidence.filter((e) =>
-    terms.some((term) => e.excerpt.toLowerCase().includes(term)),
-  );
+  return contact.evidence.filter((e) => {
+    const excerpt = evidenceBody(e.excerpt).toLowerCase();
+    return terms.some((term) =>
+      /^[a-z0-9+# .-]+$/i.test(term)
+        ? mentionsTerm(excerpt, term)
+        : excerpt.includes(term.toLowerCase()),
+    );
+  });
 }
 export function outreach(role: Role, contact: Contact, zh: boolean) {
   const evidence =
@@ -211,9 +216,43 @@ export function linkedInProfile(input: string) {
 
 export function roleKeywords(role: Role) {
   const clean = (role.title + " " + role.task).replace(/https?:\/\/\S+/gi, "");
-  return [...new Set(clean.match(/[A-Za-z][A-Za-z0-9+#.-]{1,}/g) || [])]
-    .filter((w) => !/^(and|with|the|for|role|from|JD|using)$/i.test(w))
-    .slice(0, 12);
+  const terms =
+    clean.match(
+      /\b(?:kv cache|distributed systems|communication overlap|load balancing|disaggregated prefill|machine learning|data warehouse|data analysis)\b|[A-Za-z][A-Za-z0-9+#.-]{1,}/gi,
+    ) || [];
+  return [...new Set(terms.map((w) => w.replace(/[.-]+$/, "")))]
+    .filter((w) => !/^(and|with|the|for|role|from|JD|using|ai|infra)$/i.test(w))
+    .slice(0, 14);
+}
+
+// Neither the submitter's login nor the recruiter's open questions are proof.
+function evidenceBody(text: string) {
+  return text
+    .replace(/^(?:Co-author|论文署名|PR author|PR 提交人) · [^·\n]+ · /, "")
+    .split(/\n(?:顾问核对：|Recruiter note:)/)[0];
+}
+
+function mentionsTerm(text: string, term: string) {
+  const normalized = (s: string) =>
+    " " +
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9+#]+/g, " ")
+      .trim() +
+    " ";
+  const aliases: Record<string, string[]> = {
+    "kv cache": ["kvcache"],
+    "disaggregated prefill": [
+      "prefill decode disaggregation",
+      "pd disaggregation",
+    ],
+    kubernetes: ["k8s"],
+  };
+  const words = normalized(text);
+  const extra = aliases[term.toLowerCase()];
+  return [term, ...(Array.isArray(extra) ? extra : [])].some(
+    (k) => normalized(k).length > 2 && words.includes(normalized(k)),
+  );
 }
 
 export function nextReviewDay() {
@@ -242,14 +281,19 @@ export function prepareReview(
     "",
   );
   const topic = title.slice(0, 180);
-  const paper = (demo && /^(Co-author|论文署名) · /.test(firstLine)) || /^https:\/\/(?:doi\.org\/10\.|arxiv\.org\/abs\/)/.test(evidence?.source || "");
-  const pr = (demo && /^(PR author|PR 提交人) · /.test(firstLine)) || /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(
-    evidence?.source || "",
-  );
+  const paper =
+    (demo && /^(Co-author|论文署名) · /.test(firstLine)) ||
+    /^https:\/\/(?:doi\.org\/10\.|arxiv\.org\/abs\/)/.test(
+      evidence?.source || "",
+    );
+  const pr =
+    (demo && /^(PR author|PR 提交人) · /.test(firstLine)) ||
+    /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(
+      evidence?.source || "",
+    );
   const terms = roleKeywords(role);
-  const matched = terms.filter((k) =>
-    text.toLowerCase().includes(k.toLowerCase()),
-  );
+  const sourceText = evidenceBody(text);
+  const matched = terms.filter((k) => mentionsTerm(sourceText, k));
   const missing = terms.filter((k) => !matched.includes(k));
   const subject = paper
     ? zh
@@ -281,8 +325,8 @@ export function prepareReview(
     matched.length &&
       (zh ? "与岗位重合的关键词：" : "Shared terms: ") + matched.join(", "),
     missing.length &&
-      (zh ? "本条依据未体现，待问：" : "Unconfirmed by this source: ") +
-        missing.join(", "),
+      (zh ? "摘录中未找到，需核实：" : "Not found in this excerpt. Verify: ") +
+        missing.slice(0, 5).join(", "),
     verify,
     zh
       ? "内部复核地点及联系意愿；经审阅后再决定是否联系。"

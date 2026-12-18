@@ -150,6 +150,26 @@ export async function browserWorkspace(change?: Snapshot): Promise<Snapshot> {
 }
 
 const skills = [
+  ["KV cache", "键值缓存"],
+  ["disaggregated prefill", "PD 分离"],
+  ["routing", "路由"],
+  ["load balancing", "负载均衡"],
+  ["TTFT"],
+  ["TPOT"],
+  ["Megatron-LM"],
+  ["NCCL"],
+  ["FSDP"],
+  ["MFU"],
+  ["communication overlap", "通信掩盖"],
+  ["checkpointing"],
+  ["XLA"],
+  ["MLIR"],
+  ["vLLM"],
+  ["SGLang"],
+  ["Kubernetes"],
+  ["CUDA"],
+  ["Triton"],
+  ["PyTorch"],
   ["inference", "推理"],
   ["quantization", "量化"],
   ["batching", "批处理"],
@@ -166,16 +186,10 @@ const skills = [
   ["frontend", "前端"],
   ["data analysis", "数据分析"],
   ["speech", "语音"],
-  ["vLLM"],
-  ["SGLang"],
   ["ROCm"],
-  ["Triton"],
-  ["CUDA"],
-  ["PyTorch"],
   ["Rust"],
   ["Python"],
   ["Java"],
-  ["Kubernetes"],
   ["Go"],
   ["Kafka"],
   ["Spark"],
@@ -194,18 +208,62 @@ const skills = [
   ["Linux"],
 ];
 export function suggestions(role: Role) {
-  const text = [role.title, role.task, role.intake].join(" ").toLowerCase();
+  const text = [role.title, role.task, role.intake]
+    .join(" ")
+    .toLowerCase()
+    .replace(
+      /pd\s*分离|prefill\s*[/–-]\s*decode\s+disaggregation/g,
+      "disaggregated prefill",
+    )
+    .replace(/kv[-_ ]?cache/g, "kv cache")
+    .replace(/\s+/g, " ");
   const tokens = text.split(/[^a-z0-9+#]+/);
   return skills
     .filter(
       ([name, zh]) =>
         (zh && text.includes(zh)) ||
-        (name.includes(" ")
-          ? text.includes(name)
+        (/[ -]/.test(name)
+          ? text.includes(name.toLowerCase())
           : tokens.includes(name.toLowerCase())),
     )
     .map(([name]) => name)
-    .slice(0, 10);
+    .slice(0, 14);
+}
+
+// These are text hints, never evidence of a person's seniority or authorship.
+export const supportingChange = ({
+  title,
+  excerpt,
+}: {
+  title: string;
+  excerpt: string;
+}) =>
+  /^(?:\[(?:docs?|documentation|ci(?:\/cd|\/build)?|tests?|release)\]|(?:docs?|ci|tests?|chore|release)(?:\([^)]+\))?:|bump(?:ing)? (?:the )?version\b)/i.test(
+    title.trim(),
+  ) ||
+  /^(?:(?:this pr )?adds? (?:a )?(?:new )?(?:design )?proposal\b|(?:this pr )?(?:only )?(?:adds?|updates?) (?:the )?documentation\b)/im.test(
+    excerpt,
+  );
+
+export function samePaperTitle(a: string, b: string) {
+  const normalized = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFKC")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  return !!normalized(a) && normalized(a) === normalized(b);
+}
+
+function prSummary(body: unknown) {
+  const clean = String(body || "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .split(
+      /\*\*BEFORE SUBMITTING, PLEASE READ|^#{1,4}\s+(?:PR )?Checklist\s*$/im,
+    )[0]
+    .replace(/^\s*[-*]\s+\[[ xX]\].*$/gm, "")
+    .trim();
+  return clean.length > 700 ? clean.slice(0, 699).trimEnd() + "…" : clean;
 }
 
 async function publicJSON(url: string) {
@@ -253,7 +311,7 @@ export async function searchPublic(
       .map((v: any) => ({
         source: v.html_url,
         title: String(v.title).slice(0, 320),
-        excerpt: String(v.body || "").slice(0, 700),
+        excerpt: prSummary(v.body),
         authors: [v.user.login],
         date: v.pull_request.merged_at.slice(0, 10),
       }));

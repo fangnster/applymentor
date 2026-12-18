@@ -296,3 +296,163 @@ test("web recruiter can correct and forget a role without affecting contacts", a
   await button(p, "删除联系人").click();
   await expect(p.getByText("Example QA")).toHaveCount(0);
 });
+
+test("web recruiter separates maintenance from code and checks source identity", async ({
+  page: p,
+}) => {
+  await p.goto(web);
+  await link(p, "新建寻访岗位").click();
+  await p.getByLabel("岗位名称").fill("AI Infra");
+  await p
+    .getByLabel("职位描述或核心要求")
+    .fill(
+      "推理优化 KV-Cache、PD 分离、路由、TTFT、Kubernetes、vLLM、CUDA、负载均衡",
+    );
+  await button(p, "创建寻访岗位").click();
+  for (const term of [
+    "KV cache",
+    "disaggregated prefill",
+    "routing",
+    "TTFT",
+    "Kubernetes",
+  ])
+    await expect(button(p, term)).toBeVisible();
+  await p.getByLabel("寻访方式").selectOption("pr");
+  let count = 0;
+  await p.route("https://api.github.com/**", (r) => {
+    count++;
+    return r.fulfill({
+      json: {
+        items: [
+          "[Feat] priority routing",
+          "[Doc] routing",
+          "[CI/CD] routing",
+          "KV-cache routing with K8s",
+        ].map((title, i) => ({
+          title,
+          body:
+            i === 0
+              ? "Adds a new proposal for priority routing"
+              : "Maintain endpoint affinity\n**BEFORE SUBMITTING, PLEASE READ THE CHECKLIST** CUDA",
+          html_url: "https://github.com/example/test/pull/" + (i + 1),
+          user: { login: count === 1 ? "author-qa" : "other-qa", type: "User" },
+          pull_request: { merged_at: "2026-04-10T00:00:00Z" },
+        })),
+      },
+    });
+  });
+  await button(p, "routing").click();
+  await button(p, "检索真实成果").click();
+  await p.getByRole("button", { name: /隐藏疑似/ }).click();
+  await expect(button(p, "查看署名和依据")).toHaveCount(1);
+  await button(p, "查看署名和依据").click();
+  await expect(p.getByRole("link", { name: /核对变更文件/ })).toHaveAttribute(
+    "href",
+    "https://github.com/example/test/pull/4/files",
+  );
+  await expect(p.getByText(/BEFORE SUBMITTING/)).toHaveCount(0);
+  await p.getByLabel(/公开主页核实的显示名/).fill("Sample QA");
+  await p.getByLabel(/顾问核对与待问问题/).fill("TTFT 和 CUDA 怎么验证？");
+  await button(p, "确认人选并加入本岗位").click();
+  await button(p, "生成话术和复核安排").click();
+  const note = await p.getByLabel("沟通记录").inputValue();
+  const hits = note.split("\n").find((x) => x.includes("重合的关键词"));
+  expect(hits).toMatch(/KV cache.*routing.*Kubernetes/);
+  expect(hits).not.toMatch(/AI|CUDA|TTFT/);
+  await p.getByText("查找或补充佐证").click();
+  await p.getByLabel("寻访方式").selectOption("pr");
+  await p.getByRole("button", { name: /填入该提交人/ }).click();
+  await expect(p.getByLabel("公开检索词")).toHaveValue("author:author-qa");
+  expect(count).toBe(1);
+  await button(p, "检索真实成果").click();
+  await button(p, "查看署名和依据").last().click();
+  await expect(p.getByLabel("成果署名")).toHaveValue("");
+  await p.getByLabel("成果署名").selectOption("other-qa");
+  await button(p, "确认并关联依据").click();
+  await expect(p.getByRole("alert")).toContainText("账号不同");
+  await expect(p.getByLabel("本岗位联系状态")).toHaveValue("shortlist");
+});
+
+test("web recruiter distinguishes exact and related paper titles", async ({
+  page: p,
+}) => {
+  await p.goto(web);
+  await role(p);
+  await p.route("https://api.crossref.org/**", (r) =>
+    r.fulfill({
+      json: {
+        message: {
+          items: [
+            {
+              title: ["Training at scale: GPU clusters"],
+              DOI: "10.1234/example",
+              author: [{ given: "Example", family: "QA" }],
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await p.getByLabel("公开检索词").fill("Another paper");
+  await button(p, "检索真实成果").click();
+  await expect(p.getByText(/本页为相关论文/)).toBeVisible();
+  await p.getByLabel("公开检索词").fill("training at scale GPU clusters");
+  await button(p, "检索真实成果").click();
+  await expect(p.getByText("题名一致", { exact: true })).toBeVisible();
+  await expect(p.getByText(/本页为相关论文/)).toHaveCount(0);
+});
+
+if (process.env.APPLYMENTOR_LIVE_SOURCES) {
+  for (const [repo, task, skill, query] of [
+    [
+      "NVIDIA/Megatron-LM",
+      "分布式训练，NCCL 通信掩盖与 MFU",
+      "NCCL",
+      "overlap in:title",
+    ],
+    [
+      "vllm-project/production-stack",
+      "KV Cache 路由、PD 分离与 K8s",
+      "KV cache",
+      "routing in:title",
+    ],
+  ]) {
+    test(
+      "web recruiter public implementation check " + repo,
+      async ({ page: p }) => {
+        await p.goto(web);
+        await link(p, "新建寻访岗位").click();
+        await p.getByLabel("岗位名称").fill("AI Infra");
+        await p.getByLabel("职位描述或核心要求").fill(task);
+        await button(p, "创建寻访岗位").click();
+        await p.getByLabel("寻访方式").selectOption("pr");
+        await expect(button(p, skill)).toBeVisible();
+        await p.getByLabel(/GitHub 仓库/).fill(repo);
+        await p.getByLabel("公开检索词").fill(query);
+        await button(p, "检索真实成果").click();
+        const review = button(p, "查看署名和依据");
+        await expect(review.first()).toBeVisible({ timeout: 18000 });
+        const before = await review.count();
+        const hide = p.getByRole("button", { name: /隐藏疑似/ });
+        if (await hide.isVisible()) await hide.click();
+        console.log(
+          repo,
+          "results",
+          before,
+          "after text filter",
+          await review.count(),
+        );
+        if (!(await review.count()))
+          await p.getByRole("button", { name: /显示全部/ }).click();
+        await review.first().click();
+        await expect(
+          p.getByRole("link", { name: /核对变更文件/ }),
+        ).toHaveAttribute("href", /\/pull\/\d+\/files$/);
+        await expect(
+          p.getByRole("link", { name: /同一提交人/ }),
+        ).toHaveAttribute("href", /author%3A/);
+        await capture(p, skill === "NCCL" ? "training-qa" : "routing-qa");
+      },
+    );
+  }
+}

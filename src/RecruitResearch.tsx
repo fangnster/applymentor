@@ -1,4 +1,10 @@
-import { webBase, suggestions, searchPublic } from "./webRecruit";
+import {
+  webBase,
+  suggestions,
+  searchPublic,
+  samePaperTitle,
+  supportingChange,
+} from "./webRecruit";
 import { useState } from "react";
 import { api } from "./common";
 import {
@@ -66,6 +72,11 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     };
   }
   const keywords = web ? suggestions(role) : roleKeywords(role);
+  const verifiedHandle =
+    web &&
+    contact?.channel.match(
+      /^https:\/\/github\.com\/([a-z\d][a-z\d-]{0,38})\/?$/i,
+    )?.[1];
   const [kind, K] = useState<"paper" | "pr" | "linkedin">("paper");
   const [query, Q] = useState(contact || web ? "" : keywords[0] || "");
   const [repo, R] = useState(""),
@@ -73,6 +84,19 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     [error, E] = useState("");
   const [works, W] = useState<Work[] | null>(null),
     [work, A] = useState<Work | null>(null);
+  const [hideSupport, setHideSupport] = useState(false);
+  const supportCount =
+    web && kind === "pr"
+      ? works?.filter((v) => supportingChange(v)).length || 0
+      : 0;
+  const visibleWorks =
+    supportCount && hideSupport
+      ? works?.filter((v) => !supportingChange(v))
+      : works;
+  const exactPaper =
+    web &&
+    kind === "paper" &&
+    works?.some((v) => samePaperTitle(query, v.title));
   const [name, N] = useState(""),
     [link, L] = useState(""),
     [quote, X] = useState("");
@@ -159,6 +183,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
   }
   function reset() {
+    setHideSupport(false);
     setPublicName("");
     setAssessment("");
     setGitInfo(null);
@@ -187,6 +212,15 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
       );
     } catch (e) {
       if (web) {
+        if (String(e) === "Error: 422" && kind === "pr") {
+          E(
+            t(
+              "GitHub rejected this query. Check the repository name, public access and search syntax.",
+              "GitHub 未接受检索条件。请检查仓库名、公开访问权限和检索语法。",
+            ),
+          );
+          return;
+        }
         E(
           String(e) === "Error: repo"
             ? t(
@@ -280,6 +314,19 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
       !demo && work && kind === "pr"
         ? "https://github.com/" + work.authors[0]
         : "";
+    if (
+      github &&
+      verifiedHandle &&
+      norm(work.authors[0]) !== norm(verifiedHandle)
+    ) {
+      E(
+        t(
+          "This PR belongs to another GitHub account. Check the author before adding evidence.",
+          "此 PR 的提交账号与已保存的 GitHub 账号不同，无法直接归入此人。",
+        ),
+      );
+      return;
+    }
     const prev =
       contact ||
       sameProfile ||
@@ -333,7 +380,11 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
     X("");
     N(
       contact
-        ? v.authors.find((a) => norm(a) === norm(contact.name)) || ""
+        ? v.authors.find(
+            (a) =>
+              norm(a) ===
+              norm((kind === "pr" && verifiedHandle) || contact.name),
+          ) || ""
         : v.authors.length === 1
           ? v.authors[0]
           : "",
@@ -418,6 +469,17 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                   }}
                 />
               </label>
+            )}
+            {kind === "pr" && verifiedHandle && (
+              <button
+                type="button"
+                onClick={() => {
+                  reset();
+                  Q("author:" + verifiedHandle);
+                }}
+              >
+                {t("Use this author", "填入该提交人")} · @{verifiedHandle}
+              </button>
             )}
             <label>
               {web && (
@@ -566,9 +628,61 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 )}
               </p>
             )}
+            {web &&
+              !work &&
+              kind === "paper" &&
+              works.length > 0 &&
+              !exactPaper && (
+                <p className="rec-banner">
+                  {t(
+                    "Related papers only. No title in these results matches the full query. Check the title and authors or try arXiv.",
+                    "本页为相关论文，没有题名与检索词完全一致的记录。请核对题名和署名，或去 arXiv 检索。",
+                  )}
+                </p>
+              )}
+            {!work && supportCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={hideSupport}
+                onClick={() => setHideSupport(!hideSupport)}
+              >
+                {hideSupport
+                  ? t("Show all", "显示全部")
+                  : t(
+                      "Hide likely docs, tests and proposals",
+                      "隐藏疑似文档、测试及提案",
+                    )}{" "}
+                · {supportCount}
+              </button>
+            )}
+            {hideSupport && !work && !visibleWorks?.length && (
+              <p>
+                {t(
+                  "All results are hidden. Show all to inspect them.",
+                  "本页结果均已隐藏，可点“显示全部”逐条核实。",
+                )}
+              </p>
+            )}
             {(!web || !work) &&
-              works.map((v) => (
+              visibleWorks?.map((v) => (
                 <article key={v.source} className="rec-evidence">
+                  {web &&
+                    kind === "paper" &&
+                    samePaperTitle(query, v.title) && (
+                      <p>
+                        <strong>{t("Title match", "题名一致")}</strong>
+                      </p>
+                    )}
+                  {web && kind === "pr" && supportingChange(v) && (
+                    <p>
+                      <small>
+                        {t(
+                          "Possible supporting change. Check the files.",
+                          "可能是文档、测试或维护类改动，请核对变更文件。",
+                        )}
+                      </small>
+                    </p>
+                  )}
                   {demo ? (
                     <strong>{v.title}</strong>
                   ) : (
@@ -596,7 +710,7 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 ? (el) => {
                     if (el && !el.dataset.shown) {
                       el.dataset.shown = "1";
-                      el.scrollIntoView({ block: "center" });
+                      el.scrollIntoView({ block: "start" });
                     }
                   }
                 : undefined
@@ -621,9 +735,39 @@ export function RecruitResearch({ role, contact, s, t, save, base }: Props) {
                 )}
                 <h3>{work.title}</h3>
                 {web && (
-                  <a href={work.source} target="_blank" rel="noreferrer">
-                    {t("Check original source", "核对原始来源")} ↗
-                  </a>
+                  <div className="actions">
+                    <a href={work.source} target="_blank" rel="noreferrer">
+                      {t("Check original source", "核对原始来源")} ↗
+                    </a>
+                    {kind === "pr" && (
+                      <>
+                        <a
+                          href={work.source + "/files"}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t("Check changed files", "核对变更文件")} ↗
+                        </a>
+                        <a
+                          href={
+                            work.source.replace(/\/pull\/\d+$/, "/pulls") +
+                            "?q=" +
+                            encodeURIComponent(
+                              "is:pr is:merged author:" + work.authors[0],
+                            )
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t(
+                            "Same author in this repo",
+                            "同一提交人的其他合并记录",
+                          )}{" "}
+                          ↗
+                        </a>
+                      </>
+                    )}
+                  </div>
                 )}
                 {work.excerpt ? (
                   <p>{work.excerpt}</p>
