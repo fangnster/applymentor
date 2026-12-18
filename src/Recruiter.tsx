@@ -1110,6 +1110,12 @@ export function StartWorkspace({
             >
               {t("Look for work", "找工作")}
             </a>
+            {local && (
+              <a className="btn primary" href="#/web-seeker">
+                {t("Online job search", "联网求职")} →
+              </a>
+            )}
+            {tour && <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")}</a>}
           </article>
         </div>
       )}

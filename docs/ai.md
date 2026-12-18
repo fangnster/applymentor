@@ -2,7 +2,11 @@
 
 Open **AI & budget** in the local app. No provider is required for ordinary tracking. Saving settings, opening this page and previewing a batch make no model requests.
 
-## Connect your own model
+## Browser job search
+
+Use **AI settings** inside [the browser edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en) for DeepSeek or Qwen (Beijing). The key lives in page memory and is excluded from backups. The optional connection test sends a short fixed prompt. Review and edit every job-specific request before sending it directly to your provider. Usage can incur fees. [Quick start](seeker.md) · [中文使用说明](seeker.zh-CN.md)
+
+## Connect your own model in the full local workspace
 
 1. Add a name, OpenAI-compatible base URL including its version path (for example `https://example.org/v1`), and model ID. Save one entry per model and choose a default. HTTP is allowed only on localhost, 127.0.0.1 or ::1. Redirects, URL credentials, query strings and fragments are rejected. Keep secrets out of paths, labels, prompts and model IDs.
 2. If required, enter **your own** API key. Session storage lives in server memory until restart. OS storage uses the native macOS, Windows or Linux Secret Service keyring. If locked or unavailable, unlock it or explicitly choose session storage. There is no plaintext fallback. Re-enter the key when changing storage. Changing the base URL removes the old association. Removing a provider deletes its saved key. A keyless local model also works.

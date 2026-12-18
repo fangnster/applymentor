@@ -5,9 +5,13 @@ ApplyMentor is a free, open-source workspace for recruiters and job seekers. Rec
 - **Recruiters** find potential candidates through arXiv papers and GitHub contributions, verify their work, draft outreach and schedule follow-ups.
 - **Job seekers** search for roles, tailor résumés, track applications and practise interviews. No résumé upload required.
 
-**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Try the job seeker workspace](https://fangnster.github.io/applymentor/?lang=en&case=tech#/demo/discover)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
+**[Use your own role in the browser](https://fangnster.github.io/applymentor/?lang=en#/web-recruit)** · **[Recruiting example](https://fangnster.github.io/applymentor/?lang=en#/demo-recruit/role/inference)** · **[Find jobs in your browser](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en)** · [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [简体中文](README.zh-CN.md)
 
-**Browser workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
+**Job seekers** — Search public LinkedIn and Hong Kong JobsDB listings and save results. Open other boards such as Liepin, 51job and Indeed separately. Tailor a résumé, record applications and practise interviews without AI. [Quick start](docs/seeker.md) · [简明使用说明](docs/seeker.zh-CN.md)
+
+Search sends public listing URLs containing the role and location to Parallel. Results may lag or be restricted. Your records stay in this browser. Export a backup before switching devices. Optionally use a DeepSeek or Qwen key to check fit, draft an English profile or review an answer. Only confirmed text goes directly to the provider and calls may cost tokens. Refreshing or closing the page clears the key.
+
+**Recruiter workspace** — Paste a redacted job brief, choose public terms and search Crossref papers or merged GitHub pull requests. Check attribution, import contacts, save evidence, draft an opener and schedule follow-up. Nothing is sent to candidates automatically.
 
 Records stay in this browser's IndexedDB, without cloud sync. Only explicit searches share queries with the selected site. Use a trusted device, avoid private browsing and export JSON from Data & backup before clearing site data. Browser records and backups have no additional encryption.
 
@@ -27,7 +31,7 @@ Records stay in this browser's IndexedDB, without cloud sync. Only explicit sear
 
 The public demo uses fictional records. It needs no account or AI key and sends no messages. Install locally to search live arXiv papers and GitHub contributions, review existing contacts and keep a shortlist per role. Drafts, disclosure records and follow-ups stay in your workspace. An optional model key adds bilingual search terms and first-call questions.
 
-[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.14/ApplyMentor-0.3.0-preview.14.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[English product home](https://fangnster.github.io/applymentor/?lang=en) · [Choose another demo](https://fangnster.github.io/applymentor/?lang=en#/try) · [Download source](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.15/ApplyMentor-0.3.0-preview.15.zip) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 <details open>
 <summary>Job seeker guide · Find roles, tailor résumés, track applications and practise interviews</summary>
@@ -116,7 +120,9 @@ In Growth, turn an idea into a private practice task. Return to the original thr
 
 ## Start a private workspace
 
-Download and extract the [source release](https://github.com/fangnster/applymentor/releases). We publish source only and do not endorse installers from other accounts.
+After starting from source, choose **Online job search**. Running `npm run build` also generates a self-contained `dist/ApplyMentor.html`.
+
+Download and extract the [source release](https://github.com/fangnster/applymentor/releases). This release provides source and a standalone HTML job workspace. There is no official desktop installer in this release.
 
 On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 

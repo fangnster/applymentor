@@ -50,6 +50,7 @@ import { normalizeInterviews } from "./Interviews";
 import AI from "./AI";
 import Connections from "./Connections";
 import Recruiter, { StartWorkspace, lastWorkspace } from "./Recruiter";
+const WebSeeker = React.lazy(() => import("./WebSeeker"));
 const pages = ["today", "jobs", "applications", "profile", "growth"],
   icons = [House, BriefcaseBusiness, Columns3, UserRound, Sprout];
 const names = ["Today", "Jobs", "Applications", "Profile", "Growth"],
@@ -64,13 +65,13 @@ function preference(key: string, value?: string) {
 function Root() {
   const [outdated, flag] = use(false);
   useEffect(() => {
-    if (!local || location.hash.startsWith("#/web-recruit")) return;
+    if (!local || location.hash.startsWith("#/web-")) return;
     const script = document
       .querySelector('script[type="module"][src*="assets/index-"]')
       ?.getAttribute("src");
     if (!script) return;
     const check = async () => {
-      if (location.hash.startsWith("#/web-recruit")) return;
+      if (location.hash.startsWith("#/web-")) return;
       try {
         const r = await fetch("/", { cache: "no-store" });
         if (r.ok && !(await r.text()).includes(script)) flag(true);
@@ -178,6 +179,8 @@ function Root() {
   if (route === "try")
     return <StartWorkspace {...{ t, zh }} local={false} tour />;
   if (route === "start") return <StartWorkspace {...{ t, zh, local }} />;
+  if (route === "web-seeker")
+    return <React.Suspense fallback={<p>{t("Loading…", "加载中…")}</p>}><WebSeeker zh={zh} toggle={props.toggle} /></React.Suspense>;
   if (route === "web-recruit" || route === "demo-recruit" || (route === "recruit" && local))
     return (
       <Recruiter
@@ -802,6 +805,16 @@ function Workspace(props: any) {
               }}
             >
               {t("Switch to recruiter", "切换到猎头工作台")} →
+            </a>
+          )}
+          {!preview && !demo && (
+            <a href="#/web-seeker" className="community-link" onClick={e => {
+              if (saved && !["Saved locally", "已保存在本机"].includes(saved)) {
+                e.preventDefault();
+                E(t("Save first.", "请先保存当前修改。"));
+              }
+            }}>
+              {t("Online job search", "联网求职")} →
             </a>
           )}
           {pages.map((p, i) => nav(p, icons[i], (zh ? cn : names)[i]))}

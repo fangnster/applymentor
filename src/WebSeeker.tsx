@@ -1,0 +1,1460 @@
+import { SeekerAI, prepare, type RequestPreview } from "./SeekerAI";
+import { defaults, usable } from "./seekerModels";
+import { cacheKey } from "./SeekerNetwork";
+import React, { useState, useEffect, useRef } from "react";
+import {
+  ArrowLeft,
+  Sparkles,
+  ArrowRight,
+  BookOpen,
+  BriefcaseBusiness,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileText,
+  Globe,
+  LockKeyhole,
+  MessagesSquare,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { LiveJobs, JobRequirements } from "./LiveJobs";
+import { postingFields } from "./application";
+import { resumeText } from "./resumeReader";
+import {
+  type Records,
+  type Saved,
+  type Listing,
+  type T,
+  type Topic,
+  detectTopic,
+  empty,
+  validRecords,
+  questions,
+  boardLinks,
+  canonical,
+  searchListings,
+  topicNames,
+  origin,
+  evidence,
+  safeLink,
+  checked,
+  stages,
+} from "./webJobs";
+import "./webSeeker.css";
+
+const key = "applymentor.web.jobseeker.v1";
+function today() {
+  const d = new Date();
+  return new Date(Date.now() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+function download(filename: string, body: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([body], { type: "text/plain;charset=utf-8" }),
+  );
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(key);
+    const data = raw === null ? empty() : JSON.parse(raw);
+    if (validRecords(data)) return { data, raw, problem: false };
+  } catch {}
+  return { data: empty(), raw: null, problem: true };
+}
+function Board({ j }: { j: Listing }) {
+  return j.url ? <span className="ws-source">{origin(j.url)}</span> : null;
+}
+function linkTo(j: Listing, t: T) {
+  return j.url && safeLink(j.url) ? (
+    <a className="ws-out" href={j.url} target="_blank" rel="noreferrer">
+      {t("View posting", "查看原文")} <ExternalLink />
+    </a>
+  ) : null;
+}
+const summary = (j: Listing, zh: boolean) =>
+  zh ? j.summary : j.english || j.summary;
+function blankListing(): Listing {
+  return {
+    title: "",
+    company: "",
+    summary: "",
+    english: "",
+    url: "",
+    topic: "other",
+    city: "Hong Kong",
+  };
+}
+type Page = "discover" | "saved" | "profile" | "add" | "detail";
+const jobId = (job: Listing) =>
+  canonical(job.url) ||
+  [job.company, job.title, job.city].join("|").trim().toLowerCase();
+
+export default function WebSeeker({
+  zh,
+  toggle,
+  standalone = false,
+}: {
+  zh: boolean;
+  toggle: () => void;
+  standalone?: boolean;
+}) {
+  const t: T = (a, b) => (zh ? b : a);
+  const [help, showHelp] = useState(false);
+  const [model, configure] = useState(defaults);
+  const [ai, setAI] = useState<RequestPreview | null | undefined>(undefined);
+  const desktop =
+    !standalone &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const [initial] = useState(load),
+    raw = useRef(initial.raw);
+  const [data, setData] = useState(initial.data),
+    [blocked, block] = useState(initial.problem);
+  const [problem, problemSet] = useState(""),
+    [flash, tell] = useState("");
+  const [page, setPage] = useState<Page>("discover"),
+    [id, setId] = useState(""),
+    [tab, choose] = useState(0);
+  const [clearSearch, resetSearch] = useState(0);
+  const [offline, examples] = useState(false);
+  const [term, setTerm] = useState("Credit Analyst"),
+    [city, setCity] = useState("Hong Kong");
+  const [site, setSite] = useState(""),
+    [topic, setTopic] = useState("");
+  const [manual, setManual] = useState(blankListing);
+  const [stageFilter, setStageFilter] = useState("");
+  const [sourceDraft, draft] = useState(data.resume);
+  const [importing, start] = useState(false);
+  const [reviewText, review] = useState(false);
+  const [practice, setPractice] = useState(0);
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if ((e.key === null || e.key === key) && e.storageArea === localStorage)
+        block(true);
+    };
+    addEventListener("storage", changed);
+    return () => removeEventListener("storage", changed);
+  }, []);
+  const dirty = page === "profile" && sourceDraft !== data.resume;
+  useEffect(() => {
+    if (!dirty) return;
+    function leave(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, [dirty]);
+  const current = data.jobs.find((j) => j.id === id);
+  function persist(next: Records) {
+    tell("");
+    problemSet("");
+    try {
+      if (blocked || localStorage.getItem(key) !== raw.current) {
+        block(true);
+        return false;
+      }
+      if (!validRecords(next)) throw Error();
+      const value = JSON.stringify(next);
+      localStorage.setItem(key, value);
+      raw.current = value;
+      setData(next);
+      return true;
+    } catch {
+      problemSet(
+        t(
+          "Not saved. Check available storage and field lengths. Export your records before clearing data.",
+          "保存失败，请检查浏览器存储空间和内容长度。清理数据前请先备份。",
+        ),
+      );
+      return false;
+    }
+  }
+  function go(p: Page, saved = false) {
+    if (page === "profile" && (importing || p === "profile")) return;
+    if (
+      !saved &&
+      page === "profile" &&
+      p !== "profile" &&
+      sourceDraft !== data.resume &&
+      !confirm(
+        t("Discard unsaved résumé changes?", "放弃未保存的简历底稿修改？"),
+      )
+    )
+      return;
+    if (p === "profile") draft(data.resume);
+    tell("");
+    problemSet("");
+    if (p === "saved" || p === "discover") setId("");
+    setPage(p);
+    setPractice(0);
+    review(false);
+    window.scrollTo(0, 0);
+  }
+  const existing = (j: Listing) => data.jobs.find((v) => jobId(v) === jobId(j));
+  function open(j: Saved, n = 0) {
+    setId(j.id);
+    choose(n);
+    go("detail");
+  }
+  function saveListing(j: Listing, stay = false) {
+    const prev = existing(j);
+    if (prev) {
+      if (!stay) setManual(blankListing());
+      open(prev);
+      tell(
+        t(
+          "Already saved. Opened the existing entry.",
+          "已收藏，已打开原记录。",
+        ),
+      );
+      return;
+    }
+    const record: Saved = {
+      ...j,
+      id: crypto.randomUUID(),
+      stage: 0,
+      next: "",
+      applied: "",
+      note: "",
+      cv: "",
+      answers: ["", "", ""],
+    };
+    if (persist({ ...data, jobs: [record, ...data.jobs] })) {
+      if (stay) {
+        setStageFilter("");
+        return;
+      }
+      setManual(blankListing());
+      open(record);
+      tell(
+        t(
+          "Saved in this browser. No application sent.",
+          "已存入本浏览器，未投递。",
+        ),
+      );
+    }
+  }
+  function edit(patch: Partial<Saved>) {
+    if (!current) return;
+    return persist({
+      ...data,
+      jobs: data.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)),
+    });
+  }
+  const topics = topicNames(t),
+    status = stages(t);
+  const results = searchListings(term, city, site, topic);
+  const due = (j: Saved) => j.next && j.stage < 4 && j.next <= today();
+  const tracked = data.jobs
+    .filter((j) =>
+      stageFilter === "due"
+        ? due(j)
+        : stageFilter === "" || String(j.stage) === stageFilter,
+    )
+    .sort((a, b) => (a.next || "9999").localeCompare(b.next || "9999"));
+  const activeTab =
+    page === "detail" ? "saved" : page === "add" ? "discover" : page;
+  const perJob = React.useMemo(
+    () => (current ? evidence(current, data.resume, t) : null),
+    [id, data.resume, zh, current?.summary, current?.title, current?.english],
+  );
+  const qa = current ? questions(current, t) : [];
+  function aiAction() {
+    const snippets = evidence(current, current.cv || data.resume, t).hits.slice(
+      0,
+      3,
+    );
+    setAI(
+      prepare(
+        tab,
+        t,
+        current.title + " · " + current.company,
+        summary(current, zh),
+        snippets.join("\n"),
+        qa[practice][0],
+        current.answers[practice],
+      ),
+    );
+  }
+  const panels = [
+    t("Application", "投递跟踪"),
+    t("Tailor résumé", "修改简历"),
+    t("Practise", "面试准备"),
+  ];
+  async function read(file: File) {
+    if (
+      dirty &&
+      !confirm(
+        t(
+          "Replace unsaved changes with imported text?",
+          "用新导入的文字替换尚未保存的修改？",
+        ),
+      )
+    )
+      return;
+    start(true);
+    problemSet("");
+    tell("");
+    try {
+      const value = await resumeText(file);
+      draft(value);
+      tell(
+        t(
+          "Text extracted. Check line breaks and details before saving.",
+          "已提取文字，请检查分行、联系方式和遗漏，再保存底稿。",
+        ),
+      );
+    } catch {
+      problemSet(
+        t(
+          "Could not read the text. Use a text PDF, DOCX, Pages or TXT, or paste below. Scans and encrypted documents are unsupported.",
+          "未能提取文字。请用文字版 PDF、DOCX、Pages、TXT，或直接粘贴。扫描件和加密文件不支持。",
+        ),
+      );
+    } finally {
+      start(false);
+    }
+  }
+  function importJob(text: string) {
+    if (!text) {
+      setManual((m) => ({ ...m, summary: "" }));
+      return;
+    }
+    const info = postingFields(text);
+    const rawLinks =
+      text
+        .match(/https:\/\/[^\s<>"，。]+/g)
+        ?.filter((s) => /^(LinkedIn|JobsDB)\d+$/.test(canonical(s))) || [];
+    setManual((m) => ({
+      ...m,
+      summary: text,
+      title: m.title || info.title || "",
+      company: m.company || info.company || "",
+      city: info.location || m.city,
+      url: m.url || info.url || (rawLinks.length === 1 ? rawLinks[0] : ""),
+      topic: m.topic === "other" ? detectTopic(text) : m.topic,
+    }));
+  }
+  function pastePosting(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const html = e.clipboardData.getData("text/html");
+    if (!html || html.length > 600000) return;
+    // Inert template. No clipboard markup is rendered or added to the document.
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const links = new Map<string, { title: string; url: string }>();
+    for (const node of template.content.querySelectorAll("a[href]")) {
+      const url = node.getAttribute("href") || "",
+        key = canonical(url);
+      if (!/^(LinkedIn|JobsDB)\d+$/.test(key)) continue;
+      const title = node.textContent.trim().slice(0, 250);
+      if (!links.has(key) || !links.get(key).title)
+        links.set(key, { title, url });
+    }
+    if (links.size === 1) {
+      const [job] = links.values();
+      setManual((m) => ({
+        ...m,
+        title: m.title || job.title,
+        url: m.url || job.url,
+      }));
+    }
+  }
+  async function restore(file: File, merge = false) {
+    try {
+      if (file.size > 10 * 1024 * 1024) throw Error();
+      const record = JSON.parse(await file.text());
+      if (
+        record.workspace !== "applymentor.seeker.v1" ||
+        !validRecords(record.data)
+      )
+        throw Error();
+      if (merge) {
+        if (dirty) {
+          problemSet(
+            t("Save the master before merging.", "合并前请先保存底稿。"),
+          );
+          return;
+        }
+        const seen = new Set(data.jobs.map(jobId));
+        const incoming = record.data.jobs
+          .filter((j) => {
+            const k = jobId(j);
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          })
+          .map((j) => ({ ...j, id: crypto.randomUUID() }));
+        const resume = data.resume || record.data.resume;
+        if (!incoming.length && resume === data.resume) {
+          tell(t("No new jobs or master to import.", "没有新增职位或底稿。"));
+          return;
+        }
+        if (
+          confirm(
+            t(
+              "Add " +
+                incoming.length +
+                " jobs? Existing jobs and master take priority.",
+              "新增 " +
+                incoming.length +
+                " 个职位？同一职位和已有底稿均以本机为准。",
+            ),
+          ) &&
+          persist({ resume, jobs: [...incoming, ...data.jobs] })
+        ) {
+          setStageFilter("");
+          setId("");
+          draft(resume);
+          tell(
+            t(
+              "Merged without replacing existing jobs.",
+              "合并完成，已有职位未覆盖。",
+            ),
+          );
+        }
+        return;
+      }
+      if (
+        confirm(
+          t(
+            "Replace this browser’s job search records with the backup?",
+            "用备份替换本浏览器的求职记录和底稿？",
+          ),
+        ) &&
+        persist(record.data)
+      ) {
+        setId("");
+        setStageFilter("");
+        setManual(blankListing());
+        draft(record.data.resume);
+        tell(t("Backup restored.", "已恢复备份。"));
+      }
+    } catch {
+      problemSet(
+        t(
+          "Invalid job search backup. Existing data is unchanged.",
+          "求职备份无效，原资料未改动。",
+        ),
+      );
+    }
+  }
+  const nav = [
+    ["discover", Search, t("Find jobs", "找工作")],
+    ["saved", BriefcaseBusiness, t("My jobs", "我的职位")],
+    ["profile", FileText, t("Résumé & data", "简历与数据")],
+  ] as const;
+  const notice = blocked
+    ? t(
+        "Storage unavailable or changed in another window. Reload before editing. Your original records were not overwritten.",
+        "无法读取本地资料，或其他窗口已更新。请先刷新，原资料未覆盖。",
+      )
+    : problem;
+  return (
+    <div className="ws" spellCheck={false}>
+      {ai !== undefined && (
+        <SeekerAI
+          t={t}
+          settings={model}
+          update={configure}
+          request={ai}
+          close={() => setAI(undefined)}
+          append={(text) => {
+            if (
+              !current ||
+              !edit({ cv: [text, current.cv].filter(Boolean).join("\n\n") })
+            )
+              return false;
+            review(false);
+            tell(
+              t(
+                "Profile added to this draft only.",
+                "摘要已插入当前职位简历，底稿未变。",
+              ),
+            );
+            return true;
+          }}
+        />
+      )}
+      <div className="ws-top">
+        <div className="ws-wrap">
+          <a
+            className="ws-brand"
+            href={standalone ? "#" : "#/"}
+            onClick={
+              standalone
+                ? (e) => {
+                    e.preventDefault();
+                    go("discover");
+                  }
+                : (event) => {
+                    if (
+                      dirty &&
+                      !confirm(
+                        t(
+                          "Discard unsaved résumé changes?",
+                          "放弃未保存的简历底稿修改？",
+                        ),
+                      )
+                    )
+                      event.preventDefault();
+                  }
+            }
+          >
+            <span>
+              <BriefcaseBusiness />
+            </span>
+            {t("ApplyMentor", "千里策")}
+          </a>
+          <nav>
+            {nav.map(([name, Icon, text]) => (
+              <button
+                key={name}
+                aria-pressed={activeTab === name}
+                onClick={() => go(name)}
+              >
+                <Icon />
+                {text}
+                {name === "saved" && <b>{data.jobs.length}</b>}
+              </button>
+            ))}
+          </nav>
+          <div className="ws-actions">
+            <button className="ws-ai-button" onClick={() => setAI(null)}>
+              <Sparkles />
+              {usable(model)
+                ? t("AI ready", "AI 已启用")
+                : t("AI settings", "AI 设置")}
+            </button>
+            <button className="ws-lang" onClick={toggle}>
+              <Globe />
+              {t("中文", "English")}
+            </button>
+          </div>
+        </div>
+      </div>
+      <main className="ws-wrap">
+        {desktop && (
+          <a className="ws-back" href="#/app">
+            <ArrowLeft /> {t("Full desktop workspace", "返回完整桌面工作台")}
+          </a>
+        )}
+        <div className="ws-row ws-help">
+          <div className="ws-private">
+            <LockKeyhole />
+            {t(
+              "Records stay in this browser · AI optional",
+              "求职资料存本浏览器 · 免登录 · AI 可选",
+            )}
+          </div>
+          <button
+            className="plain"
+            type="button"
+            aria-expanded={help}
+            aria-controls="ws-how"
+            onClick={() => showHelp(!help)}
+          >
+            {help ? t("Hide guide", "收起说明") : t("Quick start", "使用说明")}
+          </button>
+        </div>
+        <div hidden={!help} id="ws-how" className="ws-card">
+          <ol>
+            <li>
+              {t(
+                "Enter a role and city. Search LinkedIn and Hong Kong JobsDB, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
+                "填职位和城市，点「联网搜职位」。LinkedIn 和香港 JobsDB 的结果可直接收藏。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
+              )}
+            </li>
+            <li>
+              {t(
+                "Open My jobs, choose a role, then tailor a copy of your résumé. Check imported text before printing to PDF.",
+                "从「我的职位」打开岗位，点「修改简历」导入底稿，按职位修改副本，核对后打印为 PDF。",
+              )}
+            </li>
+            <li>
+              {t(
+                "Apply on the original site. Record the stage and next follow-up here, then practise the interview questions.",
+                "到原站核实并申请。回来手动记录进度和跟进日期，再点「面试准备」练习。",
+              )}
+            </li>
+            <li>
+              {t(
+                "AI is optional. With your own key, review the text before sending it to DeepSeek or Qwen. Calls may cost tokens.",
+                "AI 可选。用自己的 DeepSeek 或通义千问密钥，先删掉预览中的敏感信息，确认才发送，可能收费。",
+              )}
+            </li>
+          </ol>
+          <small>
+            {t(
+              "Use a regular browser. Export a backup under Résumé & data before switching browsers or devices. Files are not encrypted.",
+              "请使用普通浏览器窗口。换浏览器、换设备或清理数据前，先在「简历与数据」导出备份，文件未加密。",
+            )}
+          </small>
+        </div>
+        {notice && <div role="alert">{notice}</div>}
+        {flash && (
+          <div className="ws-flash" role="status">
+            {flash}
+          </div>
+        )}
+        <div hidden={page !== "discover"}>
+          <div className="ws-row">
+            <h1>{t("Find your next role", "找一份合适的工作")}</h1>
+            <button onClick={() => go("add")}>
+              <Plus />
+              {t("Add a posting", "粘贴职位")}
+            </button>
+          </div>
+          {!offline ? (
+            <LiveJobs
+              t={t}
+              key={clearSearch}
+              onSave={(j) => saveListing(j, true)}
+              isSaved={(j) => !!existing(j)}
+              showExamples={() => examples(true)}
+            />
+          ) : (
+            page === "discover" && (
+              <>
+                <button className="plain" onClick={() => examples(false)}>
+                  <ArrowLeft />
+                  {t("Back to online search", "返回联网搜索")}
+                </button>
+                <div className="ws-search">
+                  <div className="ws-query">
+                    <label>
+                      <Search />
+                      <input
+                        type="search"
+                        aria-label={t("Job or company", "职位或公司")}
+                        placeholder={t("Job or company", "职位或公司")}
+                        maxLength={100}
+                        value={term}
+                        onChange={(e) => setTerm(e.target.value)}
+                      />
+                    </label>
+                    <input
+                      type="search"
+                      aria-label={t("Location", "工作地点")}
+                      value={city}
+                      placeholder={t("Location", "工作地点")}
+                      maxLength={80}
+                      onChange={(e) => setCity(e.target.value)}
+                    />
+                    <select
+                      aria-label={t("Source", "职位来源")}
+                      value={site}
+                      onChange={(e) => setSite(e.target.value)}
+                    >
+                      <option value="">{t("All sources", "全部来源")}</option>
+                      <option>LinkedIn</option>
+                      <option>JobsDB</option>
+                    </select>
+                  </div>
+                  <div className="ws-row ws-chips">
+                    {["", "bonds", "institutions", "loans"].map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={topic === k}
+                        onClick={() => setTopic(k)}
+                      >
+                        {k ? topics[k as Topic] : t("All tracks", "全部方向")}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ws-row ws-links">
+                    <b>{t("Search live", "原站核对")}</b>
+                    {boardLinks(term, city).map(([name, url]) => (
+                      <a key={name} href={url} target="_blank" rel="noreferrer">
+                        {name}
+                        <ExternalLink />
+                      </a>
+                    ))}
+                    <small>
+                      {t(
+                        "Switch to online search to save results directly.",
+                        "返回联网搜索可直接收藏查询结果。",
+                      )}
+                    </small>
+                  </div>
+                </div>
+                <div className="ws-row ws-count">
+                  <h2>
+                    {t(
+                      "Offline examples · Hong Kong credit jobs",
+                      "离线示例 · 香港信用分析岗位",
+                    )}{" "}
+                    <span>{results.length}</span>
+                  </h2>
+                  <small>
+                    {t("Curated on ", "收录于 ")}
+                    {checked}
+                    {t(
+                      " · Check availability at source",
+                      " · 非实时，以原站在招状态为准",
+                    )}
+                  </small>
+                </div>
+                {!results.length && (
+                  <div className="ws-card">
+                    <h3>{t("No local matches", "本地收录中没有匹配项")}</h3>
+                    <p>
+                      {t(
+                        "Try the live search links above, or reset these filters.",
+                        "请点击上方原站链接查最新职位，或重置筛选。",
+                      )}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setTerm("");
+                        setCity("Hong Kong");
+                        setTopic("");
+                        setSite("");
+                      }}
+                    >
+                      {t("Clear filters", "重置筛选")}
+                    </button>
+                  </div>
+                )}
+                <div className="ws-grid">
+                  {results.map((j) => (
+                    <article className="ws-card ws-job" key={j.url}>
+                      <div className="ws-row">
+                        <span className="ws-tag">{topics[j.topic]}</span>
+                        <Board j={j} />
+                      </div>
+                      <h3>{j.title}</h3>
+                      <div className="ws-org">
+                        {j.company} · {j.city}
+                      </div>
+                      <p>{summary(j, zh)}</p>
+                      <div className="ws-row">
+                        {linkTo(j, t)}
+                        <button
+                          className={existing(j) ? "" : "primary"}
+                          onClick={() => saveListing(j)}
+                        >
+                          {existing(j)
+                            ? t("Open saved job", "打开已存职位")
+                            : t("Save & prepare", "收藏并准备")}
+                          <ArrowRight />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )
+          )}
+        </div>
+        {page === "add" && (
+          <>
+            <button className="plain" onClick={() => go("discover")}>
+              <ArrowLeft />
+              {t("Search", "返回搜索")}
+            </button>
+            <h1>{t("Add a posting", "粘贴职位")}</h1>
+            <form
+              className="ws-card ws-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (manual.url && !safeLink(manual.url))
+                  return problemSet(
+                    t("Use a secure HTTPS URL.", "请使用 https 职位链接。"),
+                  );
+                saveListing({
+                  ...manual,
+                  title: manual.title.trim(),
+                  company: manual.company.trim(),
+                });
+              }}
+            >
+              <p>
+                {t(
+                  "Copy a job from the source. Labelled lines can fill blank fields. Check everything before saving.",
+                  "从原站复制职位名称和要求，粘贴到下方。可识别单个职位超链接及带标签的字段，请核对公司、链接和面试方向。",
+                )}
+              </p>
+              <label>
+                {t("Job description", "岗位描述")}
+                <textarea
+                  value={manual.summary}
+                  onPaste={pastePosting}
+                  maxLength={16000}
+                  rows={6}
+                  required
+                  onChange={(e) => importJob(e.target.value)}
+                />
+              </label>
+              {(["title", "company", "city", "url"] as const).map((k, i) => (
+                <label key={k}>
+                  {
+                    [
+                      t("Job title", "职位名称"),
+                      t("Company", "公司"),
+                      t("Location", "工作地点"),
+                      t("Original link (optional)", "原文链接（选填）"),
+                    ][i]
+                  }
+                  <input
+                    required={i < 2}
+                    maxLength={i === 3 ? 2048 : i === 2 ? 160 : 250}
+                    type={i === 3 ? "url" : "text"}
+                    value={manual[k]}
+                    onChange={(e) =>
+                      setManual({ ...manual, [k]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+              <label>
+                {t("Practice focus", "面试方向")}
+                <select
+                  value={manual.topic}
+                  onChange={(e) =>
+                    setManual({ ...manual, topic: e.target.value as Topic })
+                  }
+                >
+                  {Object.entries(topics).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={() => setManual(blankListing())}>
+                {t("Reset form", "清空表单")}
+              </button>
+              <button
+                className="primary"
+                disabled={
+                  !manual.title.trim() ||
+                  !manual.company.trim() ||
+                  !manual.summary.trim()
+                }
+              >
+                {t("Save & prepare", "收藏并准备")}
+              </button>
+            </form>
+          </>
+        )}
+        {page === "saved" && (
+          <>
+            <div className="ws-row">
+              <h1>{t("My jobs", "我的职位")}</h1>
+              <select
+                aria-label={t("Filter by stage", "按进度筛选")}
+                value={stageFilter}
+                onChange={(e) => setStageFilter(e.target.value)}
+              >
+                <option value="">{t("All stages", "全部进度")}</option>
+                <option value="due">
+                  {t("Due", "待跟进")} · {data.jobs.filter(due).length}
+                </option>
+                {status.map((v, i) => (
+                  <option key={i} value={i}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {!tracked.length && (
+              <div className="ws-card">
+                <p>
+                  {t(
+                    "No jobs here yet. Save one or choose another stage.",
+                    "当前列表为空。先收藏一个职位，或换个进度看看。",
+                  )}
+                </p>
+                <button onClick={() => go("discover")}>
+                  {t("Browse roles", "去看职位")}
+                  <ArrowRight />
+                </button>
+              </div>
+            )}
+            {tracked.map((j) => (
+              <button
+                className="ws-card ws-saved"
+                key={j.id}
+                onClick={() => open(j)}
+              >
+                <div>
+                  <b>{j.title}</b>
+                  <small>{j.company}</small>
+                </div>
+                <span className="ws-tag">{status[j.stage]}</span>
+                {j.next && j.stage < 4 && (
+                  <span className={due(j) ? "ws-due" : ""}>
+                    <CalendarDays /> {j.next}
+                  </span>
+                )}
+                <ChevronRight />
+              </button>
+            ))}
+          </>
+        )}
+        {page === "profile" && (
+          <>
+            {current && (
+              <button className="plain" onClick={() => go("detail")}>
+                <ArrowLeft />
+                {t("Back to role", "回到职位")}
+              </button>
+            )}
+            <h1>{t("My résumé", "我的简历底稿")}</h1>
+            <div className="ws-card ws-form">
+              <p>
+                {t(
+                  "Import text or paste it below. Check for missing content. Saving a master does not change existing job versions.",
+                  "导入文件或直接粘贴。先检查提取的文字，保存底稿不会覆盖各职位已编辑的版本。",
+                )}
+              </p>
+              <label className="ws-file">
+                <Upload />
+                {importing
+                  ? t("Reading…", "正在读取…")
+                  : t("Import résumé", "导入简历")}{" "}
+                · PDF / Pages / DOCX / TXT · ≤ 24 MB
+                <input
+                  type="file"
+                  disabled={importing}
+                  accept=".txt,.md,.docx,.pages,.pdf"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void read(file);
+                  }}
+                />
+              </label>
+              <label>
+                {t("Master résumé", "简历底稿")}
+                <textarea
+                  disabled={importing}
+                  rows={13}
+                  maxLength={80000}
+                  value={sourceDraft}
+                  onChange={(e) => draft(e.target.value)}
+                />
+              </label>
+              <div className="ws-row">
+                <button
+                  className="primary"
+                  disabled={blocked || importing}
+                  onClick={() => {
+                    if (persist({ ...data, resume: sourceDraft })) {
+                      if (current) {
+                        choose(1);
+                        go("detail", true);
+                      }
+                      tell(t("Master résumé saved.", "底稿已保存。"));
+                    }
+                  }}
+                >
+                  <Check />
+                  {t("Save master", "保存底稿")}
+                </button>
+                <small>
+                  {dirty && t("Not saved · ", "尚未保存 · ")}
+                  {sourceDraft.length} {t("characters", "字")}
+                </small>
+              </div>
+            </div>
+            <details className="ws-card">
+              <summary>
+                {t(
+                  "Transfer to desktop, backup or clear",
+                  "备份、恢复与清除 · 与桌面版互转",
+                )}
+              </summary>
+              <p>
+                {t(
+                  "Unencrypted. Use a trusted browser, not private mode. Keep a backup before clearing site data or changing computers. No cloud sync.",
+                  "本地资料及备份未加密。请使用个人电脑，勿用隐私窗口。换设备、移动离线文件或清理浏览器前先备份，不会云同步。",
+                )}
+              </p>
+              <small>
+                {t(
+                  "Use the same JSON backup here and in Desktop → Online job search. The full desktop database is separate. API keys and search caches are excluded.",
+                  "网页版和桌面版「联网求职」可互相导入这里的 JSON。完整工作台数据库独立。备份不含密钥和搜索缓存。",
+                )}
+              </small>
+              <div className="ws-tools">
+                <button
+                  onClick={() =>
+                    download(
+                      "ApplyMentor-" + today() + ".json",
+                      JSON.stringify({
+                        workspace: "applymentor.seeker.v1",
+                        data,
+                      }),
+                    )
+                  }
+                >
+                  {t("Export saved records", "导出已保存资料")}
+                </button>
+                <label>
+                  {t("Merge new jobs", "合并导入新职位")}
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void restore(file, true);
+                    }}
+                  />
+                </label>
+                <label>
+                  {t("Restore backup", "恢复备份")}
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void restore(file);
+                    }}
+                  />
+                </label>
+                <button
+                  disabled={blocked}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        t(
+                          "Delete all job search data in this browser?",
+                          "确认清除本浏览器的求职底稿、职位和练习？",
+                        ),
+                      ) &&
+                      persist(empty())
+                    ) {
+                      configure(defaults);
+                      try {
+                        localStorage.removeItem(cacheKey);
+                      } catch {}
+                      resetSearch((n) => n + 1);
+                      examples(false);
+                      draft("");
+                      setId("");
+                      setManual(blankListing());
+                      setStageFilter("");
+                      tell(t("Records cleared.", "求职资料已清除。"));
+                    }
+                  }}
+                >
+                  <Trash2 />
+                  {t("Clear records", "清除求职资料")}
+                </button>
+              </div>
+            </details>
+          </>
+        )}
+        {page === "detail" && current && (
+          <>
+            <button className="plain" onClick={() => go("saved")}>
+              <ArrowLeft />
+              {t("My jobs", "我的职位")}
+            </button>
+            <h1>{current.title}</h1>
+            <div className="ws-row ws-org">
+              <span>
+                {current.company} · {current.city}
+              </span>
+              {linkTo(current, t)}
+            </div>
+            <p className="ws-brief">{summary(current, zh)}</p>
+            {current.fromSearch && (
+              <JobRequirements
+                key={current.id}
+                url={current.url}
+                t={t}
+                save={(text) =>
+                  edit({
+                    summary: text,
+                    english: "",
+                    topic:
+                      current.topic === "other"
+                        ? detectTopic(current.title + " " + text)
+                        : current.topic,
+                  })
+                }
+              />
+            )}
+            <div className="ws-tabs">
+              {panels.map((name, i) => {
+                const Icon = [CalendarDays, FileText, MessagesSquare][i];
+                return (
+                  <button
+                    key={i}
+                    aria-pressed={tab === i}
+                    onClick={() => {
+                      choose(i);
+                      tell("");
+                      review(false);
+                    }}
+                  >
+                    <Icon />
+                    {name}
+                  </button>
+                );
+              })}
+              <button className="ws-ai-button" onClick={aiAction}>
+                <Sparkles />
+                {
+                  [
+                    t("Check fit", "AI 分析匹配"),
+                    t("English profile", "AI 英文摘要"),
+                    t("Review answer", "AI 点评回答"),
+                  ][tab]
+                }
+              </button>
+            </div>
+            <small>
+              {t(
+                "Edits save in this browser. Apply on the original site and update your status here.",
+                "修改自动保存到本浏览器。请去原站投递，再回来手动更新进度。",
+              )}
+            </small>
+            {tab === 0 && (
+              <div className="ws-card ws-form">
+                {current.stage === 0 && !current.cv && (
+                  <p>
+                    {t(
+                      "Start with Tailor résumé. After applying on the original site, come back to record a date and a follow-up.",
+                      "建议先点「修改简历」。去原站申请后，回来记录投递日期和下次跟进时间。",
+                    )}
+                  </p>
+                )}
+                <div className="ws-dates">
+                  <label>
+                    {t("Stage", "申请进度")}
+                    <select
+                      value={current.stage}
+                      onChange={(e) => {
+                        const stage = Number(e.target.value);
+                        edit({
+                          stage,
+                          applied:
+                            stage === 2 && !current.applied
+                              ? today()
+                              : current.applied,
+                        });
+                      }}
+                    >
+                      {status.map((v, i) => (
+                        <option key={i} value={i}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Applied on", "投递日期")}
+                    <input
+                      type="date"
+                      max={today()}
+                      value={current.applied}
+                      onChange={(e) => edit({ applied: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    {t("Next follow-up", "下次跟进")}
+                    <input
+                      type="date"
+                      value={current.next}
+                      onChange={(e) => edit({ next: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <small>
+                  {t(
+                    "Open My jobs → Due to review follow-ups. No notifications are sent.",
+                    "在「我的职位 → 待跟进」查看到期事项，不会发送通知。",
+                  )}
+                </small>
+                <label>
+                  {t("Notes", "跟进记录")}
+                  <textarea
+                    rows={5}
+                    maxLength={8000}
+                    placeholder={t(
+                      "What happened? What’s next?",
+                      "上次沟通了什么？下一步要做什么？",
+                    )}
+                    value={current.note}
+                    onChange={(e) => edit({ note: e.target.value })}
+                  />
+                </label>
+                <div className="ws-row">
+                  <button className="primary" onClick={() => choose(1)}>
+                    {t("Prepare résumé", "准备这份简历")}
+                    <ArrowRight />
+                  </button>
+                  <button
+                    className="plain"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          t(
+                            "Remove this job, its résumé and practice answers?",
+                            "删除该职位、对应简历和练习记录？",
+                          ),
+                        ) &&
+                        persist({
+                          ...data,
+                          jobs: data.jobs.filter((j) => j.id !== id),
+                        })
+                      ) {
+                        setId("");
+                        go("saved");
+                      }
+                    }}
+                  >
+                    <Trash2 />
+                    {t("Remove job", "删除职位")}
+                  </button>
+                </div>
+              </div>
+            )}
+            {tab === 1 && (
+              <div className="ws-edit">
+                <section className="ws-card ws-form">
+                  <div className="ws-row">
+                    <h2>{t("Résumé for this job", "这份工作的简历")}</h2>
+                    <button onClick={() => go("profile")}>
+                      <Upload />
+                      {data.resume
+                        ? t("Edit master", "修改底稿")
+                        : t("Import résumé", "导入简历")}
+                    </button>
+                  </div>
+                  {data.resume && (
+                    <button
+                      onClick={() => {
+                        if (
+                          !current.cv ||
+                          confirm(
+                            t(
+                              "Replace this version with the master?",
+                              "用底稿替换该职位已编辑的版本？",
+                            ),
+                          )
+                        ) {
+                          edit({ cv: data.resume });
+                          review(false);
+                        }
+                      }}
+                    >
+                      {current.cv
+                        ? t("Reset from master", "从底稿重新起草")
+                        : t("Start from master", "用底稿起草")}
+                    </button>
+                  )}
+                  {!reviewText && (
+                    <label>
+                      {t("Edit text", "编辑正文")}
+                      <textarea
+                        rows={19}
+                        maxLength={90000}
+                        value={current.cv}
+                        placeholder={t(
+                          "Import your résumé or write here. Tailor the summary and experience to this role.",
+                          "先导入简历或直接在这里写。把相关经历放在前面，写清你的行动和结果。",
+                        )}
+                        onChange={(e) => edit({ cv: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  <article
+                    className={"ws-paper" + (reviewText ? " visible" : "")}
+                  >
+                    {current.cv}
+                  </article>
+                  <div className="ws-tools">
+                    <button
+                      disabled={!current.cv.trim()}
+                      onClick={() => review(!reviewText)}
+                    >
+                      {reviewText
+                        ? t("Edit", "继续编辑")
+                        : t("Preview", "预览")}
+                    </button>
+                    <button
+                      disabled={!current.cv.trim()}
+                      className="primary"
+                      onClick={() => window.print()}
+                    >
+                      {t("Print / Save PDF", "打印 / 存为 PDF")}
+                    </button>
+                    <button
+                      disabled={!current.cv.trim()}
+                      onClick={() =>
+                        download(
+                          current.company.replace(/[^\p{L}\p{N} -]/gu, "") +
+                            "-CV.txt",
+                          current.cv,
+                        )
+                      }
+                    >
+                      <Download />
+                      TXT
+                    </button>
+                  </div>
+                  <small>
+                    {t(
+                      "Text only. Check names, dates and sensitive details before sharing.",
+                      "仅保留文字，导出前请核对姓名、时间和敏感信息。",
+                    )}
+                  </small>
+                </section>
+                <aside className="ws-card ws-form">
+                  <h2>{t("Relevant evidence", "底稿里的相关经历")}</h2>
+                  <p>
+                    {data.resume
+                      ? t(
+                          "Matched by keywords. Check each excerpt, then adapt it to show what you did and the outcome.",
+                          "按岗位关键词提取原句。核实后写明自己做了什么、结果如何，研究计划不能当成成果。",
+                        )
+                      : t(
+                          "Import your master résumé to find relevant examples.",
+                          "导入底稿后，可在这里找到与岗位要求相关的原句。",
+                        )}
+                  </p>
+                  {perJob.hits.map((line) => (
+                    <div key={line} className="ws-excerpt">
+                      {line}
+                      <button
+                        className="plain"
+                        onClick={() => {
+                          const area =
+                            document.querySelector<HTMLTextAreaElement>(
+                              ".ws-edit textarea",
+                            );
+                          if (!area) return;
+                          let pos = current.cv.indexOf(line);
+                          if (pos < 0) {
+                            const value = (
+                              current.cv +
+                              "\n" +
+                              line
+                            ).trimStart();
+                            if (!edit({ cv: value })) return;
+                            pos = value.lastIndexOf(line);
+                          }
+                          requestAnimationFrame(() => {
+                            area.focus();
+                            area.setSelectionRange(pos, pos + line.length);
+                            area.scrollIntoView({ block: "center" });
+                          });
+                        }}
+                        disabled={reviewText}
+                      >
+                        {current.cv.includes(line)
+                          ? t("Select in draft", "定位原句")
+                          : t("Add to draft", "加入简历")}
+                      </button>
+                    </div>
+                  ))}
+                  {data.resume && !perJob.hits.length && (
+                    <p>
+                      {t(
+                        "No matching lines. Check your wording against the job description.",
+                        "没有找到对应原句，请对照岗位描述手动核实。",
+                      )}
+                    </p>
+                  )}
+                  {data.resume && perJob.missing.length > 0 && (
+                    <small>
+                      {t(
+                        "Not explicit in your master. Verify before adding — ",
+                        "底稿未明确提及，请核实后再补充　",
+                      )}
+                      {perJob.missing.join(" / ")}
+                    </small>
+                  )}
+                  <button onClick={() => choose(2)}>
+                    {t("Start practising", "开始练面试")}
+                    <ArrowRight />
+                  </button>
+                </aside>
+              </div>
+            )}
+            {tab === 2 && (
+              <section className="ws-card ws-form">
+                <div className="ws-tools">
+                  {qa.map((_, i) => (
+                    <button
+                      key={i}
+                      aria-pressed={practice === i}
+                      onClick={() => setPractice(i)}
+                    >
+                      {t("Question " + (i + 1), "第 " + (i + 1) + " 题")}
+                      {current.answers[i].trim() && <Check />}
+                    </button>
+                  ))}
+                </div>
+                <h2>{qa[practice][0]}</h2>
+                <p>{qa[practice][1]}</p>
+                {current.cv && (
+                  <details>
+                    <summary>
+                      <BookOpen />
+                      {t(
+                        "Review your résumé for this job",
+                        "对照这份工作的简历",
+                      )}
+                    </summary>
+                    <p className="ws-brief">{current.cv}</p>
+                  </details>
+                )}
+                <label>
+                  {t("My answer", "我的回答")}
+                  <textarea
+                    maxLength={8000}
+                    rows={7}
+                    value={current.answers[practice]}
+                    onChange={(e) =>
+                      edit({
+                        answers: current.answers.map((v, i) =>
+                          i === practice ? e.target.value : v,
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <div className="ws-row">
+                  <small>
+                    {t(
+                      "Self-check · What evidence supports your conclusion? What would change it?",
+                      "自查 · 什么证据支持这个结论？什么情况会改变你的判断？",
+                    )}
+                  </small>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      practice < 2 ? setPractice(practice + 1) : choose(0)
+                    }
+                  >
+                    {practice < 2
+                      ? t("Next question", "下一题")
+                      : t("Back to tracking", "回到投递跟踪")}
+                    <ArrowRight />
+                  </button>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

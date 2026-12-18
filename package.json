@@ -4,6 +4,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "lucide-react": "^1.88.0",
+    "pdfjs-dist": "5.4.624",
     "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -11,10 +12,10 @@
     "vite": "^7.3.8"
   },
   "name": "applytrellis",
-  "version": "0.3.0-preview.14",
+  "version": "0.3.0-preview.15",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build --base=./",
+    "build": "tsc --noEmit && vite build --base=./ && node scripts/seeker-preview.mjs",
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "e2e": "playwright test"

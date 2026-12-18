@@ -25,7 +25,7 @@ export async function api(
   method?: string,
   blob = false,
 ) {
-  if (!local || location.hash.startsWith("#/demo") || location.hash.startsWith("#/web-recruit"))
+  if (!local || location.hash.startsWith("#/demo") || location.hash.startsWith("#/web-"))
     throw Error("Local workspace required");
   const file = body instanceof FormData;
   const r = await fetch("/api/v1/" + path, {
@@ -405,6 +405,15 @@ export function Site({ t, zh, toggle, route }: any) {
           <a className="btn" href="#/try">
             {t("Try live demo", "在线体验")}
           </a>
+          <h2>{t("Job search without installation", "免安装求职版")}</h2>
+          <p>{t(
+            "Open the browser workspace or save the single HTML file. Search and track jobs without an account or AI key. Use the same browser and file location each time.",
+            "可以直接在线使用，或保存单个 HTML 文件。不注册、不配 AI 也能搜岗位、记录投递。请固定使用同一浏览器和文件位置。",
+          )}</p>
+          <div className="actions">
+            <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")} →</a>
+            <a className="btn" download="ApplyMentor.html" href="./ApplyMentor.html">{t("Download HTML", "下载单文件网页")}</a>
+          </div>
           <h2>1 · {t("Get the source", "获取源码")}</h2>
           <p>
             <a href={repo + "/archive/refs/heads/main.zip"}>
@@ -420,8 +429,8 @@ export function Site({ t, zh, toggle, route }: any) {
             </a>{" "}
             ·{" "}
             {t(
-              "Download the source archive and open a terminal in the extracted folder. We publish source only and do not endorse other installers.",
-              "下载源码并在解压目录中打开终端。本项目仅提供源码，不为其他安装包背书。",
+              "Download the source archive and open a terminal in the extracted folder. We do not endorse third-party installers.",
+              "下载源码并在解压目录中打开终端。我们不为第三方安装包背书。",
             )}
           </p>
           <h2>2 · {t("Start the workspace", "启动工作台")}</h2>
@@ -496,8 +505,9 @@ export function Site({ t, zh, toggle, route }: any) {
                     )}
                   </p>
                   <div className="actions">
-                    <a className="btn primary" href={demo + "/discover"}>
-                      {t("Try the job seeker workspace", "试用求职工作台")} →
+                    <a className="btn primary" href="#/web-seeker">{t("Start my job search", "免安装找工作")} →</a>
+                    <a className="btn" href={demo + "/discover"}>
+                      {t("Try the job seeker workspace · demo", "试用求职工作台 · 示例")} →
                     </a>
                     <a
                       href={

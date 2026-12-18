@@ -1,0 +1,485 @@
+export type T = (en: string, zh: string) => string;
+export type Topic = "bonds" | "institutions" | "loans" | "other";
+export type Listing = {
+  title: string;
+  company: string;
+  city: string;
+  url: string;
+  summary: string;
+  english: string;
+  topic: Topic;
+  fromSearch?: boolean;
+};
+export type Saved = Listing & {
+  id: string;
+  stage: number;
+  next: string;
+  note: string;
+  cv: string;
+  answers: string[];
+  applied: string;
+};
+export type Records = { resume: string; jobs: Saved[] };
+export const empty = (): Records => ({ resume: "", jobs: [] });
+export const checked = "2026-12-18";
+const jd = "https://hk.jobsdb.com/job/",
+  li = "https://hk.linkedin.com/jobs/view/";
+function listing(
+  title: string,
+  company: string,
+  url: string,
+  topic: Topic,
+  summary: string,
+  english: string,
+): Listing {
+  return {
+    title,
+    company,
+    url: url.startsWith(jd) ? url + "?origin=cardTitle&type=standard" : url,
+    topic,
+    summary,
+    english,
+    city: "Hong Kong",
+  };
+}
+export const listings = [
+  listing(
+    "Credit/Fixed Income Analyst (Asset Management)",
+    "Sunshine Asset Management (HK) Limited",
+    jd + "96395001",
+    "bonds",
+    "固收信用研究、交易对手与发行人名单、评级体系维护。要求相关硕士、3–5 年信用分析经验。关注离岸信用、普通话和英语。",
+    "Fixed income research, counterparty and issuer lists, rating systems. Relevant master's and 3–5 years of credit analysis. Check offshore coverage, Mandarin and English.",
+  ),
+  listing(
+    "Credit Analyst – Asian High Yield",
+    "CTF Life",
+    li + "credit-analyst-asian-high-yield-at-ctf-life-4465005122",
+    "bonds",
+    "保险投资方向。亚洲高收益债、困境债务、现金流压力测试及违约回收。要求 5–7 年相关专项研究经验、英语及普通话。",
+    "Insurance investing. Asian high yield and stressed debt, cash flow stress testing and recovery. Check 5–7 years of specialist experience, English and Mandarin.",
+  ),
+  listing(
+    "Credit Analyst (Institutional Credit)",
+    "Industrial and Commercial Bank of China (Asia) Limited",
+    jd + "96061831",
+    "institutions",
+    "金融机构和交易对手信用风险、场外交易及债务工具分析。至少 5 年相关信用风险管理经验。",
+    "Financial institutions and counterparty risk, OTC and debt instruments. At least 5 years in credit risk management.",
+  ),
+  listing(
+    "Associate / Analyst, Credit Research – Bonds / Fixed Income",
+    "DBS Bank (Hong Kong) Limited",
+    jd + "96258397",
+    "bonds",
+    "亚洲美元及新元债发行人研究、财务模型和专题报告。关注 2–5 年固收或股票研究经验、Excel 和 Bloomberg。",
+    "Asian USD and SGD issuers, financial models and thematic reports. Check 2–5 years of fixed income or equity research, Excel and Bloomberg.",
+  ),
+  listing(
+    "Credit Analyst 信用分析师",
+    "SDIC Securities International Financial Holdings Limited",
+    jd + "96452949",
+    "bonds",
+    "中环。信用债发行人、国别风险与投资建议。2–5 年宏观或信用分析经验，中英文写作，香港永久居民或持有效非旅游签证。",
+    "Central. Bond issuers, country risk and investment recommendations. 2–5 years in macro or credit, Chinese and English writing, HK permanent resident or valid non-tourist visa.",
+  ),
+  listing(
+    "Public Credits Investment Analyst",
+    "Lote and Partners",
+    li + "public-credits-investment-analyst-at-lote-and-partners-4494320327",
+    "bonds",
+    "债券条款、偿付顺位与金融机构资本工具。关注 2–4 年投行建模、普通话与英语。",
+    "Bond terms, ranking and financial institution capital instruments. Check 2–4 years in investment banking, financial modelling, Mandarin and English.",
+  ),
+  listing(
+    "Credit Analyst Associate, Corporate Banking",
+    "ALL-STAR AGENCY",
+    li +
+      "credit-analyst-associate-corporate-banking-at-all-star-agency-4499497770",
+    "loans",
+    "企业银行授信分析、贷前尽调与定期审查。关注 4 年公司银行信用分析经验，以及英语、粤语和普通话。",
+    "Corporate lending, due diligence and periodic reviews. Check 4 years in corporate banking credit analysis, English, Cantonese and Mandarin.",
+  ),
+  listing(
+    "AVP/VP, Credit Analyst, Blue-Chips Conglomerates",
+    "Robert Half Hong Kong Limited",
+    jd + "96355777",
+    "loans",
+    "大型企业信贷审批材料、跨境融资与贷后监控。关注 4–8 年公司银行经验和复杂集团分析。",
+    "Corporate credit proposals, cross-border financing and monitoring. Check 4–8 years of corporate banking and conglomerate analysis.",
+  ),
+];
+export const topicNames = (t: T) => ({
+  bonds: t("Fixed income", "固收研究"),
+  institutions: t("Institutional credit", "机构信用"),
+  loans: t("Corporate banking", "企业授信"),
+  other: t("General", "综合"),
+});
+export function origin(url: string) {
+  try {
+    const h = new URL(url).hostname;
+    if (/(^|\.)linkedin\.com$/i.test(h)) return "LinkedIn";
+    if (/(^|\.)jobsdb\.com$/i.test(h)) return "JobsDB";
+    return h;
+  } catch {
+    return "";
+  }
+}
+export function safeLink(url: string) {
+  try {
+    const u = new URL(url);
+    return (
+      u.protocol === "https:" &&
+      !u.username &&
+      !u.password &&
+      !!u.hostname &&
+      url.length <= 2048
+    );
+  } catch {
+    return false;
+  }
+}
+export function canonical(url: string) {
+  if (!safeLink(url)) return "";
+  const u = new URL(url),
+    site = origin(url);
+  const number =
+    site === "JobsDB"
+      ? u.pathname.match(/^\/job\/(\d+)/)?.[1]
+      : site === "LinkedIn"
+        ? u.pathname.match(/\/jobs\/view\/(?:[^/]+-)?(\d+)\/?$/)?.[1] ||
+          u.searchParams.get("currentJobId")
+        : "";
+  return number ? site + number : u.href;
+}
+export function searchTerm(term: string) {
+  const value = term.trim().replace(/^香港\s*/, "");
+  if (/^信用分析[师師]?$/.test(value)) return "Credit Analyst";
+  if (/^(固收研究|固定收益研究)$/.test(value)) return "Fixed Income Research";
+  if (/^高收益[债債]$/.test(value)) return "High Yield";
+  return value;
+}
+export function boardLinks(term: string, place: string) {
+  const key = searchTerm(term) || "Credit Analyst",
+    city = place.trim() || "Hong Kong";
+  const slug = (s: string) =>
+    encodeURIComponent(s.toLowerCase().replace(/[\s\/]+/g, "-"));
+  const hk = /^(香港|hk|hong kong|hong kong sar)$/i.test(city);
+  return [
+    [
+      "LinkedIn",
+      hk && /^credit analyst$/i.test(key)
+        ? "https://hk.linkedin.com/jobs/credit-analyst-jobs"
+        : "https://www.linkedin.com/jobs/search/?" +
+          new URLSearchParams({
+            keywords: key,
+            location: hk ? "Hong Kong" : city,
+          }),
+    ],
+    [
+      "JobsDB",
+      "https://hk.jobsdb.com/" +
+        slug(key) +
+        "-jobs" +
+        (hk ? "" : "/in-" + slug(city)),
+    ],
+  ];
+}
+export function detectTopic(text: string): Topic {
+  if (/counterpart|institutional credit|交易对手|交易對手|机构信用/i.test(text))
+    return "institutions";
+  if (
+    /fixed.income|bonds?|high.yield|credit (research|investments?)|固收|信用债|債券|债券|高收益/i.test(
+      text,
+    )
+  )
+    return "bonds";
+  if (
+    /corporate.bank|corporate credit|credit approv|lending|loan|授信|信贷|信貸/i.test(
+      text,
+    )
+  )
+    return "loans";
+  return "other";
+}
+const names: Record<Topic, string> = {
+  bonds:
+    "信用分析师 信用分析 信用研究 信用債 债券 债券研究 固定收益 固收 信用債券 信用分析師 credit analyst fixed income research credit research bond bonds",
+  institutions:
+    "信用分析师 信用分析師 金融机构 金融機構 交易对手 交易對手 信用风险 信用風險 credit analyst institutional credit counterparty",
+  loans:
+    "信用分析师 信用分析師 信贷 信貸 授信 银行 銀行 信用风险 credit analyst corporate banking loan",
+  other: "",
+};
+export function searchListings(
+  query: string,
+  location: string,
+  site: string,
+  topic: string,
+) {
+  const city = location.trim().toLowerCase();
+  const tokens = searchTerm(query).toLowerCase().split(/\s+/).filter(Boolean);
+  return listings.filter((j) => {
+    const hay = [
+      j.company,
+      j.title,
+      j.summary,
+      j.english,
+      names[j.topic],
+      j.city,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return (
+      (!site || site === origin(j.url)) &&
+      (!topic || topic === j.topic) &&
+      (!city ||
+        ["hk", "香港", "hong kong sar"].includes(city) ||
+        j.city.toLowerCase().includes(city)) &&
+      tokens.every((term) => hay.includes(term))
+    );
+  });
+}
+export const stages = (t: T) => [
+  t("Saved", "想申请"),
+  t("Preparing", "准备中"),
+  t("Applied", "已投递"),
+  t("Interview", "面试中"),
+  t("Offer", "已获录用"),
+  t("Closed", "已结束"),
+];
+export function validRecords(data: any): data is Records {
+  const str = (s: unknown, n: number) => typeof s === "string" && s.length <= n;
+  const day = (s: string) =>
+    s === "" ||
+    (typeof s === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+      Number.isFinite(Date.parse(s)) &&
+      new Date(s).toISOString().startsWith(s));
+  if (
+    !data ||
+    !str(data.resume, 80000) ||
+    !Array.isArray(data.jobs) ||
+    data.jobs.length > 1000
+  )
+    return false;
+  const ids = new Set(),
+    links = new Set();
+  for (const j of data.jobs) {
+    if (
+      !j ||
+      (j.fromSearch !== undefined && typeof j.fromSearch !== "boolean") ||
+      !str(j.id, 80) ||
+      !/^[a-z0-9-]+$/i.test(j.id) ||
+      ids.has(j.id) ||
+      !str(j.title, 250) ||
+      !j.title.trim() ||
+      !str(j.company, 250) ||
+      !j.company.trim() ||
+      !str(j.city, 160) ||
+      !str(j.url, 2048) ||
+      (j.url && (!safeLink(j.url) || links.has(canonical(j.url)))) ||
+      !str(j.summary, 16000) ||
+      !str(j.english, 16000) ||
+      !Object.hasOwn(names, j.topic) ||
+      typeof j.topic !== "string" ||
+      !Number.isInteger(j.stage) ||
+      j.stage < 0 ||
+      j.stage > 5 ||
+      !day(j.next) ||
+      !day(j.applied) ||
+      !str(j.note, 8000) ||
+      !str(j.cv, 90000) ||
+      !Array.isArray(j.answers) ||
+      j.answers.length !== 3 ||
+      !j.answers.every((s: unknown) => str(s, 8000))
+    )
+      return false;
+    ids.add(j.id);
+    if (j.url) links.add(canonical(j.url));
+  }
+  return true;
+}
+const evidenceTerms = [
+  [/高收益|高收益債|high.yield|stressed debt/i, "high yield", "高收益债"],
+  [/交易对手|交易對手|counterpart/i, "counterparty", "交易对手"],
+  [/评级|評級|rating/i, "ratings", "评级"],
+  [/保险|保險|insurance/i, "insurance", "保险"],
+  [
+    /金融机构|金融機構|金融企业|financial institution|institutional credit/i,
+    "financial institutions",
+    "金融机构",
+  ],
+  [
+    /信用债|固定收益|固收|債券|债券|fixed income|bonds?/i,
+    "fixed income",
+    "固收",
+  ],
+  [/信用|信貸|信贷|授信|credit/i, "credit", "信用分析"],
+  [/流动性|流動性|liquidity/i, "liquidity", "流动性"],
+  [/审批|審批|approv/i, "approvals", "审批"],
+  [/财务模型|建模|modell?ing|financial model/i, "modelling", "财务建模"],
+  [/研究|research/i, "research", "研究"],
+  [/压力测试|壓力測試|stress.test/i, "stress testing", "压力测试"],
+  [/违约回收|回收率|recover(y|ies)/i, "recoveries", "违约回收"],
+  [/场外交易|場外交易|\bOTC\b/i, "OTC", "场外交易"],
+  [/离岸|離岸|offshore/i, "offshore", "离岸"],
+  [/粤语|粵語|cantonese/i, "Cantonese", "粤语"],
+  [/Bloomberg/i, "Bloomberg", "Bloomberg"],
+] as const;
+export function evidence(job: Listing, text: string, t: T) {
+  const jd = job.title + " " + job.summary + " " + job.english;
+  const terms = evidenceTerms.filter(([re]) => re.test(jd));
+  const words = [...new Set(jd.toLowerCase().match(/[a-z][a-z+#.]{3,}/g) || [])]
+    .filter(
+      (w) =>
+        ![
+          "your",
+          "with",
+          "this",
+          "from",
+          "that",
+          "have",
+          "will",
+          "work",
+          "good",
+          "team",
+          "years",
+        ].includes(w),
+    )
+    .slice(0, 80);
+  // Skip proposed work as a whole, including wrapped continuation lines.
+  let proposal = false;
+  const history = text.split(/\n/).filter((line) => {
+    if (
+      line.length <= 42 &&
+      /研究拓展|研究计划|研究兴趣|未来方向|research (interests|plans)|proposed work/i.test(
+        line,
+      )
+    )
+      proposal = true;
+    else if (
+      line.length <= 52 &&
+      /工作经历|研究经历|代表性研究|工作經歷|项目经验|professional experience|employment|work history|education|projects|publications/i.test(
+        line,
+      )
+    )
+      proposal = false;
+    return !proposal;
+  });
+  const lines = [
+    ...new Set(
+      history
+        .flatMap((line) => line.split(/(?<=。)/))
+        .map((s) => s.trim())
+        .filter(
+          (s) =>
+            s.length > 10 &&
+            s.length <= 500 &&
+            !/@|电话|邮箱|出生|现居|住址|\d{10,}|研究兴趣|拟将|拟开展|计划|希望|未来|将探索|关注.{0,8}应用|research interests|plan to|intend to|interested in/i.test(
+              s,
+            ),
+        ),
+    ),
+  ];
+  const ranked = lines
+    .map((line) => ({
+      line,
+      score:
+        terms.reduce(
+          (n, [re]) =>
+            n +
+            (re.test(line)
+              ? /高收益|交易对手|金融机构|离岸|财务模型|粤语|Bloomberg/.test(
+                  re.source,
+                )
+                ? 9
+                : 3
+              : 0),
+          0,
+        ) + words.filter((w) => line.toLowerCase().includes(w)).length,
+    }))
+    .filter((v) => v.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return {
+    hits: ranked.slice(0, 4).map((v) => v.line),
+    missing: terms
+      .filter(([re]) => !lines.some((l) => re.test(l)))
+      .map(([, en, zh]) => t(en, zh)),
+  };
+}
+export function questions(job: Listing, t: T) {
+  const kind = job.topic;
+  const first =
+    kind === "bonds" &&
+    /评级体系|rating systems/i.test(job.summary + job.english)
+      ? t(
+          "An issuer passes your rating cutoff but its credit spread has widened sharply. Would you keep it on the approved list?",
+          "发行人评级仍达标，信用利差却明显走阔。你会把它留在可投名单里吗？",
+        )
+      : kind === "bonds"
+        ? t(
+            "A bond issuer reports rising profits but negative operating cash flow. How would you reassess its credit?",
+            "发行人利润增长，经营现金流却持续为负，你会怎样重评信用？",
+          )
+        : kind === "institutions"
+          ? t(
+              "What would make you cut a financial counterparty’s limit?",
+              "哪些信号会让你下调金融机构的交易对手额度？",
+            )
+          : kind === "loans"
+            ? t(
+                "How would you assess a group loan if the borrower depends on its parent?",
+                "借款人依赖母公司支持，你怎样分析集团授信和还款来源？",
+              )
+            : t(
+                "Which previous project best demonstrates the main skill this role requires?",
+                "哪段工作最能体现这个岗位需要的能力？",
+              );
+  const highYield = /high.yield|高收益/i.test(job.title + job.summary);
+  const second = highYield
+    ? t(
+        "How would you stress-test recoveries on a distressed high-yield bond?",
+        "高收益债陷入困境，你如何测算不同清偿顺序下的回收率？",
+      )
+    : kind === "other"
+      ? t(
+          "What decision was yours and how did you measure its impact?",
+          "哪项决策是你做的，怎么验证效果？",
+        )
+      : t(
+          "Describe an early warning that led you to change a recommendation. What happened next?",
+          "讲一次你提前识别风险、改变建议的经历。后来发生了什么？",
+        );
+  return [
+    [
+      first,
+      t(
+        "Walk through the data, a conflicting signal and your decision.",
+        "说明所用数据、相反信号和判断依据。",
+      ),
+    ],
+    [
+      second,
+      highYield
+        ? t(
+            "Explain collateral, priority and your base and downside assumptions. What changes your decision?",
+            "说明抵押物、清偿顺位和基准及压力情景的假设。什么结果会改变你的建议？",
+          )
+        : t(
+            "State your role, action and a verifiable result. Omit client names.",
+            "说明本人职责、采取的行动及可核实的结果，隐去客户名称。",
+          ),
+    ],
+    [
+      t("Why this role at ", "为什么考虑这份工作？ ") +
+        job.company +
+        " · " +
+        job.title,
+      t(
+        "Connect one relevant achievement to the brief and address a gap honestly.",
+        "用一项相关成果回应岗位要求，并如实说明尚需补足的经验。",
+      ),
+    ],
+  ];
+}

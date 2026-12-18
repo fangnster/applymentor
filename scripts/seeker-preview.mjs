@@ -1,0 +1,61 @@
+// Build the optional double-click preview without real user records or network dependencies.
+import { build } from "esbuild";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { outputFiles } = await build({
+  stdin: {
+    contents: `import React from "react";
+ import {createRoot} from "react-dom/client";
+ import "./src/style.css";
+ import WebSeeker from "./src/WebSeeker";
+ function App(){
+  const [zh,set]=React.useState(()=>new URLSearchParams(location.search).get("lang")!=="en");
+  React.useEffect(()=>{document.documentElement.lang=zh?"zh-CN":"en";
+  document.title=zh?"千里策 · 免安装求职版":"ApplyMentor · Job search";
+  if(location.protocol==="https:" || location.protocol==="http:"){
+   const url=new URL(location.href);url.searchParams.set("lang",zh?"zh":"en");
+   history.replaceState(null,"",url);
+  }},[zh]);
+  return <WebSeeker standalone zh={zh} toggle={()=>set(x=>!x)}/>
+ }
+ createRoot(document.getElementById("app")).render(<App/>);`,
+    resolveDir: process.cwd(),
+    loader: "tsx",
+  },
+  bundle: true,
+  write: false,
+  outfile: "preview.js",
+  minify: true,
+  format: "iife",
+  target: "es2022",
+  define: { "process.env.NODE_ENV": '"production"' },
+  plugins: [
+    {
+      name: "embedded-worker",
+      setup(b) {
+        b.onResolve({ filter: /\.mjs\?raw$/ }, (args) => ({
+          path: require.resolve(args.path.split("?")[0]),
+          namespace: "text",
+        }));
+        b.onLoad({ filter: /.*/, namespace: "text" }, (args) => ({
+          contents: readFileSync(args.path, "utf8"),
+          loader: "text",
+        }));
+      },
+    },
+  ],
+});
+const asset = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text;
+const notices = [
+  "pdfjs-dist/LICENSE",
+  "react/LICENSE",
+  "react-dom/LICENSE",
+  "lucide-react/LICENSE",
+]
+  .map((p) => readFileSync("node_modules/" + p, "utf8"))
+  .join("\n");
+writeFileSync(
+  process.argv[2] || "dist/ApplyMentor.html",
+  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title><style>${asset(".css")}</style><div id="app"></div><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
+);

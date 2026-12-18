@@ -20,6 +20,7 @@ def test_readme_destinations_and_media(lang):
     links = re.findall(r"\]\(([^)]+)\)", text)
     assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-recruit"
     assert links[1] == f"https://fangnster.github.io/applymentor/?lang={lang}#/demo-recruit/role/inference"
+    assert links[2] == f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
     assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
@@ -40,7 +41,10 @@ def test_readme_destinations_and_media(lang):
         ):
             assert url.path.startswith("/applymentor/")
             path = url.path.removeprefix("/applymentor/")
-            if path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
+            if path == "ApplyMentor.html":
+                assert url.query == "lang=" + lang
+                assert (ROOT / "dist" / path).stat().st_size
+            elif path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
                 assert (ROOT / "dist" / path).stat().st_size
             elif path:
                 assert (ROOT / "public" / path).stat().st_size

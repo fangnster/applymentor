@@ -106,27 +106,27 @@ const guides = {
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "Search supported public job boards in the installed app or paste a job description you have permission to use. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "Search LinkedIn and Hong Kong JobsDB public listings through Parallel in the browser. Save results with one click. For other sites such as Liepin, 51job and Indeed, open the external site, check the city and use Add a posting. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
         ],
         [
           "resume",
           "Can I edit and export a résumé without uploading it?",
-          "Yes. Import it locally, open a job and choose relevant experience. Check the draft against the original facts, export PDF or Word and save that version with the job. Submit it yourself on the employer’s site.",
+          "In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The installed app also exports Word. Apply on the original site.",
         ],
         [
           "tracking",
           "Does an interview email change my application status?",
-          "Paste a notice excerpt or authorize Gmail and search manually. Local rules suggest a stage. You check the role and confirm the change. Silence is never treated as a rejection.",
+          "Update your stage manually in the browser edition. In the installed app, paste a notice excerpt or authorize Gmail and search manually. Local rules suggest a stage. You check the role and confirm the change. Silence is never treated as a rejection.",
         ],
         [
           "practice",
           "How can I practise without an AI subscription?",
-          "Open the saved job and résumé version, answer a question and try the rule-based follow-up. For the booking example, explain what would happen if two retries arrived at once. Save your answer and compare it with your next attempt.",
+          "The browser edition saves three answers per job. The installed app also offers rule-based follow-ups. For the booking example, explain what would happen if two retries arrived at once. Save your answer and compare it with your next attempt.",
         ],
         [
           "privacy",
           "When can a model see my résumé?",
-          "The basic workflow works without an AI key. Optional model features include job-fit analysis and résumé rewrites. Review the input before a remote call. It may include your full résumé and the provider may charge for tokens.",
+          "The browser edition works without AI. With your own DeepSeek or Qwen key you can review fit, draft an English profile or get interview feedback. The key stays in this tab until refresh or close. Review the text before sending it directly to the provider. Calls may cost tokens. The full desktop workspace may include your entire résumé in model requests.",
         ],
       ],
     },
@@ -146,27 +146,27 @@ const guides = {
         [
           "sources",
           "国内和海外的岗位怎么找？",
-          "本机版可查询 V2EX 酷工作和支持的海外企业招聘板，也可以粘贴有权使用的职位描述。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+          "免安装版通过 Parallel 查询 LinkedIn 和香港 JobsDB 公开列表，可以直接收藏。猎聘、前程无忧和 Indeed 等从「更多招聘网站」进入，在原站选城市，再用「粘贴职位」保存。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
         ],
         [
           "resume",
           "能在本机改简历并导出 PDF 或 Word 吗？",
-          "可以。在本机导入简历，打开目标职位，挑选相关经历。对照原文检查数字和个人贡献，导出 PDF 或 Word，保存对应版本，再到招聘方网站自行投递。",
+          "免安装版可从 PDF、Pages、DOCX 或 TXT 提取文字，按岗位另存修改版，打印为 PDF 或下载纯文本。安装版还支持 Word 导出。请到招聘原站自行投递。",
         ],
         [
           "tracking",
           "收到面试邮件后，投递状态会自动更新吗？",
-          "粘贴通知摘句，或授权 Gmail 后手动搜索邮件。本机规则会建议阶段，由你核对岗位并确认更改。没有回复不会被判成未通过。",
+          "免安装版需手动更新进度。安装版可以粘贴通知摘句，或授权 Gmail 后手动搜索邮件。本机规则会建议阶段，由你核对岗位并确认更改。没有回复不会被判成未通过。",
         ],
         [
           "practice",
           "没有 AI 订阅，怎么练面试？",
-          "打开保存的岗位和简历版本，先回答一个问题，再按规则追问练习。比如上面的预订接口，如果两个重试请求同时到达，怎样避免重复下单？保存回答，下次练习时对照改进。",
+          "免安装版为每个职位保存三道题的回答。安装版也可按规则追问。比如上面的预订接口，如果两个重试请求同时到达，怎样避免重复下单？保存回答，下次练习时对照改进。",
         ],
         [
           "privacy",
           "什么情况下模型能看到我的简历？",
-          "基础求职流程不需要 AI。可选的岗位匹配分析、简历改写等功能会用到模型。调用远程模型前请核对发送内容，其中可能包含整份简历。服务商可能按 token 用量收费。",
+          "免安装版无需 AI 即可使用。自带 DeepSeek 或通义千问密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
         ],
       ],
     },
@@ -298,7 +298,9 @@ function Guide({ topic, lang }) {
               <p>{guide.summary}</p>
               <div className="actions">
                 {hiring && <a className="try" href={home+"#/web-recruit"}>{t("Use my own role","用真实岗位找人")} →</a>}
-                <a className={hiring ? "" : "try"} href={demo}>
+                {!hiring && <a className="try" href={home+"#/web-seeker"}>{t("Start my job search","免安装找工作")} →</a>}
+                {!hiring && <a href={repo+"/blob/main/docs/seeker"+(zh?".zh-CN":"")+".md"}>{t("Quick start","简明使用说明")}</a>}
+                <a href={demo}>
                   {guide.action} →
                 </a>
                 <a href={home + "#/install"}>
@@ -307,8 +309,8 @@ function Guide({ topic, lang }) {
               </div>
               <small>
                 {t(
-                  "Demo requires JavaScript · Fictional data only · No login or API key",
-                  "互动演示需启用 JavaScript · 仅用虚构资料 · 无需登录或密钥",
+                  hiring ? "Demo requires JavaScript · Fictional data only · No login or API key" : "Open the workspace for real jobs or choose the sample walkthrough. No AI key required.",
+                  hiring ? "互动演示需启用 JavaScript · 仅用虚构资料 · 无需登录或密钥" : "点「免安装找工作」查真实职位，或先体验示例。两种方式均无需 AI 密钥。",
                 )}
               </small>
             </div>
@@ -395,7 +397,7 @@ export function publicPages() {
     "",
     "> 千里策是本地开源的猎头与求职工作台。猎头从论文和代码贡献发现潜在候选人，核对贡献、起草话术、安排跟进。求职者可以找岗位、改简历、跟踪投递、练面试，简历无需上传。",
     "",
-    "The browser demos use fictional data. Install locally for real work. AI is optional.",
+    "Try the fictional demos or save your own jobs in this browser. AI is optional.",
     "",
     "## Guides",
   ];

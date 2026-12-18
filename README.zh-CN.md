@@ -5,9 +5,13 @@
 - **猎头找人** · 从 arXiv 论文和 GitHub 代码贡献中发现潜在候选人，核对实际贡献，起草联系话术，安排跟进。
 - **求职者找工作** · 搜索岗位，针对职位修改简历，跟踪投递进度，练习面试。简历无需上传。
 
-**[用真实岗位找人 · 免安装](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)** · **[虚构猎头示例](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[试用求职工作台](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
+**[用真实岗位找人 · 免安装](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit)** · **[虚构猎头示例](https://fangnster.github.io/applymentor/?lang=zh#/demo-recruit/role/inference)** · **[免安装找工作](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh)** · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [English](README.md)
 
-**网页版怎么用**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
+**求职者**　输入职位和城市，搜索 LinkedIn 和香港 JobsDB 公开列表，直接收藏。猎聘、前程无忧、Indeed 等可从「更多招聘网站」到原站查看。按职位改简历、记进度、练面试都不需要 AI。[简明使用说明](docs/seeker.zh-CN.md) · [English](docs/seeker.md)
+
+点击搜索会把含职位和地点的公开网址发给 Parallel，结果可能滞后或受限。简历和记录保存在当前浏览器，换设备前请导出备份。自带 DeepSeek 或通义千问密钥后可分析匹配、起草英文摘要和点评回答。确认后预览文字直发模型服务商，可能收费。密钥只保留到刷新或关闭页面。
+
+**猎头网页版**　粘贴去掉敏感信息的岗位要求，自选公开关键词查 Crossref 论文、GitHub 已合并 PR，或打开 arXiv、领英核对。也可导入已有联系人。选择署名人、记录依据、起草话术并保存跟进日期。不会自动联系任何人。
 
 资料保存在当前浏览器的 IndexedDB，不上传到千里策，不做云同步。主动检索时，所选网站会收到检索条件。请使用可信设备，避免隐私窗口。到「数据与备份」导出 JSON 并妥善保管，清除站点数据前先备份。浏览器存储和备份文件没有额外加密。
 
@@ -27,7 +31,7 @@
 
 公开演示使用虚构资料，无需注册或模型密钥，操作不会发出联系消息。安装后可以检索真实的 arXiv 论文和 GitHub 贡献，结合已有联系人建立岗位名单。话术、客户推荐前的披露记录和跟进都可以本地管理。配置自己的模型后，还可以扩展双语检索词、准备首轮沟通提纲。
 
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.14/ApplyMentor-0.3.0-preview.14.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [选择其他体验](https://fangnster.github.io/applymentor/?lang=zh#/try) · [下载源码](https://github.com/fangnster/applymentor/releases/download/v0.3.0-preview.15/ApplyMentor-0.3.0-preview.15.zip) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 <details open>
 <summary>求职者指南 · 找岗位、改简历、跟踪投递、练面试</summary>
@@ -117,7 +121,9 @@ GitHub 互动自愿且公开。请勿贴简历、密钥或雇主私信。[分享
 
 ## 在自己电脑上使用
 
-从 [GitHub 发布页](https://github.com/fangnster/applymentor/releases) 下载源码并解压。本项目仅提供源码，不为其他账号发布的安装包背书。
+从源码启动后，点「联网求职」进入相同工作台。运行 `npm run build` 也会生成可单独打开的 `dist/ApplyMentor.html`。
+
+从 [GitHub 发布页](https://github.com/fangnster/applymentor/releases) 下载源码并解压。本版提供开源代码和免安装求职网页，不发布桌面安装包。请勿使用其他账号提供的安装程序。
 
 在 macOS 或 Linux 上准备 Python 3.11+、Node.js 22.13+ 和 npm。在解压目录打开终端，运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 

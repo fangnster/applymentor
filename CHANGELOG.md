@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.15
+
+- Search public LinkedIn and Hong Kong JobsDB listings, save jobs, tailor a résumé, track applications and practise interviews in one browser. More boards open on their own sites. Use the same features from source or in the single HTML file.
+- Optional DeepSeek and Qwen calls show an editable preview. Keys stay in memory. Cached results and keys stay out of backups.
+- 免安装和开源版本同步支持搜职位、收藏、改简历、记录进度和面试练习。新增国内外招聘网站入口、香港雇主直招、网络检测、离线查看上次结果和备份合并。
+- 可选 DeepSeek、通义千问，发送前可核对和删改。密钥刷新即清除。此版本不提供桌面安装包。
+
 ## 0.3.0-preview.14
 
 - Share the fictional recruiter search with separate English and Chinese preview cards. A copied link opens the sample role without your records. Retry an interrupted app load without losing the target page.
