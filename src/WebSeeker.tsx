@@ -1,3 +1,4 @@
+import { count as usage } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { JobClip, isClip } from "./JobClip";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
@@ -397,6 +398,7 @@ export default function WebSeeker({
       answers: ["", "", ""],
     };
     if (persist({ ...data, jobs: [record, ...data.jobs] })) {
+      if (!offline) usage("save", "seeker");
       setStageFilter("");
       if (stay) return true;
       if (page === "add") setManual(blankListing());

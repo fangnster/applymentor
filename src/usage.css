@@ -1,0 +1,54 @@
+.am-surface .am-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 12px auto 0;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.am-usage > div:first-child {
+  flex: 1 1 460px;
+}
+.am-usage strong {
+  color: var(--ink);
+  margin-right: 10px;
+}
+.am-usage details:not([open]) {
+  display: inline-block;
+  margin-left: 8px;
+}
+.am-usage summary {
+  cursor: pointer;
+  color: var(--tint);
+}
+.am-usage > div:last-child {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.am-surface .am-usage button {
+  background: var(--soft);
+  color: var(--tint);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.am-usage button:hover {
+  text-decoration: underline;
+}
+@media print {
+  .am-surface .am-usage {
+    display: none;
+  }
+}

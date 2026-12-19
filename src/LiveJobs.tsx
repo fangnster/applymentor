@@ -1,3 +1,4 @@
+import { count as usage } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
 import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
@@ -172,6 +173,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   async function submit(e?: React.FormEvent, more = false, refresh = false) {
     e?.preventDefault();
     if (busy) return;
+    let measured = more || refresh;
+    if (!measured) usage("search", "seeker");
+    function found(rows: Hit[]) {
+      if (!measured && rows.some((r) => !r.cachedAt && !r.snippet)) {
+        measured = true;
+        usage("result", "seeker");
+      }
+    }
     const repeat =
       !more &&
       cache &&
@@ -237,6 +246,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 if (active.current !== controller) return;
                 setWaiting(pending);
                 if (partial.hits.length) {
+                  found(partial.hits);
                   display(withPrevious(partial, pending));
                   // A user can leave with one useful board still waiting on another.
                   // Provisional LinkedIn snippets must never seed the next visit.
@@ -256,6 +266,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         const stored = recent();
         if (!stored?.refresh || stored.time !== cache?.time) return;
       }
+      found(live.hits);
       const response = withPrevious(live);
       if (
         repeat &&

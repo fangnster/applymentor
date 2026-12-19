@@ -14,6 +14,7 @@ import {
   Layers,
   X,
 } from "lucide-react";
+import { count, hosted } from "./usage";
 import { channels } from "./Funding";
 import "./publicUI.css";
 
@@ -27,6 +28,9 @@ export const guideURL = (hiring: boolean, zh: boolean) =>
     (hiring ? "recruiting" : "job-search") + (zh ? "-zh.html" : "-en.html"),
   );
 
+const Usage = React.lazy(() =>
+  import("./UsagePanel").catch(() => ({ default: () => null })),
+);
 const project = "https://github.com/fangnster/applymentor";
 const discussion = project + "/discussions/1";
 export function SupportLinks({ t, guide = false }) {
@@ -60,6 +64,7 @@ export function SupportLinks({ t, guide = false }) {
           key={href}
           href={href}
           title={hint}
+          onClick={href === project ? () => count("star") : undefined}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -74,7 +79,11 @@ export function SupportLinks({ t, guide = false }) {
   );
 }
 
-function CommunityActions({ t, zh }: Pick<Props, "t" | "zh">) {
+function CommunityActions({
+  t,
+  zh,
+  privacy,
+}: Pick<Props, "t" | "zh"> & { privacy: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const label = t("Community", "互动");
   return (
@@ -109,10 +118,24 @@ function CommunityActions({ t, zh }: Pick<Props, "t" | "zh">) {
             "GitHub 互动公开可见。留言请勿附上简历、联系方式或密钥。",
           )}
         </p>
+        {privacy && (
+          <button
+            type="button"
+            className="plain"
+            onClick={() => {
+              ref.current?.close();
+              count("settings");
+              window.scrollTo(0, 0);
+            }}
+          >
+            {t("Usage privacy", "使用统计隐私")}
+          </button>
+        )}
       </dialog>
       {channels.length > 0 && (
         <a
           className="btn"
+          onClick={() => count("support")}
           href={
             channels[0].name === "Alipay"
               ? publicPath(zh ? "support-zh.html" : "support-en.html")
@@ -146,7 +169,8 @@ export function PublicHeader({
   React.useLayoutEffect(() => {
     const bar = header.current!;
     const root = document.documentElement.style;
-    const measure = () => root.setProperty("--am-nav-height", bar.offsetHeight + "px");
+    const measure = () =>
+      root.setProperty("--am-nav-height", bar.offsetHeight + "px");
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
@@ -162,70 +186,97 @@ export function PublicHeader({
     "#/" +
     route;
   return (
-    <div ref={header} className="am-top">
-      <header className="am-width am-head">
-        <a className="brand" href={href("")} target={target} rel="noreferrer">
-          <svg
-            viewBox="0 0 48 44"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            style={{ strokeWidth: 6.5 }}
-          >
-            <path d="M5 23 Q14 6 24 16 T43 11" />
-            <path d="M5 35 Q14 18 24 28 T43 23" />
-          </svg>
-          {zh ? (
-            <span className="brand-cn">
-              千里策<small>ApplyMentor</small>
-            </span>
-          ) : (
-            "ApplyMentor"
-          )}
-        </a>
-        <nav aria-label={t("Main navigation", "主导航")} className="am-mainnav">
-          {(
-            [
-              ["home", "", t("Home", "首页")],
-              [
-                "recruit",
-                "web-recruit",
-                t("Recruiter workspace", "猎头工作台"),
-              ],
-              ["seeker", "web-seeker", t("Job seeker workspace", "求职工作台")],
-            ] as const
-          ).map(([key, route, name]) =>
-            key === section ? (
-              <span key={key} aria-current="page">
-                {name}
+    <>
+      <div ref={header} className="am-top">
+        <header className="am-width am-head">
+          <a className="brand" href={href("")} target={target} rel="noreferrer">
+            <svg
+              viewBox="0 0 48 44"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              style={{ strokeWidth: 6.5 }}
+            >
+              <path d="M5 23 Q14 6 24 16 T43 11" />
+              <path d="M5 35 Q14 18 24 28 T43 23" />
+            </svg>
+            {zh ? (
+              <span className="brand-cn">
+                千里策<small>ApplyMentor</small>
               </span>
             ) : (
-              <a key={key} href={href(route)} target={target} rel="noreferrer">
-                {name}
-              </a>
-            ),
-          )}
-        </nav>
-        <div className="am-right">
-          <button type="button" className="plain am-language" onClick={toggle}>
-            <Globe />
-            {zh ? "EN" : "中文"}
-          </button>
-          <CommunityActions t={t} zh={zh} />
-        </div>
-      </header>
-      {children && (
-        <div className="am-sub">
+              "ApplyMentor"
+            )}
+          </a>
           <nav
-            className="am-tabs am-width"
-            aria-label={t("Workspace navigation", "工作台导航")}
+            aria-label={t("Main navigation", "主导航")}
+            className="am-mainnav"
           >
-            {children}
+            {(
+              [
+                ["home", "", t("Home", "首页")],
+                [
+                  "recruit",
+                  "web-recruit",
+                  t("Recruiter workspace", "猎头工作台"),
+                ],
+                [
+                  "seeker",
+                  "web-seeker",
+                  t("Job seeker workspace", "求职工作台"),
+                ],
+              ] as const
+            ).map(([key, route, name]) =>
+              key === section ? (
+                <span key={key} aria-current="page">
+                  {name}
+                </span>
+              ) : (
+                <a
+                  key={key}
+                  href={href(route)}
+                  target={target}
+                  rel="noreferrer"
+                >
+                  {name}
+                </a>
+              ),
+            )}
           </nav>
-        </div>
+          <div className="am-right">
+            <button
+              type="button"
+              className="plain am-language"
+              onClick={toggle}
+            >
+              <Globe />
+              {zh ? "EN" : "中文"}
+            </button>
+            <CommunityActions
+              t={t}
+              zh={zh}
+              privacy={hosted && !standalone && section !== "other"}
+            />
+          </div>
+        </header>
+        {children && (
+          <div className="am-sub">
+            <nav
+              className="am-tabs am-width"
+              aria-label={t("Workspace navigation", "工作台导航")}
+            >
+              {children}
+            </nav>
+          </div>
+        )}
+      </div>
+      {hosted && !standalone && section !== "other" && (
+        <React.Suspense fallback={null}>
+          <Usage area={section} zh={zh} />
+        </React.Suspense>
       )}
-    </div>
+    </>
   );
 }
 

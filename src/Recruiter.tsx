@@ -1,3 +1,4 @@
+import { count as usage } from "./usage";
 import { lastWorkspace } from "./lastWorkspace";
 import { Opening } from "./Opening";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
@@ -666,8 +667,10 @@ function SearchRole({
                     contacts: [...s.contacts, c],
                     leads: [...s.leads, newLead(role.id, c.id)],
                   })
-                )
+                ) {
+                  if (web) usage("save", "recruit");
                   location.hash = base + "/lead/" + role.id + "/" + c.id;
+                }
               }}
             >
               <Input
@@ -733,8 +736,10 @@ function SearchRole({
                       ...s,
                       leads: [...s.leads, newLead(role.id, c.id)],
                     })
-                  )
+                  ) {
+                    if (web) usage("save", "recruit");
                     location.hash = base + "/lead/" + role.id + "/" + c.id;
+                  }
                 }}
               >
                 {t("Add to shortlist", "加入岗位名单")}

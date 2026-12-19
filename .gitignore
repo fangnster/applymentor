@@ -20,3 +20,4 @@ build/
 feedback/wrangler.live.json
 .dev.vars*
 public/employer-jobs.json
+analytics/wrangler.toml

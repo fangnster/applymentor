@@ -1,3 +1,4 @@
+import { count as usage } from "./usage";
 import { handles } from "./verification";
 import {
   webBase,
@@ -255,6 +256,8 @@ export function RecruitResearch({
     if (!refresh) reset();
     background.current = refresh;
     if (web) {
+      let measured = refresh;
+      if (!refresh) usage("search", "recruit");
       const publicMethod = method;
       function storeResult(rows: Work[], partial: boolean) {
         const next = {
@@ -304,6 +307,10 @@ export function RecruitResearch({
                   },
             );
             if (controller.signal.aborted) return;
+            if (!measured && rows.length) {
+              measured = true;
+              usage("result", "recruit");
+            }
             if (source === "pr" && early.length) {
               fresh.unshift(...rows);
               early = [];
@@ -518,6 +525,7 @@ export function RecruitResearch({
       })
     ) {
       reset();
+      if (web && !linked) usage("save", "recruit");
       if (!contact) location.hash = base + "/lead/" + role.id + "/" + id;
     }
   }
