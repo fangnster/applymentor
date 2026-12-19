@@ -75,7 +75,9 @@ function worker(files, version) {
       redirect: path.endsWith(".html") ? "follow" : "error",
       referrerPolicy: "no-referrer",
       integrity: "sha256-" + files[path],
-      signal: AbortSignal.timeout(45000),
+      // OCR is user-initiated and the import UI already allows four minutes.
+      // A slow first model download must not inherit the shell timeout.
+      signal: AbortSignal.timeout(ocr.includes(path) ? 220000 : 45000),
     });
     if (response.status !== 200) throw Error("Incomplete app download");
     if (response.redirected) {
