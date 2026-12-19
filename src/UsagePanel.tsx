@@ -1,3 +1,4 @@
+import { increments, receipt } from "../analytics/events.js";
 import React, { useState, useLayoutEffect } from "react";
 import {
   listen,
@@ -128,7 +129,7 @@ function attribution() {
   return "other";
 }
 const pending = new Set<AbortController>();
-// A bounded, memory-only buffer. Never replay actions or persist a payload.
+// Only the fixed, anonymous counter tuples are eligible for delivery.
 type EventRow = (string | number)[];
 type Metric = Action | "open" | NoteMetric;
 type Item = {
@@ -172,6 +173,12 @@ function stop() {
   clearTimeout(timer);
   timer = undefined;
   buffer.length = 0;
+  clearTimeout(retryTimer);
+  try {
+    for (const name of queued()) localStorage.removeItem(name);
+  } catch {
+    /* storage unavailable */
+  }
   for (const c of pending) c.abort();
   until = 0;
   busyDay = -1;
@@ -226,8 +233,11 @@ function post(
   linked = false,
   viaHome = false,
 ) {
-  if (choice() !== "yes" || paused()) return;
-  if (busyDay === beijingDay() && !["search", "save", "open"].includes(metric))
+  if (choice() !== "yes" || quotaPaused()) return;
+  if (
+    busyDay === beijingDay() &&
+    !["search", "save", "open", "result"].includes(metric)
+  )
     return;
   buffer.push({
     area,
@@ -239,22 +249,131 @@ function post(
     channelAllowed: channelChoice() === "yes",
     source: metric === "open" ? attribution() : undefined,
   });
-  if (buffer.length >= 12 || document.hidden) flush();
+  // A tab can be destroyed without pagehide. A successful save must
+  // reach storage before the click handler returns, even with a busy lock.
+  if (metric === "save" || buffer.length >= 12 || document.hidden) seal();
   else timer ??= window.setTimeout(flush, 900);
 }
 
-// Decorate the existing batch under a same-origin lock. Never send dates,
-// local progress, item references or IDs. Commit only after the atomic upsert.
-let queue = Promise.resolve();
-let waiting = 0;
+// At most 24 unconfirmed batches. Each token belongs to one immutable
+// delivery only. A lost response must never generate a different token.
+const prefix = key + ".outbox.";
+const inFlight = new Set<string>();
+let retryTimer: number | undefined;
+function queued() {
+  const names: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const name = localStorage.key(i);
+    if (name?.startsWith(prefix)) names.push(name);
+  }
+  return names;
+}
+function quotaPaused() {
+  try {
+    return (
+      paused() &&
+      Number(localStorage.getItem(pauseKey)) >=
+        (beijingDay() + 1) * 86400000 - 28800000
+    );
+  } catch {
+    return true;
+  }
+}
+function permitted(rows: EventRow[]) {
+  return (
+    Array.isArray(rows) &&
+    rows.length > 0 &&
+    rows.length <= 12 &&
+    rows.every((row) => {
+      if (!increments(row) || row[0] !== (qa ? "qa" : "live")) return false;
+      if (/^(note_|forum_)/.test(String(row[2])) && noteChoice() !== "yes")
+        return false;
+      const flag = String(row.at(-1));
+      return (
+        !flag.startsWith("flow_") ||
+        (stepChoice() === "yes" &&
+          (!flag.includes(":") || channelChoice() === "yes"))
+      );
+    })
+  );
+}
+function deliver(name: string, body: string) {
+  if (inFlight.has(name) || choice() !== "yes" || paused()) return;
+  inFlight.add(name);
+  void transmit(body)
+    .then((ack) => {
+      if (ack && localStorage.getItem(name) === body)
+        localStorage.removeItem(name);
+    })
+    .catch(() => {})
+    .finally(() => {
+      inFlight.delete(name);
+      scheduleRetry();
+    });
+}
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  try {
+    if (choice() !== "yes" || !queued().length) return;
+    const wait = Math.max(
+      15000,
+      Number(localStorage.getItem(pauseKey) || 0) - Date.now() + 100,
+    );
+    retryTimer = window.setTimeout(restore, Math.min(wait, 86400000));
+  } catch {
+    /* storage unavailable */
+  }
+}
+function restore() {
+  try {
+    if (choice() !== "yes") {
+      stop();
+      return;
+    }
+    const day = beijingDay();
+    for (const name of queued()) {
+      const body = localStorage.getItem(name);
+      if (!body) continue;
+      try {
+        const envelope = JSON.parse(body);
+        const [date, id, rows] = envelope;
+        if (
+          Array.isArray(envelope) &&
+          envelope.length === 3 &&
+          (date === day || date === day - 1) &&
+          receipt(id) &&
+          name === prefix + id &&
+          permitted(rows) &&
+          JSON.stringify(envelope) === body
+        ) {
+          if (inFlight.size < 4) deliver(name, body);
+          continue;
+        }
+      } catch {
+        /* discard malformed records without transmitting them */
+      }
+      localStorage.removeItem(name);
+    }
+    scheduleRetry();
+  } catch {
+    /* no impact on workspace */
+  }
+}
+
+// Serialize scheduled batches across tabs without holding a lock for I/O.
+// On unload a browser may destroy the document before a lock promise runs.
+// Consume the same buffer synchronously there. A later lock sees it empty.
 function flush() {
+  if (!buffer.length) return;
+  if (navigator.locks) void navigator.locks.request(key, seal).catch(seal);
+  else seal();
+}
+function seal() {
   clearTimeout(timer);
   timer = undefined;
   const batch = buffer.splice(0);
-  if (!batch.length || waiting >= 2) return;
-  const version = generation;
-  async function run() {
-    if (version !== generation || choice() !== "yes" || paused()) return;
+  if (!batch.length || choice() !== "yes" || quotaPaused()) return;
+  try {
     const day = beijingDay();
     const steps = enabledDay() === day ? progress(day) : undefined;
     const writes = new Map<string, string>();
@@ -309,43 +428,39 @@ function flush() {
       }
       rows.push(row);
     }
-    if (
-      !rows.length ||
-      !(await transmit(rows)) ||
-      version !== generation ||
-      choice() !== "yes" ||
-      day !== beijingDay()
-    )
-      return;
-    for (const [k, v] of writes)
-      if (k !== progressKey || enabledDay() === day) localStorage.setItem(k, v);
+    if (!permitted(rows) || queued().length >= 24) return;
+    const id = crypto.randomUUID();
+    const body = JSON.stringify([day, id, rows]);
+    const name = prefix + id;
+    // Reserve the daily steps only after the exact retry payload is durable.
+    localStorage.setItem(name, body);
+    for (const [k, v] of writes) localStorage.setItem(k, v);
+    deliver(name, body);
+    scheduleRetry();
+  } catch {
+    /* private storage or quota unavailable: never block a save */
   }
-  waiting++;
-  const task = navigator.locks
-    ? navigator.locks.request(key, run)
-    : queue.then(run);
-  queue = task
-    .then(
-      () => {},
-      () => {},
-    )
-    .finally(() => {
-      waiting--;
-    });
 }
-window.addEventListener("pagehide", flush);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) flush();
+window.addEventListener("pagehide", seal);
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) restore();
 });
+window.addEventListener("online", restore);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) seal();
+  else restore();
+});
+restore();
 
-async function transmit(rows: EventRow[]) {
+async function transmit(body: string) {
+  const version = generation;
   const c = new AbortController();
   pending.add(c);
   const timer = setTimeout(() => c.abort(), 5000);
   try {
     const res = await fetch("https://applymentor-web.pages.dev/v1/usage", {
       method: "POST",
-      body: JSON.stringify(rows.length === 1 ? rows[0] : rows),
+      body,
       credentials: "omit",
       referrerPolicy: "no-referrer",
       redirect: "error",
@@ -353,6 +468,8 @@ async function transmit(rows: EventRow[]) {
       keepalive: true,
       signal: c.signal,
     });
+    if (version !== generation) return false;
+    if (res.status === 410 || res.status === 400) return true;
     if (res.status !== 204) {
       pause(res.status === 429 ? undefined : 15 * 60000);
       return false;
@@ -362,7 +479,16 @@ async function transmit(rows: EventRow[]) {
     else if (hint === "busy") busyDay = beijingDay();
     return true;
   } catch {
-    pause(15 * 60000);
+    // Navigation can reject fetch just before pagehide. Don't leave a
+    // 15-minute outage marker for the next document in that case.
+    const backoff = () => {
+      if (version === generation && !document.hidden) {
+        pause(15 * 60000);
+        scheduleRetry();
+      }
+    };
+    if (c.signal.aborted) backoff();
+    else window.setTimeout(backoff, 250);
     return false;
   } finally {
     clearTimeout(timer);
@@ -476,13 +602,13 @@ export default function UsagePanel({
               )
             : offerChannels && state === "yes" && channels !== "yes"
               ? t(
-                  "Also group daily steps by the first channel of the day, such as GitHub? Starts on the next counted day. Only fixed labels are sent. You can keep your current settings.",
-                  "是否按当天首次访问渠道（如 GitHub）汇总转化？从下一个统计日生效，只发固定类别。可以保留原设置。",
+                  "Also group daily steps by the first channel of the day, such as GitHub? Starts on the next counted day. Only categories, day and a single-use delivery token are sent. You can keep your current settings.",
+                  "是否按当天首次访问渠道（如 GitHub）汇总转化？从下一个统计日生效，只发固定类别、日期和一次性批次号。可以保留原设置。",
                 )
               : !inForum && state === "yes" && steps !== "yes"
                 ? t(
-                    "Also count daily steps by first channel from entry to search, results and saving? This browser checks the order locally. Only fixed count labels are sent. You can keep your earlier settings.",
-                    "是否增加按首次来源渠道汇总的每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，仅发送固定计数标签。可保留原设置。",
+                    "Also count daily steps by first channel from entry to search, results and saving? This browser checks the order locally. Only categories, day and a single-use delivery token are sent. You can keep your earlier settings.",
+                    "是否增加按首次来源渠道汇总的每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，只发固定类别、日期和一次性批次号。可保留原设置。",
                   )
                 : t(
                     "Count visits, workspace actions, daily steps checked on this device by first channel and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
@@ -493,8 +619,8 @@ export default function UsagePanel({
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "For daily steps this site stores only the latest counted day, first channel, entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "每日转化在本站本机仅记最近一个统计日、首次来源类别及两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "For daily steps this site stores only the latest counted day, first channel, entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. Unconfirmed counts are kept locally for retry through the next Beijing day. Each batch sends fixed categories, a day and a random receipt number. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. On active days we remove receipts older than yesterday and daily totals older than 90 days. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "每日转化在本站本机仅记最近一个统计日、首次来源类别及两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。未确认的统计会在本机暂存，最迟补发至北京时间次日。每批仅发固定类别、统计日和随机回执号。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。后台在有数据的日期清理前天及更早的回执和超过 90 天的每日合计。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>

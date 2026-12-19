@@ -33,3 +33,15 @@ BEGIN
   DELETE FROM housekeeping;
   INSERT INTO housekeeping VALUES(NEW.day);
 END;
+
+-- A random receipt per delivery, never shared between batches or visitors.
+-- No rows, payloads, identifiers of people or precise timestamps are retained.
+CREATE TABLE IF NOT EXISTS usage_receipts (
+  day TEXT NOT NULL, mode TEXT NOT NULL, site TEXT NOT NULL,
+  token TEXT NOT NULL, claim TEXT NOT NULL,
+  PRIMARY KEY(day,mode,site,token)
+) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS expire_usage_receipts AFTER INSERT ON housekeeping
+BEGIN
+  DELETE FROM usage_receipts WHERE day < date(NEW.day,'-1 day');
+END;

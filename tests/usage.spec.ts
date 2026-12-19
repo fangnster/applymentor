@@ -5,7 +5,7 @@ const b = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 // Finish delayed asset replies before the shared APIRequestContext is disposed.
 test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "wait" });
+  if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
 });
 async function simulate(
   p: Page,
@@ -30,7 +30,7 @@ async function simulate(
       )
         errors.push("unexpected headers");
       const data = req.postDataJSON();
-      const rows = Array.isArray(data[0]) ? data : [data];
+      const rows = data[2];
       events.push(...rows);
       batches.push(rows.length);
       return r.fulfill({
@@ -171,7 +171,7 @@ test("failed counter cannot block saves", async ({ page: p, baseURL }) => {
   await p.getByLabel("职位来源", { exact: true }).selectOption("Employer");
   await b(p, "香港 · 信用分析师").click();
   await b(p, "联网搜职位").click();
-  await b(p, "收藏职位").click();
+  await b(p, "收藏职位").first().click();
   await p.reload();
   await expect(b(p, "已收藏 · 打开")).toBeVisible();
 });
@@ -436,7 +436,7 @@ test("busy signal prioritizes searches and saves and high pressure expires at Be
   await simulate(p, baseURL!, backup, start);
   const batches = [];
   await p.route(backup + "v1/usage", (r) => {
-    const rows = r.request().postDataJSON();
+    const rows = r.request().postDataJSON()[2];
     batches.push((Array.isArray(rows[0]) ? rows : [rows]).map((row) => row[2]));
     return r.fulfill({
       status: 204,
@@ -448,7 +448,9 @@ test("busy signal prioritizes searches and saves and high pressure expires at Be
   await b(p, "同意统计").click();
   await expect.poll(() => batches.length).toBe(1);
   await searchAndSave(p, "seeker");
-  await expect.poll(() => batches).toEqual([["open"], ["search", "save"]]);
+  await expect
+    .poll(() => batches)
+    .toEqual([["open"], ["search", "result", "save"]]);
   await expect
     .poll(() =>
       p.evaluate(() => localStorage.getItem("applymentor.usage.v1.pause")),
@@ -704,3 +706,110 @@ for (const [slug, area, source] of [
     },
   );
 }
+
+for (const area of ["seeker", "recruit"]) {
+  test(
+    area + " retries the exact unacknowledged save on reopen, then forgets it",
+    async ({ page: p, baseURL }) => {
+      const site = area === "seeker" ? main : backup;
+      const url = site + "?lang=zh&am_test=1#/web-" + area;
+      const api = backup + "v1/usage";
+      const pending = () =>
+        p.evaluate(
+          () =>
+            Object.keys(localStorage).filter((k) =>
+              k.startsWith("applymentor.usage.v1.qa.outbox."),
+            ).length,
+        );
+      const { events, errors } = await simulate(p, baseURL!, site);
+      let lost = "",
+        release: () => void;
+      const hold = new Promise<void>((done) => {
+        release = done;
+      });
+      await p.route(api, async (r) => {
+        const body = r.request().postData()!;
+        if (!JSON.parse(body)[2].some((row) => row[2] === "save"))
+          return r.fallback();
+        if (!lost) {
+          lost = body;
+          await hold;
+          return r.abort().catch(() => {});
+        }
+        expect(body).toBe(lost);
+        return r.fallback();
+      });
+      await p.goto(url);
+      await b(p, "同意统计").click();
+      await searchAndSave(p, area);
+      await expect.poll(() => lost).not.toBe("");
+      await expect.poll(pending).toBe(1);
+      await p.reload();
+      release!();
+      await expect
+        .poll(() => events.filter((e) => e[2] === "save").length)
+        .toBe(1);
+      await expect.poll(pending).toBe(0);
+      await p.reload();
+      await p.waitForTimeout(1150);
+      expect(events.filter((e) => e[2] === "save")).toHaveLength(1);
+      expect(errors).toEqual([]);
+    },
+  );
+}
+test("revocation clears pending deliveries and never replays them after consent resumes", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!, backup);
+  await p.goto(backup + "?lang=zh#/web-seeker");
+  await p.route(backup + "v1/usage", (r) => r.fulfill({ status: 503 }), {
+    times: 1,
+  });
+  await b(p, "同意统计").click();
+  await searchAndSave(p, "seeker");
+  const outbox = () =>
+    p.evaluate(
+      () =>
+        Object.keys(localStorage).filter((k) => k.includes(".outbox.")).length,
+    );
+  await expect.poll(outbox).toBe(1);
+  await settings(p);
+  await b(p, "关闭统计").click();
+  expect(await outbox()).toBe(0);
+  await settings(p);
+  await b(p, "同意统计").click();
+  await p.reload();
+  await expect.poll(() => events.length).toBeGreaterThan(0);
+  expect(events.every((e) => e[2] === "open")).toBe(true);
+});
+
+test("closing with the usage lock busy still leaves one recoverable delivery", async ({
+  page: p,
+  baseURL,
+}) => {
+  const start = main + "?lang=zh&am_test=1#/web-seeker";
+  await simulate(p, baseURL!);
+  const other = await p.context().newPage();
+  const { events } = await simulate(other, baseURL!);
+  await p.goto(start);
+  await b(p, "同意统计").click();
+  await p.evaluate(
+    () =>
+      new Promise<void>((ready) => {
+        navigator.locks.request(
+          "applymentor.usage.v1.qa",
+          () => new Promise(() => ready()),
+        );
+      }),
+  );
+  await p.route(backup + "v1/usage", (r) => r.abort());
+  await searchAndSave(p, "seeker");
+  await p.close();
+  await other.goto(start);
+  await expect(b(other, "已收藏 · 打开")).toBeVisible();
+  await expect
+    .poll(() => events.filter((row) => row[2] === "save").length)
+    .toBe(1);
+  expect(events.filter((row) => row[2] === "search")).toHaveLength(1);
+});

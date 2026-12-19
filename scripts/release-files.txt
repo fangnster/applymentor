@@ -17,6 +17,7 @@ README.zh-CN.md
 SECURITY.md
 analytics/README.md
 analytics/dashboard.py
+analytics/events.js
 analytics/functions/v1/[action].js
 analytics/functions/v1/usage.js
 analytics/routes.json

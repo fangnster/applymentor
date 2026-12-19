@@ -13,6 +13,17 @@ function setup() {
   );
   const env = {
     USAGE: {
+      batch(statements) {
+        db.exec("BEGIN");
+        try {
+          const out = statements.map((s) => s.all());
+          db.exec("COMMIT");
+          return out;
+        } catch (e) {
+          db.exec("ROLLBACK");
+          throw e;
+        }
+      },
       prepare(sql) {
         return {
           bind(...xs) {
@@ -408,4 +419,75 @@ test("publication channels use the same fixed labels on entry, failover and coll
       204,
     );
   }
+});
+
+test("lost acknowledgement, quota and retries credit each delivery once per site and mode", async () => {
+  const { call, db } = setup();
+  const day = Math.floor((Date.now() + 28800000) / 86400000);
+  const id = crypto.randomUUID();
+  const events = ["search", "result", "save"].map((m) => [
+    "qa",
+    "seeker",
+    m,
+    "flow_other:class",
+  ]);
+  const batch = [day, id, events];
+  const counters = () =>
+    db.prepare("SELECT * FROM traffic ORDER BY site,metric").all();
+  for (const bad of [
+    [day, "email", events],
+    [day, id, []],
+    [day, id, events, 2],
+    [day, id, [...events, ["qa", "seeker", "save", "oops"]]],
+  ]) {
+    assert.equal((await call(bad)).status, 400);
+  }
+  assert.equal((await call([day - 2, id, events])).status, 410);
+  assert.equal((await call([day + 1, id, events])).status, 410);
+  assert.equal((await call(batch)).status, 204);
+  const first = counters();
+  assert.equal(first.find((r) => r.metric === "_budget").n, 9);
+  assert.equal(first.find((r) => r.metric === "save").n, 1);
+  assert.equal((await call(batch)).status, 204);
+  assert.deepEqual(counters(), first);
+  assert.equal((await call(batch, backup)).status, 204);
+  assert.equal(
+    (await call([day, id, [["live", "seeker", "open"]]])).status,
+    204,
+  );
+  assert.equal(db.prepare("SELECT count(*) n FROM usage_receipts").get().n, 3);
+  db.exec("UPDATE traffic SET n=1500 WHERE metric='_budget'");
+  assert.equal((await call(batch)).status, 204);
+  assert.equal((await call([day, crypto.randomUUID(), events])).status, 429);
+  assert.equal(db.prepare("SELECT count(*) n FROM usage_receipts").get().n, 3);
+});
+test("a failed credit rolls back its receipt and a late retry keeps the original day", async () => {
+  const { call, db } = setup();
+  const day = Math.floor((Date.now() + 28800000) / 86400000);
+  const row = [
+    day - 1,
+    crypto.randomUUID(),
+    [["qa", "recruit", "save", "daily", "flow_other"]],
+  ];
+  db.exec(
+    "CREATE TRIGGER fault BEFORE INSERT ON traffic BEGIN SELECT RAISE(ABORT,'QA'); END;",
+  );
+  assert.equal((await call(row)).status, 503);
+  assert.equal(db.prepare("SELECT count(*) n FROM usage_receipts").get().n, 0);
+  db.exec("DROP TRIGGER fault");
+  assert.equal((await call(row)).status, 204);
+  assert.equal((await call(row)).status, 204);
+  assert.equal(
+    db.prepare("SELECT n FROM traffic WHERE metric='save_browser'").get().n,
+    1,
+  );
+  assert.equal(
+    db.prepare("SELECT day FROM traffic LIMIT 1").get().day,
+    new Date((day - 1) * 86400000).toISOString().slice(0, 10),
+  );
+  db.exec(
+    "INSERT INTO usage_receipts VALUES ('2000-01-01','qa','main','test','test')",
+  );
+  assert.equal((await call(["live", "home", "open"])).status, 204);
+  assert.equal(db.prepare("SELECT count(*) n FROM usage_receipts").get().n, 1);
 });
