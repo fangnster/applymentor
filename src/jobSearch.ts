@@ -1,3 +1,4 @@
+import { hosted } from "./usage";
 import { suggested } from "./practiceTracks";
 import {
   mainland,
@@ -495,6 +496,22 @@ async function linkedInList(
   }
 }
 
+// A blocked 429 may appear as a generic TypeError. Never claim a specific
+// reset time for that case. Store deadlines only, not searches or responses.
+const backoffKey = "applymentor.backoff.Parallel";
+let resume = 0;
+function deferIndex(until: number) {
+  resume = Math.max(resume, until);
+  try { sessionStorage.setItem(backoffKey, String(resume)); } catch {}
+}
+function cooling() {
+  try {
+    const n = Number(sessionStorage.getItem(backoffKey));
+    if (Number.isSafeInteger(n)) resume = Math.max(resume, n);
+  } catch {}
+  return Date.now() < resume;
+}
+
 export async function searchBoards(
   term: string,
   city: string,
@@ -512,6 +529,7 @@ export async function searchBoards(
   )
     throw Error("fields");
 
+  if (cooling()) throw Error("cooling");
   const timeout = AbortSignal.timeout(31000);
   const limit = AbortSignal.any([signal, timeout]);
   const tasks: { source: string; run: () => Promise<SearchResult> }[] = [];
@@ -687,12 +705,22 @@ export async function searchBoards(
       progress(partial, waiting);
     }
   }
-  const workers = Array.from({ length: Math.min(4, tasks.length) }, worker);
-  startPreview();
+  // On public pages give a single real lookup the first connection. A fast
+  // rejection stops the rest. Don't let a slow board block independent lists.
+  const workers = [worker()];
+  if (hosted && tasks.length > 1) {
+    let timer: ReturnType<typeof setTimeout>;
+    await Promise.race([workers[0], new Promise<void>(r => { timer = setTimeout(r, 1500); })]);
+    clearTimeout(timer);
+  }
+  while (workers.length < Math.min(hosted ? 2 : 4, tasks.length)) workers.push(worker());
+  if (!hosted) startPreview();
   await Promise.all(workers);
   preview.abort();
   signal.throwIfAborted();
   if (!groups.length) {
+    if (opaqueFailure && navigator.onLine && !timeout.aborted)
+      deferIndex(Date.now() + 300000);
     if (rateLimited || timeout.aborted)
       throw Error(rateLimited ? "limit" : "timeout");
     throw failure;
@@ -711,6 +739,7 @@ async function callIndex(
   args: Record<string, unknown>,
   signal: AbortSignal,
 ) {
+  if (cooling()) throw Error("cooling");
   const response = await fetch(indexUrl, {
     method: "POST",
     priority: name === "web_fetch" ? "high" : "auto",
@@ -733,6 +762,12 @@ async function callIndex(
       },
     }),
   });
+  if (response.status === 429) {
+    const value = response.headers.get("Retry-After") || "";
+    const until = /^\d+$/.test(value) ? Date.now() + Number(value)*1000 : Date.parse(value);
+    if (Number.isSafeInteger(until) && until > Date.now()) deferIndex(until);
+    else if (hosted) deferIndex(Date.now() + 300000);
+  }
   if (!response.ok)
     throw Error(
       response.status === 429

@@ -1,7 +1,20 @@
-import { jobKey } from "./domesticJobs";
+import { indexedJobs, jobKey } from "./domesticJobs";
 import { hkCity, mainland, roleWords, titleMatch } from "./jobMarkets";
-import { indexBody, publicPosting, type Hit } from "./jobSearch";
-import { detectTopic, origin } from "./webJobs";
+import {
+  resultUrls,
+  indexBody,
+  publicPosting,
+  type SearchResult,
+  type Hit,
+} from "./jobSearch";
+import { employer, custom, postingLink } from "./extraJobs";
+import {
+  isHkJobList,
+  employerName,
+  hosts,
+  detectTopic,
+  origin,
+} from "./webJobs";
 
 type Provider = "Tavily" | "Exa";
 type Row = { url: string; title: string; content: string };
@@ -124,7 +137,21 @@ function unpack(
       continue;
     let title = raw,
       company = source;
-    if (region) {
+    if (region && source === "LinkedIn") {
+      if (!/^https:\/\/(?:cn|www)\.linkedin\.com\/jobs\/view\//.test(url))
+        continue;
+      const hiring = raw.match(/^(.+?) hiring (.+?) in (.+?)\s*\| LinkedIn/i);
+      const parts = raw.match(/^(.+?) at (.+?) [–—|] (.+?)\s*\| LinkedIn/i);
+      const place = hiring?.[3] || parts?.[3] || "";
+      if (
+        !place.includes(region.cn) &&
+        !place.toLowerCase().includes(region.en.toLowerCase())
+      )
+        continue;
+      if (provider === "Exa" && !/\bapply\b/i.test(content)) continue;
+      title = hiring?.[2] || parts[1];
+      company = hiring?.[1] || parts[2];
+    } else if (region) {
       if (source !== "猎聘" || oldUpdate(content.slice(0, 600))) continue;
       const label = raw.match(
         /^【([^】]+?)招聘】\s*[-–]\s*(.+?)招聘信息[-–]猎聘$/,
@@ -335,22 +362,138 @@ function cooldown(provider: Provider, response: Response) {
   pause(provider, Math.max(Date.now() + 60000, until || 0));
 }
 
+// The public list sometimes has no individual URLs. Never synthesize IDs,
+// dates or application links from search highlights.
+async function hkListLeads(
+  term: string,
+  city: string,
+  signal: AbortSignal,
+  site: string,
+): Promise<Hit[]> {
+  const url = resultUrls(term, city, site)[0];
+  if (!url || !isHkJobList(url)) return [];
+  const linked = site === "LinkedIn";
+  try {
+    const response = await fetch("https://mcp.exa.ai/mcp", {
+      method: "POST",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6500)]),
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "web_fetch_exa",
+          arguments: { urls: [url], maxCharacters: 28000 },
+        },
+      }),
+    });
+    if (!response.ok) {
+      cooldown("Exa", response);
+      return [];
+    }
+    const rows = new Map<string, Hit>();
+    for (const part of exaParts(await indexBody(response))) {
+      if (part?.type !== "text" || typeof part.text !== "string") continue;
+      const text = part.text.replace(/\r/g, "");
+      const head = text.match(/^# ([^\n]+)\nURL: (https:\/\/\S+)\n/);
+      const pageTitle = linked ? /Hong Kong.*LinkedIn/i : /Hong Kong.*Jobsdb/i;
+      if (!head || head[2] !== url || !pageTitle.test(head[1])) continue;
+      const section = linked ? /^### /gm : /^Listed [^\n]+ ago\s*$/gm;
+      for (const block of text.split(section).slice(1, 61)) {
+        const row = block
+          .trim()
+          .match(
+            linked
+              ? /^([^\n]{2,140})\s+#### ([^\n]{2,110})\s+([^\n]{2,90})/
+              : /^([^\n]{2,140})\s+at ([^\n]{2,110})\s+This is a [^\n]+ job\s+([^\n]{2,90})/,
+          );
+        if (
+          !row ||
+          /[<>@]|https?:|\d{7}|applications closed|expired|no longer|position (?:is )?closed/i.test(
+            block.slice(0, 500),
+          )
+        )
+          continue;
+        const [, title, company, place] = row.map((v) => v.trim());
+        if (
+          !/\b(Hong Kong|Kowloon|New Territories|District)\b/i.test(place) ||
+          /mainland|Singapore|Macau|Shenzhen|Guangzhou|Shanghai/i.test(place) ||
+          titleMatch(term, title) !== 2 ||
+          !(
+            linked
+              ? /\b(?:\d{1,2} (?:minutes?|hours?)|(?:[1-9]|[12]\d|30) days?|[1-4] weeks?) ago\b/i
+              : /\b(?:\d{1,2}[mh]|(?:[1-9]|[12]\d|30)d) ago\b/
+          ).test(block)
+        )
+          continue;
+        const hit: Hit = {
+          title,
+          company,
+          city: place,
+          url: "",
+          listUrl: url,
+          via: "Exa",
+          snippet: true,
+          indexed: new Date().toISOString().slice(0, 10),
+          ageMinutes: null,
+          related: false,
+          summary: "",
+          english: "",
+          topic: detectTopic(title),
+        };
+        rows.set(jobKey(hit), hit);
+      }
+    }
+    return [...rows.values()];
+  } catch {
+    if (!signal.aborted) pause("Exa", Date.now() + 300000);
+    return [];
+  }
+}
+
 export async function backupSearch(
   term: string,
   city: string,
   parent: AbortSignal,
   notify: (name: Provider, leads?: Hit[]) => void,
+  site = "",
+  hasCheckedJobs = false,
 ): Promise<Hit[]> {
   const region = mainland(city);
   const role = roleWords(term);
-  const domain = region ? "www.liepin.com/job/" : "hk.linkedin.com/jobs/view/";
+  if (site === "JobsDB") {
+    if (!hkCity(city) || isPaused("Exa") || !navigator.onLine || parent.aborted)
+      return [];
+    notify("Exa");
+    return hkListLeads(term, city, parent, site);
+  }
+  const target = site || (region ? "猎聘" : "LinkedIn");
+  const domain = (
+    {
+      猎聘: "www.liepin.com/job/",
+      前程无忧: "jobs.51job.com",
+      "BOSS 直聘": "www.zhipin.com/job_detail/",
+      LinkedIn: region
+        ? "cn.linkedin.com/jobs/view/"
+        : "hk.linkedin.com/jobs/view/",
+    } as Record<string, string>
+  )[target];
+  if (!domain || (!region && !hkCity(city))) return [];
   const query =
     (region
       ? region.cn + " " + role.cn + " 今日更新 招聘"
       : 'Hong Kong "' + role.en + '" "Apply"') +
     " site:" +
     domain;
-  const finance = !region && /\bcredit\b/i.test(role.en);
+  const finance = !site && !region && /\bcredit\b/i.test(role.en);
   const total = AbortSignal.timeout(8000);
   const cancelled = AbortSignal.any([parent, total]);
   const partial = new Map<Provider, Hit[]>();
@@ -370,6 +513,20 @@ export async function backupSearch(
     if (cancelled.aborted || !navigator.onLine || isPaused(provider)) return;
     const tavily = provider === "Tavily";
     notify(provider);
+    // If the scheduled feed already covers individual jobs, spend the
+    // same one Exa lookup on additional board listings, not a third request.
+    if (
+      !tavily &&
+      !region &&
+      (site === "LinkedIn" || (!site && hasCheckedJobs))
+    ) {
+      const leads = await hkListLeads(term, city, cancelled, site || "JobsDB");
+      if (leads.length && !cancelled.aborted) {
+        partial.set(provider, leads);
+        notify(provider, collected());
+      }
+      return;
+    }
     try {
       const response = await fetch(
         tavily ? "https://api.tavily.com/search" : "https://mcp.exa.ai/mcp",
@@ -393,7 +550,7 @@ export async function backupSearch(
                   max_results: 8,
                   ...(!region ? { time_range: "month" } : {}),
                   search_depth: "basic",
-                  include_domains: [region ? "liepin.com" : "hk.linkedin.com"],
+                  include_domains: [domain.split("/")[0].replace(/^www\./, "")],
                 }
               : {
                   jsonrpc: "2.0",
@@ -423,11 +580,28 @@ export async function backupSearch(
       const raw = await indexBody(response);
       const rows = tavily ? JSON.parse(raw)?.results : exaRows(raw);
       if (!Array.isArray(rows) || cancelled.aborted) return;
-      const hits = unpack(rows, provider, term, city);
+      const hits: Hit[] =
+        target === "前程无忧" || target === "BOSS 直聘"
+          ? indexedJobs(
+              rows.slice(0, 12).map((r) => ({
+                title: r?.title,
+                url: r?.url,
+                excerpts: [r?.content],
+              })),
+              target,
+              term,
+              city,
+              new Date().toISOString().slice(0, 10),
+            )
+              .filter((h) => !h.related)
+              .map((h) => ({ ...h, summary: "", via: provider }))
+          : unpack(rows, provider, term, city).filter(
+              (h) => !site || origin(h.url) === site,
+            );
       if (!hits.length) return;
       partial.set(provider, hits);
       notify(provider, collected());
-      if (!region || tavily) return;
+      if (target !== "猎聘" || tavily) return;
       const checked = await readLiepinDetails(hits, cancelled);
       if (cancelled.aborted) return;
       const accepted = new Set(checked.map(jobKey));
@@ -460,4 +634,99 @@ export async function backupSearch(
     if (!collected().length) await queryOne(other);
   }
   return collected();
+}
+
+// This opt-in search has no auto-refresh or fallback to another provider.
+export async function tavily(
+  term: string,
+  city: string,
+  key: string,
+  signal: AbortSignal,
+): Promise<SearchResult> {
+  if (!key.trim() || key.length > 256 || /\s/.test(key.trim()))
+    throw Error("key");
+  const role = roleWords(term),
+    m = mainland(city);
+  const place = hkCity(city) ? "Hong Kong" : m?.cn || city;
+  const r = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    cache: "no-store",
+    headers: {
+      Authorization: "Bearer " + key.trim(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      query: [place, m ? role.cn : role.en, m ? "招聘" : "jobs"].join(" "),
+      max_results: 12,
+      search_depth: "basic",
+      include_domains: [
+        "linkedin.com",
+        "jobsdb.com",
+        "liepin.com",
+        "zhipin.com",
+        "51job.com",
+        "maimai.cn",
+        ...Object.keys(hosts),
+      ],
+    }),
+  });
+  if (r.status === 401 || r.status === 403) throw Error("key");
+  if (r.status === 429 || r.status === 432) throw Error("apiLimit");
+  if (!r.ok) throw Error("api");
+  const rows = (await r.json()).results;
+  if (!Array.isArray(rows)) throw Error("api");
+  const hits = new Map<string, Hit>();
+  for (const item of rows.slice(0, 12)) {
+    if (typeof item?.url !== "string" || typeof item.title !== "string")
+      continue;
+    const url = postingLink(item.url);
+    if (!url) continue;
+    const title = item.title.trim().slice(0, 250);
+    const summary =
+      typeof item.content === "string" ? item.content.trim().slice(0, 500) : "";
+    const body = title + " " + summary;
+    if (/closed|expired|no longer accepting|已下架|停止招聘/i.test(body))
+      continue;
+    const places = hkCity(city)
+      ? ["香港", "Hong Kong"]
+      : m
+        ? [m.cn, m.en]
+        : [city.trim()];
+    if (!places.some((p) => body.toLowerCase().includes(p.toLowerCase())))
+      continue;
+    const score = titleMatch(term, title);
+    if (!score) continue;
+    const hit: Hit = {
+      title,
+      city: place,
+      company:
+        employerName(url) || title.match(/ at (.+?) [—–|]/)?.[1] || origin(url),
+      url,
+      summary,
+      english: "",
+      topic: detectTopic(title),
+      snippet: true,
+      indexed: new Date().toISOString().slice(0, 10),
+      ageMinutes: null,
+      related: score !== 2,
+    };
+    hits.set(jobKey(hit), hit);
+  }
+  return {
+    hits: [...hits.values()],
+    searched: hits.size
+      ? [
+          ...new Set(
+            [...hits.values()].map((h) =>
+              employerName(h.url) ? employer : origin(h.url),
+            ),
+          ),
+        ]
+      : [custom],
+    unavailable: [],
+  };
 }

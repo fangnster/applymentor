@@ -327,6 +327,8 @@ test("one source stale, offline, cancellation and quota do not show sample jobs"
   mode = "offline";
   await button(p, "重新搜索").click();
   await expect(p.getByRole("alert")).toContainText("检查网络");
+  // An opaque failure now pauses the index. Exercise cancellation after it resumes.
+  await p.clock.setFixedTime(new Date(Date.now() + 301000));
   mode = "wait";
   await button(p, "重新搜索").click();
   await button(p, "取消搜索").click();
@@ -2256,4 +2258,77 @@ test("job link filters public openings before hydration without sending a search
   await expect(links).toHaveCount(0);
   expect(sent).toEqual([]);
   expect(decodeURIComponent(p.url())).not.toContain("南京");
+});
+
+test("hosted rejection stops the queue, runs a backup despite scheduled matches and respects Retry-After", async ({ page: p, baseURL }) => {
+  const mirror = "https://applymentor-web.pages.dev";
+  let calls = 0, backups = 0;
+  const now = Date.now();
+  const jobs = [1,2,3].map(n => ({
+    company:"公司"+n,title:"数据分析师",city:"南京",url:"https://www.liepin.com/job/123456"+n+".shtml",
+    checked: time, posted:new Date(now-86400000).toISOString().slice(0,10),
+    until:new Date(now+3600000).toISOString(),
+  }));
+  await p.route("**/*", async r => {
+    const u = new URL(r.request().url());
+    if (u.href === service) {
+      calls++;
+      return r.fulfill({status:429,headers:{"Retry-After":"610","Access-Control-Expose-Headers":"Retry-After"}});
+    }
+    if (u.href === exaSearch) {
+      const method = r.request().postDataJSON().params.name;
+      if(method === "web_search_exa") backups++;
+      const text = method === "web_search_exa"
+        ? "Title: 【南京 数据分析师招聘】-示例银行南京招聘信息-猎聘\nURL: https://www.liepin.com/job/8723456.shtml\nHighlights:\n工作地点：南京" : "";
+      return r.fulfill({json:{id:1,result:{content:[{type:"text",text}]}}});
+    }
+    if (u.origin !== mirror) return r.fulfill({status:503});
+    if (u.pathname === "/v1/board-jobs") return r.fulfill({json:{checked:time,jobs}});
+    if (u.pathname.endsWith("employer-jobs.json")) return r.fulfill({json:{jobs:[]}});
+    return r.fulfill({response: await p.request.get(baseURL + u.pathname)});
+  });
+  await p.goto(mirror+"/?lang=zh#/web-seeker");
+  await p.getByLabel("职位关键词").fill("南京数据分析师");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"待核实 · 1")).toBeVisible();
+  await expect(button(p,"直接匹配 · 3")).toBeVisible();
+  expect([calls,backups]).toEqual([1,1]);
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await p.getByRole("checkbox",{name:/补查/}).uncheck();
+  await button(p,"重新搜索").click();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(button(p,"待核实 · 1")).toHaveCount(0);
+  expect([calls,backups]).toEqual([1,1]);
+  expect(await p.evaluate(()=>Number(sessionStorage.getItem('applymentor.backoff.Parallel'))-Date.now())).toBeGreaterThan(580000);
+  await p.unrouteAll({behavior:"wait"});
+});
+
+test("a blocked JobsDB search only saves dated matching list leads from the selected site", async ({page:p})=>{
+  let calls = 0;
+  const url = "https://hk.jobsdb.com/credit-analyst-jobs";
+  await p.route(service,r=>{calls++;return r.abort()});
+  await p.route(tavilySearch,()=>{throw Error("JobsDB lists must not query Tavily")});
+  await p.route(exaSearch,r=>{
+    const request=r.request().postDataJSON().params;
+    expect(request.name).toBe("web_fetch_exa");
+    expect(request.arguments.urls).toEqual([url]);
+    const lead="Listed two days ago\n\nCredit Analyst\n\nat Sample Bank\n\nThis is a Full time job\n\nCentral, Hong Kong\n\n2d ago";
+    const header="# Credit Analyst Jobs in Hong Kong | Jobsdb\nURL: "+url+"\n\n";
+    const text=header+[lead, lead.replace("2d","80d").replace("Sample","Expired"),lead.replace("Central, Hong Kong","Singapore"),lead.replace("Credit Analyst","Marketing Officer"),lead+"\nApplications closed"].join("\n");
+    return r.fulfill({json:{id:1,result:{content:[{type:"text",text},{type:"text",text:header.replace("hk.jobsdb.com","hk.jobsdb.com.invalid")+lead.replace("Sample","Other")}]}}});
+  });
+  await p.goto(web);
+  await p.getByLabel("职位来源",{exact:true}).selectOption("JobsDB");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"仅列表线索 · 1")).toBeVisible();
+  await expect(button(p,"直接匹配 · 0")).toBeVisible();
+  await expect(p.locator(".ws-job .ws-out")).toHaveAttribute("href",url);
+  await button(p,"收藏职位").click();
+  await expect(button(p,"已收藏 · 打开")).toBeVisible();
+  await p.reload();
+  await p.getByLabel("职位来源",{exact:true}).selectOption("JobsDB");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"仅列表线索 · 1")).toBeVisible();
+  await expect(button(p,"已收藏 · 打开")).toBeVisible();
+  expect(calls).toBe(1);
 });

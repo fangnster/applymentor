@@ -145,7 +145,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       cache && !draft ? Math.min(...cache.result.hits.map(bucket)) : 0,
     );
   function bucket(j: Hit) {
-    return j.via ? 3 : j.listUrl ? 2 : j.related ? 1 : 0;
+    return j.listUrl ? 2 : j.via ? 3 : j.related ? 1 : 0;
   }
   function selectTab(n: number) {
     choseView.current = true;
@@ -268,7 +268,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       else warnCache(true);
     }
     function failed(reason: string) {
-      if (reason === "network" || reason === "limit")
+      if (reason === "network" || reason === "limit" || reason === "cooling")
         pauseRefresh(reason === "limit" ? 60 : 5);
       if (repeat && recent()?.time === cache.time) {
         viewCached(true);
@@ -406,7 +406,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   // source supplies the same URL. Keep the active filter, leave no dead tab.
   const jobs = groups[tab];
   useLayoutEffect(() => {
-    if (tab === 3 && !jobs.length && filtered.length) bestTab(filtered);
+    if ((tab === 3 || tab === 2) && !jobs.length && filtered.length) bestTab(filtered);
   }, [tab, jobs.length, filtered.length]);
   const sameRole = (j: Hit) =>
     j.title.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
@@ -424,6 +424,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       "Showing local results. Automatic checks are paused to conserve public search quota. Use Refresh or check the original sites.",
       "正在显示本机结果。为节省公共额度，暂缓自动更新。可手动重新搜索或到原站核对。",
     ),
+    cooling: t("Parallel paused after a network or quota error. Check the original site or try later.","网络错误或公共额度受限，Parallel 暂停查询。可到原站核对或稍后再试。"),
     network: t(
       "The shared search index is unreachable or may be rate limited. Check your connection or use the source links above.",
       "公共索引暂时无法连接，可能是网络故障或公共额度受限。请检查网络，或点上方「原站核对」。",
@@ -668,7 +669,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 </a>
               </small>
             )}
-            {!site && supportsDirectory(city) && (
+            {site !== custom && site !== employer && site !== "脉脉" && supportsDirectory(city) && (
               <label className="ws-auto">
                 <input
                   type="checkbox"
@@ -687,8 +688,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   }}
                 />
                 {t(
-                  "Allow extra searches with Exa and Tavily using the role, city and public job links. Manual searches only, no key needed.",
-                  "自动补查 · 手动综合搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
+                  "Allow Exa and Tavily to check the role, city and public job links on manual searches. No key needed.",
+                  "自动补查 · 手动搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
               </label>
             )}
@@ -889,7 +890,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 )}
             </small>
           )}
-          {result.indexFailed && !result.rateLimited && (
+          {availableHits.some(j => j.via) && (
+            <p role="status" className="ws-unavailable">
+              {t("Extra search results are under Verify on site or List only. Confirm on the original site.",
+                "已补查到新线索，请在「待核实」或「仅列表线索」中查看，投递前到原站确认。")}
+            </p>
+          )}
+          {result.indexFailed && !result.rateLimited && !availableHits.some(j => j.via) && (
             <p className="ws-unavailable" role="status">
               {checkedCount
                 ? t(
@@ -961,7 +968,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       {t("Verify on site", "待核实")} · {groups[3].length}
                     </button>
                   )}
-                  {market && result.hits.some((h) => h.listUrl) && (
+                  {result.hits.some((h) => h.listUrl) && (
                     <button
                       aria-pressed={tab === 2}
                       onClick={() => selectTab(2)}

@@ -1,5 +1,5 @@
-import { hkCity, mainland, roleWords, titleMatch } from "./jobMarkets";
-import { employerName, hosts, detectTopic, origin, safeLink } from "./webJobs";
+import { hkCity, mainland, titleMatch } from "./jobMarkets";
+import { employerName, detectTopic, origin, safeLink } from "./webJobs";
 import {
   publicPosting,
   safeQuery,
@@ -169,101 +169,6 @@ function matchDirectory(term: string, city: string): SearchResult {
   return { hits, searched: [employer], unavailable: [] };
 }
 
-// This opt-in search has no auto-refresh or fallback to another provider.
-async function tavily(
-  term: string,
-  city: string,
-  key: string,
-  signal: AbortSignal,
-): Promise<SearchResult> {
-  if (!key.trim() || key.length > 256 || /\s/.test(key.trim()))
-    throw Error("key");
-  const role = roleWords(term),
-    m = mainland(city);
-  const place = hkCity(city) ? "Hong Kong" : m?.cn || city;
-  const r = await fetch("https://api.tavily.com/search", {
-    method: "POST",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    credentials: "omit",
-    redirect: "error",
-    referrerPolicy: "no-referrer",
-    cache: "no-store",
-    headers: {
-      Authorization: "Bearer " + key.trim(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      query: [place, m ? role.cn : role.en, m ? "招聘" : "jobs"].join(" "),
-      max_results: 12,
-      search_depth: "basic",
-      include_domains: [
-        "linkedin.com",
-        "jobsdb.com",
-        "liepin.com",
-        "zhipin.com",
-        "51job.com",
-        "maimai.cn",
-        ...Object.keys(hosts),
-      ],
-    }),
-  });
-  if (r.status === 401 || r.status === 403) throw Error("key");
-  if (r.status === 429 || r.status === 432) throw Error("apiLimit");
-  if (!r.ok) throw Error("api");
-  const rows = (await r.json()).results;
-  if (!Array.isArray(rows)) throw Error("api");
-  const hits = new Map<string, Hit>();
-  for (const item of rows.slice(0, 12)) {
-    if (typeof item?.url !== "string" || typeof item.title !== "string")
-      continue;
-    const url = postingLink(item.url);
-    if (!url) continue;
-    const title = item.title.trim().slice(0, 250);
-    const summary =
-      typeof item.content === "string" ? item.content.trim().slice(0, 500) : "";
-    const body = title + " " + summary;
-    if (/closed|expired|no longer accepting|已下架|停止招聘/i.test(body))
-      continue;
-    const places = hkCity(city)
-      ? ["香港", "Hong Kong"]
-      : m
-        ? [m.cn, m.en]
-        : [city.trim()];
-    if (!places.some((p) => body.toLowerCase().includes(p.toLowerCase())))
-      continue;
-    const score = titleMatch(term, title);
-    if (!score) continue;
-    const hit: Hit = {
-      title,
-      city: place,
-      company:
-        employerName(url) || title.match(/ at (.+?) [—–|]/)?.[1] || origin(url),
-      url,
-      summary,
-      english: "",
-      topic: detectTopic(title),
-      snippet: true,
-      indexed: new Date().toISOString().slice(0, 10),
-      ageMinutes: null,
-      related: score !== 2,
-    };
-    hits.set(jobKey(hit), hit);
-  }
-  return {
-    hits: [...hits.values()],
-    searched: hits.size
-      ? [
-          ...new Set(
-            [...hits.values()].map((h) =>
-              employerName(h.url) ? employer : origin(h.url),
-            ),
-          ),
-        ]
-      : [custom],
-    unavailable: [],
-  };
-}
-
 export async function discover(
   term: string,
   city: string,
@@ -277,7 +182,7 @@ export async function discover(
   if (!safeQuery(term, city)) throw Error("fields");
   if (site === custom) {
     try {
-      return await tavily(term, city, key, signal);
+      return await (await import("./backupJobs")).tavily(term, city, key, signal);
     } catch (e) {
       signal.throwIfAborted();
       throw Error(
@@ -299,9 +204,9 @@ export async function discover(
       throw Error("directory");
     }
   }
-  if (site || !supportsDirectory(city))
+  if (!supportsDirectory(city) || (site && !sourcesFor(city).includes(site)))
     return searchBoards(term, city, site, signal, progress, preview);
-  const requested = sourcesFor(city);
+  const requested = site ? [site] : sourcesFor(city);
   let local: SearchResult | undefined;
   let current: SearchResult = {
     searched: requested,
@@ -313,11 +218,14 @@ export async function discover(
   let provider = "";
   const backup = new AbortController();
   const cn = !!mainland(city);
-  let verified = boardMatches(term, city);
+  const scheduled = () => boardMatches(term, city).filter(j => !site || origin(j.url) === site);
+  let verified = scheduled();
   const signature = (j: Hit) => j.company + "|" + j.title.toLowerCase().replace(/\s+/g, "");
-  const enough = () => new Set(verified.map(signature)).size >= 3;
+  const enough = () => !current.indexFailed && !current.rateLimited && !current.unavailable.includes(cn ? "猎聘" : "LinkedIn") && new Set(verified.map(signature)).size >= 3;
   const eligible = () =>
     allowBackup &&
+    site !== "脉脉" &&
+    (!site || current.indexFailed || current.unavailable.includes(site)) &&
     !enough() &&
     !signal.aborted &&
     !backup.signal.aborted &&
@@ -352,20 +260,21 @@ export async function discover(
   }
   // Only load supplemental search code for an eligible manual search.
   // Module downloads must not hold completed local or primary results open.
-  const moduleReady = eligible() ? import("./backupJobs").catch(() => null) : null;
+  const loadBackup = () => import("./backupJobs").catch(() => null);
   function stopBackup() {
+    if (!provider && !reserve) return;
     if (provider) supplemental = [];
     provider = "";
     backup.abort();
   }
   let reserve: Promise<void> | undefined;
   function startBackup() {
-    if (reserve || !eligible() || !moduleReady) return;
+    if (reserve || !eligible()) return;
     reserve = (async () => {
       const cancel = AbortSignal.any([signal, backup.signal]);
       const deadline = AbortSignal.any([cancel, AbortSignal.timeout(2500)]);
       const module = await Promise.race([
-        moduleReady,
+        loadBackup(),
         new Promise<null>((resolve) =>
           deadline.addEventListener("abort", () => resolve(null), { once: true }),
         ),
@@ -376,7 +285,7 @@ export async function discover(
         if (leads) supplemental = leads;
         provider = name;
         show();
-      });
+      }, site, verified.length > 0);
       provider = "";
       if (cancel.aborted) return;
       supplemental = hits;
@@ -387,13 +296,13 @@ export async function discover(
   // one backup at a time. Never repeat this on automatic refresh.
   const timer = allowBackup ? setTimeout(startBackup, cn ? 120 : 600) : undefined;
   // Show initial matches while loading the rest or refreshing an older feed.
-  if (bundled && latest) local = matchDirectory(term, city);
+  if (!site && bundled && latest) local = matchDirectory(term, city);
   if (local?.hits.length || verified.length) show();
   let finished = false;
   const update = refreshBoardIndex()?.then(() => {
     if (finished || signal.aborted) return;
     const before = verified;
-    verified = boardMatches(term, city);
+    verified = scheduled();
     if (enough()) stopBackup();
     if (before.length || verified.length) show();
   });
@@ -403,10 +312,10 @@ export async function discover(
   const ready = local && local.hits.filter(
     (job) => !job.related && !checkWorkLocation(job.url),
   ).length >= 3;
-  const catalogue = directory(term, city, signal)
+  const catalogue = site ? undefined : directory(term, city, signal)
     .then((r) => {
       local = r;
-      verified = boardMatches(term, city);
+      verified = scheduled();
       if (enough()) stopBackup();
       if (verified.length || r.hits.length || current.hits.length) show();
     })

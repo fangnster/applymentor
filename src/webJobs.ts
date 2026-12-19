@@ -273,6 +273,9 @@ export function canonical(url: string) {
 export function searchTerm(term: string) {
   return roleWords(term).en;
 }
+export const isHkJobList = (url:string) =>
+  /^https:\/\/hk\.jobsdb\.com\/(?:[a-z0-9_~-]|%[0-9a-fA-F]{2}){1,500}-jobs$/.test(url) ||
+  /^https:\/\/hk\.linkedin\.com\/jobs\/(?:[a-z0-9_~-]|%[0-9a-fA-F]{2}){1,500}-jobs\?sortBy=DD$/.test(url);
 export function boardLinks(term: string, place: string) {
   const key = searchTerm(term) || "Credit Analyst",
     city = mainland(place)?.en || place.trim() || "Hong Kong";
@@ -377,7 +380,7 @@ export function validRecords(data: any): data is Records {
       (j.listUrl !== undefined &&
         (!str(j.listUrl, 1200) ||
           j.url !== "" ||
-          !/^https:\/\/we\.51job\.com\/pc\/search\?jobArea=\d{6}&keyword=(?:[\w.~-]|%[a-fA-F0-9]{2}){1,900}$/.test(
+          !isHkJobList(j.listUrl) && !/^https:\/\/we\.51job\.com\/pc\/search\?jobArea=\d{6}&keyword=(?:[\w.~-]|%[a-fA-F0-9]{2}){1,900}$/.test(
             j.listUrl,
           ))) ||
       !str(j.id, 80) ||
