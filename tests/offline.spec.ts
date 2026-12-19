@@ -23,6 +23,9 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
   const mirror = createServer((req, res) => {
     const file = req.url!;
     mirrored.push(file);
+    if (req.headers.cookie || req.headers.referer || file.includes("?")) {
+      return res.writeHead(400).end();
+    }
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (!/^\/assets\/[\w.-]+$/.test(file) || !existsSync("dist" + file))
       return res.writeHead(404).end();
@@ -43,6 +46,9 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     const dir = release === "old" ? process.env.AM_LEGACY_TEST_DIR! : "dist";
     const local = resolve(dir, file);
     paths.push(req.url!);
+    // The primary CDN is unreachable for the initial offline packs.
+    if (file.endsWith(".bin") && release === "initial")
+      return res.writeHead(503).end();
     if (!existsSync(local) || (release === "broken" && file === "library.json"))
       return res.writeHead(404).end();
     const types = {
@@ -147,8 +153,10 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
           ),
         models,
       );
+    expect(mirrored.filter((path) => path.endsWith(".bin"))).toHaveLength(2);
+    expect(paths.some((path) => path.endsWith("library.json"))).toBe(false);
     const sizes = await readModels(p);
-    expect(mirrored.sort()).toEqual(
+    expect(mirrored.filter((path) => !path.endsWith(".bin")).sort()).toEqual(
       models.map((m) => "/" + m.slice(root.length)).sort(),
     );
     const fallback = paths.filter((path) =>
@@ -261,5 +269,73 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     mirror.close();
     server.closeAllConnections();
     server.close();
+  }
+});
+
+test("a broken first entry script recovers on the original site when the other CDN wins", async ({
+  browser,
+}) => {
+  test.setTimeout(35000);
+  const requests: string[] = [];
+  const mirror = createServer((req, res) => {
+    const path = req.url!;
+    requests.push(path);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (
+      !/^\/assets\/offline-[a-f0-9]+\.bin$/.test(path) ||
+      req.headers.referer ||
+      req.headers.cookie
+    )
+      return res.writeHead(403).end();
+    res.end(readFileSync("dist" + path));
+  });
+  mirror.listen(0, "127.0.0.1");
+  await once(mirror, "listening");
+  const peer = "http://127.0.0.1:" + (mirror.address() as any).port + "/";
+  const origin = createServer((req, res) => {
+    const path = new URL(req.url!, "http://localhost").pathname.slice(
+      "/applymentor/".length,
+    );
+    if (path === "sw.js") {
+      res.setHeader("Content-Type", "application/javascript");
+      return res.end(
+        readFileSync("dist/sw.js", "utf8")
+          .replace("https://fangnster.github.io/applymentor/", root)
+          .replace("https://applymentor-web.pages.dev/", peer),
+      );
+    }
+    if (!path) {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.end(readFileSync("dist/index.html"));
+    }
+    // A stalled origin must not delay the other download.
+    if (path.endsWith(".bin")) return;
+    res.writeHead(503).end();
+  });
+  origin.listen(0, "127.0.0.1");
+  await once(origin, "listening");
+  const root =
+    "http://127.0.0.1:" + (origin.address() as any).port + "/applymentor/";
+  const ctx = await browser.newContext({ serviceWorkers: "allow" });
+  try {
+    const p = await ctx.newPage();
+    const address = root + "?lang=zh&private=SecretTest#/web-seeker";
+    await p.goto(address, { waitUntil: "commit" });
+    await expect(p.getByLabel("职位关键词")).toBeVisible({ timeout: 12000 });
+    await expect(p).toHaveURL(address);
+    expect(requests).toHaveLength(2);
+    expect(
+      requests.every((url) => /^\/assets\/offline-[a-f0-9]+\.bin$/.test(url)),
+    ).toBeTruthy();
+    await ctx.setOffline(true);
+    await p.goto(root + "?lang=en#/web-recruit");
+    await expect(p.locator(".am-tabs")).toBeVisible();
+    expect(new URL(p.url()).origin).toBe(new URL(root).origin);
+  } finally {
+    await ctx.close();
+    for (const server of [origin, mirror]) {
+      server.closeAllConnections();
+      server.close();
+    }
   }
 });

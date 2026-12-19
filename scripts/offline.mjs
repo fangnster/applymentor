@@ -1,4 +1,5 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
+import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
@@ -37,21 +38,83 @@ location.replace(target.href);
   paths.push(file);
 }
 for (const file of readdirSync(new URL("assets/", dir)).sort()) {
-  if (/\.(js|css|traineddata-[\w-]+\.gz)$/.test(file)) paths.push("assets/" + file);
+  if (/\.(js|css|traineddata-[\w-]+\.gz)$/.test(file))
+    paths.push("assets/" + file);
 }
+const bytes = (path) =>
+  readFileSync(new URL(path === "./" ? "index.html" : path, dir));
 const files = Object.fromEntries(
-  paths.map((path) => [
-    path,
-    digest(readFileSync(new URL(path === "./" ? "index.html" : path, dir))),
-  ]),
+  paths.map((path) => [path, digest(bytes(path))]),
 );
-const version = digest(JSON.stringify(files) + worker.toString());
+// Use two content-addressed transfers. Daily job updates leave the PDF reader intact.
+// Only this explicit public manifest is packed. OCR remains strictly on demand.
+const core = paths.filter(
+  (path) =>
+    !/\/(tesseract-core|chi_sim\.traineddata|eng\.traineddata)/.test(path),
+);
+// Pages refreshes the public employer feed daily. It changes the seeker bundle
+// and the names of chunks that reference each other. Keep those substitutions
+// with that release's worker so yesterday's mirror can still supply the shell.
+// Only replace exact matches. A different minifier simply gets a new pack.
+const directory =
+  process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
+    ? JSON.stringify(JSON.parse(bytes("employer-jobs.json"))).replace(
+        /([,{])"(\w+)":/g,
+        "$1$2:",
+      )
+    : "";
+// A CSS and JS file can share a base name. Their hash order is not stable.
+core.sort((a, b) => Number(a.endsWith(".js")) - Number(b.endsWith(".js")));
+const packs = [false, true].map((pdf) => {
+  const entries = core.filter(
+    (path) => path.startsWith("assets/pdfText-") === pdf,
+  );
+  let feed;
+  const tokens = entries
+    .filter((path) => path.endsWith(".js"))
+    .map((path) => path.slice(7));
+  const chunks = entries.map((path) => {
+    const raw = bytes(path);
+    if (pdf || (path !== "./" && !path.endsWith(".js"))) return raw;
+    let text = raw.toString();
+    if (text.includes("\0") || !Buffer.from(text).equals(raw))
+      throw Error("Invalid shell text");
+    if (
+      directory &&
+      path.startsWith("assets/WebSeeker-") &&
+      text.includes(directory)
+    ) {
+      feed = gzipSync(directory).toString("base64");
+      text = text.replaceAll(directory, "\0feed\0");
+    }
+    tokens.forEach((name, i) => {
+      text = text.replaceAll(name, "\0" + i + "\0");
+    });
+    return Buffer.from(text);
+  });
+  const body = gzipSync(Buffer.concat(chunks), { level: 9 });
+  const hash = digest(body);
+  const name =
+    "assets/offline-" +
+    Buffer.from(hash, "base64").toString("hex").slice(0, 24) +
+    ".bin";
+  writeFileSync(new URL(name, dir), body);
+  return {
+    name,
+    hash,
+    entries,
+    feed,
+    tokens: pdf ? [] : tokens,
+    sizes: chunks.map((chunk) => chunk.length),
+  };
+});
+const version = digest(JSON.stringify({ files, packs }) + worker.toString());
 writeFileSync(
   new URL("sw.js", dir),
-  `(${worker})(${JSON.stringify(files)}, ${JSON.stringify(version)});\n`,
+  `(${worker})(${JSON.stringify(files)}, ${JSON.stringify(packs)}, ${JSON.stringify(version)});\n`,
 );
 
-function worker(files, version) {
+function worker(files, packs, version) {
   const scope = self.registration.scope;
   const prefix = "applymentor-static:" + scope + ":";
   const current = prefix + version;
@@ -63,28 +126,111 @@ function worker(files, version) {
   for (const path of paths) {
     if (path.endsWith(".html")) lookup.set(url(path.slice(0, -5)), path);
   }
-  const ocr = paths.filter((path) =>
-    /\/(tesseract-core|chi_sim\.traineddata|eng\.traineddata)/.test(path),
-  );
-  const core = paths.filter((path) => !ocr.includes(path));
+  const core = packs.flatMap((pack) => pack.entries);
+  const ocr = paths.filter((path) => !core.includes(path));
+  const primary = "https://fangnster.github.io/applymentor/";
+  const backup = "https://applymentor-web.pages.dev/";
+  const peer = scope === primary ? backup : scope === backup ? primary : null;
+  const types = {
+    js: "application/javascript",
+    css: "text/css",
+    html: "text/html; charset=utf-8",
+    png: "image/png",
+    svg: "image/svg+xml",
+    json: "application/json",
+    webmanifest: "application/manifest+json",
+  };
+  function localResponse(path, body) {
+    const ext = path === "./" ? "html" : path.split(".").pop();
+    if (!types[ext]) throw Error("Unknown offline resource");
+    return new Response(body, { headers: { "Content-Type": types[ext] } });
+  }
+
+  // Race only version-pinned public files, never a navigation, API or user URL.
+  // Read the whole response before accepting a winner, including SRI checks.
+  async function fastest(path, hash) {
+    const origins = peer ? [scope, peer] : [scope];
+    const cancel = new AbortController();
+    const timer = setTimeout(() => cancel.abort(), 75000);
+    try {
+      return await Promise.any(
+        origins.map(async (base) => {
+          const response = await fetch(new URL(path, base), {
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            redirect: "error",
+            integrity: "sha256-" + hash,
+            signal: cancel.signal,
+          });
+          if (response.status !== 200)
+            throw Error("Incomplete public resource");
+          return response.arrayBuffer();
+        }),
+      );
+    } finally {
+      clearTimeout(timer);
+      cancel.abort();
+    }
+  }
+  function inflate(data) {
+    return new Response(
+      new Response(data).body.pipeThrough(new DecompressionStream("gzip")),
+    );
+  }
+  async function unpack(pack) {
+    if (typeof DecompressionStream === "undefined") return null;
+    const compressed = await fastest(pack.name, pack.hash);
+    const data = await inflate(compressed).arrayBuffer();
+    const feed = pack.feed
+      ? await inflate(
+          Uint8Array.from(atob(pack.feed), (c) => c.charCodeAt(0)),
+        ).text()
+      : "";
+    let offset = 0;
+    const entries = new Map();
+    for (const [i, path] of pack.entries.entries()) {
+      const next = offset + pack.sizes[i];
+      let part = data.slice(offset, next);
+      if (pack.tokens.length && (path === "./" || path.endsWith(".js"))) {
+        const template = new TextDecoder().decode(part);
+        part = new TextEncoder().encode(
+          template.replace(/\0(feed|\d+)\0/g, (_, key) =>
+            key === "feed" ? feed : pack.tokens[Number(key)],
+          ),
+        ).buffer;
+      }
+      const sha = await crypto.subtle.digest("SHA-256", part);
+      if (btoa(String.fromCharCode(...new Uint8Array(sha))) !== files[path])
+        throw Error("Offline version mismatch");
+      entries.set(path, part);
+      offset = next;
+    }
+    if (offset !== data.byteLength) throw Error("Unexpected offline data");
+    return entries;
+  }
   async function download(path) {
     // Only our official GitHub deployment shares the public OCR mirror.
     // No page URLs, search terms, screenshots or credentials are forwarded.
     const large = ocr.includes(path);
-    if (large && scope === "https://fangnster.github.io/applymentor/") {
+    if (large && scope === primary) {
       try {
-        const mirror = new URL(path, "https://applymentor-web.pages.dev/");
+        const mirror = new URL(path, backup);
         const response = await checked(path, mirror.href, 60000);
         // Return a same-site resource even for module imports.
         return new Response(response.body, {
-          headers: { "Content-Type": path.endsWith(".js")
-            ? "application/javascript" : "application/gzip" },
+          headers: {
+            "Content-Type": path.endsWith(".js")
+              ? "application/javascript"
+              : "application/gzip",
+          },
         });
       } catch {
         // The mirror may be unreachable or one release behind.
         return checked(path, url(path), 160000);
       }
     }
+    if (!large && peer && !path.endsWith(".html"))
+      return localResponse(path, await fastest(path, files[path]));
     return checked(path, url(path), large ? 220000 : 45000);
   }
   async function checked(path, source, timeout) {
@@ -115,10 +261,35 @@ function worker(files, version) {
         const previous = (await caches.keys()).filter(
           (k) => k.startsWith(prefix) && k !== current,
         );
-        const queue = [...core, ...ocr];
+        // Cache updates are atomic at worker activation. A missing pack on both
+        // CDNs falls back to the original individual, integrity-checked files.
+        const packed = new Map();
+        const queue = [...ocr];
+        await Promise.all(
+          packs.map(async (pack) => {
+            if (
+              previous.length &&
+              pack.entries.length === 1 &&
+              pack.entries[0].startsWith("assets/pdfText-") &&
+              (await caches.match(url(pack.entries[0]), {
+                cacheName: previous[0],
+              }))
+            ) {
+              queue.push(...pack.entries);
+              return;
+            }
+            const parts = await unpack(pack).catch(() => null);
+            if (parts) for (const [name, data] of parts) packed.set(name, data);
+            queue.push(...pack.entries);
+          }),
+        );
         async function next() {
           while (queue.length) {
             const path = queue.shift();
+            if (packed.has(path)) {
+              await cache.put(url(path), localResponse(path, packed.get(path)));
+              continue;
+            }
             let response;
             // Only reuse identical content-addressed assets from our own scope.
             if (path.startsWith("assets/")) {

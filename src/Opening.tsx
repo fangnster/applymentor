@@ -45,7 +45,7 @@ export function Opening({
         ? "正在准备工作台…"
         : "Opening your workspace…";
   return (
-    <div className="am-boot">
+    <div className="am-boot" data-boot-failed={failed || undefined}>
       <strong>{title}</strong>
       {!failed && <div role="progressbar" aria-label={message} />}
       <p role="status">{message}</p>

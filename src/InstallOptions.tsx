@@ -75,8 +75,7 @@ function start() {
     document.addEventListener("visibilitychange", periodic);
     setInterval(periodic, 4 * 3600000);
   };
-  if (document.readyState === "complete") init();
-  else addEventListener("load", init, { once: true });
+  init();
 }
 
 export default function InstallOptions({
@@ -143,7 +142,13 @@ export default function InstallOptions({
   };
   async function install() {
     const prompt = (window as any).amInstall;
-    if (!installed && prompt && online && phase !== "waiting") {
+    if (
+      !installed &&
+      prompt &&
+      online &&
+      phase !== "waiting" &&
+      phase !== "failed"
+    ) {
       (window as any).amInstall = null;
       setBusy(true);
       try {
@@ -191,8 +196,8 @@ export default function InstallOptions({
       </p>
       <p>
         {t(
-          "Updates download automatically and apply after all windows close. Stay on the same site and browser profile. Export a backup before switching devices, sites or browsers.",
-          "联网自动下载更新，所有窗口关闭后生效。请固定站点和浏览器用户，换设备、换站或清理数据前先导出备份。",
+          "The faster site can supply verified public files. Your records stay on this site, in this browser profile. Updates apply automatically after all windows close. Export a backup before switching devices, sites or browsers.",
+          "自动选用更快的线路下载公开文件，记录仍留在当前站点和浏览器。更新在所有窗口关闭后生效。换站、换设备或清理数据前请先备份。",
         )}
       </p>
     </div>

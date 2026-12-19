@@ -7,7 +7,9 @@ Find technical candidates through papers and code, or find a job and prepare for
 | Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
 | Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
 
-If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
+The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
+
+If the first page won't load on a new device, use the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Switching sites manually opens separate storage. Export a backup before moving.
 
 [Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 

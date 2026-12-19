@@ -121,6 +121,20 @@
             link.textContent = zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
             box.append(link);
           }
+          // If the initial JS fails, the offline worker can still boot this origin.
+          // Never refresh an open editor or a tab that already had a controller.
+          const sw = navigator.serviceWorker;
+          if (!single && sw && !sw.controller &&
+            (location.protocol === "https:" || location.pathname.startsWith("/applymentor/"))) {
+            const blocked = () => box.isConnected || document.querySelector("[data-boot-failed]");
+            sw.addEventListener("controllerchange", () => {
+              if (sw.controller && blocked()) location.reload();
+            }, {once:true});
+            setTimeout(() => {
+              if (blocked() && !sw.controller)
+                sw.register("./sw.js", {scope:"./",updateViaCache:"none"}).catch(() => {});
+            }, 1600);
+          }
           const timer = setTimeout(() => {
             if (!box.isConnected) return;
             status.textContent = zh ? "加载时间较长，可以继续等待或重新加载。" : "Still loading. You can wait or reload this page.";
