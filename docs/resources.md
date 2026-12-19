@@ -1,4 +1,8 @@
-# Using the library
+# Practical toolkit
+
+Open the toolkit below the two workspace cards on the homepage. The [full library](https://fangnster.github.io/applymentor/?lang=en#/library) searches 39 resources and four interactive tools. Review a paper, prepare an introduction, rewrite a project bullet or practise a credit interview. Closing the checklist clears its ticks. Copying a template does not send it or edit your drafts.
+
+## Reference catalog
 
 Edition 0.2, 2026-12-18. Start with the [job seeker guide](https://fangnster.github.io/applymentor/job-search-en.html) or the [recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html). Search either language and open a row for its source or copyable text. Replace the placeholders with facts you can verify.
 

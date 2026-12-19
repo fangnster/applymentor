@@ -1,0 +1,218 @@
+.am-library {
+  min-width: 0;
+}
+.am-library .actions {
+  margin: 14px 0 24px;
+}
+.am-library .actions a {
+  color: var(--tint);
+}
+.am-library-filter {
+  display: grid;
+  grid-template-columns: minmax(165px, 1fr) minmax(0, 3fr);
+  gap: 12px;
+}
+.am-library-filter > * {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+}
+.am-library .am-result-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 14px;
+  min-height: 34px;
+}
+.am-library section {
+  margin: 0;
+}
+.am-library details {
+  padding: 0 18px;
+  margin: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  border-bottom: 0;
+}
+.am-library details:first-of-type {
+  border-radius: 12px 12px 0 0;
+}
+.am-library details:last-of-type {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+}
+.am-library summary {
+  cursor: pointer;
+  display: list-item;
+  padding: 14px 0;
+  font-weight: 550;
+  list-style-position: inside;
+}
+.am-library summary::marker {
+  color: var(--muted);
+}
+.am-library details[open] {
+  padding-bottom: 16px;
+}
+.am-library details[open] summary {
+  color: var(--tint);
+}
+.am-library details p {
+  white-space: pre-wrap;
+  margin: 0 0 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.am-library details a {
+  margin-right: 15px;
+}
+.am-library details button {
+  padding: 6px 14px;
+}
+.am-library details small {
+  margin-top: 7px;
+}
+@media (max-width: 540px) {
+  .am-library-filter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+.am-suggestions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-top: 14px;
+}
+.am-suggestions > div {
+  border-top: 1px solid var(--line);
+  padding: 18px 8px 0;
+  min-width: 0;
+}
+.am-suggestions h2 {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.am-suggestions .am-tool-link {
+  padding: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.am-suggestions strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tint);
+  white-space: nowrap;
+}
+.am-tool-nav {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 18px auto 0;
+  font-size: 14px;
+}
+.am-tool-nav a {
+  color: var(--muted);
+  padding: 10px 0;
+}
+.am-tool-nav a:hover {
+  color: var(--tint);
+}
+.am-library section > .am-tool-link {
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  display: flex;
+  margin-bottom: 6px;
+}
+dialog.am-tool-dialog {
+  max-width: min(92vw, 560px);
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  white-space: normal;
+  text-align: left;
+  font-weight: 400;
+}
+.am-tool-dialog h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 8px 0 16px;
+  text-wrap: balance;
+}
+.am-tool-dialog p {
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 14px 0;
+  color: var(--muted);
+}
+.am-tool-dialog .am-sample {
+  background: var(--rail);
+  border-left: 3px solid var(--tint);
+  color: var(--ink);
+  padding: 14px;
+}
+.am-exercise > small {
+  color: var(--tint);
+  font-size: 14px;
+}
+.am-exercise .actions {
+  margin: 18px 0 0;
+}
+.am-tool-dialog .am-exercise label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink);
+  cursor: pointer;
+}
+.am-tool-dialog input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  flex-shrink: 0;
+  margin-top: 4px;
+  accent-color: var(--blue);
+}
+.am-sites a {
+  display: inline-flex;
+  margin: 6px 18px 6px 0;
+  padding: 6px 0;
+}
+.am-sites h3 {
+  margin-top: 18px;
+}
+@media (max-width: 760px) {
+  .am-suggestions {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .am-suggestions > div {
+    padding: 14px 0 0;
+  }
+  .am-suggestions .am-tool-link {
+    font-size: 14px;
+  }
+  .am-suggestions strong {
+    font-size: 13px;
+  }
+  dialog.am-tool-dialog {
+    padding: 18px;
+  }
+}

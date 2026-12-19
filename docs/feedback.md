@@ -8,7 +8,7 @@ In the [sample search](https://fangnster.github.io/applymentor/recruit-en.html),
 
 **Agree and send feedback** sends only the choice, the fixed demo tag, consent version and a random withdrawal code to the displayed host. No candidate details, notes or outreach are included. The service can see network metadata, including your IP. The official service keeps the code digest, categories and UTC week for the retention period below. Only internal evaluation of the demo is authorized. These results stay out of public job summaries, training and sales.
 
-The tab remembers the choice, delivery status and code per host. Save the code privately before closing. If delivery is uncertain, retry using the same code. Use **Withdraw feedback** in this tab or enter your saved code on the original service under **Withdraw an earlier response** in Community.
+The tab remembers the choice, delivery status and code per host. Save the code privately before closing. If delivery is uncertain, retry using the same code. Use **Withdraw feedback** in this tab or enter your saved code on the original service under **Withdraw an earlier response** under **Practical toolkit → Experiences & feedback**.
 
 ## Get help without contributing
 
@@ -20,7 +20,7 @@ For example, if a recruiter changes the remote policy, compare the new terms wit
 
 ## Contribute without posting on GitHub
 
-Use Community or a real local job. The fictional job seeker workspace does not accept job reports. Select a first-hand outcome, prepare a random withdrawal code, save it and the service address privately, review the categories, then opt in and submit. Retry an uncertain delivery with the same code. Leaving the page can lose the code. GitHub posts are a separate public channel that shows your account.
+Use **Practical toolkit → Experiences & feedback** or a real local job. The fictional job seeker workspace does not accept job reports. Select a first-hand outcome, prepare a random withdrawal code, save it and the service address privately, review the categories, then opt in and submit. Retry an uncertain delivery with the same code. Leaving the page can lose the code. GitHub posts are a separate public channel that shows your account.
 
 The default operator is the ApplyMentor project. The endpoint is hosted on Cloudflare Workers and D1. No login is required. Network metadata can identify you. Cloudflare processes connections including IP and timing, and data may cross borders. The project disables Worker observability and uses a minute-specific hash of the connecting IP for short rate limits. No IP, user agent, exact submission timestamp, cookies, account, free text or job identifiers are stored in the report table. Infrastructure, local devices and third-party hosts can have separate logs. Review the displayed host before sending. See [Cloudflare privacy](https://www.cloudflare.com/privacypolicy/).
 

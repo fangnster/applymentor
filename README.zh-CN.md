@@ -71,9 +71,11 @@ GitHub 主站首次识图优先从备用站获取三个公开识图文件，校�
 | 求职网页版可选 AI | 在「AI 设置」填自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，可分析匹配、起草英文摘要、点评面试回答。预览并确认的文本直接发送到服务商，可能收费。刷新或关页后密钥清除。 |
 | 源码安装版 | 另有本机记录、可选 Google 连接和模型预算。邮件需单独授权，配置模型密钥不会开通邮箱读取权限。[本机配置](docs/setup.zh-CN.md) · [模型与预算](docs/ai.md#中文速览) |
 
+**实战工具箱**　展开首页两个工作台下方的工具箱。猎头可以核实论文作者的个人贡献、复制首次联系话术。求职者可以对照简历改写示例、练习信用分析面试。工具也能从工作台对应步骤打开，无需 AI 密钥，复制不会替换草稿或发送消息。[查看全部工具与资源](https://fangnster.github.io/applymentor/?lang=zh#/library)
+
 ## 交流与支持
 
-[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验广场](https://fangnster.github.io/applymentor/?lang=zh#/community)
+[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验与反馈](https://fangnster.github.io/applymentor/?lang=zh#/community)
 
 GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资料、简历和密钥。[了解自愿反馈的工作方式](docs/feedback.zh-CN.md)
 

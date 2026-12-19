@@ -596,3 +596,91 @@ for (const [route, chunk] of [
     expect(workspace.filter(name => name.endsWith(".css"))).toHaveLength(1);
   });
 }
+
+test("toolkit is opt-in, bilingual and usable without external requests", async ({
+  page: p,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const external: string[] = [],
+    downloads: string[] = [];
+  await p.route("https://**", (r) => {
+    external.push(r.request().url());
+    return r.abort();
+  });
+  p.on("request", (r) => {
+    if (/Toolkit-|library.json/.test(r.url())) downloads.push(r.url());
+  });
+  for (const [lang, width] of [
+    ["zh", 1280],
+    ["en", 320],
+  ] as const) {
+    const zh = lang === "zh";
+    await p.setViewportSize({ width, height: 720 });
+    await p.goto("/?lang=" + lang + "#/");
+    const toolkit = p.locator(".am-resources"),
+      modal = p.locator(".am-tool-dialog[open]");
+    await expect(toolkit.locator("summary")).toHaveText(
+      zh ? /实战工具箱/ : /Practical toolkit/,
+    );
+    await expect(toolkit.locator("[data-topic]")).toHaveCount(0);
+    if (zh) expect(downloads).toEqual([]);
+    await toolkit.locator("summary").press("Enter");
+    await expect(toolkit.locator("[data-topic]")).toHaveCount(4);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      width,
+    );
+    for (const topic of ["verify", "outreach", "resume", "credit"]) {
+      const open = toolkit.locator('[data-topic="' + topic + '"]');
+      await open.click();
+      await expect(modal.locator("h2")).toBeVisible();
+      if (topic === "verify") {
+        await expect(modal.locator("input")).toHaveCount(4);
+        await modal.locator("input").first().check();
+      }
+      if (topic === "credit") {
+        await modal.locator("summary").click();
+        await expect(modal.locator("details")).toContainText(
+          zh ? "缺口 200" : "$2m",
+        );
+      }
+      await modal.locator(".primary").click();
+      await expect(modal.getByRole("status")).toHaveText(
+        zh ? "已复制" : "Copied",
+      );
+      expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
+        topic === "verify"
+          ? "DOI"
+          : topic === "credit"
+            ? zh
+              ? "模拟案例"
+              : "Fictional case"
+            : "[",
+      );
+      expect(
+        await modal.evaluate((d) => d.scrollWidth - d.clientWidth),
+      ).toBeLessThanOrEqual(1);
+      await p.keyboard.press("Escape");
+      await expect(open).toBeFocused();
+      await expect(toolkit.locator(".am-exercise")).toHaveCount(0);
+    }
+    await toolkit.locator('[data-topic="verify"]').click();
+    await expect(modal.locator("input").first()).not.toBeChecked();
+    await modal
+      .getByRole("button", { name: zh ? "关闭" : "Close", exact: true })
+      .click();
+    await toolkit.locator('a[href="#/library"]').click();
+    await expect(p.locator(".am-library details")).toHaveCount(39);
+    await p
+      .locator(".am-library-filter input")
+      .fill(zh ? "outreach" : "话术模板");
+    await p.locator('[data-topic="outreach"]').click();
+    await expect(modal.locator(".am-sample")).toContainText(
+      zh ? "称呼" : "name",
+    );
+    await p.keyboard.press("Escape");
+    await p.locator('.am-library a[href="#/community"]').click();
+    await expect(p.locator(".starter-check")).toBeVisible();
+  }
+  expect(external).toEqual([]);
+});

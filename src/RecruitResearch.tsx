@@ -1,3 +1,4 @@
+import { ToolButton } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { handles } from "./verification";
 import {
@@ -1341,6 +1342,7 @@ export function RecruitResearch({
                     ← {t("All results", "返回全部结果")}
                   </button>
                 )}
+                {kind === "paper" && <ToolButton t={t} topic="verify">{t("Checklist · Verify an author’s contribution", "核实清单 · 论文作者的个人贡献")}</ToolButton>}
                 <h3>{work.title}</h3>
                 {web && (
                   <div className="actions">

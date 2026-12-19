@@ -58,7 +58,7 @@ export function Capabilities({ t, compact = false }) {
       ),
     ],
     [
-      t("Community", "经验广场"),
+      t("Experiences & feedback", "经验与反馈"),
       t(
         "Load public stories on request, react or reply on GitHub and turn a tip into a task in Growth.",
         "主动加载公开经验，在 GitHub 点赞或追问，到「成长」把方法保存为练习任务。",

@@ -283,7 +283,7 @@ test("each Chinese destination has its own visible heading and fits desktop and 
       "demo/jobs": "职位",
       "demo/applications": "申请管理",
       "demo/job/demo0": "电商运营专员",
-      library: "求职资源库",
+      library: "招聘与求职工具库",
       install: "桌面与离线使用",
     })) {
       await p.goto("/#/" + path);

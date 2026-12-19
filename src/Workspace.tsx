@@ -638,7 +638,7 @@ export default function Workspace(props: any) {
           {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
           {!preview && (
             <a className="community-link" href="#/community">
-              {t("Stories & roadmap", "经验广场与计划")} →
+              {t("Experiences & feedback", "经验与反馈")} →
             </a>
           )}
         </div>

@@ -63,12 +63,27 @@ test("browser job search, private edit, practice, backup and restore", async ({
     )
     .toContain("高收益债");
   await editor.fill("PRIVATE draft");
+  await p.locator('[data-topic="resume"]').click();
+  await expect(p.locator(".am-exercise")).toContainText("SQL");
+  await p.keyboard.press("Escape");
+  await expect(editor).toHaveValue("PRIVATE draft");
   await button(p, "预览").click();
   await expect(p.locator(".ws-paper")).toHaveText("PRIVATE draft");
   await button(p, "面试准备").click();
   await button(p, "下一题").click();
   await expect(p.locator("h2")).toContainText("回收率");
   await p.getByLabel("我的回答").fill("PRIVATE answer");
+  await expect(p.locator('[data-topic="credit"]')).toHaveCount(0);
+  await p.getByLabel("面试方向").selectOption("credit");
+  await p.getByLabel("我的回答").fill("PRIVATE practice");
+  await p.locator('[data-topic="credit"]').click();
+  await p.locator(".am-exercise summary").click();
+  await expect(p.locator(".am-exercise details")).toContainText("缺口 200");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("我的回答")).toHaveValue("PRIVATE practice");
+  await p.getByLabel("面试方向").selectOption("bonds");
+  await button(p, "下一题").click();
+  await expect(p.getByLabel("我的回答")).toHaveValue("PRIVATE answer");
   await button(p, "投递跟踪").click();
   await p.getByLabel("申请进度").selectOption("2");
   await p.getByLabel("下次跟进").fill("2020-10-30");
@@ -527,6 +542,14 @@ test("legacy job bookmark opens in both languages and separates board links from
     await title.fill("香港信用分析师");
     const links = p.locator(".ws-other a");
     await expect(links).toHaveCount(8);
+    await p.locator('[data-topic="sites"]').click();
+    await expect(p.locator(".am-sites a")).toHaveCount(9);
+    await expect(p.locator('.am-sites a[href*="?"]')).toHaveCount(0);
+    await p.keyboard.press("Escape");
+    // The native close event unmounts the extra directory asynchronously.
+    await expect(p.locator(".am-sites")).toHaveCount(0);
+    await expect(links).toHaveCount(8);
+    await expect(title).toHaveValue("香港信用分析师");
     const urls = (
       await links.evaluateAll((a) =>
         a.map((e) => (e as HTMLAnchorElement).href),

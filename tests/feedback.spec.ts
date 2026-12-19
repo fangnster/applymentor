@@ -117,6 +117,7 @@ test("explicit language wins over opposite browser preferences through install, 
         "lang",
         zh ? "zh-CN" : "en",
       );
+      await p.locator(".am-resources > summary").click();
       await p.locator('.am-resources a[href="#/library"]').click();
       await expect(
         p.locator('a[href="./job-search-' + lang + '.html"]'),

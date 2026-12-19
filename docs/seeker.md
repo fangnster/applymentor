@@ -34,6 +34,8 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 3. Read **Should I apply?** The local check uses English and Chinese keywords to show résumé excerpts, gaps and requirements to verify. Even a full keyword match leaves education, years of experience, industry background and work eligibility to check.
 4. Choose **Save & prepare** if you have not already saved the job. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. In **Practise**, use the suggested focus or choose another. Each focus keeps its own answers. Use **My jobs** in the path at the top to return to the list.
 
+**Practical toolkit**　Open the rewrite example while editing your résumé. In **Practise**, select **Credit analysis** to try a debt repayment case. Closing an example leaves your draft and answers intact.
+
 ## Still looking?
 
 Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search jobs** and save a result. Hong Kong uses LinkedIn and JobsDB. Shanghai, Beijing, Shenzhen, Guangzhou, Hangzhou, Nanjing, Chengdu, Wuhan, Suzhou and Xi’an also support Liepin, 51job, BOSS Zhipin and Maimai. For list-only leads, check the company and title on the original results page.

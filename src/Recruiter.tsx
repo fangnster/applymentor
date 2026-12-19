@@ -1,3 +1,4 @@
+import { ToolButton } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { Calibration, calibrated, Shortlist } from "./Shortlist";
 import { lastWorkspace } from "./lastWorkspace";
@@ -979,6 +980,7 @@ function Outreach({
         >
           {t("Draft from evidence", "根据依据起草话术")}
         </button>
+        <ToolButton t={t} topic="outreach">{t("Template · First contact", "话术模板 · 第一次联系")}</ToolButton>
         <label>
           {t("Message draft", "联系话术")}
           <textarea

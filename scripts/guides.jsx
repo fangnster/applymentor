@@ -34,12 +34,12 @@ const guides = {
         [
           "evidence",
           "What can I infer from a paper or pull request?",
-          "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Record an open question before adding someone to the shortlist.",
+          "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Open the author checklist in the paper review and record an open question before shortlisting.",
         ],
         [
           "outreach",
           "Does saving an outreach draft contact the candidate?",
-          "No. Edit the draft, choose a follow-up date and save it. Reopen the record in Follow-ups. Send the message yourself and record what the candidate permits you to disclose before recommending them to a client.",
+          "No. Open the first-contact template for an example. Edit the draft, choose a follow-up date and save it. Reopen the record in Follow-ups. Send the message yourself and record what the candidate permits you to disclose before recommending them to a client.",
         ],
         [
           "ai",
@@ -79,12 +79,12 @@ const guides = {
         [
           "evidence",
           "论文署名和代码提交能证明什么？",
-          "论文可以查到共同作者，已合并的 PR 可以查到提交人。谁设计了基准测试、谁负责上线、对方是否考虑换工作，都要另外确认。加入岗位名单前，先记下一条待核实的问题。",
+          "论文可以查到共同作者，已合并的 PR 可以查到提交人。谁设计了基准测试、谁负责上线、对方是否考虑换工作，都要另外确认。在论文详情打开「核实清单」，加入岗位名单前先记下一条待核实的问题。",
         ],
         [
           "outreach",
           "保存联系记录会直接发消息吗？",
-          "不会。修改开场白、设定跟进日期并保存后，可以在「待跟进」找回记录。消息由顾问自己发。向客户推荐前，先与人选确认可以披露哪些信息，并记录授权范围。",
+          "不会。可先看「话术模板」，再修改开场白、设定跟进日期并保存后，可以在「待跟进」找回记录。消息由顾问自己发。向客户推荐前，先与人选确认可以披露哪些信息，并记录授权范围。",
         ],
         [
           "ai",
@@ -126,7 +126,7 @@ const guides = {
         [
           "resume",
           "Can I edit and export a résumé without uploading it?",
-          "Use Add experience to compare a new example with the job duties without changing your master. In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The self-hosted app also exports Word. Apply on the original site.",
+          "Use Add experience to compare a new example with the job duties without changing your master. In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Open the rewrite example to clarify your contribution. Print to PDF or download text. The self-hosted app also exports Word. Apply on the original site.",
         ],
         [
           "tracking",
@@ -136,7 +136,7 @@ const guides = {
         [
           "practice",
           "How can I practise without an AI subscription?",
-          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. For the software example, how would you prevent duplicate orders if two retries arrived at once?",
+          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. In Credit analysis, try the debt repayment case aloud before revealing the worked answer.",
         ],
         [
           "privacy",
@@ -171,7 +171,7 @@ const guides = {
         [
           "resume",
           "能在本机改简历并导出 PDF 或 Word 吗？",
-          "免安装版可从 PDF、Pages、DOCX 或 TXT 提取文字，按岗位另存修改版，打印为 PDF 或下载纯文本。源码部署版还支持 Word 导出。请到招聘原站自行投递。",
+          "免安装版可从 PDF、Pages、DOCX 或 TXT 提取文字，对照「改写示例」写清个人贡献，按岗位另存修改版，打印为 PDF 或下载纯文本。源码部署版还支持 Word 导出。请到招聘原站自行投递。",
         ],
         [
           "tracking",
@@ -181,7 +181,7 @@ const guides = {
         [
           "practice",
           "没有 AI 订阅，怎么练面试？",
-          "免安装版按岗位推荐面试方向，在「面试准备」里也可手动切换。每个职位按方向分别保存三道题的回答。比如选择「软件开发与基础设施」，练习回答两个重试请求同时到达时怎样避免重复下单。",
+          "免安装版按岗位推荐面试方向，在「面试准备」里也可手动切换。每个职位按方向分别保存三道题的回答。选择「信用分析与评级」，打开偿债压力练习，先口答，再看参考思路。",
         ],
         [
           "privacy",

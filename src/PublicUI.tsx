@@ -1,3 +1,4 @@
+import { ToolContent } from "./ToolEntry";
 import React, { useRef } from "react";
 import {
   LockKeyhole,
@@ -338,6 +339,7 @@ export function PublicHeader({
 }
 
 export function RoleHome({ t, zh, toggle }: Props) {
+  const [opened, reveal] = React.useState(false);
   return (
     <div className="am-surface am-landing">
       <PublicHeader {...{ t, zh, toggle }} section="home" />
@@ -405,17 +407,14 @@ export function RoleHome({ t, zh, toggle }: Props) {
             );
           })}
         </div>
-        <div className="am-resources">
-          <a href="#/library">
+        <details className="am-resources" onToggle={(e) => { if (e.currentTarget.open) reveal(true); }}>
+          <summary>
             <Layers />
-            {t("Resources", "资源")}
-          </a>
-          <a href="#/community">
-            <Users />
-            {t("Stories", "经验广场")}
-          </a>
-
-        </div>
+            <b>{t("Practical toolkit", "实战工具箱")}</b>
+            <span>{t("Outreach, verification and interview practice", "话术模板、核实清单与面试案例")}</span>
+          </summary>
+          {opened && <ToolContent t={t} mode="home" />}
+        </details>
       </main>
     </div>
   );

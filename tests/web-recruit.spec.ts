@@ -216,11 +216,20 @@ test("web recruiter phone layout and English publication attribution", async ({
   await button(p, "Find contributions").click();
   await button(p, "Review attribution").click();
   await p.getByLabel("Attributed author").selectOption({ label: "Sam QA" });
+  await p.locator('[data-topic="verify"]').click();
+  await expect(p.locator(".am-exercise")).toContainText("DOI");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("Attributed author").locator("option:checked")).toHaveText("Sam QA");
   await button(p, "Confirm person and add to role").click();
   await button(p, "Prepare draft and review plan").click();
   await expect(p.getByLabel("Message draft")).toHaveValue(
     /Sam QA.*co-authored paper/,
   );
+  const before = await p.getByLabel("Message draft").inputValue();
+  await p.locator('[data-topic="outreach"]').click();
+  await expect(p.locator(".am-sample")).toContainText("[name]");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("Message draft")).toHaveValue(before);
   await capture(p, "web-mobile-review");
   await button(p, "Save outreach").click();
   await expect(p.getByRole("link", { name: /View scheduled/ })).toBeVisible();

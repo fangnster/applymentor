@@ -158,6 +158,8 @@ src/SeekerAI.tsx
 src/SeekerNetwork.tsx
 src/Shortlist.tsx
 src/Stories.tsx
+src/ToolEntry.tsx
+src/Toolkit.tsx
 src/UsagePanel.tsx
 src/WebSeeker.tsx
 src/Workspace.tsx
@@ -194,6 +196,7 @@ src/roleFit.ts
 src/seekerModels.ts
 src/signals.ts
 src/style.css
+src/toolkit.css
 src/usage.css
 src/usage.ts
 src/verification.ts

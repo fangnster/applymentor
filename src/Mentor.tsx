@@ -145,8 +145,8 @@ export function Progress({ jobs, t, demo, open }) {
 export function Community({ t }) {
   return (
     <main className="reading community">
-      <h1>{t("Community stories","经验广场")}</h1>
-      <p>{t("Explore practical questions, read shared experiences or make a private practice plan. Keep names, résumés and contact details out of public posts.","看看别人如何核实岗位、判断人选，挑一条经验自己试。公开分享时请去掉姓名、公司、简历和联系方式。")}</p>
+      <h1>{t("Experiences & feedback","经验与反馈")}</h1>
+      <p>{t("Choose a situation and try a question. Keep your notes private or opt in to share a result.","选一个困惑，试着问一句。可以只在本机记下心得，也可以自愿反馈结果。")}</p>
       <Stories t={t} />
       <p><a {...external} href={roadmap}>{t("Suggest an improvement on GitHub","在 GitHub 建议下一步改进")} ↗</a></p>
     </main>

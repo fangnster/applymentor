@@ -114,20 +114,15 @@ export function Stories({
   ];
   return (
     <section className="stories">
-      {add && <h2>{t("Learn from other searches", "求职经验广场")}</h2>}
+      {add && <h2>{t("Learn from other searches", "求职经验与反馈")}</h2>}
       <Checks demo={demo} t={t} useTip={useTip} canSave={!!add} />
-      <small>
-        {t(
-          "Want to contribute? GitHub posts show your account. You can keep personal reactions in the local job note instead.",
-          "想贡献经验？GitHub 投稿会显示账号。担心身份暴露时，可以只在本机职位详情记下来。",
-        )}
-      </small>
       <FieldNote t={t} />
       <Patterns t={t} add={add} />
+      <h3>{t("Public stories on GitHub", "GitHub 公开交流")}</h3>
       <p>
         {t(
-          "Read a public story, ask a follow-up or react on GitHub. Try one idea and return to the thread with what changed. Include the role type and limits of the advice. Remove identifying details. Public replies show your GitHub account. Keep [Experience] at the start of the title to appear here.",
-          "看看别人怎么筛选、改稿、复盘。在 GitHub 原帖点赞、追问，试过之后再回帖说说效果和适用条件。请先脱敏，公开互动会显示 GitHub 账号。发帖请保留标题开头的 [Experience]，便于广场收录。",
+          "Posts and replies show your GitHub account. Remove names, company details, résumés and contacts. Keep [Experience] at the start of the title so others can find your post.",
+          "发帖和回复会公开 GitHub 账号。请去掉姓名、公司、简历和联系方式，标题保留 [Experience] 前缀，方便收录。",
         )}
       </p>
       <a

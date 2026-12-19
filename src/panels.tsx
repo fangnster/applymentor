@@ -706,7 +706,7 @@ export function Growth({ s, save, go, t, run, demo }: any) {
           document.getElementById("growth-stories")?.scrollIntoView()
         }
       >
-        {t("Learn from community stories", "去经验广场找练习方法")} ↓
+        {t("Learn from community stories", "从公开经验里找练习方法")} ↓
       </button>
       <p>
         {t(

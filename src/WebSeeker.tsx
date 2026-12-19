@@ -1,3 +1,4 @@
+import { ToolButton } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { JobClip, isClip } from "./JobClip";
@@ -1626,6 +1627,7 @@ export default function WebSeeker({
                         : t("Start from master", "用底稿起草")}
                     </button>
                   )}
+                  {!reviewText && <ToolButton t={t} topic="resume">{t("Example · Describe your contribution", "改写示例 · 写清个人贡献")}</ToolButton>}
                   {!reviewText && (
                     <label>
                       {t("Edit text", "编辑正文")}
@@ -1789,6 +1791,7 @@ export default function WebSeeker({
                 </div>
                 <h2 ref={questionTitle}>{qa[practice][0]}</h2>
                 <p>{qa[practice][1]}</p>
+                {practiceTopic(current) === "credit" && <ToolButton t={t} topic="credit">{t("Practice case · Debt repayment", "面试练习 · 判断偿债压力")}</ToolButton>}
                 {current.cv && (
                   <details>
                     <summary>

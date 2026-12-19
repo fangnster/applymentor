@@ -1,3 +1,4 @@
+import { ToolButton } from "./ToolEntry";
 import { mainlandLinks, domestic } from "./jobMarkets";
 import { boardName, isListLink } from "./domesticJobs";
 import React, { useState, useRef, useEffect } from "react";
@@ -354,6 +355,7 @@ export function OtherBoards({
               ))}
             </div>
           ))}
+          <ToolButton t={t} topic="sites">{t("More employer and research job boards", "更多企业与科研招聘网站")}</ToolButton>
         </>
       )}
     </details>

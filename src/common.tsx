@@ -1,8 +1,8 @@
 import { PublicHeader, RoleHome, SupportLinks, guideURL } from "./PublicUI";
 export { SupportLinks } from "./PublicUI";
 import { Funding } from "./Funding";
-import { matches } from "./match";
-import React, { useState, useEffect } from "react";
+import { ToolContent } from "./ToolEntry";
+import React, { useState } from "react";
 import { Star, X, Search, ChevronRight, BookOpen } from "lucide-react";
 const InstallOptions = React.lazy(() => import("./InstallOptions"));
 const Community = React.lazy(() =>
@@ -11,7 +11,7 @@ const Community = React.lazy(() =>
     .catch(() => ({
       default: ({ t }) => (
         <a href={location.href} onClick={(e) => { e.preventDefault(); location.reload(); }}>
-          {t("Reload community", "重新加载经验广场")}
+          {t("Reload community", "重新加载经验与反馈")}
         </a>
       ),
     })),
@@ -151,179 +151,8 @@ export function Field({ label, value, set, area = false, ...props }: any) {
     </label>
   );
 }
-type Resource = {
-  category: string;
-  title: string;
-  zhTitle: string;
-  body: string;
-  zhBody: string;
-  url?: string;
-};
-export function Library({ t, zh, web = false }: any) {
-  const [items, set] = useState<Resource[]>([]),
-    [cat, C] = useState(""),
-    [copied, notify] = useState(""),
-    [q, Q] = useState(""),
-    [err, E] = useState(false);
-  const categories = {
-    Board: t("Find jobs", "招聘平台"),
-    Research: t("PhD & research", "博士与科研"),
-    Sourcing: t("Sourcing & verification", "猎头寻访与核实"),
-    Resume: t("Résumé", "简历"),
-    Email: t("Email templates", "邮件模板"),
-    Interview: t("Interview questions", "面试题"),
-    Practice: t("Practice plans", "练习计划"),
-    Guide: t("Application checks", "求职核对清单"),
-  };
-  useEffect(() => {
-    const abort = new AbortController();
-    fetch("./library.json", { signal: abort.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
-      .then((data: Resource[]) => {
-        if (!Array.isArray(data) || !data.length) throw Error();
-        set(data);
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) E(true);
-      });
-    return () => abort.abort();
-  }, []);
-  const found = items.filter(
-    (i) =>
-      (!cat || i.category === cat) &&
-      matches(
-        q,
-        i.title,
-        i.zhTitle,
-        i.body,
-        i.zhBody,
-        i.url,
-        i.category,
-        categories[i.category],
-      ),
-  );
-  return (
-    <div className="am-library">
-      <h1>{t("Resource library", "求职资源库")}</h1>
-      <p>
-        {t(
-          "Find a hiring site, check a contribution or copy a template. Replace the brackets with your own facts.",
-          "找招聘网站、核对研究成果，或复制一份模板。使用前请把方括号内容换成真实经历。",
-        )}
-      </p>
-      {web && (
-        <nav className="actions" aria-label={t("Guides", "使用指南")}>
-          <a href={guideURL(false, zh)}>{t("Job seeker guide", "求职指南")}</a>
-          <a href={guideURL(true, zh)}>{t("Recruiter guide", "猎头指南")}</a>
-          <a href="#/examples">{t("Résumé samples", "中英文简历样例")}</a>
-          <a href="#/capabilities">
-            {t("Core features & AI", "基础功能与 AI")}
-          </a>
-        </nav>
-      )}
-      <div className="am-library-filter">
-        <select
-          aria-label={t("Category", "资源类别")}
-          value={cat}
-          onChange={(e) => {
-            C(e.target.value);
-            notify("");
-          }}
-        >
-          <option value="">{t("All categories", "全部分类")}</option>
-          {Object.entries(categories).map(([k, label]) => (
-            <option key={k} value={k}>
-              {String(label)}
-            </option>
-          ))}
-        </select>
-        <input
-          type="search"
-          aria-label={t("Search library", "搜索资源库")}
-          placeholder={t("Search resources", "搜索资源")}
-          value={q}
-          onChange={(e) => {
-            Q(e.target.value);
-            notify("");
-          }}
-        />
-      </div>
-      {err && (
-        <p role="alert">
-          {t(
-            "Library unavailable. Reload to try again.",
-            "资源库暂不可用，请刷新重试。",
-          )}
-        </p>
-      )}
-      <div className="am-result-count">
-        <span role="status">
-          {items.length
-            ? found.length + " / " + items.length
-            : err
-              ? ""
-              : t("Loading…", "正在加载…")}{" "}
-          {copied}
-        </span>
-        {(q || cat) && (
-          <button
-            className="link"
-            onClick={() => {
-              Q("");
-              C("");
-              notify("");
-            }}
-          >
-            {t("Clear filters", "清除筛选")}
-          </button>
-        )}
-      </div>
-      {!found.length && items.length > 0 && (
-        <p>{t("No matching resources", "没有匹配的资源")}</p>
-      )}
-      {Object.keys(categories).map((k) => {
-        const group = found.filter((r) => r.category === k);
-        return group.length ? (
-          <section key={k}>
-            <h2>{categories[k]}</h2>
-            {group.map((i) => {
-              const title = zh ? i.zhTitle : i.title,
-                body = zh ? i.zhBody : i.body;
-              return (
-                <details key={i.title}>
-                  <summary>{title}</summary>
-                  <p>{body}</p>
-                  {i.url && /^https:\/\//.test(i.url) && (
-                    <a href={i.url} target="_blank" rel="noopener noreferrer">
-                      {new URL(i.url).hostname} ↗
-                    </a>
-                  )}
-                  <button
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(body);
-                        notify(t("Copied", "已复制") + " · " + title);
-                      } catch {
-                        notify(
-                          t("Select and copy manually", "请手动选中文字复制"),
-                        );
-                      }
-                    }}
-                  >
-                    {t("Copy", "复制")}
-                  </button>
-                  {copied.endsWith(title) && <small>{copied}</small>}
-                </details>
-              );
-            })}
-          </section>
-        ) : null;
-      })}
-    </div>
-  );
+export function Library(props: { t: (en: string, zh: string) => string; zh: boolean; web?: boolean }) {
+  return <ToolContent {...props} mode="library" />;
 }
 export function ResumeExample({ t, zh }) {
   const [choice, choose] = useState("");
@@ -508,7 +337,7 @@ export function Site({ t, zh, toggle, route }: any) {
             <BookOpen />
             {t("Resources", "资源")}
           </a>
-          <a href="#/community">{t("Stories", "经验广场")}</a>
+          <a href="#/community">{t("Experiences & feedback", "经验与反馈")}</a>
           <a href={repo + (zh ? "/blob/main/README.zh-CN.md" : "")}>GitHub ↗</a>
         </footer>
       </div>

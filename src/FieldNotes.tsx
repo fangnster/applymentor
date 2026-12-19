@@ -228,8 +228,8 @@ export function FieldNote({
       {demo ? (
         <p>
           {t(
-            "Demo posts cannot be published. Use Community to contribute a real observation.",
-            "演示案例不能直接投稿。真实观察可在经验广场单独分享。",
+            "Demo posts cannot be published. Use Experiences & feedback to contribute a real observation.",
+            "演示案例不能直接投稿。真实观察可在「经验与反馈」单独分享。",
           )}
         </p>
       ) : (

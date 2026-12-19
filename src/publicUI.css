@@ -60,8 +60,6 @@
 .am-tools,
 .am-mainnav,
 .am-tabs,
-.am-resources,
-.am-resources a,
 .am-choices {
   display: flex;
   align-items: center;
@@ -229,23 +227,43 @@
   font-size: 16px;
   gap: 10px;
 }
-.am-resources {
-  justify-content: center;
-  margin: 36px auto 0;
-  padding-bottom: 36px;
+details.am-resources {
+  margin: 24px auto 0;
+  padding: 0 0 36px;
+  border: 0;
+  background: transparent;
 }
-.am-resources a {
+.am-resources > summary {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  margin: auto;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--tint);
+  font-size: 16px;
+}
+.am-resources > summary::-webkit-details-marker { display: none; }
+.am-resources > summary span {
   color: var(--muted);
-  gap: 9px;
-  padding: 0 28px;
-  line-height: 1.35;
-}
-.am-resources a + a {
+  font-size: 14px;
+  font-weight: 400;
+  padding-left: 13px;
   border-left: 1px solid var(--line);
 }
-.am-resources a:hover {
-  color: var(--tint);
+.am-resources > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
 }
+.am-resources[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+button.am-tool-link { padding: 5px 0; font-size: 14px; white-space: normal; text-align: left; }
+button.am-tool-link:hover { text-decoration: underline; background: transparent; }
 .am-surface .am-help {
   display: flex;
   align-items: center;
@@ -387,14 +405,8 @@
     font-size: 15px;
     margin: 10px 0 0;
   }
-  .am-resources {
-    margin-top: 24px;
-  }
-  .am-resources a {
-    font-size: 14px;
-    gap: 6px;
-    padding: 0 15px;
-  }
+  details.am-resources { margin-top: 14px; }
+  .am-resources > summary span { display: none; }
   .am-head .brand {
     font-size: 18px;
     gap: 6px;
@@ -482,21 +494,10 @@
     padding: 18px;
     column-gap: 13px;
   }
-  .am-resources a {
-    padding: 0 10px;
-    font-size: 13px;
-  }
-  .am-resources a:first-child {
-    padding-left: 0;
-  }
-  .am-resources a:last-child {
-    padding-right: 0;
-  }
 }
 @media (max-width: 395px) {
   .am-surface .am-right > button svg,
-  .am-surface .am-tools > :is(a, button) svg,
-  .am-resources svg {
+  .am-surface .am-tools > :is(a, button) svg {
     display: none;
   }
   .am-surface .am-tools > :is(button, a) {
@@ -626,83 +627,6 @@
 .am-secondary .reading a {
   overflow-wrap: anywhere;
 }
-.am-library {
-  min-width: 0;
-}
-.am-library .actions {
-  margin: 14px 0 24px;
-}
-.am-library .actions a {
-  color: var(--tint);
-}
-.am-library-filter {
-  display: grid;
-  grid-template-columns: minmax(165px, 1fr) minmax(0, 3fr);
-  gap: 12px;
-}
-.am-library-filter > * {
-  min-width: 0;
-  width: 100%;
-  min-height: 44px;
-}
-.am-library .am-result-count {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted);
-  margin-top: 8px;
-  font-size: 14px;
-  min-height: 34px;
-}
-.am-library section {
-  margin: 0;
-}
-.am-library details {
-  padding: 0 18px;
-  margin: 0;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  border-bottom: 0;
-}
-.am-library details:first-of-type {
-  border-radius: 12px 12px 0 0;
-}
-.am-library details:last-of-type {
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 0 12px 12px;
-}
-.am-library summary {
-  cursor: pointer;
-  display: list-item;
-  padding: 14px 0;
-  font-weight: 550;
-  list-style-position: inside;
-}
-.am-library summary::marker {
-  color: var(--muted);
-}
-.am-library details[open] {
-  padding-bottom: 16px;
-}
-.am-library details[open] summary {
-  color: var(--tint);
-}
-.am-library details p {
-  white-space: pre-wrap;
-  margin: 0 0 12px;
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-.am-library details a {
-  margin-right: 15px;
-}
-.am-library details button {
-  padding: 6px 14px;
-}
-.am-library details small {
-  margin-top: 7px;
-}
 .am-secondary .stories article,
 .am-secondary .stories > details {
   background: var(--bg);
@@ -731,10 +655,6 @@
 @media (max-width: 540px) {
   .am-secondary .reading {
     padding-top: 24px;
-  }
-  .am-library-filter {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
   }
   .am-secondary .stories article,
   .am-secondary .stories > details {

@@ -378,8 +378,8 @@ function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
           {demo ? (
             <p>
               {t(
-                "Practice only. Report real experiences from Community.",
-                "演示只供练习。真实经历请到经验广场反馈。",
+                "Practice only. Report real experiences from Experiences & feedback.",
+                "演示只供练习。真实经历请到「经验与反馈」分享。",
               )}
             </p>
           ) : (
