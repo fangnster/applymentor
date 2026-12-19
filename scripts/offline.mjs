@@ -68,16 +68,34 @@ function worker(files, version) {
   );
   const core = paths.filter((path) => !ocr.includes(path));
   async function download(path) {
+    // Only our official GitHub deployment shares the public OCR mirror.
+    // No page URLs, search terms, screenshots or credentials are forwarded.
+    const large = ocr.includes(path);
+    if (large && scope === "https://fangnster.github.io/applymentor/") {
+      try {
+        const mirror = new URL(path, "https://applymentor-web.pages.dev/");
+        const response = await checked(path, mirror.href, 60000);
+        // Return a same-site resource even for module imports.
+        return new Response(response.body, {
+          headers: { "Content-Type": path.endsWith(".js")
+            ? "application/javascript" : "application/gzip" },
+        });
+      } catch {
+        // The mirror may be unreachable or one release behind.
+        return checked(path, url(path), 160000);
+      }
+    }
+    return checked(path, url(path), large ? 220000 : 45000);
+  }
+  async function checked(path, source, timeout) {
     // Do not store HTML error pages or mix files from adjacent CDN deployments.
-    const response = await fetch(url(path), {
+    const response = await fetch(source, {
       credentials: "omit",
       cache: "no-cache",
       redirect: path.endsWith(".html") ? "follow" : "error",
       referrerPolicy: "no-referrer",
       integrity: "sha256-" + files[path],
-      // OCR is user-initiated and the import UI already allows four minutes.
-      // A slow first model download must not inherit the shell timeout.
-      signal: AbortSignal.timeout(ocr.includes(path) ? 220000 : 45000),
+      signal: AbortSignal.timeout(timeout),
     });
     if (response.status !== 200) throw Error("Incomplete app download");
     if (response.redirected) {

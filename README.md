@@ -58,6 +58,8 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 
 ## What stays local and when you need a key
 
+On GitHub Pages the three public OCR files load from our backup site first, with integrity checks and same-site fallback. Screenshots stay in the browser.
+
 | Task | What happens |
 | --- | --- |
 | Browser records | Job search uses local storage. Recruiting uses IndexedDB. Records do not sync between browsers, the website and local copies. Export a backup before switching or clearing site data. Keep unencrypted files private. |

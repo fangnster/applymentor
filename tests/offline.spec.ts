@@ -19,6 +19,21 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
   const paths: string[] = [];
   const first = readFileSync("dist/index.html", "utf8");
   const hash = (s: string) => createHash("sha256").update(s).digest("base64");
+  const mirrored: string[] = [];
+  const mirror = createServer((req, res) => {
+    const file = req.url!;
+    mirrored.push(file);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (!/^\/assets\/[\w.-]+$/.test(file) || !existsSync("dist" + file))
+      return res.writeHead(404).end();
+    // Simulate one stale asset on the second CDN. It must never be cached.
+    res.end(
+      file.includes("eng.traineddata") ? "old" : readFileSync("dist" + file),
+    );
+  });
+  mirror.listen(0, "127.0.0.1");
+  await once(mirror, "listening");
+  const mirrorURL = "http://127.0.0.1:" + (mirror.address() as any).port + "/";
   const server = createServer((req, res) => {
     const path = new URL(req.url!, "http://localhost").pathname;
     const base = "/applymentor/";
@@ -44,6 +59,13 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       types[extname(file)] || "application/octet-stream",
     );
     res.setHeader("Cache-Control", "no-store");
+    let worker = "";
+    if (file === "sw.js") {
+      worker = readFileSync(local, "utf8")
+        .replace("https://fangnster.github.io/applymentor/", root)
+        .replace("https://applymentor-web.pages.dev/", mirrorURL);
+      if (release !== "next" && release !== "broken") return res.end(worker);
+    }
     if (release === "next" || release === "broken") {
       const doc = first.replace(
         "<head>",
@@ -52,7 +74,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       if (file === "index.html") return res.end(doc);
       if (file === "sw.js")
         return res.end(
-          readFileSync(local, "utf8")
+          worker
             .replace(hash(first), hash(doc))
             .replace(
               /,\s*"[^"]+"\);\s*$/,
@@ -111,13 +133,29 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       .filter((file) => /traineddata|tesseract-core/.test(file))
       .map((file) => root + "assets/" + file);
     expect(models).toHaveLength(3);
-    expect(paths.some((path) => /traineddata|tesseract-core/.test(path))).toBe(false);
+    expect(paths.some((path) => /traineddata|tesseract-core/.test(path))).toBe(
+      false,
+    );
     const readModels = (page: typeof p) =>
-      page.evaluate(async (urls) => Promise.all(urls.map(async (url) => {
-        const response = await fetch(url);
-        return (await response.arrayBuffer()).byteLength;
-      })), models);
+      page.evaluate(
+        async (urls) =>
+          Promise.all(
+            urls.map(async (url) => {
+              const response = await fetch(url);
+              return (await response.arrayBuffer()).byteLength;
+            }),
+          ),
+        models,
+      );
     const sizes = await readModels(p);
+    expect(mirrored.sort()).toEqual(
+      models.map((m) => "/" + m.slice(root.length)).sort(),
+    );
+    const fallback = paths.filter((path) =>
+      /traineddata|tesseract-core/.test(path),
+    );
+    expect(fallback).toHaveLength(1);
+    expect(fallback[0]).toContain("eng.traineddata");
     expect(sizes.every((size) => size > 100000)).toBeTruthy();
     await context.setOffline(true);
     await expect(readModels(p)).resolves.toEqual(sizes);
@@ -219,6 +257,8 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     expect(paths.join(" ")).not.toContain("Private");
   } finally {
     await context.close();
+    mirror.closeAllConnections();
+    mirror.close();
     server.closeAllConnections();
     server.close();
   }
