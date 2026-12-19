@@ -116,10 +116,6 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   // A connection hint on search intent sends no terms, cookies or request body.
   function warmIndex() {
-    // Fetch only our own small matching module while the user types.
-    // A provider request still requires a manual search with backups on.
-    if (!site && backups && navigator.onLine && supportsDirectory(city))
-      void import("./backupJobs").catch(() => {});
     if (
       site === custom ||
       site === employer ||
