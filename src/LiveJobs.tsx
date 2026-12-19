@@ -35,6 +35,7 @@ import {
 import {
   checkWorkLocation,
   discover,
+  loadEmployers,
   employer,
   custom,
   supportsDirectory,
@@ -556,7 +557,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             className="primary"
             type="submit"
             disabled={busy}
-            onPointerEnter={warmIndex}
+            onPointerEnter={() => {
+              warmIndex();
+              if (!site && backups && navigator.onLine) void loadEmployers();
+            }}
           >
             {busy ? (
               jobs.length ? (
@@ -694,7 +698,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   "Allow Exa and Tavily to check the role, city and public job links on manual searches. No key needed.",
                   "自动补查 · 手动搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
-                {!site && market && t(" Greenhouse receives only a board ID.", " Greenhouse 仅接收企业招聘页编号。")}
+                {!site && t(" Also checks public employer lists by preset topic or city. HK bank lists use Cloudflare.", " 同时按预设类别或城市查企业官网，香港银行列表经 Cloudflare 读取。")}
               </label>
             )}
             <label className="ws-auto">
@@ -1017,7 +1021,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         </option>
                       )}
                       {availableHits.some(j => j.directAt) && (
-                        <option value="direct">{t("Greenhouse · just checked", "Greenhouse · 本次直查")}</option>
+                        <option value="direct">{t("Employer · just checked", "企业官网 · 本次直查")}</option>
                       )}
                       {visibleSources.map((name) => (
                         <option key={name} value={name}>
@@ -1074,7 +1078,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   choseView.current = true;
                   setOnly("direct");
                 }}>
-                  {t("Just checked on Greenhouse", "Greenhouse 本次直查")} · {firstDirect.title} · {firstDirect.company} →
+                  {t("Just checked", "企业官网本次直查")} · {firstDirect.title} · {firstDirect.company} →
                 </button>
               )}
               <small className="ws-disclaimer">
@@ -1163,7 +1167,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         "已核对索引中的岗位与地点 · 在招状态待核实 · ",
                       )}
                       {j.directAt
-                        ? t("Greenhouse · fetched ", "Greenhouse · 本次直查 ") + new Date(j.directAt).toLocaleTimeString()
+                        ? t("Employer · fetched ", "企业官网 · 本次直查 ") + new Date(j.directAt).toLocaleTimeString()
                         : j.boardCheckedAt
                         ? t("Scheduled check · ", "定时核验 · ") + new Date(j.boardCheckedAt).toLocaleString()
                         : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}

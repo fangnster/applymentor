@@ -20,6 +20,8 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 
 **Try a search.** Enter “Beijing LLM Algorithm Engineer”, “Suzhou Software Engineer”, “Guangzhou Data Analyst” or “Shenzhen Financial Risk”. Start with direct matches, then review related roles. Check duties and availability in the original posting.
 
+With automatic backups on, a manual all-source search checks selected employers by city or preset topic. Cloudflare reads fixed Hong Kong bank lists without your keywords or résumé. “Just checked” shows matching listings returned during this search. Confirm availability before applying.
+
 **Automatic backups.** If Parallel is unreachable or rate limited, manual searches can use Exa and Tavily even when scheduled matches are available. Repeated requests pause after a failure. A browser may hide the reason for a failed request. The pause stores only a deadline for that provider in this tab. Disable backups beside the search controls to stop these extra calls. Automatic refresh does not use them.
 
 On the mainland, Exa can compare up to six public Liepin links against job titles, employers and locations. In Hong Kong, backups use LinkedIn, JobsDB and, for credit roles, eFinancialCareers. Selecting one supported board limits the results to that site. Maimai has no backup provider. **Verify on site** contains snippets. **List only** opens the public results page when the source supplied no individual link. Check the title, company and availability before applying. These leads are saved locally only when you choose Save.

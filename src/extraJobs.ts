@@ -169,35 +169,7 @@ function matchDirectory(term: string, city: string): SearchResult {
   return { hits, searched: [employer], unavailable: [] };
 }
 
-// Read one public hiring board on explicit multi-source searches. Only a
-// fixed board identifier leaves the browser. Neither the term nor a record
-// from a scheduled feed participates in the request or response parsing.
-async function readHiringBoard(tenant: string, term: string, city: string, parent: AbortSignal) {
-  const signal = AbortSignal.any([parent, AbortSignal.timeout(4500)]);
-  const response = await fetch("https://boards-api.greenhouse.io/v1/boards/" + tenant + "/jobs", {
-    signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", cache: "no-store",
-  });
-  if (!response.ok) return [];
-  const { jobs } = await response.json();
-  signal.throwIfAborted();
-  const hits = new Map<string, Hit>();
-  const directAt = Date.now();
-  const market = mainland(city)?.cn;
-  if (!market || !Array.isArray(jobs)) return [];
-  for (const row of jobs.slice(0, 3000)) {
-    const title = row?.title, place = row?.location?.name, url = row?.absolute_url;
-    if (!Number.isSafeInteger(row?.id) || row.id <= 0 ||
-        url !== "https://job-boards.greenhouse.io/" + tenant + "/jobs/" + row.id ||
-        typeof place !== "string" || mainland(place)?.cn !== market ||
-        typeof title !== "string" || !title.trim() || title.length > 250 ||
-        titleMatch(term, title) !== 2) continue;
-    const company = employerName(url);
-    if (company) hits.set(url, { url, title, company, city: place, summary: "", english: "",
-      topic: detectTopic(title), related: false, ageMinutes: null, directAt,
-      indexed: new Date(directAt).toISOString().slice(0,10) });
-  }
-  return [...hits.values()];
-}
+export const loadEmployers = () => import("./liveEmployers").catch(() => null);
 
 export async function discover(
   term: string,
@@ -350,16 +322,19 @@ export async function discover(
   const ready = local && local.hits.filter(
     (job) => !job.related && !checkWorkLocation(job.url),
   ).length >= 3;
-  const market = mainland(city)?.cn;
-  const tenant = market === "北京" ? "worldquant" :
-    market === "上海" || market === "深圳" ? "flexport" : "";
-  const hiring = !site && allowBackup && tenant && !signal.aborted && navigator.onLine &&
+  const hiring = !site && allowBackup && !signal.aborted && navigator.onLine &&
     !/[":@]|\bsite\s*:/i.test(term)
-    ? readHiringBoard(tenant, term, city, signal).then(hits => {
-        if (signal.aborted || !hits.length) return;
-        direct = hits;
-        show();
-      }).catch(() => { /* A failed board cannot erase other matches. */ })
+    ? (async () => {
+        const deadline = AbortSignal.any([signal, AbortSignal.timeout(5500)]);
+        await Promise.race([
+          loadEmployers().then(module => module?.readEmployers(term, city, deadline, hits => {
+            if (deadline.aborted || finished) return;
+            direct.push(...hits);
+            show();
+          })),
+          new Promise<void>(resolve => deadline.addEventListener("abort", () => resolve(), {once:true})),
+        ]);
+      })().catch(() => { /* Optional providers must never delay other results. */ })
     : undefined;
   const catalogue = site ? undefined : directory(term, city, signal)
     .then((r) => {

@@ -22,6 +22,7 @@ analytics/dashboard.py
 analytics/events.js
 analytics/functions/v1/[action].js
 analytics/functions/v1/board-jobs.js
+analytics/functions/v1/hk-openings.js
 analytics/functions/v1/usage.js
 analytics/routes.json
 analytics/schema.sql
@@ -196,6 +197,7 @@ src/install.css
 src/jobMarkets.ts
 src/jobDetails.ts
 src/jobSearch.ts
+src/liveEmployers.ts
 src/lastWorkspace.ts
 src/main.tsx
 src/match.ts
@@ -228,6 +230,7 @@ src/webSeeker.css
 start.sh
 tests/application.test.mjs
 tests/board-index.test.mjs
+tests/hk-openings.test.mjs
 tests/craft.spec.ts
 tests/detail.spec.ts
 tests/domain.test.mjs

@@ -207,7 +207,7 @@ const tavilySearch = "https://api.tavily.com/search";
 const exaSearch = "https://mcp.exa.ai/mcp";
 // Offline fixtures must never leak test searches to a live backup.
 test.beforeEach(async ({page}) => {
-  for (const url of [tavilySearch, exaSearch, "https://boards-api.greenhouse.io/**"])
+  for (const url of [tavilySearch, exaSearch, "https://boards-api.greenhouse.io/**", "https://ats.openout.mihoyo.com/**", "https://api.smartrecruiters.com/**", "https://applymentor-web.pages.dev/v1/hk-openings"])
     await page.route(url, r => r.fulfill({status:503}));
 });
 // Existing board fixtures are independent of the changing public directory.
@@ -422,8 +422,13 @@ test("optional connectivity check, cached results, transfer and merge", async ({
   let replies = 0;
   await p.route("https://**/*", async (r) => {
     const req = r.request();
-    replies++;
     expect(req.headers().authorization).toBeUndefined();
+    if (req.url().startsWith("https://boards-api.greenhouse.io/")) {
+      expect(req.method()).toBe("GET");
+      expect(req.headers().referer).toBeUndefined();
+      return r.fallback();
+    }
+    replies++;
     if (req.url() !== service) {
       expect(req.postData()).toBe("{}");
       return r.fulfill({ status: 401, body: "" });
@@ -2439,4 +2444,67 @@ test("hosted search defers only list-only 51job leads after a direct board match
   await p.getByLabel("职位来源",{exact:true}).selectOption("前程无忧");
   await p.locator(".ws-live button[type=submit]").click();
   await expect.poll(()=>lists).toBe(1);
+});
+
+test("direct mainland matches require public status, correct city, title and employer ID",async({page:p})=>{
+  const games="https://ats.openout.mihoyo.com/ats-portal/v1/job/list";
+  const bosch="https://api.smartrecruiters.com/v1/companies/BoschGroup/postings";
+  const row={id:"9107",jobNature:"全职",title:"游戏数据分析师",addressDetailList:[{addressDetail:"上海"}]};
+  const id="744000123456789";
+  const engineer={id,visibility:"PUBLIC",company:{identifier:"BoschGroup"},name:"Senior Data Analyst",
+    ref:bosch+"/"+id,location:{city:"Shanghai",country:"cn",remote:false}};
+  await p.route(service,r=>r.fulfill({status:429}));
+  await p.route(games,r=>{
+    expect(r.request().postDataJSON()).toEqual({jobName:"数据分析",pageNo:1,pageSize:20,channelDetailIds:[1],hireType:0});
+    expect(r.request().headers().referer).toBeUndefined();
+    return r.fulfill({json:{code:0,data:{list:[row,row,{...row,id:"111",addressDetailList:[{addressDetail:"苏州"}]},
+      {...row,id:"113",jobNature:"实习"},{...row,id:"114",title:"产品销售经理"}]}}});
+  });
+  await p.route(bosch+"**",r=>r.fulfill({json:{content:[engineer,
+    {...engineer,id:"744000123456781",ref:bosch+"/744000123456781",visibility:"PRIVATE"},
+    {...engineer,id:"744000123456782",ref:bosch+"/744000123456782",location:{...engineer.location,remote:true}},
+  ]}}));
+  await p.goto(web);
+  await p.getByLabel("职位关键词").fill("上海数据分析师");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(2);
+  const rows=await p.locator("[data-direct-at] .ws-out").evaluateAll(els=>els.map(e=>e.getAttribute("href")).sort());
+  expect(rows).toEqual(["https://jobs.mihoyo.com/#/position/9107","https://jobs.smartrecruiters.com/BoschGroup/"+id]);
+});
+
+test("Hong Kong manual search streams bank roles, rejects stale feeds and never sends search text to the bank feed",async({page:p,baseURL})=>{
+  const mirror="https://applymentor-web.pages.dev";
+  let reads=0;
+  await p.route("**/*",async r=>{
+    const u=new URL(r.request().url());
+    if(u.href===service)return r.fulfill({status:429});
+    if(u.origin!==mirror)return r.fulfill({status:503});
+    if(u.pathname==="/v1/hk-openings"){
+      reads++;
+      expect(u.search).toBe("");
+      expect(r.request().method()).toBe("GET");
+      expect(r.request().headers().referer).toBeUndefined();
+      const batch=(id:string,title:string,source:string,age=0)=>JSON.stringify({source,readAt:Date.now()-age,rows:[{id,title}]})+"\n";
+      return r.fulfill({headers:{"cache-control":"no-store"},body:
+        batch("CR/AAA","Corporate Credit Analyst","ccb")+
+        batch("CR/ABC","Credit Analyst","ccb",3600000)+batch("CR/ABA","Sales","ccb")+
+        batch("/job/HK/Analyst_999","Officer, Credit Analyst","citi")+
+        batch("https://example.invalid","Credit Analyst","citi")});
+    }
+    if(u.pathname==="/v1/board-jobs"||u.pathname.endsWith("employer-jobs.json"))return r.fulfill({json:{jobs:[]}});
+    return r.fulfill({response:await p.request.get(baseURL+u.pathname)});
+  });
+  await p.goto(mirror+"/?lang=zh#/web-seeker");
+  await p.getByLabel("职位关键词").fill("香港信用分析师");
+  await button(p,"联网搜职位").click();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(2);
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await p.locator("[data-direct-at]").first().getByRole("button",{name:"收藏职位"}).click();
+  await expect(button(p,"已收藏 · 打开")).toBeVisible();
+  await p.getByLabel("职位来源",{exact:true}).selectOption("JobsDB");
+  await p.locator(".ws-live button[type=submit]").click();
+  await expect(p.locator(".ws-live button[type=submit]")).toBeEnabled();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(0);
+  expect(reads).toBe(1);
 });
