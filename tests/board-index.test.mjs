@@ -21,7 +21,7 @@ test("one public cache key, no query, no upstream identifiers, fail closed on st
       url,
       "https://fangnster.github.io/applymentor/board-jobs.json",
     );
-    assert.equal(opts.redirect, "error");
+    assert.equal(opts.redirect, "manual");
     assert.equal(opts.headers, undefined);
     return Response.json({ checked, jobs: [] });
   });
@@ -43,4 +43,18 @@ test("one public cache key, no query, no upstream identifiers, fail closed on st
   checked = new Date(Date.now() - 31 * 3600000).toISOString();
   assert.equal((await call()).status, 503);
   assert.equal(cache.size, 0);
+});
+
+test("a redirect cannot replace the public feed or enter the edge cache", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.redirect("https://example.invalid/", 302),
+  );
+  const response = await onRequest({
+    request: new Request("https://applymentor-web.pages.dev/v1/board-jobs"),
+    waitUntil: () => assert.fail("unexpected cache write"),
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[1].redirect, "manual");
 });

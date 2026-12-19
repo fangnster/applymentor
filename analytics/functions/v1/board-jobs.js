@@ -13,7 +13,8 @@ export async function onRequest({ request, waitUntil }) {
   }
   try {
     const r = await fetch(upstream, {
-      redirect: "error",
+      // Workers supports manual redirects. The !r.ok check rejects every 3xx.
+      redirect: "manual",
       signal: AbortSignal.timeout(2500),
     });
     if (!r.ok || Number(r.headers.get("content-length")) > 65536) throw Error();
