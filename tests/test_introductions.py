@@ -29,6 +29,12 @@ def test_readme_destinations_and_media(lang):
     assert f"https://fangnster.github.io/applymentor/?lang={lang}#/install" in links
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
     assert guide in links
+    notes = "docs/field-notes.zh-CN.md" if zh else "docs/field-notes.md"
+    assert notes in links
+    for side in ("seeker", "recruiter"):
+        destination = f"https://fangnster.github.io/applymentor/?lang={lang}#/community/{side}"
+        assert destination in links
+        assert f"]({destination})" in (ROOT / notes).read_text()
     guide_text = (ROOT / guide).read_text()
     assert f"]({web})" in guide_text and standalone not in guide_text
     assert ("粘贴职位" if zh else "Add a posting") in guide_text
@@ -73,7 +79,7 @@ def test_readme_destinations_and_media(lang):
                     "/demo/discover",
                     "/examples",
                     "/library",
-                    "/community",
+                    "/community", "/community/seeker", "/community/recruiter",
                     "/capabilities", "", "/", "/install",
                 )
     tours = ROOT / "public/tours"
