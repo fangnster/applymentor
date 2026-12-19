@@ -1,3 +1,4 @@
+import { regionalProspects } from "./sourcingPlan";
 import { publicJSON, pull, loginPattern } from "./verification";
 import { stages, type RecruitingState, type Role } from "./recruiting";
 
@@ -557,11 +558,18 @@ export async function searchPublic(
 // is used to build either request. Search indexes are hints, never proof of residence.
 export const regionalTerms = 'vllm OR sglang OR "LLM Infra" OR "LLM inference"';
 export type Area = NonNullable<PublicWork["area"]>;
+// Both regional queries are fixed. Re-rank the same complete public sample
+// in this tab when the recruiter changes focus. Never cache a brief or a profile.
+const recent = new Map<Area, { until: number; rows: PublicWork[] }>();
 export async function regionalWorks(
   area: Area,
   signal: AbortSignal,
   preview: (rows: PublicWork[]) => void,
+  localReady?: Promise<void>,
 ) {
+  const cached = recent.get(area);
+  if (cached && cached.until > performance.now()) return cached.rows;
+  let reduced = false;
   const cities =
     area === "shanghai"
       ? "location:Shanghai location:上海"
@@ -580,6 +588,7 @@ export async function regionalWorks(
           new URLSearchParams({ q, per_page: String(limit) }),
         signal,
         partial,
+        area === "nearby" ? "low" : "high",
       );
     // Retry one interrupted Shanghai batch, never a quota denial. Keep
     // already verified partial work when the smaller retry returns.
@@ -594,91 +603,148 @@ export async function regionalWorks(
         )
       )
         throw err;
+      reduced ||= size > 36;
       return request(Math.min(size, 36));
     });
     if (!Array.isArray(data.items)) throw Error("source");
     return data;
   };
-  const users = await search(
-    "users",
-    regionalTerms + " " + cities,
-    area === "shanghai" ? 32 : 16,
-  );
   const accounts = new Map<string, number>();
-  for (const user of users.items) {
-    if (
-      user?.type === "User" &&
-      typeof user.login === "string" &&
-      loginPattern.test(user.login) &&
-      Number.isSafeInteger(user.id) &&
-      user.id > 0
-    )
-      accounts.set(user.login.toLowerCase(), user.id);
-  }
-  const batches: string[][] = [];
-  for (const login of accounts.keys()) {
-    const last = batches.at(-1);
-    if (
-      !last ||
-      last.length === 16 ||
-      last.join(" ").length + login.length > 230
-    ) {
-      if (batches.length >= (area === "shanghai" ? 2 : 1)) break;
-      batches.push([login]);
-    } else last.push(login);
-  }
-  let incomplete = !!users.incomplete_results;
+  let incomplete = false;
   const rows: PublicWork[] = [];
   const streaming = new Map<string, PublicWork[]>();
-  const publish = () =>
-    preview([...rows, ...Array.from(streaming.values()).flat()]);
-  // Keep the number of anonymous search requests bounded, even for common terms.
-  const outcomes = await Promise.allSettled(
-    batches.map(async (logins) => {
-      const q =
-        "is:pr is:merged org:vllm-project org:sgl-project repo:InternLM/lmdeploy " +
-        logins.map((v) => "author:" + v).join(" ");
-      function validated(items: unknown[]) {
-        const subset: PublicWork[] = [];
-        for (const work of contributions(items)) {
-          const login = work.authors[0].toLowerCase();
-          if (
-            !work.accountId ||
-            !logins.includes(login) ||
-            accounts.get(login) !== work.accountId
+  const publish = () => {
+    if (signal.aborted) return;
+    // A later index chunk or a retry may contradict an earlier account ID.
+    preview(
+      [...rows, ...Array.from(streaming.values()).flat()].filter(
+        (w) => accounts.get(w.authors[0].toLowerCase()) === w.accountId,
+      ),
+    );
+  };
+  async function checkBatch(logins: string[]) {
+    const q =
+      "is:pr is:merged org:vllm-project org:sgl-project repo:InternLM/lmdeploy " +
+      logins.map((v) => "author:" + v).join(" ");
+    function validated(items: unknown[]) {
+      const subset: PublicWork[] = [];
+      for (const work of contributions(items)) {
+        const login = work.authors[0].toLowerCase();
+        if (
+          !work.accountId ||
+          !logins.includes(login) ||
+          accounts.get(login) !== work.accountId
+        )
+          continue;
+        if (
+          !/^https:\/\/github\.com\/(?:(?:vllm-project|sgl-project)\/[\w.-]+|internlm\/lmdeploy)\/pull\/\d+$/i.test(
+            work.source,
           )
-            continue;
-          if (
-            !/^https:\/\/github\.com\/(?:(?:vllm-project|sgl-project)\/[\w.-]+|internlm\/lmdeploy)\/pull\/\d+$/i.test(
-              work.source,
-            )
-          )
-            continue;
-          subset.push({ ...work, area });
-        }
-
-        return subset;
+        )
+          continue;
+        subset.push({ ...work, area });
       }
-      const result = await search("issues", q, 75, (items) => {
-        const partial = validated(items);
-        if (!partial.length || signal.aborted) return false;
-        streaming.set(q, partial);
+
+      return subset;
+    }
+    // A valid author is not enough. Wait for the same technical evidence
+    // as the final ranking, even if the response starts with docs or CI.
+    const seen = new Set<number>();
+    const result = await search("issues", q, 75, (items) => {
+      if (signal.aborted) return true;
+      const partial = validated(items);
+      const before = seen.size;
+      for (const person of regionalProspects(partial, ""))
+        seen.add(person.hits[0].work.accountId!);
+      if (seen.size > before) {
+        streaming.set(q, [...(streaming.get(q) || []), ...partial]);
         publish();
-        return true;
-      });
-      incomplete ||= !!result.incomplete_results;
-      if (signal.aborted) return;
-      const joined = new Map(
-        [...(streaming.get(q) || []), ...validated(result.items)].map(
-          (item) => [item.source, item],
-        ),
-      );
-      streaming.delete(q);
-      rows.push(...joined.values());
-      publish();
-    }),
-  );
-  if (incomplete || outcomes.some((o) => o.status === "rejected"))
+      }
+      return seen.size >= 3;
+    });
+    incomplete ||= !!result.incomplete_results;
+    if (signal.aborted) return;
+    const joined = new Map(
+      [...(streaming.get(q) || []), ...validated(result.items)].map((item) => [
+        item.source,
+        item,
+      ]),
+    );
+    streaming.delete(q);
+    rows.push(...joined.values());
+    publish();
+  }
+
+  // Start checking the first 16 Shanghai accounts while the second half
+  // of the index is still in flight. Keep the original request budget.
+  const jobs: Promise<void>[] = [];
+  let batch: string[] = [];
+  const limit = area === "shanghai" ? 2 : 1;
+  function flush() {
+    if (!batch.length || signal.aborted || jobs.length >= limit) return;
+    jobs.push(
+      checkBatch(batch).catch(() => {
+        incomplete = true;
+      }),
+    );
+    batch = [];
+  }
+  function collect(items: any[]) {
+    for (const user of items) {
+      if (
+        user?.type !== "User" ||
+        typeof user.login !== "string" ||
+        !loginPattern.test(user.login) ||
+        !Number.isSafeInteger(user.id) ||
+        user.id <= 0
+      )
+        continue;
+      const login = user.login.toLowerCase();
+      if (accounts.has(login)) {
+        if (accounts.get(login) !== user.id) {
+          accounts.set(login, 0);
+          incomplete = true;
+        }
+        continue;
+      }
+      if (batch.length === 16 || batch.join(" ").length + login.length > 230)
+        flush();
+      if (jobs.length >= limit) break;
+      accounts.set(login, user.id);
+      batch.push(login);
+    }
+  }
+  try {
+    const users = await search(
+      "users",
+      regionalTerms + " " + cities,
+      limit * 16,
+      area === "shanghai"
+        ? (items) => {
+            collect(items);
+            if (batch.length === 16) flush();
+            return jobs.length > 0;
+          }
+        : undefined,
+    );
+    incomplete ||= !!users.incomplete_results;
+    if (localReady && users.items.length)
+      await Promise.race([
+        localReady,
+        new Promise<void>((resolve) => setTimeout(resolve, 400)),
+      ]);
+    collect(users.items);
+    flush();
+  } catch (error) {
+    if (!jobs.length) throw error;
+    incomplete = true;
+  }
+  await Promise.all(jobs);
+  if (incomplete) {
+    publish();
     throw Error("partial");
+  }
+  if (!signal.aborted && !reduced && regionalProspects(rows, "").length)
+    recent.set(area, { until: performance.now() + 60000, rows });
   return rows;
 }

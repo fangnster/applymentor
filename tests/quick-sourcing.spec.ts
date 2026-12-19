@@ -233,7 +233,7 @@ test("public checks are opt-in, scoped to the PR, and saved locally with links",
   await expect(p.locator(".pc-sheet")).toContainText("到岗待确认");
   await expect(p.locator(".pc-sheet")).toContainText("Inference Lab");
   await p.locator(".pc-more").click();
-  await p.locator(".pc-hist summary").click();
+  await p.locator(".pc-hist:not(.pc-compare) > summary").click();
   await expect(p.locator(".pc-work")).toHaveCount(1);
   await expect(p.locator(".pc-work")).toContainText("Optimize prefill");
   await p.locator(".qs-person > button").click();
@@ -555,4 +555,108 @@ test("rate-limited profile import requires matching account ID and excludes hidd
   await expect(
     p.locator('.pc a[href^="https://www.linkedin.com/"]'),
   ).toHaveCount(1);
+});
+
+test("Shanghai streams verified matches before the index and PR pages finish", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() => {
+    const original = window.fetch;
+    const users = Array.from({ length: 17 }, (_, i) => ({
+      login: "dev-" + i,
+      type: "User",
+      id: i + 1,
+    }));
+    const change = (i: number, title: string, index: number) => ({
+      title,
+      user: users[index],
+      html_url: "https://github.com/vllm-project/vllm/pull/" + i,
+      pull_request: { merged_at: "2026-01-01T00:00:00Z" },
+    });
+    const state = window as any;
+    state.queries = [];
+    function stream(name: string, records: unknown[]) {
+      const enc = new TextEncoder();
+      return new Response(
+        new ReadableStream({
+          start(c) {
+            const send = (s: string) => c.enqueue(enc.encode(s));
+            send('{"items":[' + JSON.stringify(records).slice(1, -1));
+            state[name] = (row: unknown, end: boolean) => {
+              send("," + JSON.stringify(row));
+              if (end) {
+                send("]}");
+                c.close();
+              }
+            };
+          },
+        }),
+      );
+    }
+    window.fetch = async (input, init) => {
+      const url = new URL(String(input), location.href);
+      if (url.host !== "api.github.com") return original(input, init);
+      const q = url.searchParams.get("q") || "";
+      state.queries.push(q);
+      if (url.pathname === "/search/users")
+        return q.includes("location:Shanghai")
+          ? stream("indexTail", users.slice(0, 16))
+          : Response.json({ items: [] });
+      if (url.href === "https://api.github.com/users/dev-0")
+        return Response.json({
+          ...users[0],
+          location: "Shanghai",
+          html_url: "https://github.com/dev-0",
+          blog: "https://www.linkedin.com/in/demo-qa/",
+        });
+      if (url.pathname.endsWith("social_accounts")) return Response.json([]);
+      if (q.includes("author:dev-16"))
+        return Response.json({ items: [change(6, "Triton kernel", 16)] });
+      const response = stream("pullTail", [
+        { ...change(1, "[Docs] KV cache", 0), body: "x".repeat(150000) },
+        { ...change(2, "FP8 attention", 0), user: { ...users[0], id: 100 } },
+        { ...change(3, "KV cache", 0), pull_request: { merged_at: null } },
+        change(4, "KV cache", 16),
+      ]);
+      state.nextHit = () =>
+        state.pullTail(change(5, "Triton kernel", 0), false);
+      state.finish = () => {
+        state.indexTail(users[16], true);
+        state.pullTail(change(7, "[Perf] KV cache throughput", 0), true);
+      };
+      return response;
+    };
+  });
+  await p.goto("./?lang=zh#/web-recruit");
+  await p.locator("#qs-role").fill(role);
+  await p.locator(".qs-input button").click();
+  await p.waitForFunction(() => !!(window as any).nextHit);
+  const cards = p.locator(".qs-person");
+  await expect(cards).toHaveCount(0);
+  await p.evaluate(() => (window as any).nextHit());
+  await expect(cards).toHaveCount(1);
+  await expect(cards.locator(".qs-source")).toHaveAttribute("href", /pull\/5$/);
+  await expect(p.locator(".qs-input button")).toBeDisabled();
+  await cards.locator(".pc-read").click();
+  await expect(cards.locator(".qs-region")).toContainText("可先询问");
+  await cards.locator(":scope > button").click();
+  await expect(p.locator(".qs-saved")).toHaveCount(1);
+  await p.evaluate(() => (window as any).finish());
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first().locator(".qs-region")).toContainText("可先询问");
+  await expect(cards.first().locator(".qs-source").first()).toHaveAttribute(
+    "href",
+    /pull\/7$/,
+  );
+  await expect(p.locator(".qs-saved")).toHaveCount(1);
+  await expect(cards.locator(".qs-source")).toHaveCount(3);
+  const pulls = () =>
+    p.evaluate(() =>
+      (window as any).queries.filter((q: string) => q.includes("is:pr")),
+    );
+  expect(await pulls()).toHaveLength(2);
+  await p.locator(".qs-input button").click();
+  await expect(p.locator(".qs-input button")).toBeEnabled();
+  await expect(cards).toHaveCount(2);
+  expect(await pulls()).toHaveLength(2);
 });

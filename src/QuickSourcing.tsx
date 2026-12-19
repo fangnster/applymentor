@@ -198,16 +198,31 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
         : Object.fromEntries(sources.map((k) => [k, pending()])),
     );
 
+    // Fetch both small account indexes immediately, but give Shanghai
+    // first use of the connection for the much larger pull request bodies.
+    let release: () => void;
+    const localReady =
+      regional && !retry
+        ? new Promise<void>((resolve) => {
+            release = resolve;
+          })
+        : undefined;
     for (const source of sources) {
       function show(items: PublicWork[], state: Result["state"]) {
         if (controller.signal.aborted) return;
+        if (source === "shanghai" && localReady) release();
         report(rank(items).flatMap((p) => p.hits.map((h) => h.work)));
         setBatch((old) => old && { ...old, [source]: { items, state } });
       }
       const partial = (items: PublicWork[]) => show(items, "loading");
       const request =
         source === "nearby" || source === "shanghai"
-          ? regionalWorks(source, controller.signal, partial)
+          ? regionalWorks(
+              source,
+              controller.signal,
+              partial,
+              source === "nearby" ? localReady : undefined,
+            )
           : searchPublic(
               source,
               source === "pr" ? plan.query : plan.paper,
@@ -218,6 +233,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
       request
         .then((items) => show(items, "done"))
         .catch(() => {
+          if (source === "shanghai" && localReady) release();
           if (!controller.signal.aborted)
             setBatch(
               (old) =>
@@ -750,7 +766,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
                   )}
                   {person.code && (
                     <ProfileCheck
-                      key={work.source}
+                      key={regional ? work.accountId : work.source}
                       login={name}
                       source={work.source}
                       accountId={work.accountId}

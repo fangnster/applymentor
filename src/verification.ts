@@ -61,9 +61,9 @@ export function fileKind(file: string) {
 }
 const aiSignal =
   /(?:co-authored-by:\s*(?:claude|copilot|codex|gemini|chatgpt)\b|\bai assistance was used\b|\b(?:generated|assisted) (?:by|with) (?:claude|copilot|codex|gemini|chatgpt)\b)/i;
-// GitHub can send large PR bodies across several chunks. Only preview a
-// syntactically complete prefix of the top-level items array. The caller
-// still needs the complete response for its cache.
+// GitHub can send large PR bodies across several chunks. Only preview
+// complete new records from the top-level items array. A true return stops
+// previews, but the caller always gets the full response for final ranking.
 async function readSearch(r: Response, preview: (items: unknown[]) => boolean) {
   const reader = r.body!.getReader();
   const decoder = new TextDecoder();
@@ -71,13 +71,16 @@ async function readSearch(r: Response, preview: (items: unknown[]) => boolean) {
     depth = 0,
     quoted = false,
     escaped = false,
-    shown = false;
+    shown = false,
+    parsed = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) return JSON.parse(text + decoder.decode());
     const start = text.length;
     text += decoder.decode(value, { stream: true });
-    if (shown || text.length > 128 * 1024) continue;
+    // The first relevant change can be buried behind long PR bodies.
+    // Decode each complete record only once while waiting for a useful hit.
+    if (shown || start > 2 * 1024 * 1024) continue;
     let boundary = 0;
     for (let i = start; i < text.length; i++) {
       const ch = text[i];
@@ -91,13 +94,21 @@ async function readSearch(r: Response, preview: (items: unknown[]) => boolean) {
       }
     }
     if (boundary && depth > 0) {
-      let prefix;
+      let items: unknown[];
       try {
-        prefix = JSON.parse(text.slice(0, boundary) + "]}");
+        if (!parsed) {
+          const prefix = JSON.parse(text.slice(0, boundary) + "]}");
+          if (!Array.isArray(prefix.items)) continue;
+          items = prefix.items;
+        } else {
+          const tail = text.slice(parsed, boundary).replace(/^\s*,/, "");
+          items = JSON.parse("[" + tail + "]");
+        }
       } catch {
         continue;
       }
-      if (Array.isArray(prefix.items)) shown = preview(prefix.items);
+      parsed = boundary;
+      shown = preview(items);
     }
   }
 }
@@ -105,9 +116,10 @@ export async function publicJSON(
   url: string,
   signal?: AbortSignal,
   preview?: (items: unknown[]) => boolean,
+  priority: RequestPriority = "high",
 ) {
   const r = await fetch(url, {
-    priority: "high",
+    priority,
     credentials: "omit",
     referrerPolicy: "no-referrer",
     redirect: "error",
