@@ -2526,6 +2526,7 @@ test("Citi limit is visible without blocking other real-time employer results",a
       return r.fulfill({headers:{"cache-control":"no-store"},body:[
         {source:"ccb",readAt,status:"ok",rows:[{id:"CR/XXX",title:"Credit Analyst"}]},
         {source:"citi",readAt,status:"limit",rows:[]},
+        {source:"citijobs",readAt,status:"ok",rows:[{title:"Senior Credit Analyst",id:"/job/kowloon/credit/287/123"}]},
       ].map(b=>JSON.stringify(b)+"\n").join("")});
     }
     if(u.pathname==="/v1/board-jobs"||u.pathname.endsWith("employer-jobs.json"))return r.fulfill({json:{jobs:[]}});
@@ -2534,7 +2535,11 @@ test("Citi limit is visible without blocking other real-time employer results",a
   await p.goto(mirror+"/?lang=zh#/web-seeker");
   await p.getByLabel("职位关键词").fill("香港信用分析师");
   await button(p,"联网搜职位").click();
-  await expect(p.locator("[data-direct-at]")).toHaveCount(1);
+  await expect(p.locator("[data-direct-at]")).toHaveCount(2);
+  await expect(p.locator('[data-direct-at] a[href="https://jobs.citi.com/job/kowloon/credit/287/123"]')).toHaveCount(1);
   await expect(p.getByText("花旗限流。",{exact:false})).toBeVisible();
   await expect(p.getByRole("link",{name:"去花旗香港官网核对"})).toHaveAttribute("href",/^https:\/\/jobs\.citi\.com\/location\/hong-kong-jobs\//);
+  // Give late module fetches a chance to finish before the request context closes.
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await p.unrouteAll({behavior:"wait"});
 });

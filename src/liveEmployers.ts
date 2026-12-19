@@ -4,7 +4,7 @@ import type { Hit, SearchResult } from "./jobSearch";
 import { hosted } from "./usage";
 
 const bosch = "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings";
-const bankFeed = "https://applymentor-web.pages.dev/v1/hk-openings";
+export const bankFeed = "https://applymentor-web.pages.dev/v1/hk-openings";
 
 // Fixed board identifiers, public city names and curated topics only.
 // No saved records, user-provided strings, keys or credentials leave this module.
@@ -20,6 +20,7 @@ export async function readEmployers(
 
   async function read(url: string, body?: object) {
     const r = await fetch(url, {
+      priority: url === bankFeed ? "high" : "auto",
       cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal,
       ...(body ? { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) } : {}),
     });
@@ -42,7 +43,7 @@ export async function readEmployers(
       const company = employerName(url);
       if (!company) continue;
       seen.add(url);
-      hits.push({title, company, url, city: hk ? "Hong Kong" : market!.cn, directAt,
+      hits.push({title, company, url, older: row.older === true, city: hk ? "Hong Kong" : market!.cn, directAt,
         indexed: new Date(directAt).toISOString().slice(0,10), related:false,
         ageMinutes:null, topic:detectTopic(title), summary:"", english:""});
     }

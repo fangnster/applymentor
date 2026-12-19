@@ -85,7 +85,7 @@ test("fixed employer routes require a Hong Kong office, not a keyword or oversea
 test("Citi retries only transient failures, never a throttle, access denial or Retry-After",async t=>{
   let calls,code;
   t.mock.method(globalThis,"fetch",async url=>{
-    if(!url.includes("citi."))return new Response(null,{status:403});
+    if(!url.includes("citi.wd5."))return new Response(null,{status:403});
     if(++calls===1)return new Response(null,{status:code,headers:code===503?{"retry-after":"300"}:{}});
     return Response.json({jobPostings:[]});
   });
@@ -94,4 +94,15 @@ test("Citi retries only transient failures, never a throttle, access denial or R
     assert.equal((await batches()).citi.status,status);
     assert.equal(calls,n);
   }
+});
+
+test("Citi Careers independently checks Hong Kong cards if Workday is unavailable",async t=>{
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(!url.startsWith("https://jobs.citi.com/search-jobs/results?"))return new Response(null,{status:429});
+    return Response.json({results:["Hong Kong SAR","Singapore"].map((city,i)=>
+      '<a class="sr-job-item__link" href="/job/kowloon/credit-analyst/287/'+i+'" data-job-id="'+i+'"> Officer, Credit Analyst </a><span class="sr-job-location">'+city+'</span>').join("")});
+  });
+  const events=await batches();
+  assert.equal(events.citi.status,"limit");
+  assert.deepEqual(events.citijobs.rows,[{id:"/job/kowloon/credit-analyst/287/0",title:"Officer, Credit Analyst"}]);
 });

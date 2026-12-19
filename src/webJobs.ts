@@ -140,6 +140,7 @@ export const hosts: Record<string,string> = {
   "job.xiaohongshu.com": "Xiaohongshu 小红书",
   "jobs.mihoyo.com": "miHoYo 米哈游",
   "citi.wd5.myworkdayjobs.com": "Citi",
+  "jobs.citi.com": "Citi",
   "htsc.wd102.myworkdayjobs.com": "Huatai 华泰",
   "mizuhogroup.wd102.myworkdayjobs.com": "Mizuho 瑞穗",
   "troweprice.wd5.myworkdayjobs.com": "T. Rowe Price 普信",
@@ -168,8 +169,10 @@ const hkSites: Record<string, string> = {
   smithweb:"wd108.myworkdayjobs.com/en-US/SMITH2",
   spgi:"wd5.myworkdayjobs.com/en-US/SPGI_Careers",
 };
+const citiJob = /^\/job\/(?:hong-kong|kowloon)\/[a-z0-9-]+\/287\/\d+$/;
 const moodysJob = /^\/en\/job\/hong-kong-sar\/[a-z0-9-]+\/49841\/\d+$/;
 export function hkOpening(source: string, id: string) {
+  if (source === "citijobs" && citiJob.test(id)) return "https://jobs.citi.com"+id;
   if (source === "moodys" && moodysJob.test(id)) return "https://careers.moodys.com"+id;
   if (typeof source !== "string" || !Object.hasOwn(hkSites,source) || id.length > 360 ||
       !/^\/job\/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?\/[\w.,&()+-]+_[\w-]*$/i.test(id) ||
@@ -177,6 +180,7 @@ export function hkOpening(source: string, id: string) {
   return "https://"+source+"."+hkSites[source]+id;
 }
 const employerPaths: Record<string, RegExp> = {
+  "jobs.citi.com": citiJob,
   "careers.moodys.com": moodysJob,
   "jobs.smartrecruiters.com": /^\/BoschGroup\/\d{15}$/,
   "nio.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,

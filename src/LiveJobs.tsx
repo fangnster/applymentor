@@ -1,5 +1,6 @@
 import { rememberFocus, detectTopic } from "./roleFocus";
-import { startSearch, fromSearch } from "./usage";
+import { bankFeed } from "./liveEmployers";
+import { hosted, startSearch, fromSearch } from "./usage";
 import { refreshBoardIndex } from "./boardIndex";
 import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
@@ -114,19 +115,19 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   // A connection hint on search intent sends no terms, cookies or request body.
   function warmIndex() {
-    if (
-      site === custom ||
-      site === employer ||
-      !navigator.onLine ||
-      document.querySelector("link[data-job-index]")
-    )
-      return;
-    const link = document.createElement("link");
-    link.rel = "preconnect";
-    link.href = new URL(indexUrl).origin;
-    link.crossOrigin = "anonymous";
-    link.dataset.jobIndex = "1";
-    document.head.appendChild(link);
+    if (site === custom || site === employer || !navigator.onLine) return;
+    const urls = [indexUrl];
+    if (!site && hosted && backups && inHK(city)) urls.push(bankFeed);
+    for (const url of urls) {
+      const host = new URL(url).origin;
+      if (document.querySelector('link[data-job-index="'+host+'"]')) continue;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = host;
+      link.crossOrigin = "anonymous";
+      link.dataset.jobIndex = host;
+      document.head.appendChild(link);
+    }
   }
   function preset(title: string, place: string) {
     reset();
@@ -491,6 +492,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         className="ws-search ws-live"
         onSubmit={submit}
         onFocus={warmIndex}
+        onKeyUp={warmIndex}
       >
         <div className="ws-query">
           <label>
@@ -1120,7 +1122,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     )}
                     <div className="ws-row">
                       <span className="ws-tag">{label(boardName(j))}</span>
-                      <small>{j.posted ? t("Posted ", "发布于 ") + j.posted : ageLabel(j, t)}</small>
+                      <small>{j.posted ? t("Posted ", "发布于 ") + j.posted : j.older ? t("Posted 30+ days ago", "发布已满 30 天") : ageLabel(j, t)}</small>
                     </div>
                     <h3>{j.title}</h3>
                     {duplicate(j, i) && (

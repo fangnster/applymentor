@@ -73,7 +73,23 @@ async function workday([tenant, dc, site, searchText, facet], signal) {
     // Never infer an office from the job title or the employer's headquarters.
     if (!/\bHong\s+Kong\b|,\s*HK$/i.test(city) && !(facet && /^\d+ Locations$/i.test(city))) continue;
     if (tenant === "citi" && !/_\d+(?:-\d+)?$/.test(id)) continue;
-    rows.push({ id, title });
+    rows.push({ id, title, ...(/30\+ Days Ago/i.test(job.postedOn) ? {older:true} : {}) });
+  }
+  return rows;
+}
+
+// Independent, public Citi careers listing. Never retry a throttled Workday
+// endpoint. Keep both sources distinct so the client can report partial coverage.
+async function careers(signal) {
+  const url = "https://jobs.citi.com/search-jobs/results?ActiveFacetID=0&CurrentPage=1&RecordsPerPage=30&Distance=50&Keywords=credit%20analyst&Location=Hong%20Kong&Latitude=22.25&Longitude=114.16667175292969&ShowRadius=False&IsPagination=True&CustomFacetName=&FacetTerm=&FacetType=0&SearchResultsModuleName=Search%20Results&SearchType=1&LocationType=2&LocationPath=1819730&OrganizationIds=287&ResultsType=0&SortCriteria=5&sortDirection=1";
+  const data = JSON.parse(await read(url, signal));
+  const rows = [];
+  for (const card of data.results.split('class="sr-job-item__link"').slice(1,31)) {
+    const job = card.match(/^\s*href="(\/job\/(?:hong-kong|kowloon)\/[a-z0-9-]+\/287\/(\d+))" data-job-id="\2"[^>]*>([^<]{1,400})<\/a>/);
+    if (job && /sr-job-location">[^<]*Hong Kong SAR\s*<\/span>/.test(card)) {
+      const title = job[3].trim().replaceAll("&amp;", "&").replaceAll("&#x2013;", "–");
+      if (title && title.length <= 250) rows.push({ id:job[1], title });
+    }
   }
   return rows;
 }
@@ -111,7 +127,7 @@ export async function onRequest({request}) {
     return new Response(null,{status:403, headers});
   if (origin === mirror) headers["Access-Control-Allow-Origin"] = mirror;
   const cancel = new AbortController();
-  const signal = AbortSignal.any([cancel.signal, request.signal, AbortSignal.timeout(8000)]);
+  const signal = AbortSignal.any([cancel.signal, request.signal, AbortSignal.timeout(9000)]);
   const queue = [["ccb", asia], ...boards.map(board => [board[0], s => workday(board,s)]), ["moodys", ratings]];
   const stream = new ReadableStream({
     async start(controller) {
@@ -120,6 +136,8 @@ export async function onRequest({request}) {
       await Promise.allSettled(Array.from({length:5}, async () => {
         while (queue.length && !signal.aborted) {
           const result = await check(queue.shift(), signal);
+          if (result.source === "citi" && result.status !== "ok" && result.status !== "empty")
+            queue.unshift(["citijobs", careers]);
           if (!cancel.signal.aborted && !request.signal.aborted)
             controller.enqueue(encoder.encode(JSON.stringify(result)+"\n"));
         }

@@ -36,6 +36,7 @@ export type Hit = Listing & {
   // The request time for a direct ATS read is distinct from the date
   // supplied by an intermediary, which may predate this search.
   directAt?: number;
+  older?: boolean;
   acquiredAt?: number;
   boardCheckedAt?: number;
   boardUntil?: number;
