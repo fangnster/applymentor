@@ -262,3 +262,41 @@ test("bounded batches combine writes and validate every row before spending budg
   assert.equal((await call(a)).status, 204);
   assert.equal((await call(a)).status, 429);
 });
+
+test("fixed path increments coexist with old counters and reject invented paths atomically", async () => {
+  const { call, db } = setup();
+  const row = ["qa", "seeker", "result", "flow_other"];
+  for (const bad of [
+    ["qa", "home", "open", "flow_other"],
+    ["qa", "home", "save", "flow_home"],
+    ["qa", "seeker", "note_plan", 1, "flow_home"],
+    ["qa", "seeker", "star", "flow_other"],
+    [...row, "flow_home"],
+    ["qa", "seeker", "search", "flow_private"],
+    ["qa", "seeker", "save", "daily", "flow_home"],
+    ["qa", "seeker", "search", ["flow_home"]],
+  ])
+    assert.equal((await call([row, bad])).status, 400);
+  assert.equal(
+    (
+      await call([
+        ["qa", "home", "open", "github", "first", "flow_home"],
+        row,
+        ["qa", "recruit", "save", "daily", "flow_other"],
+        ["qa", "seeker", "save"],
+      ])
+    ).status,
+    204,
+  );
+  const totals = Object.fromEntries(
+    db
+      .prepare("SELECT metric,n FROM traffic WHERE mode='qa'")
+      .all()
+      .map((r) => [r.metric, r.n]),
+  );
+  assert.equal(totals.flow_home_open, 1);
+  assert.equal(totals.flow_other_result, 1);
+  assert.equal(totals.flow_other_save, 1);
+  assert.equal(totals.save_browser, 1);
+  assert.equal(totals._budget, 11);
+});

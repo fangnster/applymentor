@@ -96,6 +96,32 @@ def community(rows, days, mode="live"):
 <p>按公开卡片主分类归入岗位方向，不代表用户的实际职位。每榜至少 3 次阅读才列出，按阅读、复制、写入计划依次排序，最多 10 条。首屏推荐可能带来更多阅读，次数不等于人数。</p>"""
 
 
+def funnel(n, mode="live"):
+    def rate(value, base):
+        if value > base:
+            return "待核对"
+        return f"{value/base:.1%}" if base else "—"
+
+    def stage(value, base):
+        return f"{value} · {rate(value, base)}" if base is not None else str(value)
+
+    home = n("flow_home_open", "home", mode=mode)
+    data = []
+    for area, name in AREAS.items():
+        def counts(source):
+            return [n(f"flow_{source}_{step}", area, mode=mode)
+                    for step in ("open", "search", "result", "save")]
+        linked, direct = counts("home"), counts("other")
+        for via, path, base in [("首页进入", linked, home), ("直达等", direct, None),
+                                 ("全部入口", [a+b for a, b in zip(linked, direct)], None)]:
+            opened, searched, found, saved = path
+            data.append([name + " · " + via, stage(opened, base), stage(searched, opened),
+                         stage(found, searched), stage(saved, found),
+                         rate(saved, searched), rate(saved, base if base is not None else opened)])
+    return (f'<h3>顺序转化 · 近 7 天 · 共享首页 {home} 浏览器人次</h3>'
+            + table("工作台与来源 进入工作台 主动搜索 有新结果 收藏或入选 搜索→保存 起点→保存", data))
+
+
 def render(rows, now):
     days = [(now.date() - timedelta(days=i)).isoformat() for i in range(14)]
 
@@ -143,6 +169,9 @@ def render(rows, now):
 <p>正式统计　{days[6]} 至 {days[0]}（含今天）　·　仅含主动同意的访问</p>
 <section>{''.join(f'<article>{label}<b>{v:,}</b></article>' for label, v in cards)}</section>{empty}
 <p>今日正式计数预算 {spent:,} / 20,000（{spent/20000:.1%}） · {pressure}。达到 70% 或 85% 后客户端分级减少统计，数据可能不完整。此预算不代表平台账户总额度。</p>
+<h2>从访问到收藏职位或加入候选名单</h2>{funnel(n)}
+<p>每格显示浏览器人次和相对上一步的比例。首页进入以共享首页为起点，须从该页点击进入。直达等和全部入口以工作台为起点。两侧可能重叠，不能相加推算人数。</p>
+<p>仅含同意新增统计后、同站同浏览器在北京时间同一天按顺序完成的步骤。每侧按首次入口归类，每步最多一次。手动添加、旧缓存和后台刷新不算搜索转化。旧数据不回填。分母为零显示 —，倒挂标待核对。小样本、跨天和漏报可能影响判断。</p>
 <h2>猎头试用 · 每日去重</h2>{recruitment}
 <p>同一浏览器在同一站点每天每项只计一次，中英文合并。只看主动搜索和成功加入名单，两项独立计数，不能据此认定是同一批人。上线前未记录这两项。</p>
 <h2>两个工作台</h2>{breakdown("live")}
@@ -151,10 +180,10 @@ def render(rows, now):
 <h2>每日趋势</h2>{daily}
 <h2>首次访问后第七天回访</h2>
 <p>{days[13]} 至 {days[8]} 首访，观察至昨天　·　{retention}</p>
-<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}
+<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}{funnel(n,"qa")}
 <p>主站首页 {n("open","home","main",mode="qa")} 次 · 备用站首页 {n("open","home","backup",mode="qa")} 次 · 浏览器人次 {n("browser",mode="qa")}</p></details>
 <footer>同一浏览器在同一站点每天计一次，跨天或跨站会重复。首访以本机首次成功计数为准。来源取当天首次计数。清除存储、网络故障或拒绝统计会影响结果。<br>
-搜索和保存是操作次数，无法追踪个人转化。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
+除顺序转化与每日去重表外，搜索和保存均为操作次数。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
 
 
 def main():

@@ -38,3 +38,21 @@ def test_warning_counts_live_increments_only():
         doc = dashboard.render([counter(n), counter(700, "qa"), counter(n, metric="_budget")],
                                datetime(2026, 12, 10))
         assert f"{n:,} / 20,000" in doc and label in doc
+
+
+def test_ordered_conversion_has_shared_home_and_separate_denominators():
+    def row(area, event, n, mode="live", site="main"):
+        return dict(area=area, metric=event, n=n, mode=mode, site=site, day="2026-12-10")
+    rows = [row("home", "flow_home_open", 10), row("home", "open", 88),
+            row("seeker", "flow_home_open", 4), row("seeker", "flow_home_search", 3),
+            row("seeker", "flow_home_result", 2), row("seeker", "flow_home_save", 1),
+            row("seeker", "flow_other_open", 1, site="backup"), row("seeker", "save", 37),
+            row("seeker", "flow_home_save", 20, mode="qa"), row("recruit", "flow_other_save", 1)]
+    doc = BeautifulSoup(dashboard.render(rows, datetime(2026,12,10)), "html.parser")
+    title = doc.find("h3", string=lambda t: t and "共享首页 10 " in t)
+    data = [[c.text for c in tr.select("td")] for tr in title.find_next("table").select("tbody tr")]
+    assert data[0] == ["求职 · 首页进入", "4 · 40.0%", "3 · 75.0%", "2 · 66.7%",
+                       "1 · 50.0%", "33.3%", "10.0%"]
+    assert data[1][1:3] == ["1", "0 · 0.0%"]
+    assert data[2][-1] == "20.0%"
+    assert data[3][-2] == "—" and "待核对" in data[4][-1]

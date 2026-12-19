@@ -121,7 +121,12 @@ export async function onRequest({ request: r, env }) {
 }
 
 function increments(row) {
-  if (!Array.isArray(row) || ![3, 4, 5].includes(row.length)) return null;
+  if (!Array.isArray(row)) return null;
+  const flow = ["flow_home", "flow_other"].includes(row.at(-1))
+    ? row.at(-1)
+    : null;
+  if (flow) row = row.slice(0, -1);
+  if (![3, 4, 5].includes(row.length)) return null;
   const [mode, area, metric, source, kind] = row;
   const card = ["note_read", "note_copy", "note_source", "note_plan"].includes(
     metric,
@@ -168,6 +173,11 @@ function increments(row) {
       return null;
     entries.push(["site", "browser"], ["site", "src_" + source]);
     if (kind !== "again") entries.push(["site", kind]);
+  }
+  if (flow) {
+    if (metric !== "open" && !actions.includes(metric)) return null;
+    if (area === "home" && flow !== "flow_home") return null;
+    entries.push([area, flow + "_" + metric]);
   }
   return entries;
 }

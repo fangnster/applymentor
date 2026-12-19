@@ -16,7 +16,7 @@ import {
   Layers,
   X,
 } from "lucide-react";
-import { count, hosted } from "./usage";
+import { count, hosted, homeLink } from "./usage";
 import { channels } from "./Funding";
 import "./publicUI.css";
 
@@ -280,6 +280,10 @@ export function PublicHeader({
                 <a
                   key={key}
                   href={href(route)}
+                  onClick={(e) => {
+                    if (section === "home" && key !== "home")
+                      homeLink(key, e.nativeEvent);
+                  }}
                   target={target}
                   rel="noreferrer"
                 >
@@ -394,6 +398,9 @@ export function RoleHome({ t, zh, toggle }: Props) {
                   <a
                     className="btn primary"
                     href={hiring ? "#/web-recruit" : "#/web-seeker"}
+                    onClick={(e) =>
+                      homeLink(hiring ? "recruit" : "seeker", e.nativeEvent)
+                    }
                   >
                     {t("Try online", "在线体验")}
                     <ArrowRight />

@@ -102,9 +102,9 @@ test("no tracking without consent, withdrawal and seven-day local dedup", async 
   await expect(b(p, "同意统计")).toBeVisible();
   expect(errors).toEqual([]);
   expect(events).toEqual([
-    ["live", "home", "open", "direct", "first"],
+    ["live", "home", "open", "direct", "first", "flow_home"],
     ["live", "home", "open"],
-    ["live", "home", "open", "direct", "d7"],
+    ["live", "home", "open", "direct", "d7", "flow_home"],
   ]);
 });
 test("browser privacy signal takes precedence over opt-in", async ({
@@ -142,10 +142,22 @@ for (const [site, area] of [
       await expect.poll(() => events.length).toBe(5);
       expect(errors).toEqual([]);
       expect(events).toEqual([
-        ["qa", area, "open", "class", "first"],
-        ["qa", area, "search", ...(area === "recruit" ? ["daily"] : [])],
-        ["qa", area, "result"],
-        ["qa", area, "save", ...(area === "recruit" ? ["daily"] : [])],
+        ["qa", area, "open", "class", "first", "flow_other"],
+        [
+          "qa",
+          area,
+          "search",
+          ...(area === "recruit" ? ["daily"] : []),
+          "flow_other",
+        ],
+        ["qa", area, "result", "flow_other"],
+        [
+          "qa",
+          area,
+          "save",
+          ...(area === "recruit" ? ["daily"] : []),
+          "flow_other",
+        ],
         ["qa", area, "open"],
       ]);
     },
@@ -217,7 +229,15 @@ test("shared recruiter entries deduplicate actions per browser and Beijing day",
         .poll(() =>
           events.filter((e) => e[2] === action).map((e) => e.slice(3)),
         )
-        .toEqual([["daily"], [], ["daily"]].slice(0, i + 1));
+        .toEqual(
+          Array.from({ length: i + 1 }, (_, j) =>
+            j === 1
+              ? []
+              : action === "search"
+                ? ["daily", "flow_other"]
+                : ["daily"],
+          ),
+        );
     }
   }
   expect(events.every((e) => e[0] === "qa" && e[1] === "recruit")).toBe(true);
@@ -438,4 +458,115 @@ test("busy signal prioritizes searches and saves and high pressure expires at Be
   await p.reload();
   await expect.poll(() => batches.length).toBe(3);
   expect(batches[2]).toEqual(["open"]);
+});
+
+for (const [area, site] of [
+  ["seeker", main],
+  ["recruit", backup],
+]) {
+  test(
+    "homepage funnel checks ordered live saves and de-duplicates tabs for " +
+      area,
+    async ({ page: p, baseURL }) => {
+      const { events, errors } = await simulate(p, baseURL!, site);
+      await p.goto(site + "?lang=zh&am_test=1#/");
+      await b(p, "同意统计").click();
+      await p.locator('.am-choices a[href="#/web-' + area + '"]').click();
+      await searchAndSave(p, area);
+      await expect.poll(() => events.length).toBe(5);
+      expect(events.map((e) => [e[1], e[2], e.at(-1)])).toEqual([
+        ["home", "open", "flow_home"],
+        ...["open", "search", "result", "save"].map((m) => [
+          area,
+          m,
+          "flow_home",
+        ]),
+      ]);
+      const other = await p.context().newPage();
+      const second = await simulate(other, baseURL!, site);
+      await other.goto(site + "?lang=en&am_test=1#/web-" + area);
+      await expect.poll(() => second.events).toEqual([["qa", area, "open"]]);
+      await other.close();
+      expect(errors).toEqual([]);
+      await settings(p);
+      await b(p, "关闭统计").click();
+      expect(
+        await p.evaluate(() =>
+          localStorage.getItem("applymentor.usage.v1.qa.progress"),
+        ),
+      ).toBeNull();
+      await p.reload();
+      if (area === "seeker") await expect(b(p, "已收藏 · 打开")).toBeVisible();
+      else await expect(p.getByLabel("联系话术")).toBeVisible();
+    },
+  );
+}
+test("legacy opt-in may decline paths independently of community", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!);
+  await p.addInitScript(() => {
+    localStorage.setItem("applymentor.usage.v1", "yes");
+    localStorage.setItem("applymentor.usage.v1.notes", "yes");
+  });
+  await p.goto(main + "?lang=zh#/web-seeker");
+  await b(p, "仅保留原统计").click();
+  await searchAndSave(p, "seeker");
+  await expect.poll(() => events.length).toBe(4);
+  expect(JSON.stringify(events)).not.toContain("flow_");
+  expect(
+    await p.evaluate(() => [
+      localStorage.getItem("applymentor.usage.v1.progress"),
+      localStorage.getItem("applymentor.usage.v1.notes"),
+    ]),
+  ).toEqual([null, "yes"]);
+});
+
+test("repeated searches and a save from restored cache cannot inflate completion", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!);
+  await p.goto(main + "?lang=zh#/web-seeker");
+  await b(p, "同意统计").click();
+  await p.getByLabel("职位来源", { exact: true }).selectOption("Employer");
+  await b(p, "香港 · 信用分析师").click();
+  await p.getByLabel(/下次打开时更新企业直招结果/).uncheck();
+  for (let i = 0; i < 2; i++) {
+    await b(p, i ? "重新搜索" : "联网搜职位").click();
+    await expect
+      .poll(() => events.filter((e) => e[2] === "result").length)
+      .toBe(i + 1);
+  }
+  await p.reload();
+  await b(p, "收藏职位").first().click();
+  await expect
+    .poll(() => events.filter((e) => e[2] === "save"))
+    .toEqual([["live", "seeker", "save"]]);
+  expect(
+    events.filter((e) => e.at(-1) === "flow_other").map((e) => e[2]),
+  ).toEqual(["open", "search", "result"]);
+});
+test("simultaneous tabs share one first entry and a direct link never inherits a homepage", async ({
+  page: p,
+  baseURL,
+}) => {
+  const other = await p.context().newPage();
+  const a = await simulate(p, baseURL!),
+    b2 = await simulate(other, baseURL!);
+  await p.goto(main + "?lang=zh#/");
+  await b(p, "同意统计").click();
+  await expect.poll(() => a.events.length).toBe(1);
+  await Promise.all([
+    p.goto(main + "?lang=zh#/web-seeker"),
+    other.goto(main + "?lang=en#/web-seeker"),
+  ]);
+  await expect.poll(() => a.events.length + b2.events.length).toBe(3);
+  expect(
+    [...a.events, ...b2.events].filter(
+      (e) => e[1] === "seeker" && e.length > 3,
+    ),
+  ).toEqual([["live", "seeker", "open", "flow_other"]]);
+  await other.close();
 });

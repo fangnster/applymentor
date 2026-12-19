@@ -1,5 +1,5 @@
 import { ToolButton } from "./ToolEntry";
-import { count as usage } from "./usage";
+import { count as usage, startSearch, fromSearch } from "./usage";
 import { handles } from "./verification";
 import {
   webBase,
@@ -340,8 +340,7 @@ export function RecruitResearch({
     }
     background.current = refresh;
     if (web) {
-      let measured = refresh;
-      if (!refresh) usage("search", "recruit");
+      const found = refresh ? undefined : startSearch("recruit");
       const publicMethod = method;
       function storeResult(rows: Work[], partial: boolean) {
         const next = {
@@ -352,7 +351,7 @@ export function RecruitResearch({
           repo: method === "pr" ? repo.trim() : "",
           time: Date.now(),
           refresh: refreshEnabled.current,
-          rows,
+          rows: rows.map((row) => ({ ...row })),
         };
         if (rememberWorks(next)) {
           setCache(next);
@@ -392,15 +391,13 @@ export function RecruitResearch({
                 ? undefined
                 : (rows) => {
                     if (controller.signal.aborted || fresh.length) return;
+                    found?.(rows.filter((r) => !r.cachedAt));
                     early = rows;
                     W(rows);
                   },
             );
             if (controller.signal.aborted) return;
-            if (!measured && rows.length) {
-              measured = true;
-              usage("result", "recruit");
-            }
+            found?.(rows.filter((r) => !r.cachedAt));
             if (source === "pr" && early.length) {
               fresh.unshift(...rows);
               early = [];
@@ -646,7 +643,7 @@ export function RecruitResearch({
       })
     ) {
       reset();
-      if (web && !linked) usage("save", "recruit");
+      if (web && !linked) usage("save", "recruit", fromSearch(work));
       if (!contact) location.hash = base + "/lead/" + role.id + "/" + id;
     }
   }

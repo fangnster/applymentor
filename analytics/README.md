@@ -54,3 +54,11 @@ Existing workspace consent alone never enables community counts. Users can retai
 - The private report ranks up to ten topics and notes per perspective across both sites for seven days, with a minimum of three reads. Default ordering can affect rankings. QA is excluded. No past activity is reconstructed.
 
 The internal `_budget` row tracks the daily increment allowance for each site and mode in the same atomic statement. Omit it from manual totals. No schema migration, paid analytics service or background polling is needed.
+
+### Ordered conversion · 顺序转化
+
+Older choices do not authorize new counters. Opt in separately for daily steps, or keep the previous scope. The browser checks each side independently within a site and Beijing day. The first workspace entrance sets its group. A same-tab homepage link after a counted homepage open qualifies for the home group. Other entries, including bookmarks and unconfirmed referrals, have no homepage denominator. Both sides can share the same homepage visit. Count each step at most once, even on repeated searches. Only a new successful save of an object returned by a foreground search on that day completes the path. The object mark lives only in memory and disappears on reload. Manual additions, duplicates, old cache, background updates and snippets do not complete the path.
+
+Each qualifying event appends one fixed label to the existing batch. D1 adds one increment to the existing daily budget using the same statement. No separate call, table, visitor ID or new service. Use only `flow_home_open` in area `home` as the shared denominator. For area `seeker` or `recruit`, compare successive `flow_{home|other}_{open|search|result|save}` totals within one group. Sum the two groups before dividing for all workspace entries. Never join people or divide unrelated raw counts. Old versions do not backfill. Interrupted requests, missing storage, clock skew, browser privacy choices, open tabs crossing midnight without a new entry and browsers without cross-tab locks can skew totals.
+
+旧授权不自动扩展。每站按北京时间、浏览器和工作台，在本机保留最近一个统计日、首页是否打开、首次入口和最远一步。只有当日从首页同标签点击进入才归入首页组，其他入口单列。两侧独立，从本次主动搜索得到的新结果中成功新增收藏或入选才算完成。缓存、手动添加、重复保存、后台刷新不算。仅在原批次附固定标签，沿用现有同一条数据库语句、保留期与每日预算。按相同范围的逐步计数相除，勿与旧操作次数混算。跨日未重新进入、跨设备、撤回、网络和限流会影响统计。不识别个人，不回填。关闭统计会清除本站进度，不改动工作台内容。

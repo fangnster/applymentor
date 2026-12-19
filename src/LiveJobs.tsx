@@ -1,5 +1,5 @@
 import { rememberFocus, detectTopic } from "./roleFocus";
-import { count as usage } from "./usage";
+import { startSearch, fromSearch } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
 import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
@@ -42,7 +42,7 @@ import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
 type Props = {
   initialVisit: boolean;
   t: T;
-  onSave: (job: Listing) => void;
+  onSave: (job: Listing, linked: boolean) => void;
   isSaved: (job: Listing) => boolean;
 };
 // A timestamp only. Avoid re-spending a shared public quota on repeated
@@ -187,16 +187,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   async function submit(e?: React.FormEvent, more = false, refresh = false) {
     e?.preventDefault();
     if (busy) return;
-    let measured = more || refresh;
-    if (!measured) {
-      usage("search", "seeker");
+    const mark = more || refresh ? undefined : startSearch("seeker");
+    if (mark) {
       if (safeQuery(term, city)) rememberFocus("seeker", detectTopic(term));
     }
     function found(rows: Hit[]) {
-      if (!measured && rows.some((r) => !r.cachedAt && !r.snippet)) {
-        measured = true;
-        usage("result", "seeker");
-      }
+      mark?.(rows.filter((r) => !r.cachedAt && !r.snippet));
     }
     const repeat =
       !more &&
@@ -228,7 +224,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         site,
         time: Date.now(),
         partial,
-        result: { ...response, hits },
+        result: { ...response, hits: hits.map((hit) => ({ ...hit })) },
         refresh: refreshEnabled.current,
       };
       if (remember(latest)) setCache(latest);
@@ -413,18 +409,21 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   function save(hit: Hit) {
     const { title, company, city, url, summary, english, topic } = hit;
     choseView.current = true;
-    onSave({
-      title,
-      company,
-      city,
-      url,
-      summary: summary || (checkWorkLocation(url) ? locationHint : ""),
-      english,
-      topic,
-      fromSearch: !!url && site !== custom && boardName(hit) !== employer,
-      ...(hit.listUrl ? { listUrl: hit.listUrl } : {}),
-      ...(hit.snippet ? { snippet: true } : {}),
-    });
+    onSave(
+      {
+        title,
+        company,
+        city,
+        url,
+        summary: summary || (checkWorkLocation(url) ? locationHint : ""),
+        english,
+        topic,
+        fromSearch: !!url && site !== custom && boardName(hit) !== employer,
+        ...(hit.listUrl ? { listUrl: hit.listUrl } : {}),
+        ...(hit.snippet ? { snippet: true } : {}),
+      },
+      fromSearch(hit),
+    );
   }
   return (
     <>

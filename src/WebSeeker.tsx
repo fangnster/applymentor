@@ -355,7 +355,7 @@ export default function WebSeeker({
     choose(n);
     go("detail");
   }
-  function saveListing(j: Listing, stay = false) {
+  function saveListing(j: Listing, stay = false, linked = false) {
     const prev = existing(j);
     if (prev) {
       if (
@@ -404,7 +404,7 @@ export default function WebSeeker({
       answers: ["", "", ""],
     };
     if (persist({ ...data, jobs: [record, ...data.jobs] })) {
-      if (!offline) usage("save", "seeker");
+      if (!offline) usage("save", "seeker", linked);
       setStageFilter("");
       if (stay) return true;
       if (page === "add") setManual(blankListing());
@@ -889,7 +889,7 @@ export default function WebSeeker({
               }
               t={t}
               key={clearSearch}
-              onSave={(j) => saveListing(j, true)}
+              onSave={(j, linked) => saveListing(j, true, linked)}
               isSaved={(j) => !!existing(j)}
             />
           ) : (

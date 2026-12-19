@@ -1,6 +1,8 @@
 import React, { useState, useLayoutEffect } from "react";
 import {
   listen,
+  consumeHomeLink,
+  forgetFlow,
   connectNotes,
   type Area,
   type Action,
@@ -12,6 +14,20 @@ import "./usage.css";
 const qa = new URLSearchParams(location.search).get("am_test") === "1";
 const key = "applymentor.usage.v1" + (qa ? ".qa" : "");
 const notesKey = key + ".notes";
+const stepsKey = key + ".steps";
+const progressKey = key + ".progress";
+function stepChoice() {
+  try {
+    return localStorage.getItem(stepsKey);
+  } catch {
+    return "no";
+  }
+}
+function enabledDay() {
+  return choice() === "yes" && stepChoice() === "yes"
+    ? beijingDay()
+    : undefined;
+}
 function noteChoice() {
   try {
     return localStorage.getItem(notesKey);
@@ -74,7 +90,15 @@ function attribution() {
 const pending = new Set<AbortController>();
 // A bounded, memory-only buffer. Never replay actions or persist a payload.
 type EventRow = (string | number)[];
-type Item = { row: EventRow; done: (ok: boolean) => void };
+type Metric = Action | "open" | NoteMetric;
+type Item = {
+  area: Area;
+  metric: Metric;
+  extra: EventRow;
+  day: number;
+  flow: boolean;
+  viaHome: boolean;
+};
 const buffer: Item[] = [];
 let timer: number | undefined;
 const pauseKey = key + ".pause";
@@ -99,46 +123,155 @@ function pause(ms?: number) {
     /* keep the in-memory pause */
   }
 }
+let generation = 0;
 function stop() {
+  generation++;
+  forgetFlow();
   clearTimeout(timer);
   timer = undefined;
-  buffer.splice(0).forEach((item) => item.done(false));
+  buffer.length = 0;
   for (const c of pending) c.abort();
   until = 0;
   busyDay = -1;
 }
+const beijingDay = () => Math.floor((Date.now() + 28800000) / 86400000);
+type Progress = { day: number; home?: boolean } & Partial<
+  Record<
+    "recruit" | "seeker",
+    {
+      via: "flow_home" | "flow_other";
+      step: "open" | "search" | "result" | "save";
+    }
+  >
+>;
+function progress(day: number): Progress {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey) || "null");
+    if (saved?.day === day) return saved;
+  } catch {
+    /* fail closed on missing prerequisites */
+  }
+  return { day };
+}
+// Only the first ordered transition for each side can add a counter.
+// The first entrance fixes the source even if the user switches tabs later.
+function advance(state: Progress, { area, metric, viaHome }: Item) {
+  if (area === "home") {
+    if (state.home || metric !== "open") return;
+    state.home = true;
+    return "flow_home";
+  }
+  const at = state[area];
+  if (metric === "open" && !at) {
+    const via = viaHome && state.home === true ? "flow_home" : "flow_other";
+    state[area] = { via, step: "open" };
+    return via;
+  }
+  if (!at || (at.via !== "flow_home" && at.via !== "flow_other")) return;
+  if (
+    (metric === "search" && at.step === "open") ||
+    (metric === "result" && at.step === "search") ||
+    (metric === "save" && at.step === "result")
+  ) {
+    at.step = metric;
+    return at.via;
+  }
+}
 function post(
   area: Area,
-  metric: Action | "open" | NoteMetric,
-  extra: (string | number)[] = [],
-): Promise<boolean> {
-  if (choice() !== "yes" || paused()) return Promise.resolve(false);
+  metric: Metric,
+  extra: EventRow = [],
+  linked = false,
+  viaHome = false,
+) {
+  if (choice() !== "yes" || paused()) return;
   if (busyDay === beijingDay() && !["search", "save", "open"].includes(metric))
-    return Promise.resolve(false);
-  return new Promise((done) => {
-    buffer.push({ row: [qa ? "qa" : "live", area, metric, ...extra], done });
-    if (buffer.length >= 12 || document.hidden) flush();
-    else timer ??= window.setTimeout(flush, 900);
+    return;
+  buffer.push({
+    area,
+    metric,
+    extra,
+    day: beijingDay(),
+    flow: linked && enabledDay() !== undefined,
+    viaHome,
   });
+  if (buffer.length >= 12 || document.hidden) flush();
+  else timer ??= window.setTimeout(flush, 900);
 }
+
+// Decorate the existing batch under a same-origin lock. Never send dates,
+// local progress, item references or IDs. Commit only after the atomic upsert.
+let queue = Promise.resolve();
+let waiting = 0;
 function flush() {
   clearTimeout(timer);
   timer = undefined;
   const batch = buffer.splice(0);
-  if (!batch.length) return;
-  if (
-    choice() !== "yes" ||
-    paused() ||
-    pending.size >= 2 ||
-    (noteChoice() !== "yes" &&
-      batch.some(({ row }) => /^(note_|forum_)/.test(String(row[2]))))
-  ) {
-    batch.forEach((item) => item.done(false));
-    return;
+  if (!batch.length || waiting >= 2) return;
+  const version = generation;
+  async function run() {
+    if (version !== generation || choice() !== "yes" || paused()) return;
+    const day = beijingDay();
+    const steps = enabledDay() === day ? progress(day) : undefined;
+    const writes = new Map<string, string>();
+    const rows: EventRow[] = [];
+    for (const item of batch) {
+      const { area, metric, extra } = item;
+      if (item.day !== day) continue;
+      if (/^(note_|forum_)/.test(metric) && noteChoice() !== "yes") continue;
+      const row: EventRow = [qa ? "qa" : "live", area, metric, ...extra];
+      if (metric === "open" && !writes.has(dateKey)) {
+        const [first, last] = (localStorage.getItem(dateKey) || "")
+          .split(",")
+          .map(Number);
+        if (last !== day) {
+          row.push(
+            attribution(),
+            !first ? "first" : day - first === 7 ? "d7" : "again",
+          );
+          writes.set(dateKey, [first || day, day].join(","));
+        }
+      }
+      if (area === "recruit" && (metric === "search" || metric === "save")) {
+        const marker = key + "." + metric;
+        if (
+          !writes.has(marker) &&
+          localStorage.getItem(marker) !== String(day)
+        ) {
+          row.push("daily");
+          writes.set(marker, String(day));
+        }
+      }
+      const flag = steps && item.flow && advance(steps, item);
+      if (flag) {
+        row.push(flag);
+        writes.set(progressKey, JSON.stringify(steps));
+      }
+      rows.push(row);
+    }
+    if (
+      !rows.length ||
+      !(await transmit(rows)) ||
+      version !== generation ||
+      choice() !== "yes" ||
+      day !== beijingDay()
+    )
+      return;
+    for (const [k, v] of writes)
+      if (k !== progressKey || enabledDay() === day) localStorage.setItem(k, v);
   }
-  void transmit(batch.map((item) => item.row)).then((ok) =>
-    batch.forEach((item) => item.done(ok)),
-  );
+  waiting++;
+  const task = navigator.locks
+    ? navigator.locks.request(key, run)
+    : queue.then(run);
+  queue = task
+    .then(
+      () => {},
+      () => {},
+    )
+    .finally(() => {
+      waiting--;
+    });
 }
 window.addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => {
@@ -176,46 +309,8 @@ async function transmit(rows: EventRow[]) {
     pending.delete(c);
   }
 }
-// Only the date of each first action stays here. No browser identifier is sent.
-const beijingDay = () => Math.floor((Date.now() + 28800000) / 86400000);
-let queue = Promise.resolve();
-function measured(area: Area, action: Action) {
-  if (choice() !== "yes") return;
-  if (area !== "recruit" || (action !== "search" && action !== "save")) {
-    void post(area, action);
-    return;
-  }
-  const marker = key + "." + action;
-  async function run() {
-    if (choice() !== "yes") return;
-    const day = String(beijingDay());
-    const first = localStorage.getItem(marker) !== day;
-    if (
-      (await post(area, action, first ? ["daily"] : [])) &&
-      first &&
-      choice() === "yes"
-    )
-      localStorage.setItem(marker, day);
-  }
-  if (navigator.locks)
-    void navigator.locks.request(marker, run).catch(() => {});
-  else queue = queue.then(run).catch(() => {});
-}
 function opened(area: Area) {
-  if (choice() !== "yes") return;
-  async function run() {
-    if (choice() !== "yes") return;
-    const day = beijingDay();
-    const [first, last] = (localStorage.getItem(dateKey) || "")
-      .split(",")
-      .map(Number);
-    if (last === day) return post(area, "open");
-    const kind = !first ? "first" : day - first === 7 ? "d7" : "again";
-    if ((await post(area, "open", [attribution(), kind])) && choice() === "yes")
-      localStorage.setItem(dateKey, [first || day, day].join(","));
-  }
-  // Serialize two tabs opening on the same day without a persistent identifier.
-  (navigator.locks ? navigator.locks.request(key, run) : run()).catch(() => {});
+  post(area, "open", [], true, consumeHomeLink(area));
 }
 export default function UsagePanel({
   area,
@@ -227,24 +322,27 @@ export default function UsagePanel({
   const t = (en: string, cn: string) => (zh ? cn : en);
   const [state, set] = useState(choice);
   const [notes, setNotes] = useState(noteChoice);
+  const [steps, setSteps] = useState(stepChoice);
   const [editing, edit] = useState(false);
   const [error, fail] = useState(false);
   useLayoutEffect(() => {
-    if (area !== "community") opened(area);
     function update() {
       set(choice());
       setNotes(noteChoice());
+      setSteps(stepChoice());
+      if (stepChoice() !== "yes") forgetFlow();
       if (choice() !== "yes") stop();
     }
-    const remove = listen((action, scope) => {
+    const remove = listen((action, scope, linked) => {
       if (action === "settings") {
         update();
         edit(true);
         return;
       }
       if (area !== "community" && (!scope || area === scope))
-        measured(area, action);
-    });
+        post(area, action, [], linked);
+    }, enabledDay);
+    if (area !== "community" && stepChoice() !== null) opened(area);
     window.addEventListener("storage", update);
     return () => {
       remove();
@@ -259,8 +357,9 @@ export default function UsagePanel({
     });
   }, [area, state, notes]);
   // Older consent covered workspace actions only. Allow users to keep that scope.
+  const inForum = area === "community";
   const extend =
-    area === "community" && state === "yes" && notes === null && !editing;
+    state === "yes" && (inForum ? notes : steps) === null && !editing;
   function decide(allow: boolean) {
     try {
       if (allow && blocked()) {
@@ -269,16 +368,21 @@ export default function UsagePanel({
       }
       const was = choice();
       if (!extend) localStorage.setItem(key, allow ? "yes" : "no");
-      localStorage.setItem(notesKey, allow ? "yes" : "no");
+      const all = was !== "yes" || (!extend && !allow);
+      if (all || inForum) localStorage.setItem(notesKey, allow ? "yes" : "no");
+      if (all || !inForum) localStorage.setItem(stepsKey, allow ? "yes" : "no");
+      setSteps(stepChoice());
       setNotes(noteChoice());
       if (!allow && !extend) {
         stop();
+        localStorage.removeItem(progressKey);
         localStorage.removeItem(pauseKey);
         localStorage.removeItem(dateKey);
         localStorage.removeItem(key + ".search");
         localStorage.removeItem(key + ".save");
       }
-      if (allow && was !== "yes" && area !== "community") opened(area);
+      if (!inForum && choice() === "yes" && (was !== "yes" || steps === null))
+        opened(area);
       fail(false);
       set(choice());
       edit(false);
@@ -303,17 +407,22 @@ export default function UsagePanel({
                 "Blocked by browser privacy or storage settings.",
                 "浏览器隐私或存储设置已阻止统计。",
               )
-            : t(
-                "Count visits, workspace actions and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
-                "统计访问和工作台操作，按求职或猎头视角、公开卡号统计经验阅读与分享。反馈仅计提交成功次数，不传搜索词、简历或反馈内容。",
-              )}
+            : !inForum && state === "yes" && steps !== "yes"
+              ? t(
+                  "Also count daily steps from entry to search, results and saving? This browser checks the order locally. Only fixed count labels are sent. You can keep your earlier settings.",
+                  "是否增加每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，仅发送固定计数标签。可保留原设置。",
+                )
+              : t(
+                  "Count visits, workspace actions, daily steps checked on this device and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
+                  "统计访问、工作台操作及本机判断的每日转化步骤，按求职或猎头视角、公开卡号统计经验阅读与分享。反馈仅计提交成功次数，不传搜索词、简历或反馈内容。",
+                )}
         </span>
         <details>
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "For daily steps this site stores only today’s entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "每日转化在本站本机仅记当天两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>
@@ -326,10 +435,12 @@ export default function UsagePanel({
       <div>
         {(state === "ask" ||
           state === "no" ||
-          (state === "yes" && notes !== "yes")) && (
+          (state === "yes" && (inForum ? notes : steps) !== "yes")) && (
           <button type="button" onClick={() => decide(true)}>
             {state === "yes"
-              ? t("Include community", "同意增加广场统计")
+              ? inForum
+                ? t("Include community", "同意增加广场统计")
+                : t("Include daily steps", "同意增加转化统计")
               : t("Allow counts", "同意统计")}
           </button>
         )}
