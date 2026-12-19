@@ -36,6 +36,13 @@ jobs:
             curl -fsS --max-time 12 --max-filesize 1000000 https://fangnster.github.io/applymentor/employer-jobs.json -o /tmp/last-jobs.json && cp /tmp/last-jobs.json public/employer-jobs.json || true
           fi
           python scripts/jobs.py
+      - name: Check public board listings for popular searches
+        if: github.repository == 'fangnster/applymentor'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          python -m pip install 'beautifulsoup4>=4.13,<5'
+          python scripts/board_jobs.py
       - run: npm run build
         env:
           APPLYMENTOR_BUNDLE_PUBLIC_JOBS: ${{ github.repository == 'fangnster/applymentor' && '1' || '0' }}

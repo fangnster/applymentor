@@ -28,6 +28,7 @@ import {
   Upload,
 } from "lucide-react";
 import { LiveJobs, JobRequirements } from "./LiveJobs";
+export { takeDraft } from "./LiveJobs";
 import { PostingInput } from "./PostingInput";
 import { ExperienceNotes } from "./ExperienceNotes";
 import { PostingFit } from "./PostingFit";

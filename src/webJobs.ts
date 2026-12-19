@@ -221,6 +221,9 @@ export function origin(url: string) {
     const h = new URL(url).hostname;
     if (/(^|\.)linkedin\.com$/i.test(h)) return "LinkedIn";
     if (/(^|\.)jobsdb\.com$/i.test(h)) return "JobsDB";
+    if (h === "www.efinancialcareers.hk") return "eFinancialCareers";
+    if (h === "www.hays.com.hk") return "Hays";
+    if (h === "www.michaelpage.com.hk") return "Michael Page";
     if (h === "www.liepin.com") return "猎聘";
     if (h === "jobs.51job.com" || h === "we.51job.com") return "前程无忧";
     if (h === "www.zhipin.com" || h === "m.zhipin.com") return "BOSS 直聘";

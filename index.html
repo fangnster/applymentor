@@ -45,6 +45,8 @@
           color: var(--ink, #142444);
         }
         .am-boot strong {font-size: 1.45rem; letter-spacing: -.03em}
+        .am-boot input {display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;
+          margin:.5rem 0;padding:.8rem;border-radius:.75rem;border:1px solid #a6b6cf;color:#112541;background:white}
         .am-boot p {margin: .75rem 0; color: var(--muted, #4e607a)}
         .am-boot a:not([hidden]) {display:block; margin-top:.5rem; color: var(--blue, #294ced); text-decoration: underline}
         .am-boot [role=progressbar] {
@@ -107,6 +109,22 @@
           status.textContent = share && recruiting ? (zh ? "正在打开，稍后就能找人，无需注册。" : "Opening your workspace. No sign-up needed.") : share ? "正在打开，稍后就能搜职位，无需注册。" : zh ? "正在加载页面，请稍候…" : "Loading the page…";
           bar.setAttribute("aria-label", status.textContent);
           box.hidden = false;
+          // A local draft only. Never submit, persist or pass it in a URL.
+          if (!single && location.hash === "#/web-seeker") {
+            const draft = document.createElement("input");
+            draft.type = "search";
+            draft.id = "job-draft";
+            draft.maxLength = 90;
+            draft.autocomplete = "off";
+            draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Hong Kong credit analyst";
+            draft.setAttribute("aria-label", zh ? "职位关键词" : "Job title");
+            draft.addEventListener("compositionstart", () => draft.dataset.composing = "1");
+            const finish = () => delete draft.dataset.composing;
+            draft.addEventListener("compositionend", finish);
+            draft.addEventListener("blur", finish);
+            box.insertBefore(draft, bar);
+            status.textContent = zh ? "可以先输入城市和职位，加载后点搜索。" : "Type a city and role now. Search when the page is ready.";
+          }
           function retryLink() {
             const target = new URL(location.href);
             target.searchParams.set("retry", Date.now());
@@ -139,7 +157,8 @@
             (location.protocol === "https:" || location.pathname.startsWith("/applymentor/"))) {
             const blocked = () => box.isConnected || document.querySelector("[data-boot-failed]");
             sw.addEventListener("controllerchange", () => {
-              if (sw.controller && blocked()) location.reload();
+              const draft = document.getElementById("job-draft");
+              if (sw.controller && blocked() && !(draft && draft.value)) location.reload();
             }, {once:true});
             setTimeout(() => {
               if (blocked() && !sw.controller)

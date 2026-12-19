@@ -37,7 +37,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
+**Search and save.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Popular searches can show scheduled checks of third-party listings while live results load. Confirm availability on the original site. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
 
 If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
 
@@ -68,7 +68,7 @@ On GitHub Pages the three public OCR files load from our backup site first, with
 | --- | --- |
 | Browser records | Job search uses local storage. Recruiting uses IndexedDB. Records do not sync between browsers, the website and local copies. Export a backup before switching or clearing site data. Keep unencrypted files private. |
 | Last search | This browser keeps the latest successful job search and the latest result for each of up to five recruiting assignments in localStorage for up to 7 days. By default, it shows saved results first and refreshes the public query with the selected sources. Recruiter results reopen only under the original assignment. Contact checks stay out of the cache. Uncheck automatic refresh or choose **Forget search**. |
-| Public search | Employer matching runs locally. Job board searches send the role, location and sites to Parallel. For manual all-site searches, optional keyless backups send the role and city to Tavily and then, if needed, Exa. Selecting your own Tavily key uses your quota only. Reading a link sends the URL. Recruiter queries use public terms and references. Sites may limit access or require sign-in. Remove confidential details before searching. |
+| Public search | Employer matching runs locally. Job board searches send the role, location and sites to Parallel. For manual all-site searches, optional keyless backups use Exa and Tavily with the role, city and target site. Exa can also read public Liepin job links. Selecting your own Tavily key uses your quota only. Reading a link sends the URL. Recruiter queries use public terms and references. Sites may limit access or require sign-in. Remove confidential details before searching. |
 | Without AI | Save jobs, compare evidence, draft outreach, track progress and practise answers. Screenshot OCR runs locally after its first download. Live search needs a connection. |
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |

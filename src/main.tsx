@@ -5,11 +5,12 @@ import { Opening } from "./Opening";
 import "./style.css";
 import { useTheme } from "./PublicUI";
 
-const WebSeeker = React.lazy<typeof import("./WebSeeker").default>(() =>
+const loadSeeker = () =>
   import("./WebSeeker").catch(() => ({
     default: ({ zh }: { zh: boolean }) => <Opening zh={zh} failed />,
-  })),
-);
+  }));
+const LazySeeker = React.lazy<typeof import("./WebSeeker").default>(loadSeeker);
+let WebSeeker: typeof LazySeeker | typeof import("./WebSeeker").default = LazySeeker;
 const Recruiter = React.lazy<typeof import("./Recruiter").default>(() =>
   import("./Recruiter").catch(() => ({
     default: ({ zh }: { zh: boolean }) => <Opening zh={zh} hiring failed />,
@@ -258,4 +259,28 @@ if (
   history.replaceState(history.state, "", "?lang=en");
 }
 
-createRoot(document.getElementById("root")!).render(<Root />);
+async function mount() {
+  const draft = document.querySelector<HTMLInputElement>("#startup #job-draft");
+  if (draft && location.hash === "#/web-seeker") {
+    // Keep the native field usable while the workspace downloads. Avoid
+    // replacing the focused input halfway through a Chinese IME composition.
+    const loaded = await loadSeeker();
+    if (draft.dataset.composing) {
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          draft.removeEventListener("blur", done);
+          draft.removeEventListener("compositionend", done);
+          resolve();
+        };
+        draft.addEventListener("blur", done);
+        draft.addEventListener("compositionend", done);
+      });
+    }
+    if (location.hash === "#/web-seeker" && "takeDraft" in loaded) {
+      loaded.takeDraft(draft);
+      WebSeeker = loaded.default;
+    }
+  }
+  createRoot(document.getElementById("root")!).render(<Root />);
+}
+void mount();

@@ -8,6 +8,7 @@ import {
   type SearchResult,
   type Hit,
 } from "./jobSearch";
+import { boardMatches, refreshBoardIndex } from "./boardIndex";
 import { jobKey } from "./domesticJobs";
 
 export const employer = "Employer";
@@ -308,15 +309,21 @@ export async function discover(
   let supplemental: Hit[] = [];
   let provider = "";
   const backup = new AbortController();
+  const cn = !!mainland(city);
+  let verified = boardMatches(term, city);
   const eligible = () =>
     allowBackup &&
+    verified.length < 3 &&
     !signal.aborted &&
     !backup.signal.aborted &&
     !/[":@]|\bsite\s*:/i.test(term) &&
-    !current.hits.some((h) => h.url && !h.related && !h.snippet);
+    current.hits.filter((h) => h.url && !h.related && !h.snippet).length < (cn ? 3 : 1);
 
   function merge(): SearchResult {
-    const regular = [...(local?.hits || []), ...current.hits];
+    const boards = verified.filter(j => j.boardUntil! > Date.now());
+    const indexed = new Set(boards.map(jobKey));
+    const regular = [...boards, ...(local?.hits || []),
+      ...current.hits.filter((hit) => !indexed.has(jobKey(hit)))];
     const known = new Set(regular.map(jobKey));
     return {
       ...current,
@@ -331,6 +338,11 @@ export async function discover(
   // Only load supplemental search code for an eligible manual search.
   // Module downloads must not hold completed local or primary results open.
   const moduleReady = eligible() ? import("./backupJobs").catch(() => null) : null;
+  function stopBackup() {
+    if (provider) supplemental = [];
+    provider = "";
+    backup.abort();
+  }
   let reserve: Promise<void> | undefined;
   function startBackup() {
     if (reserve || !eligible() || !moduleReady) return;
@@ -344,7 +356,9 @@ export async function discover(
         ),
       ]);
       if (!module || !eligible()) return;
-      const hits = await module.backupSearch(term, city, cancel, (name) => {
+      const hits = await module.backupSearch(term, city, cancel, (name, leads) => {
+        if (cancel.aborted) return;
+        if (leads) supplemental = leads;
         provider = name;
         show();
       });
@@ -356,12 +370,18 @@ export async function discover(
   }
   // A slow index cannot delay local cards. Give it a head start, then try
   // one backup at a time. Never repeat this on automatic refresh.
-  const timer = allowBackup ? setTimeout(startBackup, 1250) : undefined;
+  const timer = allowBackup ? setTimeout(startBackup, cn ? 120 : 600) : undefined;
   // Show initial matches while loading the rest or refreshing an older feed.
-  if (bundled && latest) {
-    local = matchDirectory(term, city);
-    if (local.hits.length) show();
-  }
+  if (bundled && latest) local = matchDirectory(term, city);
+  if (local?.hits.length || verified.length) show();
+  let finished = false;
+  const update = refreshBoardIndex()?.then(() => {
+    if (finished || signal.aborted) return;
+    const before = verified;
+    verified = boardMatches(term, city);
+    if (verified.length >= 3) stopBackup();
+    if (before.length || verified.length) show();
+  });
   // The speculative HK snippets never survive the real list. If the
   // public index already provides three distinct direct matches, give
   // LinkedIn and JobsDB the connection instead. Still request both lists.
@@ -386,7 +406,7 @@ export async function discover(
       (r, pending) => {
         current = r;
         waiting = pending;
-        if (!eligible()) backup.abort();
+        if (!eligible()) stopBackup();
         show();
       },
       preview && !ready,
@@ -405,10 +425,13 @@ export async function discover(
     clearTimeout(timer);
   }
   waiting = [];
-  if (!eligible()) backup.abort();
+  if (!eligible()) stopBackup();
   else startBackup();
   if (current.hits.length) show();
+  // On a fast provider failure give the fixed feed a chance to return.
+  if (!verified.length && !current.hits.length) await update;
   await Promise.all([catalogue, reserve]);
+  finished = true;
   signal.throwIfAborted();
   const result = merge();
   if (failure && !result.hits.length) throw failure;

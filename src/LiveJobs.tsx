@@ -1,5 +1,6 @@
 import { rememberFocus, detectTopic } from "./roleFocus";
 import { startSearch, fromSearch } from "./usage";
+import { refreshBoardIndex } from "./boardIndex";
 import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
 import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
@@ -65,17 +66,27 @@ function paused() {
     return false;
   }
 }
+let entryDraft: { text: string; focus: boolean; cursor: number } | undefined;
+export function takeDraft(input: HTMLInputElement) {
+  const focus = document.activeElement === input;
+  if (input.value || focus)
+    entryDraft = { text: input.value, focus, cursor: input.selectionStart ?? input.value.length };
+}
 export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
+  useEffect(() => { void refreshBoardIndex(); }, []);
+  const [draft] = useState(() => initialVisit ? entryDraft : undefined);
+  const presetCity = draft && roleWords(draft.text).place;
   const [cache, setCache] = useState(recent);
   const [noCache, warnCache] = useState(false);
-  const [cached, viewCached] = useState(!!cache);
+  const [cached, viewCached] = useState(!draft && !!cache);
   const [auto, setAuto] = useState(cache ? cache.refresh === true : true);
   const refreshEnabled = useRef(auto);
-  const restoring = useRef(initialVisit && !!cache?.refresh);
+  const restoring = useRef(initialVisit && !draft && !!cache?.refresh);
   const background = useRef(false);
-  const [term, setTerm] = useState(cache?.term || "Credit Analyst"),
-    [city, setCity] = useState(cache?.city || "Hong Kong"),
-    [site, setSite] = useState(cache?.site || "");
+  const [term, setTerm] = useState(draft ? draft.text : cache?.term || "Credit Analyst"),
+    [city, setCity] = useState(presetCity || cache?.city || "Hong Kong"),
+    [site, setSite] = useState(cache?.site && (cache.site === employer ||
+      sourcesFor(city).includes(cache.site)) ? cache.site : "");
   const [backups, setBackups] = useState(() => {
     try {
       return localStorage.getItem(cacheKey + ".noBackup") !== "1";
@@ -105,6 +116,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   // A connection hint on search intent sends no terms, cookies or request body.
   function warmIndex() {
+    // Fetch only our own small matching module while the user types.
+    // A provider request still requires a manual search with backups on.
+    if (!site && backups && navigator.onLine && supportsDirectory(city))
+      void import("./backupJobs").catch(() => {});
     if (
       site === custom ||
       site === employer ||
@@ -126,15 +141,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     if (site !== custom && site !== employer) setSite("");
   }
   const [result, setResult] = useState<SearchResult | null>(
-      cache?.result || null,
+      draft ? null : cache?.result || null,
     ),
     [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false),
     [tab, setTab] = useState(() =>
-      cache ? Math.min(...cache.result.hits.map(bucket)) : 0,
+      cache && !draft ? Math.min(...cache.result.hits.map(bucket)) : 0,
     );
   function bucket(j: Hit) {
-    return j.listUrl ? 2 : j.related ? 1 : 0;
+    return j.via ? 3 : j.listUrl ? 2 : j.related ? 1 : 0;
   }
   function selectTab(n: number) {
     choseView.current = true;
@@ -149,6 +164,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [stopped, setStopped] = useState(false);
   const choseView = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    entryDraft = undefined;
+    if (!draft?.focus) return;
+    const input = form.current?.querySelector("input");
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(draft.cursor, draft.cursor);
+  }, []);
   const firstResults = useRef<HTMLDivElement>(null);
   const reveal = useRef(false);
   // Only move once, on a manual search. Later results, restoring a session
@@ -204,7 +226,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       if (safeQuery(term, city)) rememberFocus("seeker", detectTopic(term));
     }
     function found(rows: Hit[]) {
-      mark?.(rows.filter((r) => !r.cachedAt && !r.snippet));
+      mark?.(rows.filter((r) => !r.cachedAt && !r.snippet && !r.via));
     }
     const repeat =
       !more &&
@@ -235,7 +257,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     function storeResult(response: SearchResult, partial: boolean) {
       if (site === custom) return;
       // Provider summaries are transient unless explicitly saved.
-      const hits = response.hits.filter((h) => !h.via);
+      const hits = response.hits.filter((h) => !h.via && !h.boardCheckedAt);
       if (!hits.length) return;
       const latest = {
         term,
@@ -291,6 +313,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     );
                     if (hits.length) storeResult({ ...partial, hits }, true);
                   }
+                } else if (!repeat) {
+                  setResult(null);
                 }
               },
               !repeat && !paused(),
@@ -337,7 +361,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
       if (more) {
         setDays(0);
-        if (only) setOnly("脉脉");
+        if (only && only !== "boards") setOnly("脉脉");
         bestTab(response.hits.filter((j) => boardName(j) === "脉脉"));
       }
     } catch (err) {
@@ -357,19 +381,37 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
     }
   }
-  const hasDates = result?.hits.some(
-    (j) => (!only || boardName(j) === only) && j.ageMinutes !== null,
-  );
-  const filtered = (result?.hits || []).filter(
-    (j) =>
-      (!only || boardName(j) === only) &&
-      (!days ||
-        (j.ageMinutes !== null &&
-          Date.parse(j.indexed) + 86400000 - j.ageMinutes * 60000 >=
-            Date.now() - days * 86400000)),
-  );
-  const groups = [0, 1, 2].map((n) => filtered.filter((j) => bucket(j) === n));
+  // Never move a reader's existing cards to surface a late board. Allow
+  // switching straight to board results without scrolling past the directory.
+  const inSource = (job: Hit, source = only) =>
+    source === "boards" ? boardName(job) !== employer : !source || boardName(job) === source;
+  const now = Date.now();
+  const availableHits = (result?.hits || []).filter(j => !j.boardUntil || j.boardUntil > now);
+  const visibleSources = [...new Set([...(result?.searched || []),
+    ...availableHits.filter(j => j.via || j.boardCheckedAt).map(boardName)])];
+  const checkedCount = availableHits.filter(j => j.boardCheckedAt).length;
+  const hasDates = availableHits.some(j => inSource(j) && (j.posted || j.ageMinutes !== null));
+  const [, tick] = useState(0);
+  const expires = Math.min(...availableHits.map(j => j.boardUntil || Infinity));
+  useEffect(() => {
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(() => tick(n => n + 1), Math.max(1, expires - Date.now() + 1));
+    return () => clearTimeout(timer);
+  }, [expires]);
+  function recentEnough(j: Hit, limit: number) {
+    if (!limit) return true;
+    const posted = j.posted ? Date.parse(j.posted + "T00:00:00+08:00")
+      : j.ageMinutes === null ? NaN : Date.parse(j.indexed) - j.ageMinutes * 60000;
+    return posted + 86400000 >= now - limit * 86400000;
+  }
+  const filtered = availableHits.filter(j => inSource(j) && recentEnough(j, days));
+  const groups = [0, 1, 2, 3].map((n) => filtered.filter((j) => bucket(j) === n));
+  // A pending lead can disappear when a detail is closed or a stronger
+  // source supplies the same URL. Keep the active filter, leave no dead tab.
   const jobs = groups[tab];
+  useLayoutEffect(() => {
+    if (tab === 3 && !jobs.length && filtered.length) bestTab(filtered);
+  }, [tab, jobs.length, filtered.length]);
   const sameRole = (j: Hit) =>
     j.title.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
   const duplicate = (j: Hit, i: number) =>
@@ -439,7 +481,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         topic,
         fromSearch: !!url && site !== custom && boardName(hit) !== employer,
         ...(hit.listUrl ? { listUrl: hit.listUrl } : {}),
-        ...(hit.snippet ? { snippet: true } : {}),
+        ...(hit.snippet || hit.via ? { snippet: true } : {}),
       },
       fromSearch(hit),
     );
@@ -616,8 +658,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             ) : (
               <small>
                 {t(
-                  "Employer listings match locally. Job board searches share the role, city and sites with Parallel. No résumé or login.",
-                  "企业直招在本机匹配。招聘平台查询把职位、城市和平台名发给 Parallel，不发送简历或账号。",
+                  "Employer and scheduled board listings match locally. Live searches share the role, city and sites with Parallel. No résumé or login.",
+                  "企业直招和定时核验职位在本机匹配。实时补搜把职位、城市和平台名发给 Parallel，不发送简历或账号。",
                 )}{" "}
                 <a
                   href="https://parallel.ai/privacy-policy"
@@ -647,8 +689,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   }}
                 />
                 {t(
-                  "Slow or empty results? Check Tavily, then Exa with this role and city on manual searches. No key needed.",
-                  "自动补查 · 手动搜索慢或无匹配时，将职位词和城市依次发给 Tavily、Exa，无需密钥。",
+                  "Allow extra searches with Exa and Tavily using the role, city and public job links. Manual searches only, no key needed.",
+                  "自动补查 · 手动综合搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
               </label>
             )}
@@ -826,7 +868,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       )}
       {result && (
         <>
-          {!!result.maimaiPages && (!only || only === "脉脉") && (
+          {!!result.maimaiPages && (!only || only === "boards" || only === "脉脉") && (
             <small className="ws-disclaimer">
               {t(
                 "Maimai · " +
@@ -851,10 +893,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           )}
           {result.indexFailed && !result.rateLimited && (
             <p className="ws-unavailable" role="status">
-              {t(
-                "Primary index unavailable. Check the remaining results on the original sites.",
-                "主索引暂不可用或受限，请到原站核对已显示的职位。",
-              )}
+              {checkedCount
+                ? t(
+                    `Live search unavailable. You can still open and save ${checkedCount} recently checked listings.`,
+                    `实时补搜暂不可用。已核验的 ${checkedCount} 条招聘平台职位仍可查看和收藏。`,
+                  )
+                : t(
+                    "Primary index unavailable. Check the remaining results on the original sites.",
+                    "主索引暂不可用或受限，请到原站核对已显示的职位。",
+                  )}
             </p>
           )}
           {result.rateLimited && (
@@ -906,6 +953,11 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   <button aria-pressed={tab === 1} onClick={() => selectTab(1)}>
                     {t("Related", "相关岗位")} · {groups[1].length}
                   </button>
+                  {groups[3].length > 0 && (
+                    <button aria-pressed={tab === 3} onClick={() => selectTab(3)}>
+                      {t("Verify on site", "待核实")} · {groups[3].length}
+                    </button>
+                  )}
                   {market && result.hits.some((h) => h.listUrl) && (
                     <button
                       aria-pressed={tab === 2}
@@ -916,7 +968,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   )}
                 </div>
                 <div className="ws-tools">
-                  {result.searched.length > 1 && (
+                  {visibleSources.length > 1 && (
                     <select
                       aria-label={t(
                         "Filter results by source",
@@ -928,18 +980,21 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         const value = e.target.value;
                         setOnly(value);
                         setDays(0);
-                        const inSource = result.hits.filter(
-                          (j) => !value || boardName(j) === value,
-                        );
-                        bestTab(inSource);
+                        bestTab(availableHits.filter((j) => inSource(j, value)));
                       }}
                     >
                       <option value="">{t("All sources", "全部来源")}</option>
-                      {result.searched.map((name) => (
+                      {result.searched.includes(employer) && (
+                        <option value="boards">
+                          {t("Job boards only", "仅招聘平台")} ·{" "}
+                          {availableHits.filter((j) => inSource(j, "boards")).length}
+                        </option>
+                      )}
+                      {visibleSources.map((name) => (
                         <option key={name} value={name}>
                           {label(name)} ·{" "}
                           {
-                            result.hits.filter((j) => boardName(j) === name)
+                            availableHits.filter((j) => boardName(j) === name)
                               .length
                           }
                         </option>
@@ -954,16 +1009,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       choseView.current = true;
                       const limit = Number(e.target.value);
                       setDays(limit);
-                      const next = result.hits.filter(
-                        (j) =>
-                          (!only || boardName(j) === only) &&
-                          (!limit ||
-                            (j.ageMinutes !== null &&
-                              Date.parse(j.indexed) +
-                                86400000 -
-                                j.ageMinutes * 60000 >=
-                                Date.now() - limit * 86400000)),
-                      );
+                      const next = availableHits.filter(j => inSource(j) && recentEnough(j, limit));
                       if (!next.some((j) => bucket(j) === tab)) bestTab(next);
                     }}
                   >
@@ -980,6 +1026,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   </select>
                 </div>
               </div>
+              {tab === 3 && (
+                <p className="ws-split">
+                  {t("Search indexes may still list closed jobs. Check the original posting before applying.",
+                     "搜索索引可能仍保留已停招的职位，请打开原文确认。")}
+                </p>
+              )}
               {tab === 2 && (
                 <p className="ws-split">
                   {t(
@@ -989,10 +1041,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 </p>
               )}
               <small className="ws-disclaimer">
-                {t(
-                  "Board blocked? Look for “Same title on employer site”. Dates are estimates. Verify the opening with the employer.",
-                  "原站打不开？优先看「官网同名职位」。发布时间为估算，是否在招请以企业官网为准。",
-                )}
+                {jobs.some(j => j.boardCheckedAt)
+                  ? t(
+                      "Scheduled checks use the original posting date. Confirm availability on the site before applying.",
+                      "定时核验职位显示原站发布日期。核验时间是最近一次看到申请或沟通入口的时间。",
+                    )
+                  : t(
+                      "Board blocked? Look for “Same title on employer site”. Dates are estimates. Verify the opening with the employer.",
+                      "原站打不开？优先看「官网同名职位」。发布时间为估算，是否在招请以企业官网为准。",
+                    )}
               </small>
               {!busy && jobs.length === 0 && (
                 <div className="ws-card">
@@ -1007,7 +1064,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               )}
               <div className="ws-grid">
                 {jobs.map((j, i) => (
-                  <article key={jobKey(j)} className="ws-card ws-job">
+                  <article key={jobKey(j)} className="ws-card ws-job" data-board-checked={j.boardCheckedAt}>
                     {j.cachedAt && (
                       <small>
                         {t("Local result from ", "上次结果 · ")}
@@ -1016,7 +1073,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     )}
                     <div className="ws-row">
                       <span className="ws-tag">{label(boardName(j))}</span>
-                      <small>{ageLabel(j, t)}</small>
+                      <small>{j.posted ? t("Posted ", "发布于 ") + j.posted : ageLabel(j, t)}</small>
                     </div>
                     <h3>{j.title}</h3>
                     {duplicate(j, i) && (
@@ -1025,10 +1082,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       </small>
                     )}
                     <div className="ws-org">
-                      {j.company} · {j.city}
+                      {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
                     <p>
-                      {j.summary ||
+                      {(j.boardCheckedAt && t(
+                        "Application or contact option seen on the listing. Confirm availability before applying.",
+                        "核验时原站有申请或沟通入口，投递前请再次确认在招状态。",
+                      )) || j.summary ||
                         (checkWorkLocation(j.url) ? locationHint : "") ||
                         (boardName(j) === employer &&
                         j.url.includes(".myworkdayjobs.com/")
@@ -1053,16 +1113,19 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                             "List only · check on the board · ",
                             "仅列表线索 · 到原站核对 · ",
                           )
-                        : j.snippet
+                        : j.snippet && !j.detailRead
                           ? t(
                               "Search snippet · verify on site · ",
                               "公开摘要 · 在招状态待核实 · ",
                             )
                           : ""}
-                      {j.snippet
-                        ? t("Searched ", "搜索日期 ")
-                        : t("Indexed ", "索引日期 ")}
-                      {j.indexed}
+                      {j.detailRead && t(
+                        "Indexed details match · confirm vacancy on site · ",
+                        "已核对索引中的岗位与地点 · 在招状态待核实 · ",
+                      )}
+                      {j.boardCheckedAt
+                        ? t("Scheduled check · ", "定时核验 · ") + new Date(j.boardCheckedAt).toLocaleString()
+                        : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}
                     </small>
                     <EmployerRoute job={j} t={t} />
                     <div className="ws-row">

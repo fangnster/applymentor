@@ -1,7 +1,7 @@
 import { splitDirectory } from "./scripts/directory.mjs";
 import { publicPages } from "./scripts/guides.jsx";
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { supportPage, patreonPage } from "./scripts/support-pages.mjs";
 
 const pages = publicPages();
@@ -75,8 +75,12 @@ const publicJobs = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
   ? splitDirectory(JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8")))
   : null;
 
+const boards = new URL("./public/board-jobs.json", import.meta.url);
+const boardJobs = publicJobs && existsSync(boards) ? JSON.parse(readFileSync(boards, "utf8")) : null;
+
 export default {
   define: {
+    __PUBLIC_BOARD_JOBS__: JSON.stringify(boardJobs),
     __PUBLIC_EMPLOYER_JOBS__: JSON.stringify(publicJobs?.quick ?? null),
     __PUBLIC_EXTRA_JOBS__: JSON.stringify(publicJobs?.rest ?? []),
   },

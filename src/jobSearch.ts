@@ -28,10 +28,14 @@ import {
 export const indexUrl = "https://mcp.parallel.ai/mcp";
 export type Hit = Listing & {
   via?: "Tavily" | "Exa";
+  detailRead?: boolean;
   related: boolean;
   ageMinutes: number | null;
   indexed: string;
   cachedAt?: number;
+  boardCheckedAt?: number;
+  boardUntil?: number;
+  posted?: string;
 };
 export type SearchResult = {
   hits: Hit[];

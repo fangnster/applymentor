@@ -30,7 +30,7 @@ function isPaused(provider: Provider) {
 
 // Exa MCP returns plain text records, one or more per content part.
 // Only accept an explicit paired Title/URL header, never links in highlights.
-function exaRows(raw: string): Row[] {
+function exaParts(raw: string) {
   const event = raw
     .split(/\r?\n/)
     .find((s) => s.startsWith("data:") && /"id"\s*:\s*1\b/.test(s));
@@ -42,8 +42,11 @@ function exaRows(raw: string): Row[] {
     !Array.isArray(reply.result?.content)
   )
     return [];
+  return reply.result.content.slice(0, 10);
+}
+function exaRows(raw: string): Row[] {
   const rows: Row[] = [];
-  for (const part of reply.result.content.slice(0, 10)) {
+  for (const part of exaParts(raw)) {
     if (part?.type !== "text" || typeof part.text !== "string") continue;
     for (const item of part.text.split(/\r?\n(?=Title: )/).slice(0, 10)) {
       const header = item
@@ -60,6 +63,27 @@ function exaRows(raw: string): Row[] {
     }
   }
   return rows;
+}
+
+// Relative labels describe an indexed snapshot, not a publication date.
+function oldUpdate(meta: string) {
+  const days = meta.match(/(\d+)天前更新/);
+  if (days) return Number(days[1]) > 30;
+  const stamp = meta.match(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日更新/);
+  if (!stamp) return false;
+  const date = new Date();
+  const year = Number(stamp[1]) || date.getFullYear();
+  date.setFullYear(year, Number(stamp[2]) - 1, Number(stamp[3]));
+  if (
+    date.getMonth() + 1 !== Number(stamp[2]) ||
+    date.getDate() !== Number(stamp[3])
+  )
+    return true;
+  if (date.getTime() > Date.now() + 86400000) {
+    if (stamp[1]) return true;
+    date.setFullYear(year - 1);
+  }
+  return Date.now() - date.getTime() > 30 * 86400000;
 }
 
 function unpack(
@@ -81,7 +105,11 @@ function unpack(
       .split(/[?#]/)[0]
       .replace(/\/$/, "")
       .replace(/^https:\/\/m\.liepin\.com\//, "https://www.liepin.com/");
-    if (!publicPosting(url)) continue;
+    const finance =
+      /^https:\/\/www\.efinancialcareers\.hk\/jobs-Hong_Kong-Hong_Kong-[\w-]{2,200}\.id\d{5,12}$/.test(
+        url,
+      );
+    if (!finance && !publicPosting(url)) continue;
     const source = origin(url);
     const content =
       typeof row.content === "string" ? row.content.slice(0, 6000) : "";
@@ -97,15 +125,41 @@ function unpack(
     let title = raw,
       company = source;
     if (region) {
-      if (source !== "猎聘") continue;
+      if (source !== "猎聘" || oldUpdate(content.slice(0, 600))) continue;
       const label = raw.match(
         /^【([^】]+?)招聘】\s*[-–]\s*(.+?)招聘信息[-–]猎聘$/,
       );
       if (!label || !label[1].startsWith(region.cn)) continue;
       const place = content.match(/工作地点[：:]\s*([^\s，,。；;]{1,35})/);
-      if (place && !place[1].includes(region.cn)) continue;
+      if (place && !place[1].startsWith(region.cn)) continue;
       title = label[1].slice(region.cn.length).trim();
       company = label[2].replace(new RegExp(region.cn + "$"), "").trim();
+    } else if (finance && hkCity(city) && provider === "Exa") {
+      // Ignore relative dates in highlights. Require the publication field
+      // and a matching title, city, and separate employer line.
+      const match = raw.match(/^(.+) \| Hong Kong HK$/);
+      const field = content.match(
+        /^Published: (\d{4}-\d\d-\d\dT[\d:.]+Z)\r?$/m,
+      );
+      const posted = Date.parse(field?.[1] || "");
+      const job = content.match(
+        /^# ([^\r\n]+)\s+([^\r\n]{2,150}?) Hong Kong\s+Posted /m,
+      );
+      if (
+        !match ||
+        !job ||
+        !Number.isFinite(posted) ||
+        posted > Date.now() ||
+        posted < Date.now() - 30 * 86400000 ||
+        match[1].trim() !== job[1].trim() ||
+        /[<>@]|\d{7}/.test(job[2]) ||
+        /applications closed|job has been filled|no longer available|location:\s*(?!Hong Kong)\S+/i.test(
+          content,
+        )
+      )
+        continue;
+      title = match[1].trim();
+      company = job[2].trim();
     } else {
       if (
         !hkCity(city) ||
@@ -157,25 +211,163 @@ function unpack(
   return [...matches.values()];
 }
 
+// Public search excerpts can contain an older version of the job. Only
+// upgrade a record when the independent detail read agrees on all fields.
+// Never retain the raw page, contact information or relative "today" date.
+async function readLiepinDetails(hits: Hit[], cancel: AbortSignal) {
+  const urls = hits
+    .map((h) => h.url)
+    .filter((u) =>
+      /^https:\/\/www\.liepin\.com\/(job|a)\/\d{5,14}\.shtml$/.test(u),
+    )
+    .slice(0, 6);
+  if (!urls.length || cancel.aborted || isPaused("Exa")) return hits;
+  try {
+    const response = await fetch("https://mcp.exa.ai/mcp", {
+      method: "POST",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.any([cancel, AbortSignal.timeout(3200)]),
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "web_fetch_exa",
+          arguments: { urls, maxCharacters: 4800 },
+        },
+      }),
+    });
+    if (!response.ok) {
+      cooldown("Exa", response);
+      return hits;
+    }
+    const details = new Map<string, Hit | null>();
+    for (const part of exaParts(await indexBody(response))) {
+      if (part?.type !== "text" || typeof part.text !== "string") continue;
+      for (const block of part.text.split(/\r?\n(?=# )/).slice(0, 10)) {
+        const header = block.match(
+          /^# ([^\r\n]{1,350})\r?\nURL: (https:\/\/[^\s]+)\s+([\s\S]+)/,
+        );
+        if (!header || !urls.includes(header[2])) continue;
+        const [, heading, url, body] = header;
+        const hit = hits.find((h) => h.url === url);
+        if (!hit) continue;
+        if (
+          details.has(url) ||
+          /已停止招聘|停止招[聘募]|已下[架线]|已过期|暂停招聘|职位已关闭|已招满|职位不存在|招聘已结束|已失效|不再招聘|no longer (accepting|available)|expired/i.test(
+            block,
+          )
+        ) {
+          details.set(url, null);
+          continue;
+        }
+        const info = heading.match(
+          /^【([^】]+)招聘】\s*[-–]\s*(.+?)招聘信息[-–]猎聘$/,
+        );
+        const compact = (v: string) => v.replace(/\s/g, "");
+        if (
+          !info ||
+          compact(info[1]) !== compact(hit.city + hit.title) ||
+          compact(info[2].replace(new RegExp(hit.city + "$"), "")) !==
+            compact(hit.company)
+        ) {
+          details.set(url, null);
+          continue;
+        }
+        if (!body.startsWith(heading)) continue;
+        const job = body.slice(heading.length).trim();
+        const meta = job.slice(0, 240).replace(/\s+/g, " ");
+        const fields = meta.match(
+          /^(.+?) (?:\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?[kK万](?:·\d+薪)?|面议) ([^\s-]{2,10})(?:-([^\s]{1,16}))? /,
+        );
+        if (!fields) continue;
+        const locations = job.matchAll(
+          /(?:工作地点|工作地址)[：:]\s*([^\s，,。；;]+)/g,
+        );
+        if (
+          compact(fields[1]) !== compact(hit.title) ||
+          fields[2] !== hit.city ||
+          [...locations].some(([, address]) => !address.startsWith(hit.city)) ||
+          oldUpdate(meta)
+        ) {
+          details.set(url, null);
+          continue;
+        }
+        if (
+          !/职位介绍\s*[：:]?\s*[^\n]{15}/.test(job) ||
+          !/招(?:\d+|若干)人/.test(meta)
+        )
+          continue;
+        if (
+          !/(?:今日|今天|昨日|昨天|小时前|分钟前|天前|月\d{1,2}日)更新/.test(
+            meta,
+          )
+        )
+          continue;
+        details.set(url, {
+          ...hit,
+          city: fields[3] ? hit.city + "-" + fields[3] : hit.city,
+          detailRead: true,
+        });
+      }
+    }
+    return hits
+      .flatMap((h) => (details.has(h.url) ? details.get(h.url) || [] : h))
+      .sort((a, b) => Number(!!b.detailRead) - Number(!!a.detailRead));
+  } catch {
+    if (!cancel.aborted) pause("Exa", Date.now() + 300000);
+    return hits;
+  }
+}
+
+function cooldown(provider: Provider, response: Response) {
+  const after = response.headers.get("Retry-After") || "";
+  const until = /^\d+$/.test(after)
+    ? Date.now() + Number(after) * 1000
+    : Date.parse(after);
+  pause(provider, Math.max(Date.now() + 60000, until || 0));
+}
+
 export async function backupSearch(
   term: string,
   city: string,
   parent: AbortSignal,
-  notify: (name: Provider) => void,
+  notify: (name: Provider, leads?: Hit[]) => void,
 ): Promise<Hit[]> {
   const region = mainland(city);
   const role = roleWords(term);
   const domain = region ? "www.liepin.com/job/" : "hk.linkedin.com/jobs/view/";
   const query =
     (region
-      ? region.cn + " " + role.cn + " 招聘"
+      ? region.cn + " " + role.cn + " 今日更新 招聘"
       : 'Hong Kong "' + role.en + '" "Apply"') +
     " site:" +
     domain;
+  const finance = !region && /\bcredit\b/i.test(role.en);
   const total = AbortSignal.timeout(8000);
-  for (const provider of ["Tavily", "Exa"] as const) {
-    if (parent.aborted || total.aborted || !navigator.onLine) break;
-    if (isPaused(provider)) continue;
+  const cancelled = AbortSignal.any([parent, total]);
+  const partial = new Map<Provider, Hit[]>();
+  const rejected = new Set<string>();
+  function collected() {
+    const all = new Map<string, Hit>();
+    for (const hits of partial.values()) {
+      for (const hit of hits) {
+        const key = jobKey(hit);
+        if (!rejected.has(key) && (!all.has(key) || hit.detailRead))
+          all.set(key, hit);
+      }
+    }
+    return [...all.values()];
+  }
+  async function queryOne(provider: Provider) {
+    if (cancelled.aborted || !navigator.onLine || isPaused(provider)) return;
     const tavily = provider === "Tavily";
     notify(provider);
     try {
@@ -187,7 +379,7 @@ export async function backupSearch(
           referrerPolicy: "no-referrer",
           redirect: "error",
           cache: "no-store",
-          signal: AbortSignal.any([parent, total, AbortSignal.timeout(4000)]),
+          signal: AbortSignal.any([cancelled, AbortSignal.timeout(5000)]),
           headers: {
             "Content-Type": "application/json",
             ...(tavily
@@ -209,32 +401,63 @@ export async function backupSearch(
                   method: "tools/call",
                   params: {
                     name: "web_search_exa",
-                    arguments: { query, numResults: 8 },
+                    arguments: {
+                      query: finance
+                        ? role.en +
+                          " Hong Kong jobs Posted site:www.efinancialcareers.hk"
+                        : query,
+                      numResults: finance ? 12 : 8,
+                      objective: region
+                        ? "查找近期更新的在招职位详情，保留岗位名、雇主、工作城市和更新时间，排除过期和已关闭职位。"
+                        : "Find current Hong Kong vacancies for this role from the last 30 days. Include the employer, location and posting date. Exclude closed jobs.",
+                    },
                   },
                 },
           ),
         },
       );
       if (!response.ok) {
-        if ([429, 432].includes(response.status)) {
-          const after = response.headers.get("Retry-After") || "";
-          const until = /^\d+$/.test(after)
-            ? Date.now() + Number(after) * 1000
-            : Date.parse(after);
-          pause(provider, Math.max(Date.now() + 60000, until || 0));
-        } else pause(provider, Date.now() + 60000);
-        continue;
+        cooldown(provider, response);
+        return;
       }
       const raw = await indexBody(response);
       const rows = tavily ? JSON.parse(raw)?.results : exaRows(raw);
-      if (!Array.isArray(rows)) continue;
+      if (!Array.isArray(rows) || cancelled.aborted) return;
       const hits = unpack(rows, provider, term, city);
-      if (hits.length) return hits;
+      if (!hits.length) return;
+      partial.set(provider, hits);
+      notify(provider, collected());
+      if (!region || tavily) return;
+      const checked = await readLiepinDetails(hits, cancelled);
+      if (cancelled.aborted) return;
+      const accepted = new Set(checked.map(jobKey));
+      for (const hit of hits)
+        if (!accepted.has(jobKey(hit))) rejected.add(jobKey(hit));
+      partial.set(provider, checked);
+      notify(provider, collected());
     } catch {
       // A blocked preflight and an opaque quota response both look like
       // network failures in the browser. Never penalize user cancellation.
       if (!parent.aborted) pause(provider, Date.now() + 300000);
     }
   }
-  return [];
+  // Do not wait through an entire timeout before trying another source.
+  // At most one in-flight request per provider. Skip the hedge if
+  // useful leads already arrived or if the search was cancelled.
+  const first = queryOne(region ? "Exa" : "Tavily");
+  const other = region ? "Tavily" : "Exa";
+  let timer: ReturnType<typeof setTimeout>;
+  await Promise.race([
+    first,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 850);
+    }),
+  ]);
+  clearTimeout(timer);
+  if (!partial.size) await Promise.all([first, queryOne(other)]);
+  else {
+    await first;
+    if (!collected().length) await queryOne(other);
+  }
+  return collected();
 }

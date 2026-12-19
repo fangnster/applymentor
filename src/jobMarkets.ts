@@ -58,6 +58,7 @@ const roles = [
   ],
   ["数据工程师", "Data Engineer", /^(?:数据工程师|data engineer)$/i],
   ["商业分析师", "Business Analyst", /^(?:商业分析师|business analyst)$/i],
+  ["算法工程师", "Algorithm Engineer", /^(?:算法工程师|algorithm engineer)$/i],
   ["产品经理", "Product Manager", /^(?:产品经理|product manager)$/i],
   [
     "机器学习工程师",

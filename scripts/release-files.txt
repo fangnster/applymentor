@@ -19,6 +19,7 @@ analytics/README.md
 analytics/dashboard.py
 analytics/events.js
 analytics/functions/v1/[action].js
+analytics/functions/v1/board-jobs.js
 analytics/functions/v1/usage.js
 analytics/routes.json
 analytics/schema.sql
@@ -109,6 +110,7 @@ public/tours/zh-7.png
 public/tours/zh.html
 public/tours/zh.mp4
 requirements.txt
+scripts/board_jobs.py
 scripts/directory.mjs
 scripts/guides.jsx
 scripts/job-pages.mjs
@@ -175,6 +177,7 @@ src/WebSeeker.tsx
 src/Workspace.tsx
 src/application.ts
 src/backupJobs.ts
+src/boardIndex.ts
 src/boards.ts
 src/common.tsx
 src/communityCases.ts
@@ -222,6 +225,7 @@ src/webRecruit.ts
 src/webSeeker.css
 start.sh
 tests/application.test.mjs
+tests/board-index.test.mjs
 tests/craft.spec.ts
 tests/detail.spec.ts
 tests/domain.test.mjs
@@ -246,6 +250,7 @@ tests/sourcing-plan.test.mjs
 tests/support-pages.test.mjs
 tests/test_ai.py
 tests/test_backup.py
+tests/test_board_jobs.py
 tests/test_core.py
 tests/test_dashboard.py
 tests/test_integrations.py
