@@ -73,10 +73,13 @@ test("browser job search, private edit, practice, backup and restore", async ({
   await button(p, "下一题").click();
   await expect(p.locator("h2")).toContainText("回收率");
   await p.getByLabel("我的回答").fill("PRIVATE answer");
-  await expect(p.locator('[data-topic="credit"]')).toHaveCount(0);
+  await p.locator('[data-topic="practice"]').click();
+  await expect(p.locator(".am-exercise")).toContainText("债券回收率");
+  await expect(p.locator(".am-exercise")).not.toContainText("偿债压力");
+  await p.keyboard.press("Escape");
   await p.getByLabel("面试方向").selectOption("credit");
   await p.getByLabel("我的回答").fill("PRIVATE practice");
-  await p.locator('[data-topic="credit"]').click();
+  await p.locator('[data-topic="practice"]').click();
   await p.locator(".am-exercise summary").click();
   await expect(p.locator(".am-exercise details")).toContainText("缺口 200");
   await p.keyboard.press("Escape");
@@ -1378,6 +1381,7 @@ test("employer-only mode matches locally, saves, refreshes and does not send key
   const cards = p.locator(".ws-job");
   await expect(cards).toHaveCount(1);
   await expect(cards.locator("a")).toHaveAttribute("href", official);
+  await expect(p.evaluate(()=>localStorage.getItem("applymentor.tools.v1.seeker"))).resolves.toBe("data");
   await button(p, "收藏职位").click();
   await p.reload();
   await expect(button(p, "已收藏 · 打开")).toBeVisible();
@@ -1388,6 +1392,10 @@ test("employer-only mode matches locally, saves, refreshes and does not send key
   await button(p, "香港 · 信用分析师").click();
   await button(p, "联网搜职位").click();
   await expect(cards).toContainText("Citi");
+  await expect(p.evaluate(()=>localStorage.getItem("applymentor.tools.v1.seeker"))).resolves.toBe("credit");
+  await p.goto("./?lang=zh#/");
+  await p.locator(".am-resources summary").click();
+  await expect(p.getByLabel("求职方向")).toHaveValue("credit");
   expect(outbound).toEqual([]);
 });
 test("employer results survive a shared quota failure", async ({ page: p }) => {

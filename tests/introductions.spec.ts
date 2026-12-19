@@ -630,15 +630,21 @@ test("toolkit is opt-in, bilingual and usable without external requests", async 
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
       width,
     );
-    for (const topic of ["verify", "outreach", "resume", "credit"]) {
+    const seeker = toolkit.locator('select').nth(1);
+    await expect(seeker).toHaveValue("other");
+    await expect(seeker.locator("option")).toHaveCount(19);
+    await expect(toolkit).not.toContainText(zh ? "偿债压力" : "Debt repayment");
+    await seeker.selectOption("credit");
+    await toolkit.locator("select").first().selectOption("ai");
+    for (const topic of ["screen", "outreach", "resume", "practice"]) {
       const open = toolkit.locator('[data-topic="' + topic + '"]');
       await open.click();
       await expect(modal.locator("h2")).toBeVisible();
-      if (topic === "verify") {
-        await expect(modal.locator("input")).toHaveCount(4);
+      if (topic === "screen") {
+        await expect(modal.locator("input")).toHaveCount(5);
         await modal.locator("input").first().check();
       }
-      if (topic === "credit") {
+      if (topic === "practice") {
         await modal.locator("summary").click();
         await expect(modal.locator("details")).toContainText(
           zh ? "缺口 200" : "$2m",
@@ -649,9 +655,9 @@ test("toolkit is opt-in, bilingual and usable without external requests", async 
         zh ? "已复制" : "Copied",
       );
       expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
-        topic === "verify"
-          ? "DOI"
-          : topic === "credit"
+        topic === "screen"
+          ? "vLLM"
+          : topic === "practice"
             ? zh
               ? "模拟案例"
               : "Fictional case"
@@ -664,13 +670,17 @@ test("toolkit is opt-in, bilingual and usable without external requests", async 
       await expect(open).toBeFocused();
       await expect(toolkit.locator(".am-exercise")).toHaveCount(0);
     }
-    await toolkit.locator('[data-topic="verify"]').click();
+    await toolkit.locator('[data-topic="screen"]').click();
     await expect(modal.locator("input").first()).not.toBeChecked();
     await modal
       .getByRole("button", { name: zh ? "关闭" : "Close", exact: true })
       .click();
     await toolkit.locator('a[href="#/library"]').click();
     await expect(p.locator(".am-library details")).toHaveCount(39);
+    await p.locator(".am-library-filter input").fill(zh ? "Credit Analyst" : "信用分析师");
+    await p.locator('[data-topic="practice"]').click();
+    await expect(modal.locator("select")).toHaveValue("credit");
+    await p.keyboard.press("Escape");
     await p
       .locator(".am-library-filter input")
       .fill(zh ? "outreach" : "话术模板");
@@ -683,4 +693,83 @@ test("toolkit is opt-in, bilingual and usable without external requests", async 
     await expect(p.locator(".starter-check")).toBeVisible();
   }
   expect(external).toEqual([]);
+});
+
+test("toolkit follows distinct search assignments and saved roles across workspace tabs", async ({
+  page: p,
+}) => {
+  const btn = (name: string) => p.getByRole("button", { name, exact: true });
+  const leaks: string[] = [];
+  p.context().on("request", (req) => {
+    if (req.url().includes("PRIVATE") || req.postData()?.includes("PRIVATE"))
+      leaks.push(req.url());
+  });
+  await p.goto("/?lang=zh#/");
+  await p.locator('.am-role a[href="#/web-seeker"]').click();
+  await btn("粘贴职位").click();
+  await p
+    .getByLabel("岗位描述")
+    .fill("职位：上海数据分析师\n公司：PRIVATE Bank\n负责提升转化率");
+  await btn("收藏并准备").click();
+  await btn("面试准备").click();
+  await p.getByLabel("我的回答").fill("PRIVATE draft");
+  await p.locator('[data-topic="practice"]').click();
+  const modal = p.locator(".am-tool-dialog[open]");
+  await expect(modal.locator(".am-sample")).toContainText("1,250");
+  await modal.locator("select").selectOption("credit");
+  await expect(modal.locator(".am-sample")).toContainText("现金");
+  await p.keyboard.press("Escape");
+  await expect(p.getByLabel("我的回答")).toHaveValue("PRIVATE draft");
+  await expect(p.getByLabel("面试方向")).toHaveValue("data");
+  const nextHome = async (source: typeof p) => {
+    const opened = p.context().waitForEvent("page");
+    await source.locator(".am-head .brand").click();
+    const home = await opened;
+    await home.locator(".am-resources summary").waitFor();
+    return home;
+  };
+  const recruiter = await nextHome(p);
+  await recruiter.locator(".am-resources summary").click();
+  await expect(recruiter.getByLabel("求职方向")).toHaveValue("data");
+  await recruiter.locator('.am-role a[href="#/web-recruit"]').click();
+  await recruiter.getByRole("link", { name: "新建寻访岗位" }).click();
+  await recruiter.getByLabel("岗位名称").fill("工程师 PRIVATE");
+  await recruiter.getByLabel("职位描述或核心要求").fill("推理优化、模型部署");
+  await recruiter.getByRole("button", { name: "创建寻访岗位" }).click();
+  await recruiter.locator('[data-topic="screen"]').click();
+  await expect(recruiter.locator(".am-tool-dialog[open]")).toContainText(
+    "压测",
+  );
+  await recruiter.keyboard.press("Escape");
+  const home = await nextHome(recruiter);
+  await home.reload();
+  await home.locator(".am-resources summary").click();
+  await expect(home.getByLabel("求职方向")).toHaveValue("data");
+  await expect(home.getByLabel("寻访方向")).toHaveValue("ai");
+  await expect(home.locator(".am-suggestions")).not.toContainText("PRIVATE");
+  await expect(home.locator('[data-topic="practice"]')).toContainText("转化率");
+  await home.locator('[data-topic="outreach"]').click();
+  await expect(
+    home.locator(".am-tool-dialog[open]").locator(".am-sample"),
+  ).toContainText("推理性能");
+  await expect(home.locator(".am-tool-dialog[open]")).not.toContainText(
+    "PRIVATE",
+  );
+  await home.keyboard.press("Escape");
+  for(const [source,expected] of [[p,"data"],[recruiter,"ai"]] as const){
+    const opening=p.context().waitForEvent("page");
+    await source.locator(".am-experience-link").click();
+    const community=await opening;
+    await expect(community.locator(".am-role-experience select")).toHaveValue(expected);
+    await expect(community.locator(".stories")).not.toContainText("PRIVATE");
+    await community.close();
+  }
+  await home.locator(".am-forget").first().click();
+  await home.reload();
+  await home.locator(".am-resources summary").click();
+  await expect(home.getByLabel("寻访方向")).toHaveValue("other");
+  await expect(home.getByLabel("求职方向")).toHaveValue("data");
+  await expect(p.getByLabel("我的回答")).toHaveValue("PRIVATE draft");
+  await expect(recruiter.locator("h1")).toContainText("PRIVATE");
+  expect(leaks).toEqual([]);
 });

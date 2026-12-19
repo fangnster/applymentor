@@ -1,6 +1,8 @@
 # Practical toolkit
 
-Open the toolkit below the two workspace cards on the homepage. The [full library](https://fangnster.github.io/applymentor/?lang=en#/library) searches 39 resources and four interactive tools. Review a paper, prepare an introduction, rewrite a project bullet or practise a credit interview. Closing the checklist clears its ticks. Copying a template does not send it or edit your drafts.
+Expand the toolkit below the two workspace cards. The [library](https://fangnster.github.io/applymentor/?lang=en#/library) searches 39 resources plus interactive tools. A job title or search assignment selects one of 18 professional directions or a general fallback. Try a case before revealing the reasoning. Compare the recruiter’s evidence checklist and follow-up question with a fictional résumé example. The paper review also includes a separate author checklist. The toolkit remembers only a category on each side of this site, stored in the browser. **Forget focus** clears it without deleting jobs, drafts or answers. Previewing a different direction does not change the workspace.
+
+From [Experiences & feedback](https://fangnster.github.io/applymentor/?lang=en#/community), switch between the two workspaces’ directions. Check the scope with a hiring manager, practise an interview or open a screening checklist. Only explicit requests load public stories or grouped feedback. [How sharing works](feedback.md)
 
 ## Reference catalog
 

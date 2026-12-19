@@ -216,3 +216,64 @@ dialog.am-tool-dialog {
     padding: 18px;
   }
 }
+.am-direction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.am-direction h2 {
+  margin: 0;
+}
+.am-direction select,
+.am-switch select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.am-suggestions small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.am-switch {
+  max-width: calc(100% - 78px);
+  margin-bottom: 14px;
+}
+.am-tool-dialog .am-switch select {
+  width: 100%;
+  font-size: 14px;
+}
+.am-exercise {
+  clear: both;
+}
+.am-exercise label {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 460px) {
+  .am-direction select {
+    max-width: 65%;
+  }
+  .am-direction {
+    gap: 4px;
+  }
+  .am-switch {
+    max-width: calc(100% - 72px);
+  }
+}
+
+.am-suggestions .am-forget {
+  padding: 2px 4px;
+  min-height: 26px;
+  margin-inline-start: 5px;
+  font-size: 12px;
+  font-weight: 500;
+}

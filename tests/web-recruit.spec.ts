@@ -211,6 +211,10 @@ test("web recruiter phone layout and English publication attribution", async ({
       },
     });
   });
+  await p.locator('[data-topic="screen"]').click();
+  await expect(p.locator(".am-exercise")).toContainText("vLLM");
+  await expect(p.locator(".am-exercise")).toContainText("benchmark");
+  await p.keyboard.press("Escape");
   await p.getByLabel("Discovery method").selectOption("paper");
   await button(p, "inference").click();
   await button(p, "Find contributions").click();

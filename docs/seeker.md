@@ -34,7 +34,9 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 3. Read **Should I apply?** The local check uses English and Chinese keywords to show résumé excerpts, gaps and requirements to verify. Even a full keyword match leaves education, years of experience, industry background and work eligibility to check.
 4. Choose **Save & prepare** if you have not already saved the job. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. In **Practise**, use the suggested focus or choose another. Each focus keeps its own answers. Use **My jobs** in the path at the top to return to the list.
 
-**Practical toolkit**　Open the rewrite example while editing your résumé. In **Practise**, select **Credit analysis** to try a debt repayment case. Closing an example leaves your draft and answers intact.
+**Practical toolkit**　In **Practise**, select a focus and open **Worked case**. Answer aloud before revealing the reasoning. A data analyst can investigate a conversion drop, while a credit analyst can work through a cash shortfall. Previewing another case inside the dialog leaves saved answers unchanged. The homepage remembers the latest search or job category locally until you choose **Forget focus**.
+
+**Related experiences**　Next to **Worked case**, open **Related experiences** in a new tab. For credit roles, ask who writes the credit opinion and defends the rating. Select **Load public stories** to read GitHub posts. Turn off **Show related posts first on this page** to restore the original order. Unrelated posts stay visible. Changing focus here only affects the preview.
 
 ## Still looking?
 

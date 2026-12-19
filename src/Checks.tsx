@@ -128,12 +128,22 @@ export function JobCheck({ t, j, saveTask, demo }) {
     </details>
   );
 }
-export function Checks({ t, useTip, canSave, demo = false }) {
+export function Checks({
+  t,
+  useTip,
+  canSave,
+  demo = false,
+  recommended = "remote",
+  recruiter = false,
+}) {
   const [id, set] = useState(() =>
     new URLSearchParams(location.search).get("check"),
   );
   const [status, S] = useState("");
-  const item = cases.find((c) => c[0] === id) || cases[0];
+  const item =
+    cases.find((c) => c[0] === id) ||
+    cases.find((c) => c[0] === recommended) ||
+    cases[0];
   const lang = t("en", "zh"),
     i = lang === "zh" ? 1 : 0;
   // Never derive the shared URL from location.href or any workspace field.
@@ -154,8 +164,10 @@ export function Checks({ t, useTip, canSave, demo = false }) {
       </small>
       <h3>
         {t(
-          "What should I ask before investing more time?",
-          "继续花时间之前，先问这一句",
+          recruiter
+            ? "What might a candidate ask?"
+            : "What should I ask before investing more time?",
+          recruiter ? "候选人可能会这样问" : "继续花时间之前，先问这一句",
         )}
       </h3>
       <label>
@@ -174,6 +186,17 @@ export function Checks({ t, useTip, canSave, demo = false }) {
           ))}
         </select>
       </label>
+      {item[0] !== recommended && !canSave && (
+        <button
+          type="button"
+          onClick={() => {
+            set(null);
+            S("");
+          }}
+        >
+          {t("Use suggested situation", "切回推荐情境")}
+        </button>
+      )}
       <p>
         <strong>{item[2][i]}</strong>
       </p>
@@ -183,6 +206,12 @@ export function Checks({ t, useTip, canSave, demo = false }) {
           {t("Adapt for my practice plan", "改成我的练习任务")}
         </button>
       )}
+      <small>
+        {t(
+          "Results group personal experiences by question across roles and employers.",
+          "反馈按问题跨岗位、跨公司汇总，仅限亲身经历。",
+        )}
+      </small>
       <Feedback
         key={item[0]}
         t={t}

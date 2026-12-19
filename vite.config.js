@@ -84,7 +84,7 @@ export default {
         manualChunks(id) {
           if (
             id.endsWith("/index.html") ||
-            /\/src\/(main\.tsx|lastWorkspace\.ts|Review\.tsx|application\.ts)$/.test(
+            /\/src\/(main\.tsx|roleFocus\.ts|lastWorkspace\.ts|Review\.tsx|application\.ts)$/.test(
               id,
             ) ||
             id.includes("/lucide-react/")

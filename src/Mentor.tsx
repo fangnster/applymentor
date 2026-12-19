@@ -146,7 +146,7 @@ export function Community({ t }) {
   return (
     <main className="reading community">
       <h1>{t("Experiences & feedback","经验与反馈")}</h1>
-      <p>{t("Choose a situation and try a question. Keep your notes private or opt in to share a result.","选一个困惑，试着问一句。可以只在本机记下心得，也可以自愿反馈结果。")}</p>
+      <p>{t("Pick a role, check the scope and try a question. You decide what to share.","选个方向，问清岗位职责，再练一道题。是否分享由你决定。")}</p>
       <Stories t={t} />
       <p><a {...external} href={roadmap}>{t("Suggest an improvement on GitHub","在 GitHub 建议下一步改进")} ↗</a></p>
     </main>

@@ -2,6 +2,14 @@
 
 [English home](https://fangnster.github.io/applymentor/?lang=en) · [Try a question](https://fangnster.github.io/applymentor/?lang=en&check=remote#/community) · [简体中文](feedback.zh-CN.md)
 
+## Experiences by role
+
+Choose **Related experiences** in a workspace or **Practical toolkit → Experiences & feedback** on the home page. Switch between **Job seeker** for practice and **Recruiter** for screening questions and evidence. Each side follows its own recent focus in this browser on this site. Choose from 18 specialties and a general track. Editorial previews leave your records unchanged. Shared question links take priority until you select **Use suggested situation**.
+
+- **Load public stories** reads up to 20 GitHub issues per page. Your browser checks titles, excerpts and public tags for related posts. You can restore the original order or filter locally. Posting and replying reveal your GitHub account.
+- **What keeps coming up?** separately reviews public GitHub observations from the last 90 days. An opted-in tag combination needs at least three accounts to appear.
+- The optional sign-in-free service groups personal responses by question across jobs and employers. Both sites use `https://applymentor-web.pages.dev` to reach the same Cloudflare Worker and D1 database. Earlier official Worker withdrawal codes still work. Local workspace records remain separate. Withdraw reports sent to a custom service at the original service.
+
 ## Recruiter demo feedback
 
 In the [sample search](https://fangnster.github.io/applymentor/recruit-en.html), expand **How did the search go?** Choose whether you found someone worth contacting, needed more evidence or got stuck. Opening, selecting, copying the sample link and skipping send no feedback. The link always points to the public sample role and never includes the current record.

@@ -21,7 +21,7 @@ SELECT * FROM daily ORDER BY day DESC, site LIMIT 28;
 
 The main site remains static. For the backup Pages project create an isolated D1 database, apply schema.sql once, copy wrangler.example.toml to the ignored wrangler.toml and set the binding ID locally. Use only a verified public build in dist. From this directory, copy routes.json to ../dist/_routes.json and run `wrangler pages deploy ../dist --project-name applymentor-web --branch main`. Deploy from this directory on future updates so the function and binding remain attached. Verify the production route and both sites in QA mode. Do not upload Wrangler config, snapshots or desktop builds.
 
-Only /v1/usage invokes a function. The endpoint has no read operation. Set DISABLE_USAGE=1 on the production function to stop accepting counts. The shared free quotas also cover other projects. A ceiling of 20,000 counter increments per day plus 1,500 for QA limits database writes, not total requests. Failures drop counts without retries or queues. Keep the account on free plans.
+The usage route `/v1/usage` only accepts increments. Three exact paths, `/v1/summary`, `/v1/report` and `/v1/withdraw`, use the FEEDBACK service binding to reach the separately deployed feedback Worker. Keep that binding when updating an existing production configuration. The relay does not use the usage database. Without the binding it returns 503. Set DISABLE_USAGE=1 on the production function to stop accepting counts. The shared free quotas also cover other projects. A ceiling of 20,000 counter increments per day plus 1,500 for QA limits database writes, not total requests. Failures drop counts without retries or queues. Keep the account on free plans.
 
 ### Recruiter trials · 猎头试用
 

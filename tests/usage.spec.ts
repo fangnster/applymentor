@@ -3,6 +3,10 @@ const main = "https://fangnster.github.io/applymentor/";
 const backup = "https://applymentor-web.pages.dev/";
 const b = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
+// Finish delayed asset replies before the shared APIRequestContext is disposed.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "wait" });
+});
 async function simulate(p: Page, base: string, site = main) {
   const events: string[][] = [];
   const errors: string[] = [];

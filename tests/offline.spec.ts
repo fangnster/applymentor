@@ -178,7 +178,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     await button("修改简历").click();
     await p.getByLabel("编辑正文").fill("PrivateResumeOffline");
     await p.locator('[data-topic="resume"]').click();
-    await expect(p.locator(".am-exercise")).toContainText("SQL");
+    await expect(p.locator(".am-exercise")).toContainText("债务到期表");
     await p.keyboard.press("Escape");
     await expect(p.getByLabel("编辑正文")).toHaveValue("PrivateResumeOffline");
     await button("面试准备").click();

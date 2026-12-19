@@ -1,4 +1,5 @@
-import { ToolButton } from "./ToolEntry";
+import { rememberFocus } from "./roleFocus";
+import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { JobClip, isClip } from "./JobClip";
@@ -241,6 +242,10 @@ export default function WebSeeker({
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
   const current = data.jobs.find((j) => j.id === id);
+  const toolFocus = current ? practiceTopic(current) : undefined;
+  React.useLayoutEffect(() => {
+    if (toolFocus && page === "detail" && !blocked) rememberFocus("seeker", toolFocus);
+  }, [id, page, toolFocus, blocked]);
   function persist(next: Records) {
     tell("");
     problemSet("");
@@ -253,6 +258,7 @@ export default function WebSeeker({
       const value = JSON.stringify(next);
       localStorage.setItem(key, value);
       raw.current = value;
+      if (next.jobs.length < data.jobs.length) rememberFocus("seeker", null);
       setData(next);
       return true;
     } catch {
@@ -1364,6 +1370,7 @@ export default function WebSeeker({
                       persist(empty())
                     ) {
                       configure(defaults);
+                      rememberFocus("seeker", null);
                       try {
                         localStorage.removeItem(cacheKey);
                       } catch {}
@@ -1627,7 +1634,7 @@ export default function WebSeeker({
                         : t("Start from master", "用底稿起草")}
                     </button>
                   )}
-                  {!reviewText && <ToolButton t={t} topic="resume">{t("Example · Describe your contribution", "改写示例 · 写清个人贡献")}</ToolButton>}
+                  {!reviewText && <ToolButton t={t} topic="resume" focus={toolFocus}>{t("Example · Describe your contribution", "改写示例 · 写清个人贡献")}</ToolButton>}
                   {!reviewText && (
                     <label>
                       {t("Edit text", "编辑正文")}
@@ -1791,7 +1798,10 @@ export default function WebSeeker({
                 </div>
                 <h2 ref={questionTitle}>{qa[practice][0]}</h2>
                 <p>{qa[practice][1]}</p>
-                {practiceTopic(current) === "credit" && <ToolButton t={t} topic="credit">{t("Practice case · Debt repayment", "面试练习 · 判断偿债压力")}</ToolButton>}
+                <ToolButton t={t} topic="practice" focus={toolFocus}>
+                  {t("Worked case", "实战案例")} · {topicNames(t)[toolFocus]}
+                </ToolButton>
+                <ExperienceLink t={t} side="seeker" />
                 {current.cv && (
                   <details>
                     <summary>

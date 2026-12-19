@@ -6,3 +6,7 @@ compatibility_date = "2026-12-18"
 binding = "USAGE"
 database_name = "applymentor-usage"
 database_id = "00000000-0000-0000-0000-000000000000"
+
+[[env.production.services]]
+binding = "FEEDBACK"
+service = "applymentor-feedback"

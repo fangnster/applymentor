@@ -34,7 +34,7 @@ const guides = {
         [
           "evidence",
           "What can I infer from a paper or pull request?",
-          "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Open the author checklist in the paper review and record an open question before shortlisting.",
+          "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Open Sourcing & screening for role-specific questions. Use the author checklist in the paper review and record an open question before shortlisting.",
         ],
         [
           "outreach",
@@ -79,7 +79,7 @@ const guides = {
         [
           "evidence",
           "论文署名和代码提交能证明什么？",
-          "论文可以查到共同作者，已合并的 PR 可以查到提交人。谁设计了基准测试、谁负责上线、对方是否考虑换工作，都要另外确认。在论文详情打开「核实清单」，加入岗位名单前先记下一条待核实的问题。",
+          "论文可以查到共同作者，已合并的 PR 可以查到提交人。谁设计了基准测试、谁负责上线、对方是否考虑换工作，都要另外确认。先看本岗位的「寻访与初筛」，再到论文详情打开「核实清单」，加入岗位名单前先记下一条待核实的问题。",
         ],
         [
           "outreach",
@@ -136,7 +136,7 @@ const guides = {
         [
           "practice",
           "How can I practise without an AI subscription?",
-          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. In Credit analysis, try the debt repayment case aloud before revealing the worked answer.",
+          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. Open Worked case for your focus. Try the question aloud before revealing the reasoning.",
         ],
         [
           "privacy",
@@ -181,7 +181,7 @@ const guides = {
         [
           "practice",
           "没有 AI 订阅，怎么练面试？",
-          "免安装版按岗位推荐面试方向，在「面试准备」里也可手动切换。每个职位按方向分别保存三道题的回答。选择「信用分析与评级」，打开偿债压力练习，先口答，再看参考思路。",
+          "免安装版按岗位推荐面试方向，在「面试准备」里也可手动切换。每个职位按方向分别保存三道题的回答。点「实战案例」练习当前方向，先口答，再看参考思路和追问。",
         ],
         [
           "privacy",
@@ -376,6 +376,11 @@ function Guide({ topic, lang }) {
             }
           >
             {t("Step-by-step instructions", "操作说明")}
+          </a>
+          <a href={home + "#/community/" + (hiring ? "recruiter" : "seeker")}>
+            {hiring
+              ? t("Role checks & screening", "按岗位核实与初筛")
+              : t("Role checks & interview practice", "按岗位核实与练习")}
           </a>
           <a href={repo + "/blob/main/docs/feedback" + suffix}>
             {t("Feedback and privacy", "反馈与隐私")}

@@ -1,3 +1,6 @@
+import { Direction, ToolButton } from "./ToolEntry";
+import { detectTopic, recentFocus, type Topic } from "./roleFocus";
+import { caseFor, experienceFor } from "./roleTools";
 import { Checks } from "./Checks";
 import { FieldNote, Patterns } from "./FieldNotes";
 import React, { useState } from "react";
@@ -6,11 +9,36 @@ const query =
   "repo:" + new URL(repo).pathname.slice(1) + ' is:issue in:title "Experience"';
 const browse = repo + "/issues?q=" + encodeURIComponent(query);
 const external = { target: "_blank", rel: "noopener noreferrer" };
+type Side = "recruiter" | "seeker";
+function startSide(): Side {
+  const side = location.hash.split("/")[2];
+  if (side === "seeker" || side === "recruiter") return side;
+  return recentFocus("recruiter") && !recentFocus("seeker")
+    ? "recruiter"
+    : "seeker";
+}
+function storyFocus(x): Topic {
+  const title = x.title.replace(/^\[Experience\]\s*/i, "");
+  const body = String(x.body || "").slice(0, 1600);
+  const tag = body.match(
+    /(?:^|\n)ApplyMentor-v1 (apps|core|data|software) /,
+  )?.[1];
+  if (tag) return tag === "apps" || tag === "core" ? "ai" : (tag as Topic);
+  return detectTopic(title + "\n" + body);
+}
 export function Stories({
   demo = false,
   t,
   add = undefined as undefined | ((text: string, source: string) => void),
 }) {
+  const [side, setSide] = useState<Side>(startSide);
+  const [preview, choose] = useState<Partial<Record<Side, Topic>>>({});
+  const [prioritize, prioritizeStories] = useState(true);
+  const recent = recentFocus(side);
+  const focus = add ? "other" : (preview[side] ?? recent ?? "other");
+  const hiring = side === "recruiter";
+  const card = caseFor(focus, t);
+  const { scope, situation } = experienceFor(focus, t);
   const [items, set] = useState<any[]>([]),
     [page, P] = useState(0),
     [more, M] = useState(false),
@@ -65,6 +93,11 @@ export function Stories({
       .toLowerCase()
       .includes(q.trim().toLowerCase()),
   );
+  const matches = new Set(
+    focus === "other" ? [] : cards.filter((x) => storyFocus(x) === focus),
+  );
+  if (prioritize && matches.size)
+    cards.sort((a, b) => Number(matches.has(b)) - Number(matches.has(a)));
   function useTip(value: string, id = 0) {
     if (
       draft.trim() &&
@@ -80,8 +113,11 @@ export function Stories({
   }
   const tips = [
     [
-      t("Recruiting researchers","猎头核对科研贡献"),
-      t("Choose one public paper. Ask which part the author designed and what result could disprove the claim. Keep uncertainty in your notes.","选一篇公开论文，问清作者独立设计了哪一部分、什么实验能推翻结论。在记录里保留不确定项。"),
+      t("Recruiting researchers", "猎头核对科研贡献"),
+      t(
+        "Choose one public paper. Ask which part the author designed and what result could disprove the claim. Keep uncertainty in your notes.",
+        "选一篇公开论文，问清作者独立设计了哪一部分、什么实验能推翻结论。在记录里保留不确定项。",
+      ),
     ],
     [
       t("Cross-border engineering interviews", "出海开发面试"),
@@ -115,7 +151,82 @@ export function Stories({
   return (
     <section className="stories">
       {add && <h2>{t("Learn from other searches", "求职经验与反馈")}</h2>}
-      <Checks demo={demo} t={t} useTip={useTip} canSave={!!add} />
+      {!add && (
+        <article className="am-role-experience">
+          <div className="am-focus-row">
+            <div role="group" aria-label={t("Perspective", "我的身份")}>
+              {(["seeker", "recruiter"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={side === value}
+                  onClick={() => setSide(value)}
+                >
+                  {value === "seeker"
+                    ? t("Job seeker", "我在求职")
+                    : t("Recruiter", "我是猎头")}
+                </button>
+              ))}
+            </div>
+            <Direction
+              t={t}
+              side={side}
+              value={focus}
+              change={(f) => choose({ ...preview, [side]: f })}
+            />
+          </div>
+          <small>
+            {recent && focus === recent
+              ? t("From your recent role on this site", "按本站最近岗位推荐")
+              : t(
+                  "Preview only · workspace unchanged",
+                  "仅预览，不修改工作台",
+                )}{" "}
+            · {t("Editorial examples", "编辑整理，虚构示例")}
+          </small>
+          <div aria-live="polite">
+            <h3>
+              {hiring
+                ? t("Ask the hiring manager", "先问用人方")
+                : t("Check the job description", "核对岗位描述")}
+            </h3>
+            <p>{scope}</p>
+            <h3>
+              {hiring
+                ? t("Ask the candidate", "初筛追问")
+                : t("Practise aloud", "模拟面试")}{" "}
+              · {card.skill}
+            </h3>
+            <p>{hiring ? card.probe : card.prompt}</p>
+            {hiring && (
+              <p>
+                {t("Look for evidence such as ", "可核对的依据包括")}
+                {card.proof}
+                {t(".", "。")}
+              </p>
+            )}
+          </div>
+          <ToolButton
+            key={side + focus}
+            t={t}
+            topic={hiring ? "screen" : "practice"}
+            focus={focus}
+          >
+            {hiring
+              ? t("Open screening checklist", "打开初筛清单")
+              : t("See reasoning and follow-up", "看参考思路和追问")}{" "}
+            →
+          </ToolButton>
+        </article>
+      )}
+      <Checks
+        demo={demo}
+        t={t}
+        useTip={useTip}
+        canSave={!!add}
+        recommended={situation}
+        recruiter={!add && hiring}
+      />
       <FieldNote t={t} />
       <Patterns t={t} add={add} />
       <h3>{t("Public stories on GitHub", "GitHub 公开交流")}</h3>
@@ -154,6 +265,17 @@ export function Stories({
       </button>
       {page > 0 && (
         <>
+          {focus !== "other" && (
+            <label className="am-prioritize">
+              <input
+                type="checkbox"
+                checked={prioritize}
+                onChange={(e) => prioritizeStories(e.currentTarget.checked)}
+              />
+              {t("Show related posts first on this page", "本页相关经验优先")} ·{" "}
+              {matches.size} {t("matched locally", "条本机匹配")}
+            </label>
+          )}
           <label>
             {t("Order", "排序")}
             <select
@@ -192,7 +314,10 @@ export function Stories({
         </p>
       )}
       {cards.map((x) => (
-        <article key={x.number}>
+        <article key={x.number} className="am-post">
+          {matches.has(x) && (
+            <small>{t("Related to this focus", "与当前方向相关")}</small>
+          )}
           <h3>
             {x.title.replace(/^\[Experience\]\s*/i, "") || "#" + x.number}
           </h3>

@@ -71,7 +71,9 @@ On GitHub Pages the three public OCR files load from our backup site first, with
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |
 
-**Practical toolkit**　Expand the toolkit below the two workspaces on the homepage. Check an author's contribution, draft a first message, rewrite a résumé bullet or practise a credit interview. The same tools open in context in each workspace. No AI key is needed. Copying leaves your drafts untouched and sends nothing. [Browse all resources](https://fangnster.github.io/applymentor/?lang=en#/library)
+**Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. [Browse all resources](https://fangnster.github.io/applymentor/?lang=en#/library)
+
+**Experiences & feedback**　Open **Related experiences** from interview practice or a recruiting assignment. Check the scope, rehearse an answer or probe individual contributions across 18 specialties and a general track. Editorial examples work offline once cached. **Load public stories** ranks related GitHub posts on the current page locally. Both sites use the same optional, sign-in-free feedback service. Role matching stays in your browser.
 
 ## Community and support
 

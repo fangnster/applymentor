@@ -1,3 +1,4 @@
+import { rememberFocus, detectTopic } from "./roleFocus";
 import { count as usage } from "./usage";
 import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
@@ -187,7 +188,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     e?.preventDefault();
     if (busy) return;
     let measured = more || refresh;
-    if (!measured) usage("search", "seeker");
+    if (!measured) {
+      usage("search", "seeker");
+      if (safeQuery(term, city)) rememberFocus("seeker", detectTopic(term));
+    }
     function found(rows: Hit[]) {
       if (!measured && rows.some((r) => !r.cachedAt && !r.snippet)) {
         measured = true;
@@ -723,6 +727,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               className="plain"
               onClick={() => {
                 try {
+                  rememberFocus("seeker", null);
                   localStorage.removeItem(cacheKey);
                   setCache(null);
                   if (cached || busy) reset();

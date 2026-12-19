@@ -95,9 +95,11 @@ function serviceOrigin() {
     return "";
   }
 }
+const workerOrigin = "https://applymentor-feedback.applymentor.workers.dev";
+const pagesOrigin = "https://applymentor-web.pages.dev";
+const official = [pagesOrigin, "https://fangnster.github.io"].includes(location.origin);
 const configured = endpoint(
-  import.meta.env.VITE_FEEDBACK_URL ??
-    "https://applymentor-feedback.applymentor.workers.dev",
+  import.meta.env.VITE_FEEDBACK_URL ?? (official ? pagesOrigin : workerOrigin),
 );
 const valid = (s: string) => /^[a-f0-9]{64}$/.test(s);
 const key = () =>
@@ -545,7 +547,8 @@ export function RecruitDemoFeedback({
   t: (en: string, zh: string) => string;
 }) {
   const [base] = useState(serviceOrigin);
-  const storageKey = "applymentor.recruit-demo-v1:" + base;
+  // The official Pages route and Worker share receipts, including old tabs.
+  const storageKey = "applymentor.recruit-demo-v1:" + (base === pagesOrigin ? workerOrigin : base);
   const [trial, setTrial] = useState(() => previousTrial(storageKey));
   const [choice, choose] = useState<Choice>();
   const [busy, setBusy] = useState(false);

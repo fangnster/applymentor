@@ -2,6 +2,8 @@
 
 The bundled client contacts the official endpoint only on an explicit request. Set VITE_FEEDBACK_URL to your HTTPS origin before building, or to the empty string to disable the default. A reader can select a trusted service for the current tab. Never put a Cloudflare token in a client build. Forks should set their own origin and operator notice. Adjust the exact Pages origin allowlist in worker.mjs for your site. Local clients use loopback HTTP.
 
+The two official web origins default to the Pages endpoint at https://applymentor-web.pages.dev. Deploy this Worker first, then deploy the Pages project from analytics/ with its FEEDBACK service binding and the four paths in routes.json. The three feedback paths use the same Worker and D1 records as the direct workers.dev endpoint. Keep the Worker origin allowlist exact. Local builds still default to the direct endpoint. Set VITE_FEEDBACK_URL explicitly on forks.
+
 ## Deploy on a free account
 
 From this directory, use the official Wrangler CLI. Check the account plan before deployment. Choose your own Worker and database names for a fork. Keep wrangler.live.json private. Copy wrangler.json to that file and replace the all-zero database ID with the one returned on creation. On a fresh account, follow Cloudflare's workers.dev subdomain setup.

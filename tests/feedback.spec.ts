@@ -136,7 +136,7 @@ test("explicit language wins over opposite browser preferences through install, 
         "./examples/resume-" + lang + ".pdf",
       );
       await p.locator('main a[href="#/web-seeker"]').click();
-      await expect(p).toHaveURL(new RegExp("lang="+lang+"#/web-seeker$"));
+      await expect(p).toHaveURL(new RegExp("lang=" + lang + "#/web-seeker$"));
       await expect(p.getByLabel(zh ? "职位关键词" : "Job title")).toBeVisible();
     } finally {
       await ctx.close();
@@ -191,9 +191,13 @@ for (const lang of ["zh", "en"]) {
             : { accepted: true },
         });
       });
-      await p.goto("./?lang=" + lang + "&private=canary#/demo-recruit/role/inference");
+      await p.goto(
+        "./?lang=" + lang + "&private=canary#/demo-recruit/role/inference",
+      );
       await expect(p).toHaveURL(
-        new RegExp("/\\?lang=" + lang + "&private=canary#/demo-recruit/role/inference$"),
+        new RegExp(
+          "/\\?lang=" + lang + "&private=canary#/demo-recruit/role/inference$",
+        ),
       );
       const f = p.locator(".rec-trial");
       const open = () => f.locator("summary").click();
@@ -307,3 +311,193 @@ test("clipboard denial and an older feedback service do not block sourcing", asy
     ),
   ).toBe(true);
 });
+
+test("role experiences use separate local focuses, preserve shared questions and rank only the requested page", async ({
+  page: p,
+}) => {
+  const calls: string[] = [];
+  await p.route("https://api.github.com/**", async (r) => {
+    const req = r.request();
+    calls.push(req.url());
+    if (!req.url().startsWith("https://api.github.com/search/issues"))
+      return r.abort();
+    const items = ["信用分析师", "数据分析师", "AI Engineer"].map(
+      (title, i) => ({
+        number: i + 1,
+        title: "[Experience] " + title,
+        html_url: "https://github.com/fangnster/applymentor/issues/" + (i + 1),
+      }),
+    );
+    await r.fulfill({ json: { total_count: items.length, items } });
+  });
+  await p.route(host + "/**", (r) => {
+    calls.push(r.request().url());
+    return r.abort();
+  });
+  await p.setViewportSize({ width: 360, height: 800 });
+  await p.addInitScript(() => {
+    localStorage.setItem("applymentor.tools.v1.seeker", "data");
+    localStorage.setItem("applymentor.tools.v1.recruiter", "ai");
+  });
+  for (const lang of ["zh", "en"]) {
+    const zh = lang === "zh",
+      box = p.locator(".am-role-experience"),
+      select = box.locator("select"),
+      check = p.locator(".starter-check select").first(),
+      modal = p.locator(".am-tool-dialog[open]");
+    const before = calls.length;
+    await p.goto("/?lang=" + lang + "#/community/recruiter");
+    await expect(select).toHaveValue("ai");
+    await expect(check).toHaveValue("gpu");
+    await expect(box).toContainText(zh ? "压测" : "benchmark");
+    await box.locator('[data-topic="screen"]').click();
+    await expect(modal.locator("select")).toHaveValue("ai");
+    await p.keyboard.press("Escape");
+    await box
+      .getByRole("button", {
+        name: zh ? "我在求职" : "Job seeker",
+        exact: true,
+      })
+      .click();
+    await expect(select).toHaveValue("data");
+    await expect(box).toContainText("1,250");
+    await expect(check).toHaveValue("data");
+    await box.locator('[data-topic="practice"]').click();
+    await expect(modal.locator("select")).toHaveValue("data");
+    await p.keyboard.press("Escape");
+    expect(calls.length).toBe(before);
+    await p
+      .getByRole("button", {
+        name: zh ? "加载公开经验" : "Load public stories",
+      })
+      .click();
+    await expect.poll(() => calls.length).toBe(before + 1);
+    const posts = p.locator(".am-post h3");
+    await expect(posts).toHaveText(["数据分析师", "信用分析师", "AI Engineer"]);
+    await p.locator(".am-prioritize input").uncheck();
+    await expect(posts.first()).toHaveText("信用分析师");
+    await p.locator(".am-prioritize input").check();
+    await select.selectOption("credit");
+    await expect(box).toContainText(zh ? "信用意见" : "credit opinion");
+    await expect(check).toHaveValue("headcount");
+    await expect(posts.first()).toHaveText("信用分析师");
+    await box
+      .getByRole("button", { name: zh ? "我是猎头" : "Recruiter", exact: true })
+      .click();
+    await expect(posts.first()).toHaveText("AI Engineer");
+    expect(calls.length).toBe(before + 1);
+    expect(new URL(calls[before]).searchParams.get("q")).toBe(
+      'repo:fangnster/applymentor is:issue in:title "Experience"',
+    );
+    expect(
+      await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(1);
+    await p.goto("/?lang=" + lang + "&check=repo#/community/seeker");
+    await expect(select).toHaveValue("data");
+    await expect(check).toHaveValue("repo");
+    await p
+      .getByRole("button", {
+        name: zh ? "切回推荐情境" : "Use suggested situation",
+      })
+      .click();
+    await expect(check).toHaveValue("data");
+  }
+});
+
+for (const site of [
+  "https://applymentor-web.pages.dev/",
+  "https://fangnster.github.io/applymentor/",
+]) {
+  test(
+    "official feedback uses the shared Pages route without sending role or credentials " +
+      site,
+    async ({ page: p, baseURL }) => {
+      const origin = new URL(site).origin,
+        gateway = "https://applymentor-web.pages.dev/v1/";
+      const calls: any[] = [],
+        denied: string[] = [];
+      await p.route("**/*", async (r) => {
+        const req = r.request(),
+          target = req.url();
+        if (target.startsWith(gateway)) {
+          const path = target.slice(gateway.length);
+          const headers = await req.allHeaders();
+          if (
+            headers.cookie ||
+            headers.referer ||
+            (req.method() === "POST" && headers.origin !== origin)
+          )
+            denied.push("bad headers");
+          calls.push([req.method(), path, req.postDataJSON()]);
+          return r.fulfill({
+            headers: { "Access-Control-Allow-Origin": origin },
+            json:
+              path === "summary"
+                ? {
+                    week: Math.floor((Date.now() + 259200000) / 604800000),
+                    policy: "checks-v1",
+                    groups: [],
+                  }
+                : path === "withdraw"
+                  ? { removed: true }
+                  : { accepted: true },
+          });
+        }
+        if (!target.startsWith(site)) {
+          denied.push(target);
+          return r.abort();
+        }
+        return r.fulfill({
+          response: await p.request.get(
+            baseURL +
+              "/" +
+              new URL(target).pathname.slice(new URL(site).pathname.length),
+          ),
+        });
+      });
+      try {
+        await p.goto(site + "?lang=en&am_test=1#/community/seeker");
+        await p.locator(".am-role-experience select").selectOption("credit");
+        const f = p.locator(".starter-check .feedback");
+        await f.locator("summary").first().click();
+        await f.getByLabel(/What happened/).selectOption("unclear");
+        expect(calls).toEqual([]);
+        await f.getByText("Load all topic summaries and match here").click();
+        await expect(f.getByText(/No publishable group/)).toBeVisible();
+        await f.getByText("Prepare withdrawal code locally").click();
+        const receipt = await f
+          .getByLabel(/Private withdrawal code/)
+          .inputValue();
+        await f.getByLabel(/I saved/).check();
+        await f.getByLabel(/I agree/).check();
+        await f.getByText("Submit this result").click();
+        await expect(f.getByText(/Received\. Keep/)).toBeVisible();
+        await p.reload();
+        await f.locator("summary").first().click();
+        await f
+          .getByText("Withdraw an earlier response", { exact: true })
+          .click();
+        await f.getByLabel("Withdrawal code", { exact: true }).fill(receipt);
+        await f.getByText("Withdraw from this service").click();
+        await expect(f.getByText(/Withdrawal processed/)).toBeVisible();
+        expect(denied).toEqual([]);
+        expect(calls).toEqual([
+          ["GET", "summary", null],
+          [
+            "POST",
+            "report",
+            {
+              receipt,
+              scenario: "headcount",
+              outcome: "unclear",
+              consent: "checks-v1",
+            },
+          ],
+          ["POST", "withdraw", { receipt }],
+        ]);
+      } finally {
+        await p.unrouteAll({ behavior: "wait" });
+      }
+    },
+  );
+}

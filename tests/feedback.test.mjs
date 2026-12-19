@@ -187,3 +187,100 @@ test("recruiter trial results are opt-in, isolated from job checks, retryable an
   assert.equal((await call("report", demo)).status, 409);
   assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 11);
 });
+
+test("official backup can read, report and withdraw but previews and lookalikes are rejected", async () => {
+  const { call, env, sql } = setup();
+  const origin = "https://applymentor-web.pages.dev";
+  const preflight = await worker.fetch(
+    new Request("https://service.invalid/v1/report", {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    }),
+    env,
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+  const data = report(72);
+  for (const [path, body] of [
+    ["summary", undefined],
+    ["report", data],
+    ["withdraw", { receipt: data.receipt }],
+  ]) {
+    const res = await call(path, body, origin);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), origin);
+  }
+  for (const other of [
+    "http://applymentor-web.pages.dev",
+    "https://preview.applymentor-web.pages.dev",
+    "https://applymentor-web.pages.dev.invalid",
+  ]) {
+    const res = await call("summary", undefined, other);
+    assert.equal(res.status, 403);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
+  }
+  assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 0);
+  assert.equal(sql.prepare("SELECT count(*) n FROM revoked").get().n, 1);
+});
+
+import { onRequest } from "../analytics/functions/v1/[action].js";
+test("Pages passes only feedback to the existing Worker, sharing the withdrawal ledger across sites", async () => {
+  const { env, sql, call } = setup();
+  const backup = "https://applymentor-web.pages.dev",
+    main = "https://fangnster.github.io";
+  const FEEDBACK = {
+    fetch(r) {
+      assert.equal(r.headers.has("Cookie"), false);
+      assert.equal(r.headers.has("Referer"), false);
+      assert.equal(r.headers.get("CF-Connecting-IP"), "192.0.2.1");
+      return worker.fetch(r, env);
+    },
+  };
+  const send = (path, origin, body, method = body ? "POST" : "GET") =>
+    onRequest({
+      env: { FEEDBACK },
+      request: new Request(backup + "/v1/" + path, {
+        method,
+        headers: {
+          ...(origin ? { Origin: origin } : {}),
+          "CF-Connecting-IP": "192.0.2.1",
+          "Content-Type": "application/json",
+          Cookie: "never",
+          Referer: "https://example.org/private",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+    });
+  for (const origin of [main, backup]) {
+    const pre = await send("report", origin, null, "OPTIONS");
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get("Access-Control-Allow-Origin"), origin);
+    assert.equal((await send("summary", origin)).status, 200);
+  }
+  assert.equal((await send("summary")).status, 200);
+  assert.equal((await send("summary", main + ".invalid")).status, 403);
+  assert.equal((await send("summary?private=1", main)).status, 404);
+  assert.equal((await send("usage", backup)).status, 404);
+  assert.equal((await send("report", main)).status, 405);
+  const data = report(94);
+  assert.equal(
+    (await send("report", backup, { ...data, role: "private" })).status,
+    400,
+  );
+  assert.equal((await send("report", backup, data)).status, 200);
+  assert.equal((await send("report", main, data)).status, 200);
+  assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 1);
+  assert.equal((await call("withdraw", { receipt: data.receipt })).status, 200);
+  assert.equal((await send("report", main, data)).status, 409);
+  const old = report(97);
+  assert.equal((await call("report", old)).status, 200);
+  assert.equal(
+    (await send("withdraw", backup, { receipt: old.receipt })).status,
+    200,
+  );
+  assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 0);
+});

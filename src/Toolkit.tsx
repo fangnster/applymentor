@@ -1,3 +1,12 @@
+import {
+  recentFocus,
+  rememberFocus,
+  focusKey,
+  detectTopic,
+  type Topic as Focus,
+} from "./roleFocus";
+import { Direction } from "./ToolEntry";
+import { caseFor } from "./roleTools";
 import React, { useEffect, useState } from "react";
 import { guideURL } from "./PublicUI";
 import { matches } from "./match";
@@ -6,7 +15,13 @@ import "./toolkit.css";
 
 type Text = (en: string, zh: string) => string;
 type Example = Exclude<Topic, "sites">;
-const questions = (t: Text) => ({
+const questions = (t: Text, focus: Focus = "other") => ({
+  screen: [
+    focus === "other"
+      ? t("What evidence should I look for?", "找人看什么，初筛怎么问？")
+      : caseFor(focus, t).skill + t(" · What should I ask?", "，初筛怎么问？"),
+    t("Screening", "初筛清单"),
+  ],
   verify: [
     t(
       "What did this paper’s author contribute?",
@@ -15,7 +30,7 @@ const questions = (t: Text) => ({
     t("Checklist", "核实清单"),
   ],
   outreach: [
-    t("How do I approach an engineer?", "第一次联系技术候选人怎么说？"),
+    t("How do I start the conversation?", "第一次联系人选怎么说？"),
     t("Template", "话术模板"),
   ],
   resume: [
@@ -25,35 +40,82 @@ const questions = (t: Text) => ({
     ),
     t("Rewrite", "改写示例"),
   ],
-  credit: [
-    t(
-      "Can the borrower cover its debt payments?",
-      "信用分析师如何判断偿债压力？",
-    ),
+  practice: [
+    t("Case · ", "案例 · ") + caseFor(focus, t).skill,
     t("Practice", "面试练习"),
   ],
 });
-
+type Side = "recruiter" | "seeker";
+function SuggestionsFor({ t, side }: { t: Text; side: Side }) {
+  const [recent, setRecent] = useState(() => recentFocus(side));
+  const [preview, choose] = useState<Focus | null>(null);
+  const focus = preview ?? recent ?? "other";
+  useEffect(() => {
+    function sync(e: StorageEvent) {
+      if (e.key === null || e.key === focusKey(side)) {
+        setRecent(recentFocus(side));
+        choose(null);
+      }
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [side]);
+  const hiring = side === "recruiter",
+    tools = questions(t, focus);
+  const topics: Example[] = hiring
+    ? ["screen", "outreach"]
+    : ["resume", "practice"];
+  return (
+    <div>
+      <div className="am-direction">
+        <h2>
+          {hiring
+            ? t("For recruiters", "猎头找人")
+            : t("For job seekers", "求职准备")}
+        </h2>
+        <Direction {...{ t, side }} value={focus} change={choose} />
+      </div>
+      <small>
+        {recent && recent === focus && focus !== "other"
+          ? t("Based on your last role here", "按本站最近岗位推荐")
+          : focus !== "other"
+            ? t(
+                "Preview only · Your records stay unchanged",
+                "仅预览，不修改工作台记录",
+              )
+            : t(
+                "Pick a focus or open a role in the workspace",
+                "可手选方向，也可先在工作台打开岗位",
+              )}
+        {recent && (
+          <button
+            className="link am-forget"
+            type="button"
+            onClick={() => {
+              rememberFocus(side, null);
+              setRecent(recentFocus(side));
+              choose(null);
+            }}
+          >
+            {t("Forget focus", "清除推荐记录")}
+          </button>
+        )}
+      </small>
+      {topics.map((topic) => (
+        <ToolButton key={topic} t={t} topic={topic} focus={focus}>
+          <span>{tools[topic][0]}</span>
+          <strong>{tools[topic][1]} →</strong>
+        </ToolButton>
+      ))}
+    </div>
+  );
+}
 function Suggestions({ t }: { t: Text }) {
-  const tools = questions(t);
-  const groups: [string, Example[]][] = [
-    [t("For recruiters", "猎头找人"), ["verify", "outreach"]],
-    [t("For job seekers", "求职准备"), ["resume", "credit"]],
-  ];
   return (
     <>
       <div className="am-suggestions">
-        {groups.map(([title, topics]) => (
-          <div key={title}>
-            <h2>{title}</h2>
-            {topics.map((topic) => (
-              <ToolButton key={topic} t={t} topic={topic}>
-                <span>{tools[topic][0]}</span>
-                <strong>{tools[topic][1]} →</strong>
-              </ToolButton>
-            ))}
-          </div>
-        ))}
+        <SuggestionsFor t={t} side="recruiter" />
+        <SuggestionsFor t={t} side="seeker" />
       </div>
       <nav className="am-tool-nav" aria-label={t("More tools", "更多工具")}>
         <a href="#/library">{t("All resources", "全部工具与资源")}</a>
@@ -63,48 +125,79 @@ function Suggestions({ t }: { t: Text }) {
   );
 }
 
-function Exercise({ t, topic }: { t: Text; topic: Example }) {
+function Exercise({
+  t,
+  topic,
+  focus,
+}: {
+  t: Text;
+  topic: Example;
+  focus: Focus;
+}) {
   const [copied, notify] = useState("");
-  const [question, label] = questions(t)[topic];
-  const checks = [
-    t(
-      "Match the paper title and DOI. Check affiliation and co-authors to rule out a namesake.",
-      "用标题和 DOI 找到论文原文，对照机构和合作者，排除同名作者。",
-    ),
-    t(
-      "Find the author contribution statement. Record the exact task and section. Author order alone is inconclusive.",
-      "查作者贡献声明，记下任务和原文位置。仅凭署名顺序无法确定分工。",
-    ),
-    t(
-      "If code is public, confirm account ownership and inspect the actual changes in the linked pull request.",
-      "有公开代码时，先确认账号归属，再看关联 PR 中本人提交的具体改动。",
-    ),
-    t(
-      "Ask what they owned and how they tested it. Mark missing evidence as unconfirmed. Ask permission before sharing.",
-      "追问本人负责哪一步、怎样验证结果。没有证据的标为待核实，转发前确认披露范围。",
-    ),
-  ];
-  const prompt = t(
-    "Fictional case · A firm has $3m in unrestricted cash and expects $4m of cash flow available for debt service. It owes $8m of principal and $1m of interest in the next year. Can it cover payments without refinancing?",
-    "模拟案例 · 一家公司有可动用现金 300 万元，预计未来一年可用于还债的现金流为 400 万元，同期到期本金 800 万元、利息 100 万元。不续贷，够不够还？",
-  );
+  const [question, label] = questions(t, focus)[topic];
+  const card = caseFor(focus, t);
+  const checklist = topic === "verify" || topic === "screen";
+  const checks =
+    topic === "screen"
+      ? [
+          t("Search terms to try", "可尝试的检索词") + " · " + card.terms,
+          t("Look for ", "可核对的材料 · ") + card.proof,
+          t(
+            "Separate individual work from team results. Ask for an example without sensitive details.",
+            "区分个人贡献与团队成果，允许口述匿名案例，不索取内部材料。",
+          ),
+          t("Ask", "初筛追问") + " · " + card.probe,
+          t(
+            "Confirm what may be shared and with whom before recommending someone.",
+            "推荐前确认可披露的内容和接收方。",
+          ),
+        ]
+      : [
+          t(
+            "Match the paper title and DOI. Check affiliation and co-authors to rule out a namesake.",
+            "用标题和 DOI 找到论文原文，对照机构和合作者，排除同名作者。",
+          ),
+          t(
+            "Find the author contribution statement. Record the exact task and section. Author order alone is inconclusive.",
+            "查作者贡献声明，记下任务和原文位置。仅凭署名顺序无法确定分工。",
+          ),
+          t(
+            "If code is public, confirm account ownership and inspect the actual changes in the linked pull request.",
+            "有公开代码时，先确认账号归属，再看关联 PR 中本人提交的具体改动。",
+          ),
+          t(
+            "Ask what they owned and how they tested it. Mark missing evidence as unconfirmed. Ask permission before sharing.",
+            "追问本人负责哪一步、怎样验证结果。没有证据的标为待核实，转发前确认披露范围。",
+          ),
+        ];
+  const list = checks.map((c) => "□ " + c).join("\n");
   const text = {
-    verify: checks.map((c) => "□ " + c).join("\n"),
+    verify: list,
+    screen: list,
     outreach: t(
-      "Hi [name], I saw your name on [paper or project]. I’m helping a team hire a [role] to tackle [specific challenge]. Did you work on [part of the project]? If that sounds relevant, may I send the scope, location and salary range?",
-      "你好，[称呼]，我在[论文或项目]中看到了你的署名。我们在帮一个团队找[岗位]，主要解决[具体问题]。想请教一下，[相关工作]是你负责的吗？如果方向合适，我把职责、地点和薪资范围发你看看，可以吗？",
-    ),
+      "Hi [name], I’m hiring for a [role] focused on [specific challenge]. I saw [public work] and wanted to ask about your part in it. May I send the scope, location and pay range?",
+      "你好，[称呼]，看到你参与了[公开成果]。我们在找[岗位]，正好要解决[具体问题]。方便聊聊你负责的部分吗？我可以先把职责、地点和薪资范围发给你。",
+    )
+      .replace(
+        "[specific challenge]",
+        focus === "other" ? "[specific challenge]" : card.skill.toLowerCase(),
+      )
+      .replace(
+        "[具体问题]",
+        focus === "other" ? "[具体问题]" : card.skill + "方面的问题",
+      ),
     resume: t(
       "I owned [task] in [project]. I used [method] to [action]. Against [baseline], [outcome] changed from [before] to [after], measured by [source].",
       "在[项目]中，我负责[具体任务]，用[方法]完成[动作]。对比[基准]，[指标]从[原值]变为[新值]，可通过[记录或作品]核实。",
     ),
-    credit: prompt,
+    practice: t("Fictional case · ", "模拟案例 · ") + card.prompt,
   }[topic];
   return (
     <div className="am-exercise">
       <small>{label}</small>
       <h2>{question}</h2>
-      {topic === "verify" ? (
+      {checklist ? (
         <>
           <p>
             {t(
@@ -124,41 +217,41 @@ function Exercise({ t, topic }: { t: Text; topic: Example }) {
           {topic === "resume" && (
             <>
               <p>
-                {t(
-                  "Before · Helped automate weekly reports.",
-                  "原句 · 参与周报自动化项目。",
-                )}
+                {t("Before · Helped with ", "原句 · 参与了") +
+                  card.skill +
+                  t(" work.", "相关工作。")}
               </p>
               <p>
-                {t(
-                  "Example · I wrote a SQL check for duplicate orders. Over four weekly runs, review time fell from two hours to 30 minutes per report.",
-                  "虚构示例 · 我编写了识别重复订单的 SQL 校验脚本。连续四周复核，单份周报核对耗时从 2 小时降到 30 分钟。",
-                )}
+                {t("Fictional example · ", "虚构示例 · ")}
+                {card.example}
+              </p>
+              <p>
+                {t("Evidence to check · ", "可核实依据 · ")}
+                {card.proof}
               </p>
             </>
           )}
           <p className="am-sample">{text}</p>
-          {topic === "credit" ? (
+          {topic === "outreach" && (
+            <p>
+              {t("Follow up if interested · ", "对方感兴趣后再追问 · ")}
+              {card.probe}
+            </p>
+          )}
+          {topic === "practice" ? (
             <>
               <p>
                 {t(
-                  "Try a 45-second answer. State the gap, then ask one follow-up question.",
-                  "先用 45 秒说出判断和资金缺口，再追问一个关键问题。",
+                  "Answer aloud in 45 seconds. Give a decision and the evidence you need.",
+                  "先用 45 秒口答，说出你的判断和需要核实的依据。",
                 )}
               </p>
               <details>
                 <summary>{t("Compare your answer", "展开参考思路")}</summary>
+                <p>{card.reasoning}</p>
                 <p>
-                  {t(
-                    "Cash available totals $7m against $9m due, leaving a $2m shortfall. If projected cash flow halves, the gap doubles to $4m.",
-                    "可用资金 300 + 400 = 700 万元，应付本息 800 + 100 = 900 万元，缺口 200 万元。如果预计现金流减半，缺口扩大到 400 万元。",
-                  )}
-                </p>
-                <p>
-                  {t(
-                    "When do collections arrive relative to maturities? Check monthly cash flows and whether a committed credit line can be drawn in time.",
-                    "回款在还款日之前还是之后？先核对逐月现金流，再确认已承诺的授信能否及时提取。",
-                  )}
+                  {t("Follow-up · ", "追问 · ")}
+                  {card.probe}
                 </p>
               </details>
             </>
@@ -195,9 +288,9 @@ function Exercise({ t, topic }: { t: Text; topic: Example }) {
             }
           }}
         >
-          {topic === "verify"
+          {checklist
             ? t("Copy checklist", "复制核实清单")
-            : topic === "credit"
+            : topic === "practice"
               ? t("Copy question", "复制题目")
               : t("Copy template", "复制模板")}
         </button>
@@ -209,10 +302,12 @@ function Exercise({ t, topic }: { t: Text; topic: Example }) {
 
 export default function Toolkit({
   mode,
+  focus,
   t,
   zh,
   web,
 }: {
+  focus?: Focus;
   mode: Topic | "home" | "library";
   t: Text;
   zh?: boolean;
@@ -228,7 +323,37 @@ export default function Toolkit({
         sites={mode === "sites"}
       />
     );
-  return <Exercise t={t} topic={mode} />;
+  return <GuidedTool t={t} topic={mode} initial={focus ?? "other"} />;
+}
+function GuidedTool({
+  t,
+  topic,
+  initial,
+}: {
+  t: Text;
+  topic: Example;
+  initial: Focus;
+}) {
+  const [value, choose] = useState(initial);
+  return (
+    <>
+      {topic !== "verify" && (
+        <div className="am-switch">
+          <Direction
+            t={t}
+            side={
+              topic === "outreach" || topic === "screen"
+                ? "recruiter"
+                : "seeker"
+            }
+            value={value}
+            change={choose}
+          />
+        </div>
+      )}
+      <Exercise key={value} t={t} topic={topic} focus={value} />
+    </>
+  );
 }
 type Resource = {
   category: string;
@@ -327,20 +452,29 @@ function Library({
     verify: "Sourcing",
     outreach: "Sourcing",
     resume: "Resume",
-    credit: "Interview",
+    practice: "Interview",
+    screen: "Sourcing",
   };
-  const english = questions((en) => en),
-    chinese = questions((_, zh) => zh);
+  const direction = detectTopic(q);
+  const recruiter = recentFocus("recruiter") ?? "other";
+  const seeker = recentFocus("seeker") ?? "other";
+  const focusFor = (id: Example): Focus =>
+    direction !== "other"
+      ? direction
+      : id === "screen" || id === "outreach"
+        ? recruiter
+        : seeker;
   const topics = (Object.keys(topicCategories) as Example[]).filter(
     (id) =>
       (!cat || topicCategories[id] === cat) &&
-      matches(
+      (matches(
         q,
         id,
-        ...english[id],
-        ...chinese[id],
+        ...questions((en) => en, focusFor(id))[id],
+        ...questions((_, zh) => zh, focusFor(id))[id],
         categories[topicCategories[id]],
-      ),
+      ) ||
+        (id !== "verify" && direction !== "other")),
   );
   const found = items.filter(
     (i) =>
@@ -450,9 +584,10 @@ function Library({
           <section key={k}>
             <h2>{categories[k]}</h2>
             {featured.map((id) => (
-              <ToolButton key={id} topic={id} t={t}>
+              <ToolButton key={id} topic={id} t={t} focus={focusFor(id)}>
                 <span>
-                  {questions(t)[id][1]} · {questions(t)[id][0]}
+                  {questions(t, focusFor(id))[id][1]} ·{" "}
+                  {questions(t, focusFor(id))[id][0]}
                 </span>
                 <span aria-hidden="true">→</span>
               </ToolButton>

@@ -697,3 +697,15 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
   :lang(en).am-surface .am-head .am-tools > button span {display:none}
   :lang(en).am-surface .am-head .am-tools > button svg {display:block;width:18px}
 }
+.am-experience-link { display:inline-block; font-size:14px; margin-inline-start:14px; }
+.am-secondary .am-focus-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px; }
+.am-focus-row [role=group] {display:flex; gap:3px; padding:3px; border-radius:11px; background:var(--rail);}
+.am-focus-row [role=group] button {margin:0; padding:7px 12px; min-height:36px; border:0; background:transparent; color:var(--muted);}
+.am-focus-row [role=group] button[aria-pressed=true] { background:var(--tint); color:var(--bg); }
+.am-secondary .am-focus-row select { width:auto; max-width:100%; margin:0; padding:8px 12px; }
+.am-secondary .stories .am-role-experience h3 {margin:16px 0 5px; font-size:16px;}
+.am-role-experience p {margin:4px 0;}
+.am-role-experience small, .starter-check > small {color:var(--muted);}
+.am-secondary .stories .am-role-experience .am-tool-link {margin:8px 0 0;color:var(--tint);}
+.am-secondary .am-prioritize {display:flex;align-items:center;gap:8px;}
+.am-secondary .am-prioritize input {width:auto;}

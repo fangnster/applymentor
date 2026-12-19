@@ -17,6 +17,7 @@ README.zh-CN.md
 SECURITY.md
 analytics/README.md
 analytics/dashboard.py
+analytics/functions/v1/[action].js
 analytics/functions/v1/usage.js
 analytics/routes.json
 analytics/schema.sql
@@ -195,6 +196,8 @@ src/recruiter.css
 src/recruiting.ts
 src/resumeReader.ts
 src/roleFit.ts
+src/roleFocus.ts
+src/roleTools.ts
 src/seekerModels.ts
 src/signals.ts
 src/style.css
@@ -222,6 +225,7 @@ tests/pro-recruit.spec.ts
 tests/profile.spec.ts
 tests/recruiter.spec.ts
 tests/role-fit.test.mjs
+tests/role-tools.test.mjs
 tests/search.spec.ts
 tests/search.test.mjs
 tests/shortlist.test.mjs

@@ -25,6 +25,7 @@ function accepts({ consent, scenario, outcome }) {
 }
 const allowed = (origin) =>
   origin === "https://fangnster.github.io" ||
+  origin === "https://applymentor-web.pages.dev" ||
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin);
 const shape = (obj, keys) =>
   !!obj &&

@@ -1,4 +1,5 @@
-import { ToolButton } from "./ToolEntry";
+import { suggested as roleDirection, rememberFocus, topicNames } from "./roleFocus";
+import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { Calibration, calibrated, Shortlist } from "./Shortlist";
 import { lastWorkspace } from "./lastWorkspace";
@@ -484,6 +485,13 @@ function RecruitTrail({ base, t, title, role, back }: {
   );
 }
 
+function assignmentFocus(role: Role) {
+  return roleDirection({
+    title: role.title,
+    summary: [role.task, role.intake].filter(Boolean).join("\n"),
+  });
+}
+
 function SearchRole({
   role,
   s,
@@ -499,6 +507,7 @@ function SearchRole({
   save: Save;
   base: string;
 }) {
+  const focus = assignmentFocus(role);
   const [query, Q] = useState(role.task);
   const web = base === webBase;
   const [view, setView] = useState(
@@ -553,6 +562,10 @@ function SearchRole({
       ) : (
         <p>{role.task}</p>
       )}
+      <ToolButton t={t} topic="screen" focus={focus}>
+        {t("Sourcing & screening", "寻访与初筛")} · {topicNames(t)[focus]}
+      </ToolButton>
+      {web && <ExperienceLink t={t} side="recruiter" />}
       <div hidden={web && view !== "brief"}>
         <details className="box rec-box" open={web || undefined}>
           <summary>{t("Review client brief", "核对委托条件")}</summary>
@@ -980,7 +993,7 @@ function Outreach({
         >
           {t("Draft from evidence", "根据依据起草话术")}
         </button>
-        <ToolButton t={t} topic="outreach">{t("Template · First contact", "话术模板 · 第一次联系")}</ToolButton>
+        <ToolButton t={t} topic="outreach" focus={assignmentFocus(r)}>{t("Template · First contact", "话术模板 · 第一次联系")}</ToolButton>
         <label>
           {t("Message draft", "联系话术")}
           <textarea
@@ -1267,6 +1280,7 @@ export default function Recruiter({
           revision: tag.current,
           state: data,
         });
+        if (!data.roles.length || data.roles.length < (s?.roles.length || 0)) rememberFocus("recruiter", null);
         tag.current = result.revision;
       } else {
         const resp = await fetch("/api/v1/recruiting", {
@@ -1329,6 +1343,10 @@ export default function Recruiter({
   const role = s?.roles.find((r) => r.id === id),
     contact = s?.contacts.find((c) => c.id === contactId),
     lead = s?.leads.find((l) => l.role === id && l.contact === contactId);
+  const activeFocus = role && assignmentFocus(role);
+  React.useLayoutEffect(() => {
+    if (web && activeFocus && (page === "role" || page === "lead")) rememberFocus("recruiter", activeFocus);
+  }, [web, id, activeFocus, page]);
   const follow =
     s?.leads
       .filter((l) => l.stage !== "closed" && l.stage !== "placed" && l.next)
