@@ -44,6 +44,15 @@ function workspacePreloads(bundle) {
   }
   return `<script>
     (() => {
+      // Share the same workspace without a URL fragment in messaging apps.
+      const entry = new URL(location.href);
+      const lang = entry.searchParams.get("jobs");
+      if (!entry.hash && (lang === "zh" || lang === "en")) {
+        entry.searchParams.delete("jobs");
+        entry.searchParams.set("lang", lang);
+        entry.hash = "/web-seeker";
+        history.replaceState(history.state, "", entry.href);
+      }
       const routes = ${JSON.stringify(paths)};
       const route = location.hash.split("/")[1];
       if (!Array.isArray(routes[route])) return;

@@ -36,7 +36,6 @@ import {
   switchTrack,
 } from "./practiceTracks";
 import { onlyLink, normalizePosting } from "./postingImport";
-import { resumeText } from "./resumeReader";
 import {
   type Records,
   type Saved,
@@ -576,6 +575,7 @@ export default function WebSeeker({
     problemSet("");
     tell("");
     try {
+      const { resumeText } = await import("./resumeReader");
       const value = await resumeText(file);
       draft(value);
       tell(

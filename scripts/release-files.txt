@@ -160,6 +160,7 @@ src/UsagePanel.tsx
 src/WebSeeker.tsx
 src/Workspace.tsx
 src/application.ts
+src/backupJobs.ts
 src/boards.ts
 src/common.tsx
 src/connections.css

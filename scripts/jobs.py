@@ -59,13 +59,37 @@ def tencent():
                        url=root + '/jobdesc.html?postId=' + job['PostId'])
 
 
-def flexport():
-    data = request('https://boards-api.greenhouse.io/v1/boards/flexport/jobs')
-    for j in data['jobs']:
-        location = j['location']['name'].split(',')[0].strip()
-        if location in ('Shanghai', 'Hong Kong') and re.fullmatch(
-                r'https://job-boards.greenhouse.io/flexport/jobs/\d+', j['absolute_url']):
-            yield dict(title=j['title'].strip(), city=location, url=j['absolute_url'])
+# Published listings only. Match the URL supplied by the employer, including
+# the requisition ID. Never manufacture an application link for a new tenant.
+GREENHOUSE = {
+    'flexport': 'https://job-boards.greenhouse.io/flexport/jobs/{id}',
+    'okx': 'https://job-boards.greenhouse.io/okx/jobs/{id}',
+    'schonfeld': 'https://job-boards.greenhouse.io/schonfeld/jobs/{id}',
+    'virtu': 'https://job-boards.greenhouse.io/virtu/jobs/{id}',
+    'thetradedesk': 'https://job-boards.greenhouse.io/thetradedesk/jobs/{id}',
+    'imc': 'https://job-boards.eu.greenhouse.io/imc/jobs/{id}',
+    'janestreet': 'https://www.janestreet.com/join-jane-street/apply/{id}?gh_jid={id}',
+    'riotgames': 'https://www.riotgames.com/en/work-with-us/job/{id}?gh_jid={id}',
+    'jumptrading': 'https://www.jumptrading.com/hr/job?gh_jid={id}',
+}
+MARKETS = ('Hong Kong', 'Shanghai', 'Beijing', 'Shenzhen', 'Guangzhou', 'Hangzhou',
+           'Nanjing', 'Chengdu', 'Wuhan', 'Suzhou', "Xi'an")
+
+
+def greenhouse(tenant):
+    data = request('https://boards-api.greenhouse.io/v1/boards/' + tenant + '/jobs')
+    if not isinstance(data.get('jobs'), list):
+        raise ValueError('Invalid board')
+    for row in data['jobs']:
+        ident = str(row['id'])
+        url = row['absolute_url']
+        if not re.fullmatch('[0-9]{4,12}', ident) or url != GREENHOUSE[tenant].format(id=ident):
+            continue
+        # Use one explicit work location per job. Never infer it from the title.
+        offices = re.split(r'[,;]|\s+[Oo][Rr]\s+', row['location']['name'])
+        city = next((s.strip() for s in offices if s.strip() in MARKETS), None)
+        if city:
+            yield dict(title=row['title'].strip(), city=city, url=url)
 
 
 def rss_jobs(root, keywords, locale='en_GB'):
@@ -201,7 +225,8 @@ def rendered(source):
 
 HK_CREDIT = '(credit)%20AND%20locationSearch:(Hong%20Kong)'
 EXTRA = {
-    'tencent': tencent, 'flexport': flexport,
+    'tencent': tencent,
+    **{tenant: (lambda name=tenant: greenhouse(name)) for tenant in GREENHOUSE},
     'standard': lambda: rss_jobs('https://jobs.standardchartered.com', HK_CREDIT),
     'standard-title': lambda: rss_jobs('https://jobs.standardchartered.com', '(title:credit)%20AND%20locationSearch:(Hong%20Kong)'),
     'bochk': bochk, 'ccb': ccb, 'kering': kering, 'bocom': bocom,

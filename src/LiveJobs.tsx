@@ -30,7 +30,13 @@ import {
   type SearchResult,
   type Hit,
 } from "./jobSearch";
-import { discover, employer, custom, supportsDirectory } from "./extraJobs";
+import {
+  checkWorkLocation,
+  discover,
+  employer,
+  custom,
+  supportsDirectory,
+} from "./extraJobs";
 import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
 type Props = {
   initialVisit: boolean;
@@ -69,6 +75,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [term, setTerm] = useState(cache?.term || "Credit Analyst"),
     [city, setCity] = useState(cache?.city || "Hong Kong"),
     [site, setSite] = useState(cache?.site || "");
+  const [backups, setBackups] = useState(() => {
+    try {
+      return localStorage.getItem(cacheKey + ".noBackup") !== "1";
+    } catch {
+      return true;
+    }
+  });
   const [searchKey, setSearchKey] = useState("");
   const market = mainland(city),
     role = roleWords(term);
@@ -202,13 +215,16 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     }
     function storeResult(response: SearchResult, partial: boolean) {
       if (site === custom) return;
+      // Provider summaries are transient unless explicitly saved.
+      const hits = response.hits.filter((h) => !h.via);
+      if (!hits.length) return;
       const latest = {
         term,
         city,
         site,
         time: Date.now(),
         partial,
-        result: response,
+        result: { ...response, hits },
         refresh: refreshEnabled.current,
       };
       if (remember(latest)) setCache(latest);
@@ -260,6 +276,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               },
               !repeat && !paused(),
               searchKey,
+              backups && !refresh,
             );
       if (active.current !== controller) return;
       if (refresh) {
@@ -385,6 +402,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       "无法识别索引格式，请查看原站。",
     ),
   };
+  const locationHint = t(
+    "Location inferred from the bank’s careers site. Confirm the actual office.",
+    "地点按银行招聘站点推断，请核实实际办公城市。",
+  );
   function save(hit: Hit) {
     const { title, company, city, url, summary, english, topic } = hit;
     choseView.current = true;
@@ -393,7 +414,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       company,
       city,
       url,
-      summary,
+      summary: summary || (checkWorkLocation(url) ? locationHint : ""),
       english,
       topic,
       fromSearch: !!url && site !== custom && boardName(hit) !== employer,
@@ -580,6 +601,30 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 </a>
               </small>
             )}
+            {!site && supportsDirectory(city) && (
+              <label className="ws-auto">
+                <input
+                  type="checkbox"
+                  checked={backups}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const enabled = e.currentTarget.checked;
+                    setBackups(enabled);
+                    try {
+                      if (enabled)
+                        localStorage.removeItem(cacheKey + ".noBackup");
+                      else localStorage.setItem(cacheKey + ".noBackup", "1");
+                    } catch {
+                      /* Keep the choice in this tab. */
+                    }
+                  }}
+                />
+                {t(
+                  "Slow or empty results? Check Tavily, then Exa with this role and city on manual searches. No key needed.",
+                  "自动补查 · 手动搜索慢或无匹配时，将职位词和城市依次发给 Tavily、Exa，无需密钥。",
+                )}
+              </label>
+            )}
             <label className="ws-auto">
               <input
                 type="checkbox"
@@ -755,8 +800,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           {result.indexFailed && !result.rateLimited && (
             <p className="ws-unavailable" role="status">
               {t(
-                "Job board index unavailable or rate limited. Employer listings remain available.",
-                "招聘平台索引暂不可用或受限，仍可查看企业直招。",
+                "Primary index unavailable. Check the remaining results on the original sites.",
+                "主索引暂不可用或受限，请到原站核对已显示的职位。",
               )}
             </p>
           )}
@@ -932,7 +977,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     </div>
                     <p>
                       {j.summary ||
-                        (boardName(j) === employer && j.url.includes(".myworkdayjobs.com/")
+                        (checkWorkLocation(j.url) ? locationHint : "") ||
+                        (boardName(j) === employer &&
+                        j.url.includes(".myworkdayjobs.com/")
                           ? t(
                               "Workday may limit access. If the page fails, search the employer’s careers site by requisition ID ",
                               "Workday 可能限流。若打不开，可到企业招聘官网搜索职位编号 ",
@@ -943,6 +990,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                             ))}
                     </p>
                     <small>
+                      {j.via &&
+                        (j.via === "Tavily" || j.via === "Exa") &&
+                        j.via + " · "}
                       {j.topic !== "other"
                         ? topicNames(t)[j.topic] + " · "
                         : ""}

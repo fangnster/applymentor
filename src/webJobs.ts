@@ -144,7 +144,11 @@ export const hosts: Record<string,string> = {
   "spgi.wd5.myworkdayjobs.com": "S&P Global",
   "kone.wd3.myworkdayjobs.com": "KONE",
   "springernature.wd3.myworkdayjobs.com": "Springer Nature",
-  "job-boards.greenhouse.io": "Flexport",
+  "job-boards.greenhouse.io": "Greenhouse",
+  "job-boards.eu.greenhouse.io": "IMC",
+  "www.janestreet.com": "Jane Street",
+  "www.riotgames.com": "Riot Games 拳头游戏",
+  "www.jumptrading.com": "Jump Trading",
   "jobs.standardchartered.com": "Standard Chartered 渣打银行",
   "careers.tencent.com": "Tencent 腾讯",
 };
@@ -159,6 +163,9 @@ const employerPaths: Record<string, RegExp> = {
   "careers.pageuppeople.com": /^\/798\/cw\/en\/job\/\d+\/[a-z0-9-]+$/,
   "dbs.wd3.myworkdayjobs.com": /^\/en-US\/DBS_Careers\/job\/[\w.,%&()/+-]+$/,
   "manulife.wd3.myworkdayjobs.com": /^\/en-US\/MFCJH_Jobs\/job\/[\w.,%&()/+-]+$/,
+};
+const greenhouseEmployers: Record<string, string> = {
+  flexport: "Flexport", okx: "OKX", schonfeld: "Schonfeld", virtu: "Virtu Financial", thetradedesk: "The Trade Desk",
 };
 export function employerName(url: string) {
   if (typeof url!=="string" || !safeLink(url)) return "";
@@ -175,8 +182,21 @@ export function employerName(url: string) {
   if (u.hash) return "";
   if (employerPaths[u.hostname])
     return !u.search && employerPaths[u.hostname].test(u.pathname) ? hosts[u.hostname] : "";
-  if (u.hostname==="job-boards.greenhouse.io")
-    return !u.search && /^\/flexport\/jobs\/\d+$/.test(u.pathname) ? hosts[u.hostname] : "";
+  if (u.hostname === "job-boards.greenhouse.io") {
+    const tenant = u.pathname.match(/^\/(flexport|okx|schonfeld|virtu|thetradedesk)\/jobs\/[0-9]+$/)?.[1];
+    return !u.search && tenant ? greenhouseEmployers[tenant] : "";
+  }
+  if (u.hostname === "job-boards.eu.greenhouse.io")
+    return !u.search && /^\/imc\/jobs\/[0-9]{4,12}$/.test(u.pathname) ? hosts[u.hostname] : "";
+  if (u.hostname === "www.jumptrading.com")
+    return u.pathname === "/hr/job" && /^\?gh_jid=[0-9]{4,12}$/.test(u.search) ? hosts[u.hostname] : "";
+  if (u.hostname === "www.janestreet.com" || u.hostname === "www.riotgames.com") {
+    const path = u.hostname === "www.janestreet.com"
+      ? /^\/join-jane-street\/apply\/([0-9]{4,12})$/
+      : /^\/en\/work-with-us\/job\/([0-9]{4,12})$/;
+    const id = u.pathname.match(path)?.[1];
+    return id && u.search === "?gh_jid=" + id ? hosts[u.hostname] : "";
+  }
   if (["jobs.standardchartered.com","apply.careers.hsbc.com","careers.fitch.group"].includes(u.hostname))
     return !u.search && /^\/job\/[\w.,%&()+-]+\/\d+\/$/.test(u.pathname) ? hosts[u.hostname] : "";
   if (u.hostname==="careers.tencent.com")

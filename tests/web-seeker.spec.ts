@@ -185,6 +185,13 @@ test("do not overwrite a second tab or unreadable records", async ({
   );
 });
 const service = "https://mcp.parallel.ai/mcp";
+const tavilySearch = "https://api.tavily.com/search";
+const exaSearch = "https://mcp.exa.ai/mcp";
+// Offline fixtures must never leak test searches to a live backup.
+test.beforeEach(async ({page}) => {
+  for (const url of [tavilySearch, exaSearch])
+    await page.route(url, r => r.fulfill({status:503}));
+});
 // Existing board fixtures are independent of the changing public directory.
 test.beforeEach(async ({page}) => {
   await page.route("**/employer-jobs.json", r=>r.fulfill({json:{jobs:[]}}));
@@ -1538,3 +1545,274 @@ for (const variant of ["same", "multiple", "similar", "different city", "unrecog
     await expect(match.locator("a").first()).toHaveAttribute("href",url);
   });
 }
+
+test("manual fallback keeps company jobs, filters closed pages, excludes search summaries from the cache", async ({
+  page: p,
+}) => {
+  const calls: string[] = [];
+  await p.route("**/employer-jobs.json", (r) =>
+    r.fulfill({ json: { checked: time, jobs: employerJobs } }),
+  );
+  await p.route(service, (r) => r.fulfill({ status: 429 }));
+  await p.route(tavilySearch, (r) => {
+    calls.push("tavily");
+    const headers = r.request().headers();
+    expect(headers.authorization).toBeUndefined();
+    expect(headers["x-tavily-access-mode"]).toBe("keyless");
+    const q = r.request().postDataJSON().query;
+    expect(q).toContain("Hong Kong");
+    expect(q).toContain("site:hk.linkedin.com/jobs/view/");
+    const hit = {
+      title: "Credit Analyst at Demo Bank – Hong Kong | LinkedIn",
+      url: "https://hk.linkedin.com/jobs/view/723555?ref=secret",
+      content: "Hong Kong",
+    };
+    return r.fulfill({
+      json: {
+        results: [
+          hit,
+          hit,
+          {
+            ...hit,
+            url: hit.url.replace("723555", "723556"),
+            content: "No longer accepting applications",
+          },
+          { ...hit, url: "https://hk.linkedin.com/jobs/credit-jobs" },
+          {
+            ...hit,
+            url: "https://hk.linkedin.com.evil.invalid/jobs/view/999999",
+          },
+        ],
+      },
+    });
+  });
+  await p.route(exaSearch, (r) => {
+    calls.push("exa");
+    return r.abort();
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  const extra = p.locator(".ws-job").filter({ hasText: "Tavily" });
+  await expect(extra.locator("a.ws-out")).toHaveAttribute(
+    "href",
+    "https://hk.linkedin.com/jobs/view/723555",
+  );
+  await expect(extra).toContainText("公开摘要");
+  expect(
+    await p.evaluate(() =>
+      localStorage.getItem("applymentor.web.seeker.lastSearch.v1"),
+    ),
+  ).not.toContain("723555");
+  await extra.getByRole("button", { name: "收藏职位" }).click();
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  await p.reload();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator(".ws-job")).toContainText("Citi");
+  expect(calls).toEqual(["tavily"]);
+});
+
+test("Tavily quota triggers Exa SSE, no keys or unverified list URLs, opt-out suppresses both", async ({
+  page: p,
+}) => {
+  const calls: string[] = [];
+  await p.route(service, (r) => r.fulfill({ status: 429 }));
+  await p.route(tavilySearch, (r) => {
+    calls.push("tavily");
+    return r.fulfill({ status: 429 });
+  });
+  await p.route(exaSearch, (r) => {
+    calls.push("exa");
+    expect(r.request().headers().authorization).toBeUndefined();
+    expect(r.request().postDataJSON().params.arguments.query).toContain(
+      "上海 数据分析师",
+    );
+    const line =
+      "Title: 【上海 数据分析师招聘】-示例银行上海招聘信息-猎聘\nURL: https://www.liepin.com/job/12345678.shtml?source=qa\nHighlights:\n工作地点：上海";
+    return r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        "data: " +
+        JSON.stringify({
+          id: 1,
+          result: {
+            content: [
+              { type: "text", text: line },
+              {
+                type: "text",
+                text: line
+                  .replace("12345678", "22345678")
+                  .replace("地点：上海", "地点：深圳"),
+              },
+              {
+                type: "text",
+                text: line.replace("12345678", "32345678") + " 已下架",
+              },
+            ],
+          },
+        }) +
+        "\n\n",
+    });
+  });
+  await p.goto(web);
+  await button(p, "上海 · 数据分析师").click();
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator(".ws-job")).toContainText("Exa");
+  await expect(p.locator(".ws-job a.ws-out")).toHaveAttribute(
+    "href",
+    "https://www.liepin.com/job/12345678.shtml",
+  );
+  await p.getByRole("checkbox", { name: /补查/ }).uncheck();
+  await button(p, "重新搜索").click();
+  await expect(p.getByRole("alert")).toContainText("额度");
+  expect(calls).toEqual(["tavily", "exa"]);
+});
+
+test("slow primary keeps employer cards usable, then replaces a duplicate backup and ignores closed snippets", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  const gate = new Promise<void>((finish) => {
+    release = finish;
+  });
+  let exaCalls = 0;
+  await p.route("**/employer-jobs.json", (r) =>
+    r.fulfill({ json: { checked: time, jobs: employerJobs } }),
+  );
+  await p.route(service, async (r) => {
+    const urls = r.request().postDataJSON().params.arguments.urls;
+    if (!urls) return r.fulfill({ body: packets([]) });
+    await gate;
+    return r.fulfill({
+      body: packets(
+        urls.map((url) => ({
+          url,
+          acquired_at: time,
+          full_content: url.includes("jobsdb") ? listJD : listLI,
+        })),
+      ),
+    });
+  });
+  await p.route(tavilySearch, (r) => r.fulfill({ json: { results: [] } }));
+  await p.route(exaSearch, (r) => {
+    exaCalls++;
+    const text =
+      "Title: Corporate Credit Analyst\nURL: https://hk.linkedin.com/jobs/view/111111\nHighlights:\nDemo Bank hiring Corporate Credit Analyst in Hong Kong. Apply";
+    return r.fulfill({
+      json: {
+        id: 1,
+        result: {
+          content: [
+            {
+              type: "text",
+              text:
+                text.replace("111111", "123456") +
+                "\nNo longer accepting applications",
+            },
+            {
+              type: "text",
+              text: text.replace("111111", "223456").replace("Apply", ""),
+            },
+            { type: "text", text },
+          ],
+        },
+      },
+    });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job").first()).toContainText("Citi");
+  await expect(p.locator(".ws-job").filter({ hasText: "Exa" })).toHaveCount(1);
+  await p
+    .locator(".ws-job")
+    .filter({ hasText: "Exa" })
+    .getByRole("button", { name: "收藏职位" })
+    .click();
+  release();
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  await expect(p.locator(".ws-job")).toHaveCount(3);
+  await expect(p.locator(".ws-job").filter({ hasText: "Exa" })).toHaveCount(0);
+  await expect(button(p, "已收藏 · 打开")).toBeVisible();
+  expect(exaCalls).toBe(1);
+});
+
+test("stopping a pending backup prevents the next provider and late writes", async ({
+  page: p,
+}) => {
+  let release: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  let exa = 0;
+  await p.route(service, (r) => r.fulfill({ status: 429 }));
+  await p.route(tavilySearch, async (r) => {
+    await gate;
+    return r.fulfill({ status: 503 });
+  });
+  await p.route(exaSearch, (r) => {
+    exa++;
+    return r.abort();
+  });
+  await p.goto(web);
+  const request = p.waitForRequest(tavilySearch);
+  await button(p, "联网搜职位").click();
+  await request;
+  await button(p, "取消搜索").click();
+  release();
+  await button(p, "上海 · 数据分析师").click();
+  await expect(button(p, "联网搜职位")).toBeEnabled();
+  await expect(p.locator(".ws-job")).toHaveCount(0);
+  expect(exa).toBe(0);
+});
+
+test("unreadable fallback cools down across reloads and keeps queries out of session storage", async ({
+  page: p,
+}) => {
+  const calls: string[] = [];
+  await p.route(service, (r) => r.fulfill({ status: 429 }));
+  await p.route(tavilySearch, (r) => {
+    calls.push("Tavily");
+    return r.abort();
+  });
+  await p.route(exaSearch, (r) => {
+    calls.push("Exa");
+    return r.fulfill({ json: { id: 1, result: { content: [] } } });
+  });
+  await p.goto(web);
+  await button(p, "联网搜职位").click();
+  await expect(p.getByRole("alert")).toContainText("额度");
+  await p.reload();
+  await button(p, "上海 · 数据分析师").click();
+  await button(p, "联网搜职位").click();
+  await expect(p.getByRole("alert")).toContainText("额度");
+  expect(calls).toEqual(["Tavily", "Exa", "Exa"]);
+  expect(await p.evaluate(() => JSON.stringify(sessionStorage))).not.toMatch(
+    /Credit Analyst|上海|数据分析/,
+  );
+});
+
+test("an explicit employer location ranks ahead of a board-only city", async ({page:p}) => {
+  const jobs = [
+    {title:"Credit Analyst", city:"Hong Kong", url:"https://careers.pageuppeople.com/798/cw/en/job/234567/credit-analyst"},
+    {title:"Corporate Credit Analyst / Approver",city:"Hong Kong",url:"https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FTEST"}
+  ];
+  await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked:time,jobs}}));
+  await p.goto(web);
+  await p.getByLabel("职位来源", {exact:true}).selectOption("Employer");
+  await button(p,"联网搜职位").click();
+  await expect(p.locator(".ws-job").first()).toContainText("建行亚洲");
+  await expect(p.locator(".ws-job").last()).toContainText("核实实际办公城市");
+});
+
+test("shared chat links open the unified seeker without a URL fragment", async ({ page: p }) => {
+  for (const lang of ["zh", "en"]) {
+    await p.goto("./?jobs=" + lang);
+    await expect(p).toHaveURL(new RegExp("[?]lang=" + lang + "#/web-seeker$"));
+    await expect(button(p, lang === "zh" ? "安装到桌面" : "Install app")).toBeVisible();
+  }
+  await p.goto("./?jobs=zh&lang=zh#/web-recruit");
+  await expect(p).toHaveURL(/#\/web-recruit$/);
+  await expect(button(p, "联网搜职位")).toHaveCount(0);
+});

@@ -27,6 +27,7 @@ import {
 } from "./webJobs";
 export const indexUrl = "https://mcp.parallel.ai/mcp";
 export type Hit = Listing & {
+  via?: "Tavily" | "Exa";
   related: boolean;
   ageMinutes: number | null;
   indexed: string;
@@ -729,7 +730,7 @@ async function callIndex(
 
 // The index can keep an SSE connection open after its JSON-RPC reply.
 // Read through the matching event, not until the socket is closed.
-async function indexBody(response: Response) {
+export async function indexBody(response: Response) {
   if (
     !response.body ||
     !response.headers.get("content-type")?.includes("text/event-stream")

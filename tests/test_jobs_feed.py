@@ -94,3 +94,20 @@ def test_official_job_requires_live_application_city_and_employer(monkeypatch):
         record[field] = change
         assert not list(jobs.kering())
         record[field] = previous
+
+
+def test_greenhouse_requires_matching_board_location_and_job_id(monkeypatch):
+    def entry(location, url):
+        return dict(id=12345, title="Data Analyst", location={"name": location}, absolute_url=url)
+
+    url = 'https://job-boards.greenhouse.io/thetradedesk/jobs/12345'
+    rows = [entry('Shanghai; Shenzhen', url), entry('Singapore', url),
+            entry('Not Shanghai', url), entry('Shanghai', url + '2'),
+            entry('Shanghai', url.replace('thetradedesk', 'okx'))]
+    monkeypatch.setattr(jobs, 'request', lambda *_: {'jobs': rows})
+    assert list(jobs.greenhouse('thetradedesk')) == [
+        dict(title="Data Analyst", city="Shanghai", url=url)]
+    jane = 'https://www.janestreet.com/join-jane-street/apply/12345?gh_jid=12345'
+    rows[:] = [entry('Hong Kong, Hong Kong', jane), entry('Hong Kong', jane + '3')]
+    assert list(jobs.greenhouse('janestreet')) == [
+        dict(title="Data Analyst", city="Hong Kong", url=jane)]

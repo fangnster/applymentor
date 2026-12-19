@@ -2,6 +2,8 @@
 
 [Open job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [简体中文](seeker.zh-CN.md)
 
+Share the [job search link](https://fangnster.github.io/applymentor/?jobs=en). Use it directly or choose **Install app** in the same browser. Records do not automatically transfer from an in-app browser to your computer.
+
 If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
 
 Open a regular window in Edge or Chrome. No installation, account or AI key is required.
@@ -13,6 +15,8 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 **Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The web workspace loads the public directory with the job search screen and matches locally. If that copy is at least 24 hours old, a search requests the latest file. The directory samples public postings from Bank of China (Hong Kong), HSBC, Standard Chartered, Fitch, Tencent, ByteDance, Bilibili, Xiaohongshu and miHoYo, among others. It refreshes daily when possible and retains unavailable feeds for up to seven days. Title matches are listed separately from related roles such as corporate credit and portfolio risk. Check the posting before applying.
 
 **Save from a job site.** Drop a posting link on **Save from a job site** or drag **Save to ApplyMentor** to the desktop bookmarks bar. Click the bookmark on a job page, then check the title, employer and link before saving. Use **Add a posting** for unsupported links or restricted sites.
+
+**Automatic backups.** For Hong Kong and supported mainland cities, an all-site search matches employer listings locally while Parallel loads. On manual searches, if no direct board match arrives in about 1.25 seconds or the index fails, Tavily checks LinkedIn Hong Kong or Liepin detail pages. Exa runs only if needed. Both receive the role, city and target site without your résumé, login or API keys. These free searches can be rate limited. Check the original posting before saving. Backup snippets are labeled and excluded from the search cache. Uncheck the backup option to opt out. Single-source searches and background refresh never call the backups.
 
 **Optional search key.** Select **Tavily · own key**. Searching sends the role and city directly to Tavily and may use paid credits. The key stays in page memory. Results do not auto-refresh or enter the search cache. Jobs you save remain in this browser.
 

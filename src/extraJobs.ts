@@ -67,7 +67,7 @@ async function readDirectory(signal: AbortSignal) {
   const snapshot = latest;
   const age = snapshot ? Date.now() - Date.parse(snapshot.checked) : Infinity;
   if (snapshot?.jobs?.length && age >= -300000 && age < day && bundled) return snapshot;
-  const file=location.protocol==="file:" || location.hostname==="applymentor-web.pages.dev" ?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
+  const file=location.protocol==="file:" ?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
   try {
   const r = await fetch(file, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
@@ -104,7 +104,19 @@ async function directory(
     !data.jobs.length
   )
     throw Error("directory");
-  if (latest !== data) {latest=data;cleanRows=undefined;}
+  signal.throwIfAborted();
+  if (latest !== data && (!latest || stamp >= Date.parse(latest.checked))) {
+    latest=data;cleanRows=undefined;
+  }
+  return matchDirectory(term,city);
+}
+
+// This tenant lists Macau branches too. The board alone cannot verify city.
+export function checkWorkLocation(url: string) {
+  return url.startsWith("https://careers.pageuppeople.com/798/cw/en/job/");
+}
+
+function matchDirectory(term: string, city: string): SearchResult {
   const hits: Hit[] = [];
   for (const job of officialRoles()) {
     if (
@@ -129,6 +141,7 @@ async function directory(
       related: score !== 2,
     });
   }
+  hits.sort((a,b) => Number(checkWorkLocation(a.url)) - Number(checkWorkLocation(b.url)));
   return { hits, searched: [employer], unavailable: [] };
 }
 
@@ -235,6 +248,7 @@ export async function discover(
   progress: (r: SearchResult, pending: string[]) => void,
   preview: boolean,
   key: string,
+  allowBackup = false,
 ): Promise<SearchResult> {
   if (!safeQuery(term, city)) throw Error("fields");
   if (site === custom) {
@@ -259,52 +273,115 @@ export async function discover(
   }
   if (site || !supportsDirectory(city))
     return searchBoards(term, city, site, signal, progress, preview);
-  let local: SearchResult | undefined,
-    latest: SearchResult | undefined,
-    waiting = sourcesFor(city);
-  function merge(boards: SearchResult) {
-    if (!local?.hits.length) return boards;
+  const requested = sourcesFor(city);
+  let local: SearchResult | undefined;
+  let current: SearchResult = {
+    searched: requested,
+    hits: [],
+    unavailable: [],
+  };
+  let waiting = requested;
+  let supplemental: Hit[] = [];
+  let provider = "";
+  const backup = new AbortController();
+  const eligible = () =>
+    allowBackup &&
+    !signal.aborted &&
+    !backup.signal.aborted &&
+    !/[":@]|\bsite\s*:/i.test(term) &&
+    !current.hits.some((h) => h.url && !h.related && !h.snippet);
+
+  function merge(): SearchResult {
+    const regular = [...(local?.hits || []), ...current.hits];
+    const known = new Set(regular.map(jobKey));
     return {
-      ...boards,
-      searched: [employer, ...boards.searched],
-      hits: [...local.hits, ...boards.hits],
+      ...current,
+      searched: local?.hits.length ? [employer, ...requested] : requested,
+      hits: [...regular, ...supplemental.filter((h) => !known.has(jobKey(h)))],
     };
+  }
+  function show() {
+    if (!signal.aborted)
+      progress(merge(), provider ? [...waiting, provider] : waiting);
+  }
+  // Only load supplemental search code for an eligible manual search.
+  // Module downloads must not hold completed local or primary results open.
+  const moduleReady = eligible() ? import("./backupJobs").catch(() => null) : null;
+  let reserve: Promise<void> | undefined;
+  function startBackup() {
+    if (reserve || !eligible() || !moduleReady) return;
+    reserve = (async () => {
+      const cancel = AbortSignal.any([signal, backup.signal]);
+      const deadline = AbortSignal.any([cancel, AbortSignal.timeout(2500)]);
+      const module = await Promise.race([
+        moduleReady,
+        new Promise<null>((resolve) =>
+          deadline.addEventListener("abort", () => resolve(null), { once: true }),
+        ),
+      ]);
+      if (!module || !eligible()) return;
+      const hits = await module.backupSearch(term, city, cancel, (name) => {
+        provider = name;
+        show();
+      });
+      provider = "";
+      if (cancel.aborted) return;
+      supplemental = hits;
+      if (hits.length || waiting.length) show();
+    })();
+  }
+  // A slow index cannot delay local cards. Give it a head start, then try
+  // one backup at a time. Never repeat this on automatic refresh.
+  const timer = allowBackup ? setTimeout(startBackup, 1250) : undefined;
+  // An already open tab can still have a usable but older daily directory.
+  // Show those dated results immediately while refreshing the feed.
+  if (bundled && latest && Date.now() - Date.parse(latest.checked) >= day) {
+    local = matchDirectory(term, city);
+    if (local.hits.length) show();
   }
   const catalogue = directory(term, city, signal)
     .then((r) => {
       local = r;
-      if (!signal.aborted && r.hits.length)
-        progress(
-          merge(
-            latest || { searched: sourcesFor(city), hits: [], unavailable: [] },
-          ),
-          waiting,
-        );
+      if (r.hits.length || current.hits.length) show();
     })
     .catch(() => {
-      /* Individual employer directory can be offline. */
+      /* Public boards can still return results. */
     });
-  const boards = searchBoards(
-    term,
-    city,
-    site,
-    signal,
-    (r, pending) => {
-      latest = r;
-      waiting = pending;
-      progress(merge(r), pending);
-    },
-    preview,
-  );
-  const [remote] = await Promise.allSettled([boards, catalogue]);
+  let failure: unknown;
+  try {
+    current = await searchBoards(
+      term,
+      city,
+      site,
+      signal,
+      (r, pending) => {
+        current = r;
+        waiting = pending;
+        if (!eligible()) backup.abort();
+        show();
+      },
+      preview,
+    );
+  } catch (error) {
+    signal.throwIfAborted();
+    failure = error;
+    current = {
+      hits: [],
+      searched: requested,
+      unavailable: requested,
+      rateLimited: error instanceof Error && error.message === "limit",
+      indexFailed: true,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+  waiting = [];
+  if (!eligible()) backup.abort();
+  else startBackup();
+  if (current.hits.length) show();
+  await Promise.all([catalogue, reserve]);
   signal.throwIfAborted();
-  if (remote.status === "fulfilled") return merge(remote.value);
-  if (!local?.hits.length) throw remote.reason;
-  return merge({
-    hits: [],
-    searched: sourcesFor(city),
-    unavailable: sourcesFor(city),
-    rateLimited: remote.reason?.message === "limit",
-    indexFailed: true,
-  });
+  const result = merge();
+  if (failure && !result.hits.length) throw failure;
+  return result;
 }

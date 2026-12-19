@@ -116,7 +116,7 @@ const guides = {
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "If a board is blocked, try Same title on employer site. Verify the job ID and team. Similar roles are separate leads. Choose Employer sites only to match the daily public directory locally. Drag a job link into the workspace, or use the Save to ApplyMentor bookmark. Optional Tavily searches use your own key and may incur charges. Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead as soon as it appears. The browser keeps the last search for 7 days. You can disable automatic refresh or choose Forget search. Check the original before applying. Listings may lag. The self-hosted app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "If a board is blocked, try Same title on employer site. Verify the job ID and team. Similar roles are separate leads. Choose Employer sites only to match the daily public directory locally. Drag a job link into the workspace, or use the Save to ApplyMentor bookmark. Manual all-site searches can send the role and city to Tavily, then Exa if needed, without a key. Turn off automatic backups to opt out. The separate own-key Tavily option may incur charges. Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead as soon as it appears. The browser keeps the last search for 7 days. You can disable automatic refresh or choose Forget search. Check the original before applying. Listings may lag. The self-hosted app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
         ],
         [
           "paste",
@@ -161,7 +161,7 @@ const guides = {
         [
           "sources",
           "国内和海外的岗位怎么找？",
-          "招聘网站打不开时，先看「官网同名职位」，再核对部门和岗位编号。「官网相近岗位」只供参考。选「仅企业直招」可在本机匹配公开目录。也可拖入职位链接，或用「收藏到千里策」书签。自备 Tavily 密钥可手动搜索，可能收费。招聘平台通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉。结果分批显示，可边搜边收藏，缺少独立链接的职位单列为线索。上次搜索在本机保留 7 天，可关闭自动更新或清除搜索缓存。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
+          "招聘网站打不开时，先看「官网同名职位」，再核对部门和岗位编号。「官网相近岗位」只供参考。选「仅企业直招」可在本机匹配公开目录。也可拖入职位链接，或用「收藏到千里策」书签。手动综合搜索慢或无结果时，自动补查会依次把职位词和城市发给 Tavily、Exa，可关闭。单独选用自备 Tavily 密钥可能收费。招聘平台通过 Parallel 查询 LinkedIn、香港 JobsDB 及大陆部分城市的猎聘、前程无忧、BOSS 直聘和脉脉。结果分批显示，可边搜边收藏，缺少独立链接的职位单列为线索。上次搜索在本机保留 7 天，可关闭自动更新或清除搜索缓存。索引可能滞后，读取岗位要求时仅发送该职位的公开网址。安装版也支持 V2EX 酷工作等来源。分开核对工作地点、签约资格和技能要求，保留原始链接，投递前再向招聘方核实。",
         ],
         [
           "paste",
