@@ -17,10 +17,12 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Recruiters · from a contribution to a conversation
 
-1. Choose **New search assignment** and enter the role. For an inference engineer, try a public search term such as `KV cache routing`. New assignments default to **GitHub + Crossref**. The browser can connect ahead of time. Only the public terms are sent when you search. Review the first results while the other source loads, or search just one site. Open arXiv or LinkedIn for further checks.
-2. Choose **Review attribution**. Check the original, select the contributor and record what you still need to ask. A merged PR identifies its author. It takes more evidence to establish who designed the change or measured its effect.
-3. Choose **Confirm person and add to role**. On the person's card, open **Cross-project, contribution & interview checks**. Compare other projects and individual commits. Ask how the author measured latency under mixed traffic, then **Save role check**.
-4. Choose **Prepare draft and review plan**, edit the message and set **Next follow-up**. **Save outreach** saves a record in **Follow-ups**. You decide whether to send anything in your own messaging app.
+1. Enter a job title in the browser workspace. Try **LLM inference optimization engineer, Shanghai** and choose **Find near Shanghai**. This searches GitHub for local and nearby accounts with relevant merged changes. Choose **Global · code & papers** to include Crossref.
+2. Open the original work and check the author. For GitHub results, choose **Check location, experience & contact**. In the Shanghai search, **Find GitHub Pages sites** can uncover a portfolio missing from the profile.
+3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask people outside Shanghai whether they would consider the location.
+4. Click **Shortlist** to create the local assignment on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
+
+**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html#profiles)
 
 **Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
 

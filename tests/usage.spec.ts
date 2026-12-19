@@ -122,12 +122,13 @@ test("browser privacy signal takes precedence over opt-in", async ({
   await expect(b(p, "同意统计")).toHaveCount(0);
   expect(events).toEqual([]);
 });
-for (const [site, area] of [
-  [main, "seeker"],
-  [backup, "recruit"],
-]) {
+for (const [site, area, quick] of [
+  [main, "seeker", false],
+  [backup, "recruit", false],
+  [backup, "recruit", true],
+] as const) {
   test(
-    "counts only explicit " + area + " actions without any private fields",
+    "counts only explicit " + area + (quick ? " quick search" : "") + " actions without any private fields",
     async ({ page: p, baseURL }) => {
       const { events, errors, batches } = await simulate(p, baseURL!, site);
       await p
@@ -135,9 +136,24 @@ for (const [site, area] of [
         .addCookies([{ name: "private", value: "private", url: backup }]);
       await p.goto(site + "?lang=zh&am_test=1&utm_source=class#/web-" + area);
       await b(p, "同意统计").click();
-      await searchAndSave(p, area);
+      if (quick) {
+        await p.locator("#qs-role").fill("上海大模型推理优化工程师 PrivateBrief");
+        await p.route("https://api.github.com/**", r => r.fulfill({json:{items:[{
+          title:"Improve KV cache", html_url:"https://github.com/vllm-project/vllm/pull/9",
+          user:{type:"User",login:"private-qa"}, pull_request:{merged_at:"2026-01-04T16:00:00Z"},
+        }]}}));
+        await p.route("https://api.crossref.org/**", r => r.fulfill({json:{message:{items:[]}}}));
+        await b(p, "不限地点 · 代码与论文").click();
+        await b(p, "搜索人选").click();
+        await b(p, "加入名单").click();
+        await expect(p.locator(".qs-saved")).toHaveCount(1);
+      } else await searchAndSave(p, area);
       await expect.poll(() => events.length).toBe(4);
       expect(batches.length).toBeLessThan(4);
+      // The route records requests before the browser receives its acknowledgement.
+      // Lost acknowledgements and identical retries are exercised separately below.
+      await expect.poll(() => p.evaluate(() => Object.keys(localStorage)
+        .filter(k => k.startsWith("applymentor.usage.v1.qa.outbox.")).length)).toBe(0);
       await p.reload();
       await expect.poll(() => events.length).toBe(5);
       expect(errors).toEqual([]);

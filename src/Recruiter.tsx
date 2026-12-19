@@ -19,7 +19,6 @@ import {
   suggestions,
 } from "./webRecruit";
 import {
-  Plus,
   PanelLeft,
   ChevronRight,
   RotateCcw,
@@ -53,6 +52,8 @@ import {
   due,
 } from "./recruiting";
 import "./recruiter.css";
+import { LeadProfile } from "./ProfileCheck";
+import { QuickSourcing } from "./QuickSourcing";
 import { RecruitResearch } from "./RecruitResearch";
 import { RemoteSearch, Channels, ChannelOutreach } from "./RecruitChannels";
 
@@ -225,8 +226,7 @@ function RoleForm({
         <Input
           name="intake"
           area
-          label={t("Job description or essential skills", "职位描述或核心要求")}
-          required
+          label={t("Job description or essential skills (optional)", "职位描述或核心要求（选填）")}
         />
       )}
       {web ? (
@@ -691,6 +691,10 @@ function SearchRole({
         )}
       </div>
       <div hidden={web && view !== "search"}>
+        {web && <details className="qs-more">
+          <summary>{t("Quick search from this brief", "按本岗位要求快捷找人")}</summary>
+          <QuickSourcing key={JSON.stringify([role.title,role.intake,role.task])} {...{role,s,save,t}} onList={()=>setView("list")} />
+        </details>}
         <RecruitResearch visible={!web || view === "search"} {...{ role, s, t, save, base }} />
         {web && (
           <details className="box rec-box" id="web-manual">
@@ -922,6 +926,7 @@ function Outreach({
           c.channel
         )}
       </p>
+      {base === webBase && <LeadProfile contact={c} brief={[r.title,r.intake].join(" ")} {...{s,t,save}}/>}
       {!demo && (
         <RecruitVerification
           role={r}
@@ -1509,9 +1514,9 @@ export default function Recruiter({
           {web && (
             <WorkspaceHelp t={t} zh={zh} hiring status={busy ? t("Saving…", "保存中…") : status || t("Records stay in this browser · Back up regularly","仅此浏览器保存 · 请定期备份")}>
               <ol>
-                <li>{t("Create a search assignment with the role title and requirements. Use an alias for the client.","在「寻访岗位」新建岗位，填写名称和要求。客户可用代号。")}</li>
-                <li>{t("Search with public keywords. Open a paper or merged GitHub pull request, select an author and note what you still need to verify.","只用公开关键词检索。查看论文或 GitHub 已合并的 PR，选署名人，写下待核实的问题。")}</li>
-                <li>{t("Add the person to your shortlist. Edit the draft and save a date in Follow-ups. Nothing is sent automatically.","确认人选并加入名单，修改联系话术，保存跟进日期。在「待跟进」查看，系统不会自动发消息。")}</li>
+                <li>{t("Enter a role and check the search terms. For a Shanghai LLM inference role, choose “Find near Shanghai”.","输入岗位，核对公开检索词。找上海大模型推理工程师时，点「上海优先找人」。")}</li>
+                <li>{t("Check the author and original work. Use “Check site & CV” on a linked site to compare experience, city and contact links.","核对原文和署名。找到个人站点后，点「核验网站与履历」，对照工作城市、经历和公开联系入口。")}</li>
+                <li>{t("The first shortlist action creates a local assignment. Edit the draft and set a follow-up date. Nothing is sent automatically.","首次加入名单会在本机建岗。修改话术，保存跟进日期。系统不会自动发消息。")}</li>
               </ol>
               <small>{t("Export a backup in Data & backup before switching browsers or devices.","换设备或浏览器前，请在「数据与备份」导出备份。")}</small>
             </WorkspaceHelp>
@@ -1556,13 +1561,9 @@ export default function Recruiter({
             >
               {web && page === "sourcing" ? (
                 <>
-                  <h1>{t("Choose a role to search", "选择岗位开始寻访")}</h1>
-                  <p>
-                    {t(
-                      "Search papers or merged pull requests and save only the people you verify.",
-                      "查论文或已合并的代码贡献，核对后再加入名单。",
-                    )}
-                  </p>
+                  <h1>{t("Find people", "搜索人选")}</h1>
+                  <QuickSourcing {...{s,save,t}} />
+                  {s.roles.length>0 && <h2>{t("Resume an assignment","继续已有岗位")}</h2>}
                   {s.roles.map((r) => (
                     <a
                       key={r.id}
@@ -1572,9 +1573,6 @@ export default function Recruiter({
                       {r.title} · {r.client} →
                     </a>
                   ))}
-                  <a className="btn primary" href={base + "/new"}>
-                    {t("New search assignment", "新建寻访岗位")}
-                  </a>
                 </>
               ) : page === "sourcing" ? (
                 <RemoteSearch {...{ s, t, save, base, zh }} />
@@ -1671,27 +1669,14 @@ export default function Recruiter({
                     </>
                   ) : (
                     <>
-                      <h1>{rolesName}</h1>
-                      <div className={web ? "am-new-role" : undefined}>
-                      {web ? (
-                        <p>
-                          {t(
-                            "Create an assignment, then search papers and code contributions for potential candidates.",
-                            "新建岗位，从论文和代码贡献中找人。",
-                          )}
-                        </p>
-                      ) : (
-                        <p>
-                          {t(
-                            "Start with the problem your client needs someone to solve.",
-                            "从客户需要这个人解决的问题开始。",
-                          )}
-                        </p>
-                      )}
-                      <a className="btn primary" href={base + "/new"}>
-                        {web && <Plus/>}{t("New search assignment", "新建寻访岗位")}
-                      </a>
-                      </div>
+                      <h1>{web?t("Find people by their work","从代码和论文中找人"):rolesName}</h1>
+                      {web ? <>
+                        <QuickSourcing {...{s,save,t}} />
+                        {s.roles.length>0 && <h2>{rolesName}</h2>}
+                      </> : <div>
+                        <p>{t("Start with the problem your client needs someone to solve.","从客户需要这个人解决的问题开始。")}</p>
+                        <a className="btn primary" href={base + "/new"}>{t("New search assignment", "新建寻访岗位")}</a>
+                      </div>}
                       {s.roles.map((r) => (
                         <a
                           className="rec-row"
@@ -1719,40 +1704,6 @@ export default function Recruiter({
                           </span>
                         </a>
                       ))}
-                      {web && !s.roles.length && (
-                        <div className="web-steps">
-                          <article>
-                            <b>01</b>
-                            <h3>{t("Describe the role", "粘贴岗位")}</h3>
-                            <p>
-                              {t(
-                                "Use a client alias. Select only public keywords to search.",
-                                "客户可用代号，只搜公开关键词。",
-                              )}
-                            </p>
-                          </article>
-                          <article>
-                            <b>02</b>
-                            <h3>{t("Check the source", "核对成果")}</h3>
-                            <p>
-                              {t(
-                                "Check authorship and add evidence to your shortlist.",
-                                "核对论文署名和代码贡献。",
-                              )}
-                            </p>
-                          </article>
-                          <article>
-                            <b>03</b>
-                            <h3>{t("Plan the conversation", "安排跟进")}</h3>
-                            <p>
-                              {t(
-                                "Review the draft and set a date. Nothing is sent for you.",
-                                "起草话术，定好日期，不自动发送。",
-                              )}
-                            </p>
-                          </article>
-                        </div>
-                      )}
                     </>
                   )}
                   {!demo && (!web || page === "backup") && (

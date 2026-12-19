@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "Choose New search assignment. Add a role and its requirements, then select GitHub + Crossref to search code and papers together. Review the first results while the other source loads. GitHub accounts are counted once. Retry failed sources separately or open Gitee to check projects. Reopening this assignment shows the last search and refreshes the public terms unless you turn that off. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
+        "Enter a job title and review the public search terms. Try “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Check the work and shortlist a person to create a local assignment. No AI key is required.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -20,6 +20,21 @@ const guides = {
         "I saw your change to how the scheduler groups short requests. Did you test it with live traffic? I’d love to hear how you balanced throughput and tail latency.",
       caption: "An opening message based on the sample PR",
       questions: [
+        [
+          "profiles",
+          "How do I check a public profile and CV?",
+          "Open the original contribution and choose “Check location, experience & contact”. In the Shanghai search, try “Find GitHub Pages sites” too. On a card, choose “Check site & CV”. The browser checks the link back to GitHub, looks for an on-site CV and shows relevant work excerpts and public contact links. Review the originals before making contact.",
+        ],
+        [
+          "location",
+          "Does a location match mean the person can work in Shanghai?",
+          "The search checks GitHub accounts indexed in Shanghai, Suzhou, Wuxi, Hangzhou and Nanjing against merged contributions. Confirm the work city and ask about relocation. If sources disagree, pause. For a wider search choose “Global · code & papers” to search GitHub and Crossref.",
+        ],
+        [
+          "limits",
+          "What if I cannot read a profile?",
+          "If GitHub limits requests, wait and retry or save the contributor’s public GitHub page as HTML only. Choose “Check a saved GitHub profile offline” and select that file. The browser compares the account and numeric ID with the original contribution. If a website blocks access, open the original link and record your review manually.",
+        ],
         ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Updates apply after all windows close."],
         [
           "sources",
@@ -49,7 +64,7 @@ const guides = {
         [
           "privacy",
           "Which data leaves my computer?",
-          "The shortlist and notes are stored locally. Live searches send queries to the relevant source. A remote model receives the inputs you approve.",
+          "Your shortlist, notes and imported HTML stay in this browser. Search sends public terms and account references to the source. Checking a website connects directly to the displayed host. The site can see your IP address. Optional remote AI receives only the inputs you approve.",
         ],
       ],
     },
@@ -57,7 +72,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "点「新建寻访岗位」，填写岗位名称和要求。选「GitHub + Crossref」同时查代码和论文，先返回的成果可以先核对。GitHub 账号单独去重，可只重试失败来源，或去 Gitee 核对项目。重新打开同一岗位找人时，先显示上次结果，再自动重查公开关键词，可关闭。对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
+        "输入岗位名称，核对公开检索词。试试「上海大模型推理优化工程师」，点「上海优先找人」。核对贡献后点「加入名单」，首次保存会在本机建岗。无需 AI 密钥。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
         "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
@@ -65,6 +80,21 @@ const guides = {
         "看到你提交了短请求合并调度的改动，想请教一下，你们后来用真实流量测过吗？当时怎么权衡吞吐量和长尾延迟？",
       caption: "根据示例 PR 起草的开场白",
       questions: [
+        [
+          "profiles",
+          "怎样核对公开主页和履历？",
+          "打开代码原文，点「核验地点、经历与联系渠道」。上海优先搜索还可点「补查同账号个人网站」。在人选卡片点「核验网站与履历」，查看网站是否指回同一 GitHub 账号、是否有站内履历，并对照经历原文与公开联系入口。联系前请核对原文。",
+        ],
+        [
+          "location",
+          "搜到上海人选就能来上海工作吗？",
+          "工作台按上海、苏州、无锡、杭州、南京的公开地点索引找账号，再核对相关代码是否已合并。学校名称不能证明工作地。异地人选先问到岗意愿，资料冲突时暂缓联系。切换到「不限地点 · 代码与论文」可同时查 GitHub 和 Crossref。",
+        ],
+        [
+          "limits",
+          "公开资料暂时读不到怎么办？",
+          "GitHub 限流时可稍后重试，或打开提交人的公开 GitHub 主页，另存为「仅 HTML」，再点「用保存的 GitHub 主页继续核验」选择文件。浏览器会比对账号和提交人编号。个人网站限制读取时，打开原文，手动记录核对结果。",
+        ],
         ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。自动更新在所有窗口关闭后生效。"],
         [
           "sources",
@@ -94,7 +124,7 @@ const guides = {
         [
           "privacy",
           "候选人资料会传到哪里？",
-          "名单和笔记保存在本机。联网检索会把查询词发给对应的数据源，远程模型会收到你确认发送的内容。",
+          "名单、笔记和导入的 HTML 留在本机。联网检索会把公开查询词和账号标识发给对应数据源。核验网站时浏览器直连所示站点，对方可见你的 IP。可选的远程模型只接收你确认发送的内容。",
         ],
       ],
     },

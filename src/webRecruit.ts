@@ -186,6 +186,8 @@ export async function browserWorkspace(change?: Snapshot): Promise<Snapshot> {
 
 // Keep the public search separate from the confidential workspace and backups.
 export type PublicWork = {
+  area?: "shanghai" | "nearby";
+  accountId?: number;
   cachedAt?: number;
   source: string;
   title: string;
@@ -473,6 +475,9 @@ function contributions(items: unknown[]): PublicWork[] {
       title: String(v.title).slice(0, 320),
       excerpt: prSummary(v.body),
       authors: [v.user.login],
+      ...(Number.isSafeInteger(v.user.id) && v.user.id > 0
+        ? { accountId: v.user.id }
+        : {}),
       date: v.pull_request.merged_at.slice(0, 10),
     }));
 }
@@ -546,4 +551,134 @@ export async function searchPublic(
         ]
       : [];
   });
+}
+
+// Public, repository-specific sampling. No free-text brief or private contact list
+// is used to build either request. Search indexes are hints, never proof of residence.
+export const regionalTerms = 'vllm OR sglang OR "LLM Infra" OR "LLM inference"';
+export type Area = NonNullable<PublicWork["area"]>;
+export async function regionalWorks(
+  area: Area,
+  signal: AbortSignal,
+  preview: (rows: PublicWork[]) => void,
+) {
+  const cities =
+    area === "shanghai"
+      ? "location:Shanghai location:上海"
+      : "location:Suzhou location:Hangzhou location:Wuxi location:Nanjing location:苏州 location:杭州 location:无锡 location:南京";
+  const search = async (
+    kind: string,
+    q: string,
+    size: number,
+    partial?: (items: unknown[]) => boolean,
+  ) => {
+    const request = (limit: number) =>
+      publicJSON(
+        "https://api.github.com/search/" +
+          kind +
+          "?" +
+          new URLSearchParams({ q, per_page: String(limit) }),
+        signal,
+        partial,
+      );
+    // Retry one interrupted Shanghai batch, never a quota denial. Keep
+    // already verified partial work when the smaller retry returns.
+    const data = await request(size).catch((err) => {
+      if (
+        area !== "shanghai" ||
+        signal.aborted ||
+        !(
+          err instanceof TypeError ||
+          err?.name === "TimeoutError" ||
+          /^50[234]$/.test(err?.message)
+        )
+      )
+        throw err;
+      return request(Math.min(size, 36));
+    });
+    if (!Array.isArray(data.items)) throw Error("source");
+    return data;
+  };
+  const users = await search(
+    "users",
+    regionalTerms + " " + cities,
+    area === "shanghai" ? 32 : 16,
+  );
+  const accounts = new Map<string, number>();
+  for (const user of users.items) {
+    if (
+      user?.type === "User" &&
+      typeof user.login === "string" &&
+      loginPattern.test(user.login) &&
+      Number.isSafeInteger(user.id) &&
+      user.id > 0
+    )
+      accounts.set(user.login.toLowerCase(), user.id);
+  }
+  const batches: string[][] = [];
+  for (const login of accounts.keys()) {
+    const last = batches.at(-1);
+    if (
+      !last ||
+      last.length === 16 ||
+      last.join(" ").length + login.length > 230
+    ) {
+      if (batches.length >= (area === "shanghai" ? 2 : 1)) break;
+      batches.push([login]);
+    } else last.push(login);
+  }
+  let incomplete = !!users.incomplete_results;
+  const rows: PublicWork[] = [];
+  const streaming = new Map<string, PublicWork[]>();
+  const publish = () =>
+    preview([...rows, ...Array.from(streaming.values()).flat()]);
+  // Keep the number of anonymous search requests bounded, even for common terms.
+  const outcomes = await Promise.allSettled(
+    batches.map(async (logins) => {
+      const q =
+        "is:pr is:merged org:vllm-project org:sgl-project repo:InternLM/lmdeploy " +
+        logins.map((v) => "author:" + v).join(" ");
+      function validated(items: unknown[]) {
+        const subset: PublicWork[] = [];
+        for (const work of contributions(items)) {
+          const login = work.authors[0].toLowerCase();
+          if (
+            !work.accountId ||
+            !logins.includes(login) ||
+            accounts.get(login) !== work.accountId
+          )
+            continue;
+          if (
+            !/^https:\/\/github\.com\/(?:(?:vllm-project|sgl-project)\/[\w.-]+|internlm\/lmdeploy)\/pull\/\d+$/i.test(
+              work.source,
+            )
+          )
+            continue;
+          subset.push({ ...work, area });
+        }
+
+        return subset;
+      }
+      const result = await search("issues", q, 75, (items) => {
+        const partial = validated(items);
+        if (!partial.length || signal.aborted) return false;
+        streaming.set(q, partial);
+        publish();
+        return true;
+      });
+      incomplete ||= !!result.incomplete_results;
+      if (signal.aborted) return;
+      const joined = new Map(
+        [...(streaming.get(q) || []), ...validated(result.items)].map(
+          (item) => [item.source, item],
+        ),
+      );
+      streaming.delete(q);
+      rows.push(...joined.values());
+      publish();
+    }),
+  );
+  if (incomplete || outcomes.some((o) => o.status === "rejected"))
+    throw Error("partial");
+  return rows;
 }

@@ -490,3 +490,111 @@
 }
 .am-recruit .web-nav > button.plain {border-inline:none;border-top:none}
 .am-recruit .web-nav > button.plain[aria-pressed=true] {border-color:var(--tint)}
+
+/* Quick sourcing uses the same surface, inputs and actions as the public workspace. */
+.am-recruit .qs-form {max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0}
+.qs-more {margin:14px 0}
+.qs-more summary {color:var(--tint);margin-bottom:8px}
+.qs-top,.qs-input,.qs-foot,.qs-options,.qs-who,.qs-person {display:flex;align-items:center;gap:10px}
+.qs-top,.qs-foot,.qs-person {justify-content:space-between}
+.qs-top,.qs-options,.qs-who,.qs-foot {flex-wrap:wrap}
+.qs .qs-top label,.qs .qs-top h2,.qs .qs-input textarea,.qs .qs-input input,.qs button,.qs select {margin:0}
+.qs .qs-input textarea,.qs .qs-input input {min-height:50px;min-width:0;flex:1;resize:vertical;font-size:16px;line-height:1.45}
+.qs .qs-input textarea {height:58px;padding:15px 14px}
+.qs .qs-input button {min-height:50px;flex:0 0 auto;padding-inline:24px}
+.qs .qs-input:has(textarea + input) {flex-wrap:wrap}
+.qs .qs-input:has(textarea + input) textarea {flex-basis:100%}
+.qs .plain,.qs-foot a,.qs-top a {font-weight:600;color:var(--tint);font-size:14px}
+.qs .plain {min-height:32px;padding:3px}
+.qs-foot {border-top:1px solid var(--line);padding-top:12px}
+.qs small,.qs-options {font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.qs-options {gap:6px}
+.qs-options button {min-height:32px;padding:5px 11px;border-radius:20px;font-size:13px}
+.qs-options button[aria-pressed=true],.qs button.qs-saved {color:var(--tint);background:var(--soft);border-color:transparent;opacity:1}
+.qs-results {margin-top:30px;scroll-margin-top:6px}
+/* Reserve space for the first streamed card before the remaining hits arrive. */
+.qs-results:has(.qs-person) {min-height:calc(100svh - var(--am-nav-height, 0px) - 60px)}
+.qs .qs-top h2 {font-size:19px;margin:0}
+.qs-results>.qs-top {min-height:44px;margin-bottom:6px;background:var(--rail)}
+.qs-top h2,.qs-public,.qs-note {display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px}
+.qs-public span:first-child {font-weight:600}
+.qs .qs-person a {text-decoration:none}
+.qs .qs-person a:hover {text-decoration:underline}
+.qs .qs-results>.qs-top a {display:inline-flex;align-items:center;min-height:32px}
+@media screen and (min-height:650px){
+ .qs:not(.qs-more .qs) .qs-results>.qs-top {position:sticky;top:calc(var(--am-nav-height, 0px) + 42px);z-index:3}
+}
+.qs .qs-state {font-size:14px;margin:2px 0}
+.qs-progress {display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap}
+.qs-results:has(.qs-person) .qs-progress {min-height:26px}
+.qs-results:has(.qs-person) .qs-progress[data-region=yes]:empty:after {content:"GitHub · vLLM / SGLang / LMDeploy";font-size:12px;color:var(--muted)}
+.qs-results:has(.qs-person) .qs-progress[data-region=no]:empty:after {content:"GitHub · Crossref";font-size:12px;color:var(--muted)}
+.qs-person {border:1px solid var(--line);border-radius:14px;padding:17px 20px;margin-top:12px;background:var(--bg);gap:16px}
+.qs-person button {color:var(--tint);flex:none;min-height:42px}
+.qs-detail {min-width:0;overflow-wrap:anywhere;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.qs-who {gap:4px 12px}
+.qs-who a,.qs-who strong {font-size:17px;font-weight:650;color:var(--ink)}
+.qs-match {font-size:13px;font-weight:600;color:var(--tint)}
+.qs-source {display:block;color:var(--ink);line-height:1.45}
+.qs-source svg {color:var(--tint);width:15px}
+.qs-detail summary {font-size:14px;color:var(--muted)}
+.qs-detail select {max-width:100%;width:fit-content}
+@media(max-width:680px){
+  .am-recruit .qs-form,.qs-person {padding:14px}
+  .qs .qs-input,.qs-person {flex-direction:column;align-items:stretch}
+  .qs .qs-input textarea,.qs .qs-input input {flex:none!important;width:100%;height:54px;padding:13px 10px}
+  .qs .qs-input button {min-height:44px}
+  .qs-options button {padding:6px 9px;min-height:36px}
+  .qs-who small {width:100%}
+  .qs-public {display:grid}
+  .qs-foot {display:grid;grid-template-columns:1fr auto}
+  .qs-foot a:last-child {grid-column:2;grid-row:1}
+  .qs-foot small {min-width:0}
+  .qs .qs-top h2 {column-gap:10px}
+  .qs .qs-results>.qs-top a,.qs .qs-results>.qs-top .plain {font-size:13px}
+  .qs .qs-top h2 {font-size:17px}
+  .qs-top,.qs-foot {gap:5px}
+  .qs .qs-detail select {width:100%;font-size:16px}
+}
+
+.pc {min-width:0;overflow-wrap:anywhere}
+.am-recruit .pc button.plain {min-height:36px;margin:0;padding:5px 0;color:var(--tint);font-size:14px;white-space:normal;text-align:left}
+.pc-sheet {padding:12px 15px;border-radius:10px;background:var(--rail);font-size:14px;line-height:1.55}
+.pc-by {font-size:13px;color:var(--muted)}
+.pc-sheet dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 16px;margin:10px 0}
+.pc-sheet dt {font-weight:650}
+.pc-sheet dd {margin:0}
+.pc-sheet dd a {display:block;width:fit-content;color:var(--tint);padding-block:3px}
+.pc-sheet .pc-work {font-size:13px}
+.qs-person:has(.pc-sheet) {align-items:flex-start}
+@media(max-width:680px) {
+ .qs-person:has(.pc-sheet) {align-items:stretch}
+ .pc-sheet {padding:12px}
+ .pc-sheet dl {gap:8px}
+ .pc-sheet:lang(en) dl {display:block}
+ .pc-sheet:lang(en) dt {margin-top:9px}
+ .am-recruit .pc button.plain {min-height:42px}
+}
+.pc-next {display:block;margin-top:6px;color:var(--ink)}
+.pc-hist summary {color:var(--tint);padding:6px 0;font-size:14px}
+.qs-person {scroll-margin-top:46px}
+.qs-person[hidden] {display:none}
+.qs-region {display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
+.qs-region span {color:var(--muted)}
+.qs-region b {padding:2px 8px;border-radius:7px;background:var(--soft);color:var(--tint)}
+.pc-compare select {max-width:100%;width:100%;margin:4px 0 10px;font-size:14px}
+.pc-compare label {min-width:0}
+.pc-compare {margin:0 0 8px}
+.qs-routes {margin-top:8px}
+.qs .qs-routes button {background:var(--bg)}
+.qs .qs-routes button[aria-pressed=true] {background:var(--blue);color:white}
+.pc-site {display:grid;gap:6px;margin-top:6px;max-width:100%;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.pc-site summary {cursor:pointer}
+.pc-site small,.pc-site label {display:block;margin-top:6px}
+.pc-check-site,.pc-import {display:grid;gap:3px;min-width:0;font-size:14px;margin-block:5px}
+.pc-import summary {cursor:pointer}
+.pc-import input {max-width:100%;font-size:14px}
+.pc-import small,.pc-import a,.pc-report small {display:block;margin-block:5px}
+.pc-check-site small,.pc-report small {color:var(--muted);font-size:13px}
+.pc-report {margin:7px 0}
+.pc-report a {color:var(--tint);font-weight:550}

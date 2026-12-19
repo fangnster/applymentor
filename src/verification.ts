@@ -436,3 +436,539 @@ export function interview(
     ],
   ];
 }
+
+// A PR anchors an account, not a legal identity or employment history.
+// Never infer availability from a GitHub handle, a commit address or a time zone.
+export type SiteReview = {
+  url: string;
+  cv: string;
+  partial: boolean;
+  backlink: boolean;
+  skills: string[];
+  workLine?: string;
+  locations: string[];
+  email: boolean;
+  linkedin: string;
+  differentLinks: boolean;
+};
+export type ProfessionalProfile = {
+  siteReview?: SiteReview;
+  imported?: boolean;
+  importedIntro?: boolean;
+  login: string;
+  account: string;
+  source: string;
+  url: string;
+  location: string;
+  company: string;
+  bio: string;
+  linkedin: string;
+  readmeSource?: string;
+  siteOnly?: boolean;
+  website: string;
+  otherWorks?: Related[];
+  emailListed: boolean;
+  socialChecked: boolean;
+  crossCheck?: "match" | "conflict" | "site-contact";
+  crossSource?: string;
+  checked: string;
+};
+
+export function professionalLink(value: unknown) {
+  if (typeof value !== "string") return "";
+  const slug =
+    /^https:\/\/(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/([a-z\d_-]{2,120})\/?(?:[?#].*)?$/i.exec(
+      value.trim(),
+    )?.[1];
+  return slug ? "https://www.linkedin.com/in/" + slug + "/" : "";
+}
+
+export function profileSite(value: unknown) {
+  if (typeof value !== "string") return "";
+  if (/^[a-z0-9-]+\.github\.io(?:\/|$)/i.test(value))
+    value = "https://" + value;
+  if (typeof value !== "string" || !/^https:\/\//i.test(value)) return "";
+  try {
+    const url = new URL(value);
+    if (
+      url.username ||
+      url.password ||
+      url.port ||
+      !/^[a-z\d.-]+\.[a-z]{2,}$/i.test(url.hostname) ||
+      /\.(local|localhost|internal)$/i.test(url.hostname)
+    )
+      return "";
+    return url.origin + url.pathname;
+  } catch {
+    return "";
+  }
+}
+
+export async function professionalProfile(
+  login: string,
+  source: string,
+  expectedId?: number,
+  signal?: AbortSignal,
+): Promise<ProfessionalProfile> {
+  const ref = pull(source);
+  if (!loginPattern.test(login) || !ref) throw Error("identity");
+  if (!expectedId) {
+    // Saved records from older versions carry attribution but no numeric ID.
+    const pr = await publicJSON(
+      api + "repos/" + ref.repo + "/pulls/" + ref.number,
+      signal,
+    );
+    if (
+      !pr.merged_at ||
+      pr.user?.type !== "User" ||
+      pr.user?.login?.toLowerCase() !== login.toLowerCase() ||
+      pr.html_url?.toLowerCase() !== source.toLowerCase().replace(/\/$/, "")
+    )
+      throw Error("identity");
+    expectedId = pr.user.id;
+  }
+  if (!Number.isSafeInteger(expectedId) || expectedId <= 0)
+    throw Error("identity");
+  const endpoint = api + "users/" + login;
+  const data = await publicJSON(endpoint, signal);
+  const url = "https://github.com/" + login;
+  if (
+    data.id !== expectedId ||
+    data.type !== "User" ||
+    data.login?.toLowerCase() !== login.toLowerCase() ||
+    data.html_url?.toLowerCase() !== url.toLowerCase()
+  )
+    throw Error("identity");
+  const clean = (v: unknown) =>
+    typeof v === "string"
+      ? v
+          .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[…]")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240)
+      : "";
+  let linkedin = professionalLink(data.blog);
+  let socialChecked = false;
+  try {
+    const social = await publicJSON(endpoint + "/social_accounts", signal);
+    if (Array.isArray(social)) {
+      socialChecked = true;
+      for (const link of social) linkedin ||= professionalLink(link?.url);
+    }
+  } catch (err) {
+    if (signal?.aborted) throw err;
+  }
+  return {
+    login: data.login,
+    account: String(data.id),
+    url,
+    source,
+    linkedin,
+    socialChecked,
+    website: professionalLink(data.blog) ? "" : profileSite(data.blog),
+    emailListed:
+      typeof data.email === "string" &&
+      /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) &&
+      !/@(?:users\.)?noreply\.github\.com$/i.test(data.email),
+    company: clean(data.company),
+    bio: clean(data.bio),
+    location: clean(data.location),
+    checked: new Date().toISOString().slice(0, 10),
+  };
+}
+
+// Query public repository metadata only. A Pages deployment is a lead to
+// inspect, not proof of authorship of the site or a recruiting contact.
+export async function sameAccountSites(
+  accounts: { login: string; id: number }[],
+  signal?: AbortSignal,
+) {
+  const batches: Map<string, number>[] = [];
+  for (const { login, id } of accounts) {
+    if (!loginPattern.test(login) || !Number.isSafeInteger(id) || id <= 0)
+      continue;
+    let batch = batches.at(-1);
+    if (
+      !batch ||
+      batch.size >= 14 ||
+      [...batch.keys(), login].join(" ").length > 215
+    ) {
+      if (batches.length === 2) break;
+      batch = new Map();
+      batches.push(batch);
+    }
+    batch.set(login.toLowerCase(), id);
+  }
+  const sites = new Map<number, string>();
+  const outcomes = await Promise.allSettled(
+    batches.map(async (batch) => {
+      const q =
+        "github.io in:name " +
+        [...batch.keys()].map((v) => "user:" + v).join(" ");
+      const response = await publicJSON(
+        api +
+          "search/repositories?" +
+          new URLSearchParams({ q, per_page: "50" }),
+        signal,
+      );
+      if (!Array.isArray(response?.items)) throw Error("source");
+      for (const item of response.items) {
+        const owner = item?.owner;
+        if (
+          typeof owner?.login !== "string" ||
+          owner.type !== "User" ||
+          !Number.isSafeInteger(owner.id)
+        )
+          continue;
+        const name = owner.login.toLowerCase();
+        if (
+          batch.get(name) !== owner.id ||
+          item.has_pages !== true ||
+          item.fork ||
+          item.disabled ||
+          typeof item.full_name !== "string" ||
+          item.full_name.toLowerCase() !== name + "/" + name + ".github.io"
+        )
+          continue;
+        sites.set(owner.id, "https://" + name + ".github.io/");
+      }
+      if (
+        response.incomplete_results ||
+        response.total_count > response.items.length
+      )
+        throw Error("partial");
+    }),
+  );
+  return {
+    sites,
+    partial:
+      outcomes.some((o) => o.status === "rejected") ||
+      accounts.length > batches.reduce((n, b) => n + b.size, 0),
+  };
+}
+
+// Voluntary first-party links only. Do not extract addresses from commit metadata.
+export async function readProfileLink(
+  profile: ProfessionalProfile,
+  signal?: AbortSignal,
+) {
+  const name = profile.login;
+  if (!loginPattern.test(name)) throw Error("identity");
+  const file = await publicJSON(
+    api + "repos/" + name + "/" + name + "/readme",
+    signal,
+  );
+  const expected = "https://github.com/" + name + "/" + name + "/blob/";
+  if (
+    file?.encoding !== "base64" ||
+    typeof file.content !== "string" ||
+    file.content.length > 180000 ||
+    typeof file.html_url !== "string" ||
+    !file.html_url.toLowerCase().startsWith(expected.toLowerCase())
+  )
+    throw Error("source");
+  const md = new TextDecoder().decode(
+    Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0)),
+  );
+  return introLink(profile, md, file.html_url);
+}
+export function introLink(
+  profile: ProfessionalProfile,
+  markdown: string,
+  source: string,
+) {
+  // An unterminated HTML comment hides the remainder of a Markdown page.
+  // Examples in code blocks are not author-declared contact methods.
+  const md = markdown
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+    .replace(/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`/g, "");
+  const links = [...md.matchAll(/\[([^\]]{0,50})\]\((https:\/\/[^\s)]+)\)/gi)]
+    .filter(([, label]) => /linkedin|领英/i.test(label))
+    .map(([, _, link]) => professionalLink(link))
+    .filter(Boolean);
+  const unique = [...new Set(links)];
+  if (unique.length !== 1) return;
+  return { ...profile, linkedin: unique[0], readmeSource: source };
+}
+const institution = /university|college|institute|大学|学院|研究所|研究院/i;
+export function locationHint(brief: string, location: string, t: Translate) {
+  if (!location) return t("No self-reported location", "未填写地点");
+  if (institution.test(location))
+    return (
+      location +
+      t(" · institution, verify work city", " · 机构名称，工作城市待核实")
+    );
+  const cities = [
+    /上海|\bshanghai\b/i,
+    /北京|\bbeijing\b/i,
+    /深圳|\bshenzhen\b/i,
+    /杭州|\bhangzhou\b/i,
+    /广州|\bguangzhou\b/i,
+    /香港|\bhong kong\b/i,
+    /新加坡|\bsingapore\b/i,
+  ];
+  const targets = cities.filter((re) => re.test(brief));
+  if (!targets.length)
+    return location + t(" · confirm work site", " · 工作地点待确认");
+  return (
+    location +
+    (targets.some((re) => re.test(location))
+      ? t(
+          " · city mentioned, confirm availability",
+          " · 提及目标城市，到岗待确认",
+        )
+      : t(" · confirm location or relocation", " · 需确认工作地点或异地意愿"))
+  );
+}
+
+// Recent work demonstrates continuity in a domain, never a second employer.
+export function roleHistory(rows: Related[], brief: string, source: string) {
+  const target = pull(source)?.repo.toLowerCase();
+  const inference = /推理|大模型|inference|vllm|sglang|\bllm\b/i.test(brief);
+  const titleMatch =
+    /kv[-_ ]?(?:cache|connector|offload|transfer|block)|prefill|decod|inference|speculative|quantiz|attention|cuda|latency|throughput|triton|parallel|kernel|fp8|nvfp4|scheduler|moe\b/i;
+  const relevantProject =
+    /^(?:vllm-project|sgl-project|flashinfer-ai|llm-d|NVIDIA\/TensorRT-LLM)\//i;
+  function score(r: Related) {
+    const repo = pull(r.source)?.repo;
+    if (
+      !repo ||
+      r.source === source ||
+      /\[(?:ci|docs?|tests?|chore|release|build)\]|^(?:docs?|tests?|ci|chore|build)(?:\([^)]+\))?:|^bump\b/i.test(
+        r.title,
+      )
+    )
+      return 0;
+    const same = repo.toLowerCase() === target;
+    if (!inference) return same ? 2 : 1;
+    const strong = titleMatch.test(r.title);
+    const field = same || relevantProject.test(repo + "/");
+    return (strong ? 4 : 0) + (field ? 2 : 0) + Number(same);
+  }
+  return rows
+    .map((row) => ({ row, score: score(row) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || b.row.date.localeCompare(a.row.date))
+    .slice(0, 3)
+    .map((item) => item.row);
+}
+
+export function professionalEvidence(
+  profile: ProfessionalProfile,
+  t: Translate,
+) {
+  const text = [
+    (profile.imported
+      ? t("Local profile copy", "本机导入的主页副本")
+      : t("GitHub self-report", "GitHub 自述")) +
+      " · @" +
+      profile.login,
+    profile.location,
+    profile.company,
+    profile.bio,
+    profile.linkedin && t("LinkedIn listed", "本人关联领英"),
+    profile.emailListed && t("Public email listed", "列有公开邮箱"),
+    t(
+      "Employment, location and interest unconfirmed",
+      "任职、到岗及意愿未确认",
+    ),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return [
+    ...(profile.siteReview ? siteEvidence(profile, t) : []),
+    ...(profile.siteOnly && !profile.crossCheck
+      ? []
+      : profile.siteOnly
+        ? [
+            {
+              source: profile.website,
+              excerpt:
+                t("Site review", "人工核对同账号网站") +
+                " · @" +
+                profile.login +
+                " · " +
+                (profile.location || t("City unknown", "城市未确认")) +
+                " · " +
+                t("Availability unknown", "到岗意愿未确认"),
+              date: profile.checked,
+            },
+          ]
+        : [{ source: profile.url, excerpt: text, date: profile.checked }]),
+    ...(profile.readmeSource
+      ? [
+          {
+            source: profile.readmeSource,
+            date: profile.checked,
+            excerpt:
+              (profile.importedIntro
+                ? t(
+                    "Saved README lists LinkedIn",
+                    "本机导入的个人简介列有领英链接",
+                  )
+                : t("Profile README lists LinkedIn", "个人简介列有领英链接")) +
+              " · @" +
+              profile.login,
+          },
+        ]
+      : []),
+    ...(profile.crossSource && profile.crossCheck
+      ? [
+          {
+            source: profile.crossSource,
+            date: profile.checked,
+            excerpt:
+              t("Manual profile review", "人工跨站核对") +
+              " · @" +
+              profile.login +
+              " · " +
+              (profile.crossCheck === "conflict"
+                ? t("Conflict — pause outreach", "资料冲突，暂缓联系")
+                : profile.crossCheck === "site-contact"
+                  ? t(
+                      "Matching work and public contact on linked site",
+                      "官网成果相符，列有公开职业联系方式",
+                    )
+                  : t(
+                      "Work matches the linked profile",
+                      "关联页面与公开成果相符",
+                    )),
+          },
+        ]
+      : []),
+    ...(profile.otherWorks || []).map((row) => ({
+      source: row.source,
+      excerpt: [t("PR author", "PR 提交人"), profile.login, row.title].join(
+        " · ",
+      ),
+      date: row.date,
+    })),
+    ...(profile.linkedin
+      ? [
+          {
+            source: profile.linkedin,
+            excerpt:
+              t("Linked from GitHub", "GitHub 主页关联") +
+              " · @" +
+              profile.login,
+            date: profile.checked,
+          },
+        ]
+      : []),
+  ];
+}
+
+const cityPatterns = [
+  /上海|\bshanghai\b/i,
+  /杭州|\bhangzhou\b/i,
+  /苏州|\bsuzhou\b/i,
+  /无锡|\bwuxi\b/i,
+  /南京|\bnanjing\b/i,
+  /深圳|\bshenzhen\b/i,
+  /北京|\bbeijing\b/i,
+  /广州|\bguangzhou\b/i,
+  /香港|\bhong kong\b/i,
+  /新加坡|\bsingapore\b/i,
+];
+export function siteSignals(p: ProfessionalProfile) {
+  const r = p.siteReview;
+  const base = institution.test(p.location) ? "" : p.location;
+  if (!r?.backlink) return { conflict: false, contact: false, city: "" };
+  const locations = [...r.locations, base].filter(Boolean);
+  const cities = new Set(
+    locations.map((c) => cityPatterns.findIndex((re) => re.test(c))),
+  );
+  const conflict =
+    cities.size > 1 ||
+    r.differentLinks ||
+    !!(
+      p.linkedin &&
+      r.linkedin &&
+      p.linkedin.toLowerCase() !== r.linkedin.toLowerCase()
+    );
+  return {
+    conflict,
+    contact: !conflict && !!r.skills.length && !!(r.email || r.linkedin),
+    city: r.skills.length && !conflict ? r.locations[0] || "" : "",
+  };
+}
+function siteEvidence(p: ProfessionalProfile, t: Translate) {
+  const r = p.siteReview!,
+    signals = siteSignals(p);
+  const text = [
+    t("Site check", "网站核验") + " · @" + p.login,
+    r.backlink
+      ? t("Links to same GitHub account", "回链同一 GitHub 账号")
+      : t("Account link missing", "未核实账号回链"),
+    ...(r.backlink
+      ? [
+          r.locations.join(" / "),
+          r.skills.join(", "),
+          r.email && t("Email link listed", "网站有邮箱入口"),
+          r.linkedin && "LinkedIn",
+          signals.conflict && t("Conflict, pause", "资料冲突，暂缓"),
+        ]
+      : []),
+    t("Availability unknown", "到岗意愿未确认"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return [
+    { source: r.url, excerpt: text, date: p.checked },
+    ...(r.cv
+      ? [
+          {
+            source: r.cv,
+            excerpt: t("Linked CV", "关联公开履历") + " · @" + p.login,
+            date: p.checked,
+          },
+        ]
+      : []),
+    ...(r.linkedin && !signals.conflict && r.linkedin !== p.linkedin
+      ? [
+          {
+            source: r.linkedin,
+            excerpt:
+              t("Website lists LinkedIn", "网站关联领英") + " · @" + p.login,
+            date: p.checked,
+          },
+        ]
+      : []),
+  ];
+}
+// Search location is a hint only. A positive route still requires confirmation
+// from the person. Never infer mobility from employers, language or a name.
+export function routeForShanghai(profile?: ProfessionalProfile) {
+  if (!profile) return "review";
+  const signals = siteSignals(profile);
+  if (profile.crossCheck === "conflict" || signals.conflict) return "hold";
+  const city = profile.location || signals.city;
+  if (institution.test(city))
+    return (profile.linkedin || profile.emailListed || signals.contact) &&
+      /open to (?:work|ai infra|opportunities)|求职中/i.test(profile.bio)
+      ? "city"
+      : "review";
+  const local = /上海|\bshanghai\b/i.test(city);
+  const nearby =
+    /杭州|苏州|无锡|南京|\b(?:hangzhou|suzhou|wuxi|nanjing)\b/i.test(city);
+  if (city && !local && !nearby) return "hold";
+  if (
+    (local && nearby) ||
+    /北京|深圳|广州|香港|新加坡|\b(?:beijing|shenzhen|guangzhou|hong kong|singapore)\b/i.test(
+      city,
+    )
+  )
+    return "hold";
+  if (
+    !city ||
+    (!profile.linkedin &&
+      !profile.emailListed &&
+      !signals.contact &&
+      !(
+        (profile.website || profile.crossSource) &&
+        profile.crossCheck === "site-contact"
+      ))
+  )
+    return "review";
+  return local ? "ask" : "move";
+}

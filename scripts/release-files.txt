@@ -155,7 +155,9 @@ src/Opening.tsx
 src/PortableRecruiter.tsx
 src/PostingFit.tsx
 src/PostingInput.tsx
+src/ProfileCheck.tsx
 src/PublicUI.tsx
+src/QuickSourcing.tsx
 src/RecruitChannels.tsx
 src/RecruitResearch.tsx
 src/RecruitVerification.tsx
@@ -198,6 +200,7 @@ src/pdfText.ts
 src/postingImport.ts
 src/postingOcr.ts
 src/practiceTracks.ts
+src/publicSite.ts
 src/publicUI.css
 src/recruiter.css
 src/recruiting.ts
@@ -207,6 +210,7 @@ src/roleFocus.ts
 src/roleTools.ts
 src/seekerModels.ts
 src/signals.ts
+src/sourcingPlan.ts
 src/style.css
 src/toolkit.css
 src/usage.css
@@ -230,6 +234,7 @@ tests/offline.spec.ts
 tests/posting-import.spec.ts
 tests/pro-recruit.spec.ts
 tests/profile.spec.ts
+tests/quick-sourcing.spec.ts
 tests/recruiter.spec.ts
 tests/role-fit.test.mjs
 tests/role-tools.test.mjs
@@ -237,6 +242,7 @@ tests/search.spec.ts
 tests/search.test.mjs
 tests/shortlist.test.mjs
 tests/signals.test.mjs
+tests/sourcing-plan.test.mjs
 tests/support-pages.test.mjs
 tests/test_ai.py
 tests/test_backup.py
