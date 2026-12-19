@@ -12,8 +12,14 @@ export function Opening({
   failed?: boolean;
 }) {
   const share =
-    zh && !hiring && document.documentElement.hasAttribute("data-jobs");
-  const wechat = share && /MicroMessenger/i.test(navigator.userAgent);
+    hiring && document.documentElement.hasAttribute("data-recruit")
+      ? zh
+        ? "recruit"
+        : "recruit-en"
+      : zh && !hiring && document.documentElement.hasAttribute("data-jobs")
+        ? "jobs"
+        : "";
+  const wechat = zh && share && /MicroMessenger/i.test(navigator.userAgent);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (failed) return;
@@ -64,7 +70,8 @@ export function Opening({
           href={
             share
               ? alternate +
-                (alternate.includes("github.io") ? "jobs.html" : "jobs")
+                share +
+                (alternate.includes("github.io") ? ".html" : "")
               : alternate +
                 "?lang=" +
                 (zh ? "zh" : "en") +
@@ -73,7 +80,7 @@ export function Opening({
           target={share ? "_self" : "_blank"}
           rel="noopener noreferrer"
         >
-          {share
+          {share && zh
             ? "打开备用入口（本地记录不互通）"
             : zh
               ? "改用另一入口（本地记录不互通）"

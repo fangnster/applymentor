@@ -55,6 +55,9 @@ test("traffic only accepts fixed categories on the two published origins", async
     [...row, "extra"],
     [...row.slice(0, 3), "client secret", "first"],
     ["live", "home", "save"],
+    ["qa", "recruit", "result", "daily"],
+    ["qa", "seeker", "save", "daily"],
+    ["qa", "recruit", "search", "unknown"],
     ["live", "test", "open"],
     ["qa", "seeker", "résumé"],
     ["qa", "seeker", "result", "github", "first"],
@@ -136,4 +139,24 @@ test("isolates QA, increments atomically, expires old days and caps writes", asy
   db.exec("UPDATE traffic SET n=20000 WHERE mode='live'");
   assert.equal((await call(["live", "home", "open"])).status, 429);
   assert.equal((await call(["qa", "home", "open"])).status, 204);
+});
+
+test("recruiter first actions count both an action and a browser", async () => {
+  const { call, db } = setup();
+  for (const action of ["search", "save"]) {
+    for (const extra of [["daily"], []]) {
+      assert.equal(
+        (await call(["qa", "recruit", action, ...extra], backup)).status,
+        204,
+      );
+    }
+    const total = (metric) =>
+      db
+        .prepare(
+          "SELECT n FROM traffic WHERE mode='qa' AND area='recruit' AND site='backup' AND metric=?",
+        )
+        .get(metric).n;
+    assert.equal(total(action), 2);
+    assert.equal(total(action + "_browser"), 1);
+  }
 });

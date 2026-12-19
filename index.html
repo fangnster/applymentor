@@ -95,14 +95,16 @@
           const bar = box.querySelector("[role=progressbar]");
           const retry = box.querySelector("a");
           const seeker = single || location.hash.startsWith("#/web-seeker");
-          const share = zh && seeker && document.documentElement.hasAttribute("data-jobs");
-          const wechat = share && /MicroMessenger/i.test(navigator.userAgent);
           const recruiting = location.hash.startsWith("#/web-recruit");
+          const share = recruiting && document.documentElement.hasAttribute("data-recruit")
+            ? (zh ? "recruit" : "recruit-en")
+            : zh && seeker && document.documentElement.hasAttribute("data-jobs") ? "jobs" : "";
+          const wechat = zh && share && /MicroMessenger/i.test(navigator.userAgent);
           const title = seeker ? (zh ? "求职工作台" : "Job seeker workspace")
             : recruiting ? (zh ? "猎头工作台" : "Recruiter workspace")
             : (zh ? "千里策" : "ApplyMentor");
           box.querySelector("strong").textContent = title;
-          status.textContent = share ? "正在打开，稍后就能搜职位，无需注册。" : zh ? "正在加载页面，请稍候…" : "Loading the page…";
+          status.textContent = share && recruiting ? (zh ? "正在打开，稍后就能找人，无需注册。" : "Opening your workspace. No sign-up needed.") : share ? "正在打开，稍后就能搜职位，无需注册。" : zh ? "正在加载页面，请稍候…" : "Loading the page…";
           bar.setAttribute("aria-label", status.textContent);
           box.hidden = false;
           function retryLink() {
@@ -117,10 +119,10 @@
             if (!alt) return;
             const link = document.createElement("a");
             link.dataset.alternate = "true";
-            link.href = share ? alt + (alt.includes("github.io") ? "jobs.html" : "jobs") : alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
+            link.href = share ? alt + share + (alt.includes("github.io") ? ".html" : "") : alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
             link.rel = "noopener noreferrer";
             if (!share) link.target = "_blank";
-            link.textContent = share ? "打开备用入口（本地记录不互通）" : zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
+            link.textContent = share && zh ? "打开备用入口（本地记录不互通）" : zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
             box.append(link);
           }
           // If the initial JS fails, the offline worker can still boot this origin.

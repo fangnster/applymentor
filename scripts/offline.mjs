@@ -1,18 +1,19 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
-import { shareJobs } from "./share-jobs.mjs";
+import { sharePage } from "./share-jobs.mjs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const dir = new URL("../dist/", import.meta.url);
 const digest = (bytes) => createHash("sha256").update(bytes).digest("base64");
-writeFileSync(
-  new URL("jobs.html", dir),
-  shareJobs(readFileSync(new URL("index.html", dir), "utf8")),
-);
+const shell = readFileSync(new URL("index.html", dir), "utf8");
+const shares = ["jobs", "recruit", "recruit-en"];
+for (const page of shares) {
+  writeFileSync(new URL(page + ".html", dir), sharePage(shell, page));
+}
 const paths = [
   "./",
-  "jobs.html",
+  ...shares.map((page) => page + ".html"),
   "app.webmanifest",
   "icon-192.png",
   "icon-512.png",
@@ -81,7 +82,10 @@ const packs = [false, true].map((pdf) => {
     .map((path) => path.slice(7));
   const chunks = entries.map((path) => {
     const raw = bytes(path);
-    if (pdf || (path !== "./" && path !== "jobs.html" && !path.endsWith(".js")))
+    if (
+      pdf ||
+      (path !== "./" && !path.endsWith(".html") && !path.endsWith(".js"))
+    )
       return raw;
     let text = raw.toString();
     if (text.includes("\0") || !Buffer.from(text).equals(raw))
@@ -200,7 +204,7 @@ function worker(files, packs, version) {
       let part = data.slice(offset, next);
       if (
         pack.tokens.length &&
-        (path === "./" || path === "jobs.html" || path.endsWith(".js"))
+        (path === "./" || path.endsWith(".html") || path.endsWith(".js"))
       ) {
         const template = new TextDecoder().decode(part);
         part = new TextEncoder().encode(

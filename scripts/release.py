@@ -20,6 +20,7 @@ MEDIA["docs/tour-zh.gif"] = b"GIF8"
 for lang in ("zh", "en"):
     for screen in ("practice", "sourcing"):
         MEDIA[f"docs/{screen}-{lang}.png"] = MEDIA["docs/preview.png"]
+    MEDIA[f"public/recruit-card-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/recruiter-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/tours/{lang}.mp4"] = b"ftyp"
     for step in range(1, 8):
@@ -27,6 +28,8 @@ for lang in ("zh", "en"):
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
 MEDIA["public/review-card-preview.png"] = MEDIA["docs/preview.png"]
 REVIEWED = {
+    "public/recruit-card-zh.png": "c0c5da51fe735c238dd90f41496bec9c2fb6365b2c9ef74860f11b347a94f2fb",
+    "public/recruit-card-en.png": "33503dc1d64ebbaa589ea7bd007979fb179441cf5dc69764ba35848e8aa9ce14",
     "public/jobs-zh.png": "5cd5a5dd907245f4b1fa3304deca598ea871185faf2e4b03854aaec34c33eef6",
     "public/icon-512.png": "517f0a07f60c6fe9272f2e8b7772869a6e069795741cb04ed678202ca71724aa",
     "public/icon-192.png": "633097152e2bdb4391e2efcf57fe49d16ba030a6c3b71bf560dedb229cc75858",

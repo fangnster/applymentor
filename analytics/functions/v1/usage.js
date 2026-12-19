@@ -58,7 +58,7 @@ export async function onRequest({ request: r, env }) {
   } catch {
     return reply(400);
   }
-  if (!Array.isArray(row) || ![3, 5].includes(row.length)) return reply(400);
+  if (!Array.isArray(row) || ![3, 4, 5].includes(row.length)) return reply(400);
   const [mode, area, metric, source, kind] = row;
   if (
     !["live", "qa"].includes(mode) ||
@@ -70,6 +70,15 @@ export async function onRequest({ request: r, env }) {
   )
     return reply(400);
   const entries = [[area, metric]];
+  if (row.length === 4) {
+    if (
+      area !== "recruit" ||
+      !["search", "save"].includes(metric) ||
+      source !== "daily"
+    )
+      return reply(400);
+    entries.push([area, metric + "_browser"]);
+  }
   if (row.length === 5) {
     if (
       metric !== "open" ||

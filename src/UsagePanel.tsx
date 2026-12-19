@@ -85,11 +85,36 @@ async function post(area: Area, metric: Action | "open", extra: string[] = []) {
     pending.delete(c);
   }
 }
+// Only the date of each first action stays here. No browser identifier is sent.
+const beijingDay = () => Math.floor((Date.now() + 28800000) / 86400000);
+let queue = Promise.resolve();
+function measured(area: Area, action: Action) {
+  if (choice() !== "yes") return;
+  if (area !== "recruit" || (action !== "search" && action !== "save")) {
+    void post(area, action);
+    return;
+  }
+  const marker = key + "." + action;
+  async function run() {
+    if (choice() !== "yes") return;
+    const day = String(beijingDay());
+    const first = localStorage.getItem(marker) !== day;
+    if (
+      (await post(area, action, first ? ["daily"] : [])) &&
+      first &&
+      choice() === "yes"
+    )
+      localStorage.setItem(marker, day);
+  }
+  if (navigator.locks)
+    void navigator.locks.request(marker, run).catch(() => {});
+  else queue = queue.then(run).catch(() => {});
+}
 function opened(area: Area) {
   if (choice() !== "yes") return;
   async function run() {
     if (choice() !== "yes") return;
-    const day = Math.floor((Date.now() + 28800000) / 86400000);
+    const day = beijingDay();
     const [first, last] = (localStorage.getItem(dateKey) || "")
       .split(",")
       .map(Number);
@@ -118,7 +143,7 @@ export default function UsagePanel({ area, zh }: { area: Area; zh: boolean }) {
         edit(true);
         return;
       }
-      if (!scope || area === scope) void post(area, action);
+      if (!scope || area === scope) measured(area, action);
     });
     window.addEventListener("storage", update);
     return () => {
@@ -137,6 +162,8 @@ export default function UsagePanel({ area, zh }: { area: Area; zh: boolean }) {
       if (!allow) {
         stop();
         localStorage.removeItem(dateKey);
+        localStorage.removeItem(key + ".search");
+        localStorage.removeItem(key + ".save");
       }
       if (allow && was !== "yes") opened(area);
       fail(false);
@@ -172,8 +199,8 @@ export default function UsagePanel({ area, zh }: { area: Area; zh: boolean }) {
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "This site remembers your choice and the first and last counted dates locally. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "本站在本机记住选择、首次和上次计数日期。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "This site remembers your choice and the first and last counted dates locally. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "本站在本机记住选择、首次和上次计数日期。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>

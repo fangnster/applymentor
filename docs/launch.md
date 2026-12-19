@@ -2,6 +2,10 @@
 
 ## Short copy for directories and social posts
 
+[Try the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
+
+Share one link in the reader’s language. Both open the real workspace without installing anything. The GitHub Pages links below are alternatives with separate local records.
+
 ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
 [Open the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html) · [Source](https://github.com/fangnster/applymentor)

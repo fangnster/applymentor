@@ -76,6 +76,8 @@ public/icon-512.png
 public/jobs-zh.png
 public/library.json
 public/mark.svg
+public/recruit-card-en.png
+public/recruit-card-zh.png
 public/recruit-en.html
 public/recruit-zh.html
 public/recruiter-en.png

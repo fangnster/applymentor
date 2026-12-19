@@ -222,3 +222,23 @@ def test_job_chat_metadata_and_preloads():
     assert any('/WebSeeker-' in p for p in preloads)
     assert all((dist / path).is_file() and 'Recruiter-' not in path for path in preloads)
     assert "jobs.html" in (dist / "sw.js").read_text()
+
+
+@pytest.mark.parametrize("lang,slug", [("zh", "recruit"), ("en", "recruit-en")])
+def test_recruiting_share_entry(lang, slug):
+    dist = ROOT / "dist"
+    html = (dist / (slug + ".html")).read_text()
+    page = BeautifulSoup(html, "html.parser")
+    assert page.html["lang"] == ("zh-CN" if lang == "zh" else "en")
+    assert page.title.text == page.select_one('meta[property="og:title"]')["content"]
+    assert page.select_one('meta[property="og:url"]')["content"] == "https://applymentor-web.pages.dev/" + slug
+    card = f"recruit-card-{lang}.png"
+    assert page.select_one('meta[property="og:image"]')["content"] == "https://applymentor-web.pages.dev/" + card
+    assert (dist / card).read_bytes()[16:24] == bytes.fromhex("000004b000000276")
+    assert page.select_one('meta[name="twitter:card"]')["content"] == "summary_large_image"
+    preloads = [e["href"] for e in page.select('link[rel="modulepreload"]')]
+    assert page.select_one('script[type="module"]')["src"] in preloads
+    assert any('/Recruiter-' in p for p in preloads)
+    assert all((dist / p).is_file() and 'WebSeeker-' not in p for p in preloads)
+    assert slug + ".html" in (dist / "sw.js").read_text()
+    assert "location.replace(" not in html

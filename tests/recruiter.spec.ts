@@ -569,7 +569,7 @@ test("shared demo keeps its language and never shares the current record", async
   for (const lang of ["zh", "en", "zh"]) {
     await p.goto("./recruit-" + lang + ".html?lang=bad#/demo-recruit/contacts");
     await expect(p).toHaveURL(
-      new RegExp("/\\?lang=" + lang + "#/web-recruit$"),
+      new RegExp("/" + (lang === "en" ? "recruit-en(?:\\.html)?" : "") + "\\?lang=" + lang + "#/web-recruit$"),
     );
     await expect(p.locator("html")).toHaveAttribute(
       "lang",

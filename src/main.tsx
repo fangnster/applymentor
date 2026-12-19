@@ -95,14 +95,16 @@ function Root() {
   // Reset a new route before it becomes interactive. A passive effect can
   // otherwise undo the first user scroll, especially on a cached navigation.
   useLayoutEffect(() => {
-    const share = route === "web-seeker" && zh && document.documentElement.hasAttribute("data-jobs");
+    const share = (route === "web-seeker" && zh && document.documentElement.hasAttribute("data-jobs")) ||
+      (route === "web-recruit" && document.documentElement.hasAttribute("data-recruit") &&
+        document.querySelector('meta[property="og:locale"]')?.getAttribute("content") === (zh ? "zh_CN" : "en_US"));
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", share
         ? document.querySelector('meta[property="og:description"]')!.getAttribute("content")!
         : tDescription(zh));
     document.documentElement.lang = zh ? "zh-CN" : "en";
-    document.title = share ? "千里策 · 求职助手" : zh
+    document.title = share ? document.querySelector('meta[property="og:title"]')!.getAttribute("content")! : zh
       ? "千里策 · 开源猎头与求职工作台 | ApplyMentor"
       : "ApplyMentor · Technical recruiting and job search";
     if (

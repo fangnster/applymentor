@@ -150,9 +150,9 @@ for (const [site, area] of [
       expect(errors).toEqual([]);
       expect(events).toEqual([
         ["qa", area, "open", "class", "first"],
-        ["qa", area, "search"],
+        ["qa", area, "search", ...(area === "recruit" ? ["daily"] : [])],
         ["qa", area, "result"],
-        ["qa", area, "save"],
+        ["qa", area, "save", ...(area === "recruit" ? ["daily"] : [])],
         ["qa", area, "open"],
       ]);
     },
@@ -169,4 +169,65 @@ test("failed counter cannot block saves", async ({ page: p, baseURL }) => {
   await b(p, "收藏职位").click();
   await p.reload();
   await expect(b(p, "已收藏 · 打开")).toBeVisible();
+});
+test("shared recruiter entries deduplicate actions per browser and Beijing day", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events, errors } = await simulate(p, baseURL!, backup);
+  for (const slug of ["recruit", "recruit-en"]) {
+    await p.route(backup + slug + "?*", (r) =>
+      r.fulfill({ path: "dist/" + slug + ".html" }),
+    );
+  }
+  for (const [i, time] of ["15:00", "15:59", "16:01"].entries()) {
+    const en = i === 1;
+    const t = (zh: string, eng: string) => (en ? eng : zh);
+    await p.clock.setFixedTime(new Date("2026-10-01T" + time + ":00Z"));
+    await p.goto(
+      backup +
+        t("recruit", "recruit-en") +
+        "?am_test=1&utm_source=linkedin&unknown=secret#wechat_redirect",
+    );
+    await expect(p.locator(".am-new-role")).toBeVisible();
+    expect(p.url()).not.toContain("secret");
+    if (!i) {
+      expect(events).toEqual([]);
+      await b(p, "同意统计").click();
+    }
+    await p
+      .getByRole("link", { name: t("新建寻访岗位", "New search assignment") })
+      .click();
+    await p.getByLabel(t("岗位名称", "Role title")).fill("QA " + i);
+    await p
+      .getByLabel(
+        t("职位描述或核心要求", "Job description or essential skills"),
+      )
+      .fill("vLLM ROCm");
+    await b(p, t("创建寻访岗位", "Create search")).click();
+    await p.getByLabel(t("寻访方式", "Discovery method")).selectOption("pr");
+    await b(p, "ROCm").click();
+    await p.getByLabel(/GitHub 仓库|GitHub repository/).fill("example/qa");
+    await b(p, t("检索真实成果", "Find contributions")).click();
+    await b(p, t("查看署名和依据", "Review attribution")).first().waitFor();
+    await p
+      .getByText(t("凭已有依据直接加入名单", "Add directly with a source"))
+      .click();
+    await p.locator('input[name="name"]:visible').fill("QA " + i);
+    await p.getByLabel(/来源或公开链接|Source or public link/i).fill("QA");
+    await p
+      .getByLabel(/经历原文摘录|Original excerpt|Evidence excerpt/i)
+      .fill("Test " + i);
+    await b(p, t("保存并准备联系", "Save and review outreach")).click();
+    for (const action of ["save", "search"]) {
+      await expect
+        .poll(() =>
+          events.filter((e) => e[2] === action).map((e) => e.slice(3)),
+        )
+        .toEqual([["daily"], [], ["daily"]].slice(0, i + 1));
+    }
+  }
+  expect(events.every((e) => e[0] === "qa" && e[1] === "recruit")).toBe(true);
+  expect(errors).toEqual([]);
+  await p.unrouteAll({ behavior: "wait" });
 });
