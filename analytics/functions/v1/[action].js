@@ -25,15 +25,24 @@ export async function onRequest({ request, env }) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  return env.FEEDBACK.fetch(
-    new Request(
-      "https://applymentor-feedback.applymentor.workers.dev" + pathname,
-      {
-        method,
-        headers,
-        redirect: "error",
-        ...(method === "POST" ? { body: request.body, duplex: "half" } : {}),
-      },
-    ),
-  );
+  // Workers supports manual/follow on outgoing Requests. Do not follow
+  // redirects with a withdrawal code or forward a redirect to the browser.
+  try {
+    const response = await env.FEEDBACK.fetch(
+      new Request(
+        "https://applymentor-feedback.applymentor.workers.dev" + pathname,
+        {
+          method,
+          headers,
+          redirect: "manual",
+          ...(method === "POST" ? { body: request.body, duplex: "half" } : {}),
+        },
+      ),
+    );
+    return response.status >= 300 && response.status < 400
+      ? reject(502)
+      : response;
+  } catch {
+    return reject(503);
+  }
 }

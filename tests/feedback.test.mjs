@@ -234,6 +234,7 @@ test("Pages passes only feedback to the existing Worker, sharing the withdrawal 
     main = "https://fangnster.github.io";
   const FEEDBACK = {
     fetch(r) {
+      assert.equal(r.redirect, "manual");
       assert.equal(r.headers.has("Cookie"), false);
       assert.equal(r.headers.has("Referer"), false);
       assert.equal(r.headers.get("CF-Connecting-IP"), "192.0.2.1");
@@ -283,4 +284,28 @@ test("Pages passes only feedback to the existing Worker, sharing the withdrawal 
     200,
   );
   assert.equal(sql.prepare("SELECT count(*) n FROM reports").get().n, 0);
+});
+
+test("Pages returns a closed response for missing bindings, redirects and transport errors", async () => {
+  const request = new Request("https://applymentor-web.pages.dev/v1/summary");
+  const redirect = await onRequest({
+    request,
+    env: {
+      FEEDBACK: { fetch: async () => Response.redirect("https://example.org") },
+    },
+  });
+  assert.equal(redirect.status, 502);
+  assert.equal(redirect.headers.has("Location"), false);
+  for (const env of [
+    {},
+    {
+      FEEDBACK: {
+        fetch: async () => {
+          throw Error("test");
+        },
+      },
+    },
+  ]) {
+    assert.equal((await onRequest({ request, env })).status, 503);
+  }
 });
