@@ -107,6 +107,7 @@ export function firstJobs(directory, feed, now = Date.now()) {
         Math.floor((j.boardUntil || j.until) / 1000),
         j.posted || "",
       ];
+      if (j.boardCheckedAt) card.push(j.boardCheckedAt);
       const bytes = Buffer.byteLength(JSON.stringify(card));
       if (bytes > remaining) continue;
       pool.set(j.url, card);
@@ -118,6 +119,7 @@ export function firstJobs(directory, feed, now = Date.now()) {
     names,
     roles,
     cards: [...pool.values()],
+    boardStamp: feed?.checked,
     built: Math.floor(now / 1000),
   };
 }

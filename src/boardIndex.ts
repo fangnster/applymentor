@@ -17,6 +17,14 @@ declare const __PUBLIC_BOARD_JOBS__: Feed | null;
 const hour = 3600000;
 let latest =
   typeof __PUBLIC_BOARD_JOBS__ === "undefined" ? null : __PUBLIC_BOARD_JOBS__;
+// A slow or failed employer chunk must not remove a listing the user just saw.
+// An older shell can load newer JS. Never mix verification generations.
+const early = (globalThis as typeof globalThis & { __amFirstBoard?: Feed }).__amFirstBoard;
+if (latest && early && latest.checked === early.checked && Array.isArray(early.jobs)) {
+  const known = new Set(latest.jobs.map((j) => j.url));
+  const jobs = [...latest.jobs, ...early.jobs.filter((j) => !known.has(j.url))];
+  if (jobs.length <= 192) latest = { ...latest, jobs };
+}
 let inflight: Promise<void> | undefined;
 let retry = 0;
 

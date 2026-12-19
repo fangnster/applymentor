@@ -153,10 +153,24 @@ ${script[0]}
 }
 
 // Runs before the application modules. Typing never sends a search.
-function startPreview({ names, roles, cards, built }) {
+function startPreview({ names, roles, cards, built, boardStamp }) {
   const input = document.getElementById("job-draft");
   if (!input || !window.customElements || customElements.get("am-openings"))
     return;
+  // Reuse only the original, dated public board records. The search module
+  // validates them again and only merges records from the same build.
+  if (boardStamp) {
+    window.__amFirstBoard = {
+      checked: boardStamp,
+      jobs: cards
+        .filter((row) => row[6] && Number.isFinite(row[7]))
+        .map(([c, , title, company, url, until, posted, checked]) => ({
+          city: names[c][0], title, company, url, posted,
+          until: new Date(until * 1000).toISOString(),
+          checked: new Date(checked).toISOString(),
+        })),
+    };
+  }
   const norm = (s) => s.toLowerCase().replace(/[\s'’]/g, "");
   const places = names.map((list) => list.map(norm));
   const keys = roles.map((list) => list.map(norm));
