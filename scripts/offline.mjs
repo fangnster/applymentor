@@ -1,12 +1,18 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
+import { shareJobs } from "./share-jobs.mjs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const dir = new URL("../dist/", import.meta.url);
 const digest = (bytes) => createHash("sha256").update(bytes).digest("base64");
+writeFileSync(
+  new URL("jobs.html", dir),
+  shareJobs(readFileSync(new URL("index.html", dir), "utf8")),
+);
 const paths = [
   "./",
+  "jobs.html",
   "app.webmanifest",
   "icon-192.png",
   "icon-512.png",
@@ -75,7 +81,8 @@ const packs = [false, true].map((pdf) => {
     .map((path) => path.slice(7));
   const chunks = entries.map((path) => {
     const raw = bytes(path);
-    if (pdf || (path !== "./" && !path.endsWith(".js"))) return raw;
+    if (pdf || (path !== "./" && path !== "jobs.html" && !path.endsWith(".js")))
+      return raw;
     let text = raw.toString();
     if (text.includes("\0") || !Buffer.from(text).equals(raw))
       throw Error("Invalid shell text");
@@ -191,7 +198,10 @@ function worker(files, packs, version) {
     for (const [i, path] of pack.entries.entries()) {
       const next = offset + pack.sizes[i];
       let part = data.slice(offset, next);
-      if (pack.tokens.length && (path === "./" || path.endsWith(".js"))) {
+      if (
+        pack.tokens.length &&
+        (path === "./" || path === "jobs.html" || path.endsWith(".js"))
+      ) {
         const template = new TextDecoder().decode(part);
         part = new TextEncoder().encode(
           template.replace(/\0(feed|\d+)\0/g, (_, key) =>

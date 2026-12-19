@@ -11,12 +11,16 @@ export function Opening({
   hiring?: boolean;
   failed?: boolean;
 }) {
+  const share =
+    zh && !hiring && document.documentElement.hasAttribute("data-jobs");
+  const wechat = share && /MicroMessenger/i.test(navigator.userAgent);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (failed) return;
-    const timer = setTimeout(() => setSlow(true), 8000);
+    const delay = share ? Math.max(0, 3500 - performance.now()) : 8000;
+    const timer = setTimeout(() => setSlow(true), delay);
     return () => clearTimeout(timer);
-  }, [failed]);
+  }, [failed, share]);
   const retry = new URL(location.href);
   retry.searchParams.set("retry", String(Date.now()));
   const alternate =
@@ -49,23 +53,31 @@ export function Opening({
       <strong>{title}</strong>
       {!failed && <div role="progressbar" aria-label={message} />}
       <p role="status">{message}</p>
+      {(failed || slow) && wechat && (
+        <p>也可点微信右上角「…」，选择「在浏览器打开」。</p>
+      )}
       {(failed || slow) && (
         <a href={retry.href}>{zh ? "重新加载当前页面" : "Reload this page"}</a>
       )}
       {(failed || slow) && alternate && (
         <a
           href={
-            alternate +
-            "?lang=" +
-            (zh ? "zh" : "en") +
-            (hiring ? "#/web-recruit" : "#/web-seeker")
+            share
+              ? alternate +
+                (alternate.includes("github.io") ? "jobs.html" : "jobs")
+              : alternate +
+                "?lang=" +
+                (zh ? "zh" : "en") +
+                (hiring ? "#/web-recruit" : "#/web-seeker")
           }
-          target="_blank"
+          target={share ? "_self" : "_blank"}
           rel="noopener noreferrer"
         >
-          {zh
-            ? "改用另一入口（本地记录不互通）"
-            : "Open alternate site (separate local records)"}
+          {share
+            ? "打开备用入口（本地记录不互通）"
+            : zh
+              ? "改用另一入口（本地记录不互通）"
+              : "Open alternate site (separate local records)"}
         </a>
       )}
     </div>

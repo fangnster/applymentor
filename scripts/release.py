@@ -12,6 +12,7 @@ MANIFEST = "scripts/release-files.txt"
 MEDIA = {"docs/preview.png": b"\x89PNG\r\n\x1a\n", "docs/tour.gif": b"GIF8", "docs/social.png": b"\x89PNG\r\n\x1a\n", "docs/demo.mp4": b"ftyp", "docs/demo-zh.mp4": b"ftyp"}
 MEDIA["public/icon-192.png"] = MEDIA["docs/preview.png"]
 MEDIA["public/icon-512.png"] = MEDIA["docs/preview.png"]
+MEDIA["public/jobs-zh.png"] = MEDIA["docs/preview.png"]
 MEDIA["public/alipay.png"] = b"\x89PNG\r\n\x1a\n"
 MEDIA.update({f"docs/discovery-{lang}.png": MEDIA["docs/preview.png"] for lang in ("en", "zh")})
 MEDIA["docs/preview-zh.png"] = MEDIA["docs/preview.png"]
@@ -26,6 +27,7 @@ for lang in ("zh", "en"):
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
 MEDIA["public/review-card-preview.png"] = MEDIA["docs/preview.png"]
 REVIEWED = {
+    "public/jobs-zh.png": "5cd5a5dd907245f4b1fa3304deca598ea871185faf2e4b03854aaec34c33eef6",
     "public/icon-512.png": "517f0a07f60c6fe9272f2e8b7772869a6e069795741cb04ed678202ca71724aa",
     "public/icon-192.png": "633097152e2bdb4391e2efcf57fe49d16ba030a6c3b71bf560dedb229cc75858",
     "public/review-card-preview.png": "e735ca6f9584bcb0a31c4928af3fc536857df8c1477003b45482cbe2754a4e13",

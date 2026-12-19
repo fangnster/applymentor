@@ -4,9 +4,9 @@ export type Action = "search" | "result" | "save" | "star" | "support";
 export const hosted =
   typeof location !== "undefined" &&
   ((location.origin === "https://fangnster.github.io" &&
-    /^\/applymentor\/(index\.html)?$/.test(location.pathname)) ||
+    /^\/applymentor\/(index\.html|jobs(?:\.html)?)?$/.test(location.pathname)) ||
     (location.origin === "https://applymentor-web.pages.dev" &&
-      /^\/(index\.html)?$/.test(location.pathname)));
+      /^\/(index\.html|jobs(?:\.html)?)?$/.test(location.pathname)));
 let send: (event: Action | "settings", area?: Area) => void;
 export function listen(fn: typeof send) {
   send = fn;

@@ -1816,3 +1816,83 @@ test("shared chat links open the unified seeker without a URL fragment", async (
   await expect(p).toHaveURL(/#\/web-recruit$/);
   await expect(button(p, "联网搜职位")).toHaveCount(0);
 });
+
+test("Chinese chat link boots directly with tracking removed and old WebView support", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 360, height: 700 });
+  await p.addInitScript(() => {
+    Object.defineProperty(AbortSignal, "any", {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    delete (Navigator.prototype as any).serviceWorker;
+  });
+  const errors: string[] = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto("./jobs.html?from=groupmessage&isappinstalled=0");
+  await expect(p).toHaveURL(/jobs\.html\?lang=zh#\/web-seeker$/);
+  await expect(p).toHaveTitle("千里策 · 求职助手");
+  await expect(p.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/jobs-zh\.png$/,
+  );
+  await expect(button(p, "联网搜职位")).toBeVisible();
+  expect(
+    await p.evaluate(() => {
+      const first = new AbortController(),
+        next = new AbortController();
+      const signal = AbortSignal.any([first.signal, next.signal]);
+      next.abort();
+      return (
+        signal.aborted && document.documentElement.scrollWidth <= innerWidth
+      );
+    }),
+  ).toBe(true);
+  await button(p, "粘贴职位").click();
+  await p.getByLabel("岗位描述").fill("香港信用分析师\n企业信用风险评估。");
+  await button(p, "收藏并准备").click();
+  await p.getByLabel("跟进记录").fill("local chat test");
+  await p.goto(web);
+  await p.locator(".am-tabs button").nth(1).click();
+  await p.locator(".ws-saved").click();
+  await expect(p.getByLabel("跟进记录")).toHaveValue("local chat test");
+  expect(errors).toEqual([]);
+});
+
+test("chat entry offers same-window fallback on script failure without sharing parameters", async ({
+  page: p,
+  baseURL,
+}) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      value: "MicroMessenger/8.0",
+    });
+    delete (Navigator.prototype as any).serviceWorker;
+  });
+  const site = "https://applymentor-web.pages.dev/";
+  const mirror = "https://fangnster.github.io/applymentor/";
+  for (const base of [site, mirror]) {
+    await p.route(base + "**", async (route) => {
+      const path = route.request().url().slice(base.length).split("?")[0];
+      if (
+        base === site &&
+        path.startsWith("assets/index-") &&
+        path.endsWith(".js")
+      )
+        return route.abort();
+      const response = await p.request.get(
+        baseURL + "/" + (path === "jobs" ? "jobs.html" : path),
+      );
+      return route.fulfill({ response });
+    });
+  }
+  await p.goto(site + "jobs?from=groupmessage&private=discarded");
+  await expect(p.getByRole("status")).toContainText("在浏览器打开");
+  const link = p.getByRole("link", { name: /备用入口/ });
+  await expect(link).toHaveAttribute("href", mirror + "jobs.html");
+  await link.click();
+  await expect(button(p, "联网搜职位")).toBeVisible();
+  await expect(p).toHaveURL(mirror + "jobs.html?lang=zh#/web-seeker");
+});

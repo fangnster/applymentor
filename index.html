@@ -95,12 +95,14 @@
           const bar = box.querySelector("[role=progressbar]");
           const retry = box.querySelector("a");
           const seeker = single || location.hash.startsWith("#/web-seeker");
+          const share = zh && seeker && document.documentElement.hasAttribute("data-jobs");
+          const wechat = share && /MicroMessenger/i.test(navigator.userAgent);
           const recruiting = location.hash.startsWith("#/web-recruit");
           const title = seeker ? (zh ? "求职工作台" : "Job seeker workspace")
             : recruiting ? (zh ? "猎头工作台" : "Recruiter workspace")
             : (zh ? "千里策" : "ApplyMentor");
           box.querySelector("strong").textContent = title;
-          status.textContent = zh ? "正在加载页面，请稍候…" : "Loading the page…";
+          status.textContent = share ? "正在打开，稍后就能搜职位，无需注册。" : zh ? "正在加载页面，请稍候…" : "Loading the page…";
           bar.setAttribute("aria-label", status.textContent);
           box.hidden = false;
           function retryLink() {
@@ -115,15 +117,16 @@
             if (!alt) return;
             const link = document.createElement("a");
             link.dataset.alternate = "true";
-            link.href = alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
+            link.href = share ? alt + (alt.includes("github.io") ? "jobs.html" : "jobs") : alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
             link.rel = "noopener noreferrer";
-            link.target = "_blank";
-            link.textContent = zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
+            if (!share) link.target = "_blank";
+            link.textContent = share ? "打开备用入口（本地记录不互通）" : zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";
             box.append(link);
           }
           // If the initial JS fails, the offline worker can still boot this origin.
           // Never refresh an open editor or a tab that already had a controller.
-          const sw = navigator.serviceWorker;
+          let sw;
+          try { sw = navigator.serviceWorker; } catch {}
           if (!single && sw && !sw.controller &&
             (location.protocol === "https:" || location.pathname.startsWith("/applymentor/"))) {
             const blocked = () => box.isConnected || document.querySelector("[data-boot-failed]");
@@ -137,14 +140,14 @@
           }
           const timer = setTimeout(() => {
             if (!box.isConnected) return;
-            status.textContent = zh ? "加载时间较长，可以继续等待或重新加载。" : "Still loading. You can wait or reload this page.";
+            status.textContent = wechat ? "加载较慢。可继续等待，或点微信右上角「…」，选择「在浏览器打开」。" : zh ? "加载时间较长，可以继续等待或重新加载。" : "Still loading. You can wait or reload this page.";
             retryLink();
-          }, 8000);
+          }, share ? 3500 : 8000);
           function failed(event) {
             if (!box.isConnected || !(event.target instanceof HTMLScriptElement)) return;
             clearTimeout(timer);
             bar.hidden = true;
-            status.textContent = zh ? "页面加载失败，请检查网络后重试。" : "Could not load the page. Check your connection and retry.";
+            status.textContent = wechat ? "加载失败。请重试，或点微信右上角「…」，选择「在浏览器打开」。" : zh ? "页面加载失败，请检查网络后重试。" : "Could not load the page. Check your connection and retry.";
             retryLink();
           }
           window.addEventListener("error", failed, true);

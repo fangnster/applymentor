@@ -204,3 +204,21 @@ def test_cold_start_transfer_budget(chunk):
         files.append(asset)
     sizes = {path.name: len(gzip.compress(path.read_bytes())) for path in files}
     assert sum(sizes.values()) < 110 * 1024, sizes
+
+
+def test_job_chat_metadata_and_preloads():
+    dist = ROOT / "dist"
+    html = (dist / "jobs.html").read_text()
+    page = BeautifulSoup(html, "html.parser")
+    assert page.html["lang"] == "zh-CN"
+    assert page.title.text == "千里策 · 求职助手"
+    assert 'recruiter-en.png' not in html
+    assert page.select_one('meta[property="og:description"]')["content"] == page.select_one('meta[name="description"]')["content"]
+    image = page.select_one('meta[property="og:image"]')["content"]
+    assert image.endswith("/jobs-zh.png")
+    assert (dist / "jobs-zh.png").read_bytes()[:4] == b"\x89PNG"
+    preloads = [e['href'] for e in page.select('link[rel="modulepreload"]')]
+    assert page.select_one('script[type="module"]')["src"] in preloads
+    assert any('/WebSeeker-' in p for p in preloads)
+    assert all((dist / path).is_file() and 'Recruiter-' not in path for path in preloads)
+    assert "jobs.html" in (dist / "sw.js").read_text()

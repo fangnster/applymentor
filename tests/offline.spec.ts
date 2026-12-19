@@ -167,6 +167,9 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     expect(sizes.every((size) => size > 100000)).toBeTruthy();
     await context.setOffline(true);
     await expect(readModels(p)).resolves.toEqual(sizes);
+    await p.goto(root + "jobs?from=groupmessage");
+    await expect(button("联网搜职位")).toBeVisible();
+    await expect(p).toHaveURL(root + "jobs?lang=zh#/web-seeker");
     await p.goto(root + "ApplyMentor.html?lang=zh");
     await expect(p).toHaveURL(seeker);
     await p.locator(".am-tabs button").nth(1).click();

@@ -73,6 +73,7 @@ public/examples/resume-zh.png
 public/guide.css
 public/icon-192.png
 public/icon-512.png
+public/jobs-zh.png
 public/library.json
 public/mark.svg
 public/recruit-en.html
@@ -110,6 +111,7 @@ scripts/offline.mjs
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs
+scripts/share-jobs.mjs
 scripts/support-pages.mjs
 server/ai.py
 server/backup.py

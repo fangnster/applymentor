@@ -180,6 +180,16 @@ export default function InstallOptions({
           {t("Retry offline setup", "重新准备离线资源")}
         </button>
       )}
+      {!installed &&
+        (manual || !compact) &&
+        /MicroMessenger/i.test(navigator.userAgent) && (
+          <p>
+            {t(
+              "In WeChat, tap … and open in your browser first. Export your records before switching browsers.",
+              "在微信里，先点右上角「…」选择「在浏览器打开」。换浏览器前请先导出备份，记录不会自动同步。",
+            )}
+          </p>
+        )}
       {!installed && (manual || !compact) && (
         <p>
           {t(

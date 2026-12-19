@@ -2,7 +2,7 @@
 
 [Open job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [简体中文](seeker.zh-CN.md)
 
-Share the [job search link](https://fangnster.github.io/applymentor/?jobs=en). Use it directly or choose **Install app** in the same browser. Records do not automatically transfer from an in-app browser to your computer.
+Share the [job search link](https://fangnster.github.io/applymentor/?jobs=en). Use it directly or choose **Install app** in the same browser. For WeChat groups, share the [Chinese job search page](https://applymentor-web.pages.dev/jobs). Records do not automatically transfer across sites or browsers.
 
 If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
 

@@ -2,7 +2,7 @@
 
 [打开中文求职版](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) · [English](seeker.md)
 
-分享给朋友时用 [求职直达链接](https://fangnster.github.io/applymentor/?jobs=zh)。可直接使用，常用时点右上角「安装到桌面」。请固定使用同一个浏览器，微信内的记录不会自动转到电脑。
+微信群分享用 [千里策求职助手](https://applymentor-web.pages.dev/jobs)，点开即可搜职位。加载慢时请先重试，也可以点微信右上角「…」选择「在浏览器打开」，或用[备用入口](https://fangnster.github.io/applymentor/jobs.html)。记录留在原站点和浏览器，换站、换浏览器前请先导出备份。
 
 主站打不开时，可用[求职备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-recruit)。两个站点的本地记录不互通，建议固定使用一个，切换前先导出备份。
 
