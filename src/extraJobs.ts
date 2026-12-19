@@ -1,3 +1,4 @@
+import { readEmployers } from "./liveEmployers";
 import { hkCity, mainland, titleMatch } from "./jobMarkets";
 import { employerName, detectTopic, origin, safeLink } from "./webJobs";
 import {
@@ -169,8 +170,6 @@ function matchDirectory(term: string, city: string): SearchResult {
   return { hits, searched: [employer], unavailable: [] };
 }
 
-export const loadEmployers = () => import("./liveEmployers").catch(() => null);
-
 export async function discover(
   term: string,
   city: string,
@@ -327,11 +326,11 @@ export async function discover(
     ? (async () => {
         const deadline = AbortSignal.any([signal, AbortSignal.timeout(5500)]);
         await Promise.race([
-          loadEmployers().then(module => module?.readEmployers(term, city, deadline, hits => {
+          readEmployers(term, city, deadline, hits => {
             if (deadline.aborted || finished) return;
             direct.push(...hits);
             show();
-          })),
+          }),
           new Promise<void>(resolve => deadline.addEventListener("abort", () => resolve(), {once:true})),
         ]);
       })().catch(() => { /* Optional providers must never delay other results. */ })

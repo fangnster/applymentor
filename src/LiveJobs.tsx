@@ -35,7 +35,6 @@ import {
 import {
   checkWorkLocation,
   discover,
-  loadEmployers,
   employer,
   custom,
   supportsDirectory,
@@ -557,10 +556,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             className="primary"
             type="submit"
             disabled={busy}
-            onPointerEnter={() => {
-              warmIndex();
-              if (!site && backups && navigator.onLine) void loadEmployers();
-            }}
+            onPointerEnter={warmIndex}
           >
             {busy ? (
               jobs.length ? (

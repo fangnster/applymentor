@@ -167,6 +167,7 @@ src/Recruiter.tsx
 src/Review.tsx
 src/Search.tsx
 src/SeekerAI.tsx
+src/SearchExtras.tsx
 src/SeekerNetwork.tsx
 src/Shortlist.tsx
 src/Stories.tsx
