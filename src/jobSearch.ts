@@ -167,7 +167,7 @@ export function parsePage(
       .filter(Boolean);
     const loc = linked
       ? lines[0]
-      : lines.find((v, i) => /^This is a/i.test(lines[i - 1] || ""));
+      : lines.find((_, i) => /^This is a/i.test(lines[i - 1] || ""));
     const location = loc
       ?.replace(/\s+\d+ (?:hour|day|week|month)s? ago$/i, "")
       .replace(/^Hong Kong, Hong Kong SAR$/i, "Hong Kong");

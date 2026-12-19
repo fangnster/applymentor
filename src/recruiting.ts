@@ -1,3 +1,4 @@
+import { today } from "./workspaceFiles.ts";
 import type { Review } from "./verification";
 export type Role = {
   id: string;
@@ -50,10 +51,7 @@ export const newLead = (role: string, contact: string): Lead => ({
   next: null,
   disclosure: "",
 });
-export const today = () =>
-  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+export { today };
 
 export function recruiterExample(zh: boolean): RecruitingState {
   return {

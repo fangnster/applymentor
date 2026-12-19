@@ -1,6 +1,6 @@
 import { Progress } from "./Mentor";
 import { Capabilities } from "./Capabilities";
-import React, { useState as use, useEffect, useRef } from "react";
+import { useState as use, useEffect, useRef } from "react";
 import {
   House,
   BriefcaseBusiness,
@@ -12,32 +12,24 @@ import {
   Bell,
   Sparkles,
   ChevronRight,
-  CalendarDays,
   Plus,
   BookOpen,
-  ArrowRight,
   Globe,
   Sun,
   Moon,
   Mail,
   RotateCcw,
   PanelLeft,
-  Check,
-  Clock,
-  ExternalLink,
 } from "lucide-react";
 import {
   Brand,
   Support,
   WorkspaceSupport,
-  Field,
   Library,
   Logo,
   api,
-  download,
-  safe,
 } from "./common";
-import { blank, seed, evaluate, merge, pack, ics, nextAction } from "./domain";
+import { blank, seed, evaluate, merge, nextAction } from "./domain";
 import { Profile, Sources, SettingsPage, Assistant, Growth } from "./panels";
 import { Detail } from "./detail";
 import { lastWorkspace } from "./lastWorkspace";
@@ -57,7 +49,7 @@ function retryExample(n: number) {
   return sample;
 }
 export default function Workspace(props: any) {
-  const { demo, preview, page, id, t, zh, toggle, dark, theme } = props;
+  const { demo, page, id, t, zh, toggle, dark, theme } = props;
   // Explicit public tours keep independent drafts even when opened in the same tab.
   const scenario = new URLSearchParams(location.search).get("case");
   const challenge =
@@ -79,10 +71,8 @@ export default function Workspace(props: any) {
             : 0;
   const [s, S] = use<any>(() =>
       demo
-        ? preview
-          ? seed(zh ? 4 : 0)
-          : JSON.parse(sessionStorage.getItem(slot) || "null") ||
-            (challenge ? retryExample(initialCase) : seed(initialCase))
+        ? JSON.parse(sessionStorage.getItem(slot) || "null") ||
+          (challenge ? retryExample(initialCase) : seed(initialCase))
         : null,
     ),
     [error, E] = use(""),
@@ -156,7 +146,7 @@ export default function Workspace(props: any) {
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!preview && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         go("search");
       }
@@ -426,23 +416,21 @@ export default function Workspace(props: any) {
     <>
       <h1>
         {title
-          ? (preview || demo
+          ? (demo
               ? t("Good morning, ", "早上好，")
               : t("Welcome, ", "你好，")) + title
           : t("Your next move", "下一步")}
       </h1>
       <p>{t("Here’s what to focus on today.", "今天优先处理这些事项。")}</p>
-      {!preview && (
-        <Progress
-          jobs={s.jobs}
-          t={t}
-          demo={demo}
-          open={(group) => {
-            setFilters({ ...filters, jobs: { group, q: "", status: "" } });
-            go("jobs");
-          }}
-        />
-      )}
+      <Progress
+        jobs={s.jobs}
+        t={t}
+        demo={demo}
+        open={(group) => {
+          setFilters({ ...filters, jobs: { group, q: "", status: "" } });
+          go("jobs");
+        }}
+      />
       <div className="grid">
         <section>
           <h3>
@@ -586,36 +574,34 @@ export default function Workspace(props: any) {
       </div>
     </>
   );
-  const guide = demo && !preview && !s.hideGuide && page === "today";
+  const guide = demo && !s.hideGuide && page === "today";
   return (
-    <div className={"shell " + (preview ? "preview" : "")}>
+    <div className="shell">
       <aside className={"rail " + (menu ? "shown" : "")}>
         <Brand zh={zh} />
         <div className="rail-navigation">
-          {!preview && (
-            <a
-              className="community-link"
-              href={lastWorkspace(demo, true)}
-              onClick={(e) => {
-                if (
-                  !demo &&
-                  saved &&
-                  !["Saved locally", "已保存在本机"].includes(saved)
-                ) {
-                  e.preventDefault();
-                  E(
-                    t(
-                      "Finish saving your changes before switching.",
-                      "请先保存当前修改，再切换工作台。",
-                    ),
-                  );
-                }
-              }}
-            >
-              {t("Switch to recruiter", "切换到猎头工作台")} →
-            </a>
-          )}
-          {!preview && !demo && (
+          <a
+            className="community-link"
+            href={lastWorkspace(demo, true)}
+            onClick={(e) => {
+              if (
+                !demo &&
+                saved &&
+                !["Saved locally", "已保存在本机"].includes(saved)
+              ) {
+                e.preventDefault();
+                E(
+                  t(
+                    "Finish saving your changes before switching.",
+                    "请先保存当前修改，再切换工作台。",
+                  ),
+                );
+              }
+            }}
+          >
+            {t("Switch to recruiter", "切换到猎头工作台")} →
+          </a>
+          {!demo && (
             <a href="#/web-seeker" className="community-link" onClick={e => {
               if (saved && !["Saved locally", "已保存在本机"].includes(saved)) {
                 e.preventDefault();
@@ -633,16 +619,14 @@ export default function Workspace(props: any) {
             demo ? t("Sample search", "模拟找职位") : t("Discover", "找新职位"),
           )}
           {nav("library", BookOpen, t("Resources", "资源库"))}
-          {!preview && nav("assistant", Sparkles, t("Ask", "助手"))}
+          {nav("assistant", Sparkles, t("Ask", "助手"))}
           {nav("ai", Sparkles, t("AI & budget", "模型与预算"))}
           {!demo && nav("connections", Mail, t("Connections", "外部连接"))}
-          {!preview && (
-            <a className="community-link" href="#/community">
-              {t("Experiences & feedback", "经验与反馈")} →
-            </a>
-          )}
+          <a className="community-link" href="#/community">
+            {t("Experiences & feedback", "经验与反馈")} →
+          </a>
         </div>
-        {!preview && <WorkspaceSupport t={t} />}
+        <WorkspaceSupport t={t} />
         {nav("settings", Settings, t("Settings", "设置"))}
       </aside>
       <div className="body">
@@ -650,7 +634,7 @@ export default function Workspace(props: any) {
           <button className="mobile" aria-label="Menu" onClick={() => M(!menu)}>
             <PanelLeft />
           </button>
-          {demo && !preview && (
+          {demo && (
             <>
               <strong className="demo">
                 {t("Demo · fictional data", "演示 · 虚构数据")}
@@ -669,21 +653,19 @@ export default function Workspace(props: any) {
             {saved}
           </small>
           <div className="grow" />
-          {!preview && <Support t={t} mobile />}
+          <Support t={t} mobile />
           <button aria-label="Search" onClick={() => go("search")}>
             <Search />
             <span className="wide">
               {t("Search workspace", "搜索工作台")}　⌘ K
             </span>
           </button>
-          {!preview && (
-            <>
-              <button onClick={toggle}>{zh ? "EN" : "中"}</button>
-              <button aria-label="Theme" onClick={theme}>
-                {dark ? <Sun /> : <Moon />}
-              </button>
-            </>
-          )}
+          <>
+            <button onClick={toggle}>{zh ? "EN" : "中"}</button>
+            <button aria-label="Theme" onClick={theme}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+          </>
           <button
             aria-label="Tasks"
             className="plain"

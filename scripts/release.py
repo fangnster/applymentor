@@ -22,7 +22,6 @@ for lang in ("zh", "en"):
         MEDIA[f"docs/{screen}-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/recruit-card-{lang}.png"] = MEDIA["docs/preview.png"]
     MEDIA[f"public/recruiter-{lang}.png"] = MEDIA["docs/preview.png"]
-    MEDIA[f"public/tours/{lang}.mp4"] = b"ftyp"
     for step in range(1, 8):
         MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.

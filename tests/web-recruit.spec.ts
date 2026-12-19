@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 
 const web = "./?lang=zh#/web-recruit";
@@ -941,3 +942,39 @@ if (process.env.APPLYMENTOR_PUBLIC_DEMO) {
     });
   });
 }
+
+test("the two browser workspaces reject each other's backups without changing data", async ({ page }) => {
+  async function backup(label: string) {
+    const download = page.waitForEvent("download");
+    await button(page, label).click();
+    const buffer = await readFile(await (await download).path());
+    return { name: "backup.json", mimeType: "application/json", buffer };
+  }
+  await page.goto(web);
+  await role(page);
+  await link(page, "数据与备份").click();
+  const recruiting = await backup("导出猎头资料");
+
+  await page.goto("./?lang=zh#/web-seeker");
+  await button(page, "使用指南").click();
+  await button(page, "离线职位库").click();
+  await button(page, "收藏并准备").first().click();
+  await button(page, "简历与数据").click();
+  await page.getByText(/备份、恢复与清除/).click();
+  const jobs = await backup("导出已保存资料");
+  const dialogs: string[] = [];
+  page.on("dialog", async dialog => {
+    dialogs.push(dialog.message());
+    await dialog.dismiss();
+  });
+  await page.getByLabel("恢复备份").setInputFiles(recruiting);
+  await expect(page.getByRole("alert")).toContainText("求职备份无效");
+  expect(await backup("导出已保存资料")).toEqual(jobs);
+
+  await page.goto(web);
+  await link(page, "数据与备份").click();
+  await page.getByLabel("恢复猎头备份").setInputFiles(jobs);
+  await expect(page.getByRole("alert")).toContainText("无效的猎头备份");
+  expect(await backup("导出猎头资料")).toEqual(recruiting);
+  expect(dialogs).toEqual([]);
+});

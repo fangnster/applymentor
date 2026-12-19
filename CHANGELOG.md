@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.18
+
+- Job seekers and recruiters share navigation and backup controls. Existing records and backups keep their formats. Each workspace rejects backups from the other before asking to replace data.
+- Both workspaces load without an extra shared script request. Existing bookmarks and English and Chinese video links still work. Install from the browser or run the source locally.
+- 求职和猎头工作台共用路径导航和备份操作。原有记录与备份格式保持不变，选错另一端的备份时会提示并保留当前资料。
+- 首次打开无需额外下载共享脚本。旧书签及中英文视频链接继续可用。可在浏览器中安装，也可下载源码本地部署。
+
 ## 0.3.0-preview.17
 
 - Compare each job duty with your own examples. Add experience without rewriting the master résumé. Search public Maimai listings in supported cities.

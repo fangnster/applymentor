@@ -10,10 +10,12 @@ from pathlib import Path
 
 SITES = {"main": "主站", "backup": "备用站"}
 AREAS = {"seeker": "求职", "recruit": "猎头"}
-SOURCES = dict(direct="直接或未知", profile="个人主页", github="GitHub", linkedin="LinkedIn",
-               v2ex="V2EX", maimai="脉脉", reddit="Reddit", search="搜索引擎",
-               devto="DEV", juejin="掘金", eleduck="电鸭", x="X", atb="ATB AI 周刊",
-               ai55="AI55", **{"2ai": "2AI", "class": "同学群"}, phd="博士群", other="其他")
+SOURCES = {
+    "direct": "直接或未知",
+    **json.loads(Path(__file__).with_name("channels.json").read_text(encoding="utf-8")),
+    "search": "搜索引擎",
+    "other": "其他",
+}
 STYLE = """
 *{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#15363a;font:15px/1.6 system-ui,sans-serif}
 .rankings{grid-template-columns:repeat(auto-fit,minmax(min(100%,450px),1fr));gap:20px}

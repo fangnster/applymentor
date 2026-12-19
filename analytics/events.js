@@ -1,23 +1,5 @@
-const sources = [
-  "direct",
-  "github",
-  "profile",
-  "linkedin",
-  "v2ex",
-  "devto",
-  "juejin",
-  "eleduck",
-  "x",
-  "2ai",
-  "ai55",
-  "atb",
-  "maimai",
-  "reddit",
-  "search",
-  "class",
-  "phd",
-  "other",
-];
+import { sources } from "./channels.js";
+
 const actions = ["search", "result", "save"];
 
 export function increments(row) {

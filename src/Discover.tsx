@@ -1,7 +1,7 @@
 import { destination } from "./signals";
 import { jobRisks, trackMatch, tracks } from "./signals";
 import { Safety } from "./FieldNotes";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   SlidersHorizontal,

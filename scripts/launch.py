@@ -49,6 +49,10 @@ def setup():
         subprocess.run([npm, "ci", "--no-fund", "--no-audit"], check=True)
         shutil.copyfile(lock, deps)
     sources = [lock, ROOT / "package.json", ROOT / "index.html", ROOT / "vite.config.js", ROOT / "tsconfig.json"]
+    sources.extend(ROOT / name for name in (
+        "analytics/channels.json", "analytics/channels.js", "analytics/events.js",
+        "docs/demo.mp4", "docs/demo-zh.mp4",
+    ))
     for name in ("public", "src", "scripts"):
         sources.extend(p for p in (ROOT / name).rglob("*") if "__pycache__" not in p.parts)
     build = digest(sources)

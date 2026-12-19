@@ -195,8 +195,7 @@ footer {
 }
 .site > header,
 .site > footer,
-.features,
-.frame {
+.features {
   max-width: 1140px;
   margin: auto;
 }
@@ -217,59 +216,6 @@ footer a {
   border-top: 1px solid var(--line);
   padding: 26px 0;
   flex-wrap: wrap;
-}
-.hero {
-  text-align: center;
-  padding: 52px 0 35px;
-}
-.hero h1 {
-  font-size: clamp(46px, 6.4vw, 92px);
-  letter-spacing: -0.065em;
-  line-height: 0.98;
-  font-weight: 780;
-}
-.hero em {
-  font-family: Georgia, serif;
-  font-weight: 500;
-  color: var(--tint);
-  letter-spacing: -0.056em;
-}
-.hero p {
-  font-size: 18px;
-  line-height: 1.48;
-  max-width: 610px;
-  margin: 24px auto 26px;
-  text-wrap: balance;
-}
-.hero .btn {
-  font-size: 16px;
-  min-width: 174px;
-  padding: 13px 21px;
-  border-color: var(--ink);
-}
-.hero .primary {
-  border-color: var(--blue);
-}
-.openlocal {
-  display: inline-block;
-  margin-top: 14px;
-}
-.frame {
-  position: relative;
-  background: linear-gradient(120deg, #d5ccff, #ece9ff 48%, #c9c7ff);
-  padding: 34px 6% 0;
-  border-radius: 20px;
-  overflow: hidden;
-  height: 490px;
-}
-.frame > a {
-  position: absolute;
-  inset: 0;
-}
-.frame > div {
-  box-shadow: 0 12px 50px #28234e30;
-  border-radius: 14px;
-  overflow: hidden;
 }
 .features {
   padding: 88px 0 36px;
@@ -576,71 +522,9 @@ summary {
 .mobile {
   display: none;
 }
-.preview {
-  min-height: 600px;
-  font-size: 13px;
-  pointer-events: none;
-}
-.preview .rail {
-  width: 18%;
-  padding: 15px 9px;
-  height: 650px;
-}
-.preview .brand {
-  font-size: 17px;
-  margin-bottom: 15px;
-}
-.preview .brand img {
-  width: 25px;
-}
-.preview .rail button {
-  padding: 8px 11px;
-  font-size: 13px;
-  min-height: 30px;
-}
-.preview .bar {
-  min-height: 44px;
-  padding: 5px 3%;
-}
-.preview .work {
-  padding: 26px 3%;
-}
-.preview h1 {
-  font-size: 29px;
-}
-.preview .row {
-  font-size: 12px;
-  padding: 14px 10px;
-  gap: 9px;
-}
-.preview .pill {
-  font-size: 10px;
-}
-.preview .grid {
-  margin-top: 18px;
-  gap: 18px;
-}
-.preview .box:not(.rows) {
-  padding: 14px;
-}
-.preview .stat {
-  font-size: 12px;
-  padding: 6px 0;
-  min-height: 30px;
-}
 @media (max-width: 950px) {
   .grid {
     grid-template-columns: 1fr;
-  }
-  .frame {
-    height: 400px;
-    padding: 22px 3% 0;
-  }
-  .preview .rail {
-    width: 155px;
-  }
-  .preview .grid aside {
-    display: none;
   }
   .wide {
     display: none;
@@ -671,20 +555,6 @@ summary {
     font-size: 12px;
     padding: 7px;
   }
-  .hero {
-    padding: 46px 0 28px;
-  }
-  .hero p {
-    font-size: 16px;
-  }
-  .hero .btn {
-    min-width: 0;
-    font-size: 14px;
-    padding: 11px 12px;
-  }
-  .hero h1 {
-    font-size: clamp(39px, 11vw, 64px);
-  }
   .three,
   .two,
   .grid {
@@ -694,19 +564,6 @@ summary {
   .features {
     padding: 46px 0 0;
   }
-  .frame {
-    height: 345px;
-  }
-  .preview .bar {
-    display: none;
-  }
-  .preview .work {
-    padding: 20px 12px;
-  }
-  .preview h1 {
-    font-size: 21px;
-  }
-  .preview .row .pill,
   .row svg {
     display: none;
   }
@@ -761,22 +618,6 @@ summary {
   .reading {
     padding: 30px 0;
   }
-  .preview .row .grow {
-    min-width: 90px;
-  }
-}
-.hero h1 {
-  letter-spacing: -0.048em;
-}
-.hero em {
-  letter-spacing: -0.044em;
-}
-.hero {
-  padding-top: 38px;
-}
-.hero p {
-  max-width: 620px;
-  text-wrap: pretty;
 }
 dialog {
   max-width: min(680px, 94vw);
@@ -803,9 +644,6 @@ dialog textarea {
 .bar .avatar {
   font-size: 14px;
 }
-.preview .rail .brand {
-  margin-left: 3px;
-}
 .rail {
   overflow-y: auto;
 }
@@ -823,29 +661,10 @@ dialog textarea {
     "Noto Sans CJK SC", sans-serif;
   line-height: 1.65;
 }
-:lang(zh) .hero h1,
-:lang(zh) .hero em {
-  font: inherit;
-  font-size: clamp(32px, 5.4vw, 72px);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.22;
-}
-:lang(zh) .hero p {
-  max-width: 32em;
-  line-height: 1.85;
-  text-wrap: pretty;
-}
 :lang(zh) .reading p,
 :lang(zh) .features p {
   line-height: 1.9;
 }
-.intro-links {
-  margin-top: 18px;
-  color: var(--muted);
-  line-height: 2;
-}
-.intro-links a,
 .resume-example a:not(.btn) {
   color: var(--tint);
   text-decoration: underline;
@@ -1056,17 +875,6 @@ dialog.support-dialog {
     color: var(--tint);
   }
 }
-.brand-line {
-  font-size: 16px;
-  color: var(--tint);
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  margin: 0 0 15px;
-}
-:lang(zh) .hero h1 {
-  font-family: "Songti SC", "STSong", "SimSun", serif;
-  letter-spacing: 0.035em;
-}
 .decision,
 .progress-card {
   margin: 16px 0 24px;
@@ -1120,21 +928,6 @@ dialog.support-dialog {
 .rail .community-link {
   font-size: 14px;
   margin: 6px 15px;
-}
-.first-role {
-  max-width: 720px;
-  margin: 20px auto 40px;
-  text-align: center;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
-}
-.first-role strong {
-  font-size: 22px;
-}
-.first-role p {
-  line-height: 1.7;
 }
 @media (min-width: 741px) and (max-width: 950px) {
   .site nav {
@@ -1290,12 +1083,9 @@ dialog.support-dialog {
   cursor: pointer;
   font-weight: 600;
 }
-
-.recruit-home { max-width: 1140px; margin: auto; }
 .recruit-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 32px; padding-left: 1.5rem; }
 .recruit-steps li { padding-left: 4px; }
 .recruit-steps li::marker { color: var(--blue); font-weight: 700; }
-.recruit-home .reading { margin-left: 0; padding: 18px 0 40px; }
 @media (max-width: 760px) {
   .recruit-steps { grid-template-columns: 1fr; }
 }

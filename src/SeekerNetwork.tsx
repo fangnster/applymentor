@@ -1,9 +1,9 @@
 import { ToolButton } from "./ToolEntry";
 import { mainlandLinks, domestic } from "./jobMarkets";
 import { boardName, isListLink } from "./domesticJobs";
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ExternalLink, Wifi } from "lucide-react";
-import { employerName, type T, searchTerm, origin, validRecords } from "./webJobs";
+import { employerName, type T, searchTerm, validRecords } from "./webJobs";
 import {
   safeQuery,
   inHK,

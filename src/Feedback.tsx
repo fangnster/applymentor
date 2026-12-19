@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { jobRisks, trackMatch } from "./signals";
 const outcomes = {
   clear: [

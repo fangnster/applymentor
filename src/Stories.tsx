@@ -4,7 +4,7 @@ import { detectTopic, recentFocus, topicNames, type Topic } from "./roleFocus";
 import { caseFor, experienceFor } from "./roleTools";
 import { Checks } from "./Checks";
 import { FieldNote, Patterns } from "./FieldNotes";
-import React, { useState } from "react";
+import { useState } from "react";
 const repo = "https://github.com/fangnster/applymentor";
 const query =
   "repo:" + new URL(repo).pathname.slice(1) + ' is:issue in:title "Experience"';

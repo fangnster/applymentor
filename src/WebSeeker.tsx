@@ -1,3 +1,5 @@
+import { BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
+import { today, download, readBackup } from "./workspaceFiles";
 import { rememberFocus } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
@@ -58,21 +60,6 @@ import {
 import "./webSeeker.css";
 
 const key = "applymentor.web.jobseeker.v1";
-function today() {
-  const d = new Date();
-  return new Date(Date.now() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-}
-function download(filename: string, body: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([body], { type: "text/plain;charset=utf-8" }),
-  );
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-}
 function load() {
   try {
     const raw = localStorage.getItem(key);
@@ -183,17 +170,14 @@ const SeekerAI = React.lazy<typeof import("./SeekerAI").SeekerAI>(() =>
 export default function WebSeeker({
   zh,
   toggle,
-  standalone = false,
 }: {
   zh: boolean;
   toggle: () => void;
-  standalone?: boolean;
 }) {
   const t: T = (a, b) => (zh ? b : a);
   const [model, configure] = useState(defaults);
   const [ai, setAI] = useState<RequestPreview | null | undefined>(undefined);
   const desktop =
-    !standalone &&
     ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const [initial] = useState(load),
     raw = useRef(initial.raw);
@@ -344,7 +328,7 @@ export default function WebSeeker({
     if (p === "discover" && page !== p)
       restoreFrame.current = requestAnimationFrame(() => {
         restoreFrame.current = null;
-        if (standalone || location.hash.startsWith("#/web-seeker"))
+        if (location.hash.startsWith("#/web-seeker"))
           window.scrollTo(0, searchScroll.current);
       });
     else window.scrollTo(0, 0);
@@ -619,8 +603,7 @@ export default function WebSeeker({
   }
   async function restore(file: File, merge = false) {
     try {
-      if (file.size > 10 * 1024 * 1024) throw Error();
-      const record = JSON.parse(await file.text());
+      const record = await readBackup(file, 10 * 1024 * 1024);
       if (
         record.workspace !== "applymentor.seeker.v1" ||
         !validRecords(record.data)
@@ -715,6 +698,30 @@ export default function WebSeeker({
     ["saved", BriefcaseBusiness, t("My jobs", "我的职位")],
     ["profile", FileText, t("Résumé & data", "简历与数据")],
   ] as const;
+  const trail: TrailStep[] = [{
+    label: t("Job search", "求职工作台"),
+    onClick: () => {
+      examples(false);
+      go("discover");
+    },
+  }];
+  if (page === "add" || (page === "profile" && backToPosting.current === "add")) {
+    trail.push({ label: t("Search", "返回搜索"), onClick: () => go("discover") });
+    if (page === "profile")
+      trail.push({ label: t("Draft", "待收藏职位"), onClick: () => go("add") });
+  } else if (current) {
+    trail.push(
+      { label: t("My jobs", "我的职位"), onClick: () => go("saved") },
+      {
+        label: current.title,
+        title: current.title,
+        onClick: () =>
+          page === "detail"
+            ? panel(0)
+            : go(backToPosting.current === "edit" ? "edit" : "detail"),
+      },
+    );
+  }
   const notice = blocked
     ? t(
         "Storage unavailable or changed in another window. Reload before editing. Your original records were not overwritten.",
@@ -749,7 +756,7 @@ export default function WebSeeker({
           />
         </React.Suspense>
       )}
-      <PublicHeader {...{ t, zh, toggle, standalone }} section="seeker">
+      <PublicHeader {...{ t, zh, toggle }} section="seeker">
         {nav.map(([name, Icon, text]) => (
           <button
             key={name}
@@ -820,68 +827,8 @@ export default function WebSeeker({
             )}
           </small>
         </WorkspaceHelp>
-        <div
-          className="ws-trail"
-          role="navigation"
-          aria-label={t("Current location", "当前位置")}
-        >
-          <button
-            type="button"
-            className="plain"
-            onClick={() => {
-              examples(false);
-              go("discover");
-            }}
-          >
-            {t("Job search", "求职工作台")}
-          </button>
-          {page === "add" ||
-          (page === "profile" && backToPosting.current === "add") ? (
-            <>
-              <ChevronRight />
-              <button className="plain" onClick={() => go("discover")}>
-                {t("Search", "返回搜索")}
-              </button>
-              {page === "profile" && (
-                <>
-                  <ChevronRight />
-                  <button className="plain" onClick={() => go("add")}>
-                    {t("Draft", "待收藏职位")}
-                  </button>
-                </>
-              )}
-            </>
-          ) : (
-            current && (
-              <>
-                <ChevronRight />
-                <button className="plain" onClick={() => go("saved")}>
-                  {t("My jobs", "我的职位")}
-                </button>
-                <ChevronRight />
-                <button
-                  className="plain ws-trail-job"
-                  title={current.title}
-                  onClick={() =>
-                    page === "detail"
-                      ? panel(0)
-                      : go(backToPosting.current === "edit" ? "edit" : "detail")
-                  }
-                >
-                  {current.title}
-                </button>
-              </>
-            )
-          )}
-          <ChevronRight />
-          <strong aria-current="page">{path}</strong>
-        </div>
-        {notice && <div role="alert">{notice}</div>}
-        {flash && (
-          <div className="ws-flash" role="status">
-            {flash}
-          </div>
-        )}
+        <WorkspaceTrail t={t} steps={trail} current={path} />
+        <WorkspaceNotice error={notice} status={flash} />
         <div hidden={page !== "discover"}>
           <div className="ws-row">
             <h1>{t("Find your next role", "找一份合适的工作")}</h1>
@@ -1348,30 +1295,11 @@ export default function WebSeeker({
                 >
                   {t("Export saved records", "导出已保存资料")}
                 </button>
-                <label>
-                  {t("Merge new jobs", "合并导入新职位")}
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void restore(file, true);
-                    }}
-                  />
-                </label>
-                <label>
-                  {t("Restore backup", "恢复备份")}
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void restore(file);
-                    }}
-                  />
-                </label>
+                <BackupInput
+                  label={t("Merge new jobs", "合并导入新职位")}
+                  onFile={(file) => restore(file, true)}
+                />
+                <BackupInput label={t("Restore backup", "恢复备份")} onFile={restore} />
                 <button
                   disabled={blocked}
                   onClick={() => {

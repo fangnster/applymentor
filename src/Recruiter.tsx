@@ -1,3 +1,5 @@
+import { BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
+import { readBackup } from "./workspaceFiles";
 import { suggested as roleDirection, rememberFocus, topicNames } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
@@ -20,7 +22,6 @@ import {
 } from "./webRecruit";
 import {
   PanelLeft,
-  ChevronRight,
   RotateCcw,
   BriefcaseBusiness,
   Search,
@@ -471,18 +472,15 @@ function RecruitTrail({ base, t, title, role, back }: {
   base: string; t: (en: string, zh: string) => string; title: string;
   role?: { id: string; title: string }; back?: () => void;
 }) {
-  return (
-    <div className="ws-trail" role="navigation" aria-label={t("Current location", "当前位置")}>
-      <a className="plain" href={base + "/roles"}>{t("Recruiter workspace","猎头工作台")}</a>
-      <ChevronRight aria-hidden />
-      {role && <>
-        {back ? <button type="button" className="plain ws-trail-job" title={role.title} onClick={back}>{role.title}</button>
-          : <a className="plain ws-trail-job" title={role.title} href={base + "/role/" + role.id}>← {role.title}</a>}
-        <ChevronRight aria-hidden />
-      </>}
-      <strong aria-current="page" title={title}>{title}</strong>
-    </div>
-  );
+  const steps: TrailStep[] = [
+    { label: t("Recruiter workspace", "猎头工作台"), href: base + "/roles" },
+  ];
+  if (role) {
+    steps.push(back
+      ? { label: role.title, title: role.title, onClick: back }
+      : { label: "← " + role.title, title: role.title, href: base + "/role/" + role.id });
+  }
+  return <WorkspaceTrail t={t} steps={steps} current={title} />;
 }
 
 function assignmentFocus(role: Role) {
@@ -1358,6 +1356,19 @@ export default function Recruiter({
       B(false);
     }
   };
+  async function restoreBackup(file: File) {
+    try {
+      const b = await readBackup(file, backupLimit);
+      if (b.workspace !== "recruiting" || b.version !== 1 || !validRecruiting(b.state))
+        throw Error();
+      if (
+        confirm(t("Replace recruiter records with this backup?", "用这份备份替换当前猎头资料？")) &&
+        (await save(b.state))
+      ) forgetWorks();
+    } catch {
+      E(t("Invalid recruiter backup.", "无效的猎头备份。"));
+    }
+  }
   const role = s?.roles.find((r) => r.id === id),
     contact = s?.contacts.find((c) => c.id === contactId),
     lead = s?.leads.find((l) => l.role === id && l.contact === contactId);
@@ -1406,7 +1417,6 @@ export default function Recruiter({
         <PublicHeader
           {...{ zh, t, toggle }}
           section="recruit"
-          standalone={location.protocol === "file:"}
         >
           {nav("roles", rolesName, BriefcaseBusiness)}
           {nav("sourcing", t("External search", "外部寻访"), Search)}
@@ -1545,15 +1555,7 @@ export default function Recruiter({
               <React.Suspense fallback={null}><RecruitDemoFeedback t={t} /></React.Suspense>
             </div>
           )}
-          {error && (
-            <p
-              role="alert"
-              className="warning"
-              ref={(el) => el?.scrollIntoView({ block: "nearest" })}
-            >
-              {error}
-            </p>
-          )}
+          <WorkspaceNotice error={error} scrollToError />
           {!s ? null : (
             <fieldset
               disabled={busy}
@@ -1723,45 +1725,10 @@ export default function Recruiter({
                       >
                         {t("Export recruiter data", "导出猎头资料")}
                       </button>
-                      <label>
-                        {t("Restore recruiter backup", "恢复猎头备份")}
-                        <input
-                          type="file"
-                          accept=".json"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = "";
-                            if (!file) return;
-                            try {
-                              if (file.size > backupLimit) throw Error();
-                              const b = JSON.parse(await file.text());
-                              if (
-                                b.workspace !== "recruiting" ||
-                                b.version !== 1 ||
-                                !validRecruiting(b.state)
-                              )
-                                throw Error();
-                              if (
-                                confirm(
-                                  t(
-                                    "Replace recruiter records with this backup?",
-                                    "用这份备份替换当前猎头资料？",
-                                  ),
-                                )
-                              ) {
-                                if (await save(b.state)) forgetWorks();
-                              }
-                            } catch {
-                              E(
-                                t(
-                                  "Invalid recruiter backup.",
-                                  "无效的猎头备份。",
-                                ),
-                              );
-                            }
-                          }}
-                        />
-                      </label>
+                      <BackupInput
+                        label={t("Restore recruiter backup", "恢复猎头备份")}
+                        onFile={restoreBackup}
+                      />
                     </details>
                   )}
                   {web && page === "backup" && (

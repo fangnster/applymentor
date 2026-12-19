@@ -16,6 +16,8 @@ README.md
 README.zh-CN.md
 SECURITY.md
 analytics/README.md
+analytics/channels.js
+analytics/channels.json
 analytics/dashboard.py
 analytics/events.js
 analytics/functions/v1/[action].js
@@ -99,7 +101,6 @@ public/tours/en-5.png
 public/tours/en-6.png
 public/tours/en-7.png
 public/tours/en.html
-public/tours/en.mp4
 public/tours/zh-1.png
 public/tours/zh-2.png
 public/tours/zh-3.png
@@ -108,7 +109,6 @@ public/tours/zh-5.png
 public/tours/zh-6.png
 public/tours/zh-7.png
 public/tours/zh.html
-public/tours/zh.mp4
 requirements.txt
 scripts/board_jobs.py
 scripts/directory.mjs
@@ -120,7 +120,6 @@ scripts/launch.py
 scripts/offline.mjs
 scripts/release-files.txt
 scripts/release.py
-scripts/seeker-preview.mjs
 scripts/share-jobs.mjs
 scripts/support-pages.mjs
 server/ai.py
@@ -155,7 +154,6 @@ src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
 src/Opening.tsx
-src/PortableRecruiter.tsx
 src/PostingFit.tsx
 src/PostingInput.tsx
 src/ProfileCheck.tsx
@@ -175,6 +173,8 @@ src/ToolEntry.tsx
 src/Toolkit.tsx
 src/UsagePanel.tsx
 src/WebSeeker.tsx
+src/WorkspaceUI.tsx
+src/workspaceFiles.ts
 src/Workspace.tsx
 src/application.ts
 src/backupJobs.ts

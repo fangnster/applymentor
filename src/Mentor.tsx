@@ -1,5 +1,4 @@
 import { Stories } from "./Stories";
-import React from "react";
 import { decisions, progressCounts } from "./application";
 const github = "https://github.com/fangnster/applymentor";
 export const roadmap = github + "/discussions/2";

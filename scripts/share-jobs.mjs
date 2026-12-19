@@ -1,3 +1,4 @@
+import { campaigns } from "../analytics/channels.js";
 // Each URL has a static preview and boots the same app without a redirect.
 export function sharePage(html, page, preview = null) {
   const hiring = page !== "jobs";
@@ -90,7 +91,7 @@ ${prompt[0]}
     const retry = u.searchParams.get("retry");
     const qa = u.searchParams.get("am_test") === "1";
     u.search = "?lang=" + lang;
-    if (["linkedin","devto","juejin","eleduck","x","2ai","ai55","atb","maimai","reddit","v2ex","profile","github","class","phd"].includes(source)) u.searchParams.set("utm_source", source);
+    if (${JSON.stringify(campaigns)}.includes(source)) u.searchParams.set("utm_source", source);
     if (retry && /^\\d{13}$/.test(retry)) u.searchParams.set("retry", retry);
     if (qa) u.searchParams.set("am_test", "1");
     u.hash = "/${route}";

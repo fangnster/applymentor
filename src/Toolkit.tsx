@@ -7,7 +7,7 @@ import {
 } from "./roleFocus";
 import { Direction } from "./ToolEntry";
 import { caseFor } from "./roleTools";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { guideURL } from "./PublicUI";
 import { matches } from "./match";
 import { ToolButton, type Topic } from "./ToolEntry";

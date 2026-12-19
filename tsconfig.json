@@ -7,6 +7,9 @@
     "jsx": "react-jsx",
     "skipLibCheck": true,
     "types": ["vite/client"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["src"]

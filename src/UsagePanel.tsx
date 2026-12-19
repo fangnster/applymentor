@@ -1,5 +1,6 @@
+import { campaign, sources } from "../analytics/channels.js";
 import { increments, receipt } from "../analytics/events.js";
-import React, { useState, useLayoutEffect } from "react";
+import { useState, useLayoutEffect } from "react";
 import {
   listen,
   consumeHomeLink,
@@ -60,28 +61,10 @@ function choice() {
 }
 // Never copy arbitrary campaign values, referrer paths or local storage strings
 // into a request. Prefer an explicit public channel over browser hints.
-const campaigns = [
-  "github",
-  "profile",
-  "linkedin",
-  "v2ex",
-  "devto",
-  "juejin",
-  "eleduck",
-  "x",
-  "2ai",
-  "ai55",
-  "atb",
-  "maimai",
-  "reddit",
-  "class",
-  "phd",
-];
-const labels = new Set([...campaigns, "direct", "search", "other"]);
+const labels = new Set(sources);
 function attribution() {
-  const tags = new URLSearchParams(location.search).getAll("utm_source");
-  const tag = tags.length === 1 ? tags[0].toLowerCase() : "";
-  if (campaigns.includes(tag)) return tag;
+  const tag = campaign(new URLSearchParams(location.search));
+  if (tag) return tag;
   if (!document.referrer) return "direct";
   let ref: URL;
   try {

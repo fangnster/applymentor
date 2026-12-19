@@ -98,11 +98,12 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     "http://127.0.0.1:" + (server.address() as any).port + "/applymentor/";
   const seeker = root + "?lang=zh#/web-seeker",
     recruit = root + "?lang=zh#/web-recruit";
-  const p = await context.newPage();
+  let p = await context.newPage();
   const button = (name: string) => p.getByRole("button", { name, exact: true });
-  const mode = p.locator(".am-install");
+  let mode = p.locator(".am-install");
+  const legacy = process.env.AM_LEGACY_TEST_DIR;
   try {
-    if (process.env.AM_LEGACY_TEST_DIR) release = "old";
+    if (legacy) release = "old";
     await p.goto(seeker);
     await button("粘贴职位").click();
     await p.getByLabel("岗位描述").fill("香港信用分析师\n企业信用风险评估。");
@@ -124,8 +125,27 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       p.getByText("已保存到此浏览器", { exact: true }),
     ).toBeVisible();
     const lead = p.url();
-    release = "initial";
-    await p.reload();
+    if (legacy) {
+      // Reloading a controlled tab keeps the old worker alive. Verify the new
+      // worker waits for the editor to close and actually takes over offline.
+      await expect(mode).toHaveAttribute("data-status", "ready", { timeout: 15000 });
+      mirrored.length = 0;
+      paths.length = 0;
+      release = "initial";
+      await p.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
+      await expect(mode).toHaveAttribute("data-status", "waiting", { timeout: 15000 });
+      await expect(p.getByLabel("联系话术")).toHaveValue("PrivateDraftOld");
+      await p.close();
+      await context.setOffline(true);
+      p = await context.newPage();
+      mode = p.locator(".am-install");
+      await p.goto(lead);
+      const entry = await p.locator('script[type="module"][src]').first().getAttribute("src");
+      expect(first).toContain(`src="${entry}"`);
+      await context.setOffline(false);
+    } else {
+      await p.reload();
+    }
     await expect(mode).toHaveAttribute("data-status", "ready", {
       timeout: 15000,
     });
@@ -153,7 +173,9 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
           ),
         models,
       );
-    expect(mirrored.filter((path) => path.endsWith(".bin"))).toHaveLength(2);
+    const pdf = readdirSync("dist/assets").find((name) => /^pdfText-.*\.js$/.test(name))!;
+    const reusePDF = legacy && existsSync(resolve(legacy, "assets", pdf));
+    expect(mirrored.filter((path) => path.endsWith(".bin"))).toHaveLength(reusePDF ? 1 : 2);
     expect(paths.some((path) => path.endsWith("library.json"))).toBe(false);
     const sizes = await readModels(p);
     expect(mirrored.filter((path) => !path.endsWith(".bin")).sort()).toEqual(

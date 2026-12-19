@@ -1,5 +1,4 @@
 import { decisions, inGroup } from "./application";
-import React from "react";
 import { Field } from "./common";
 import { matches, compileSearch, rankPosting } from "./match";
 export function SearchPage({

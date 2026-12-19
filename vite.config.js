@@ -1,3 +1,4 @@
+import { campaigns } from "./analytics/channels.js";
 import { splitDirectory } from "./scripts/directory.mjs";
 import { firstJobs } from "./scripts/first-jobs.mjs";
 import { sharePage } from "./scripts/share-jobs.mjs";
@@ -8,6 +9,10 @@ import { join } from "node:path";
 import { supportPage, patreonPage } from "./scripts/support-pages.mjs";
 
 const pages = publicPages();
+const tourVideos = new Map([
+  ["tours/en.mp4", "docs/demo.mp4"],
+  ["tours/zh.mp4", "docs/demo-zh.mp4"],
+]);
 const link = process.env.APPLYMENTOR_APPROVED_STRIPE_TIP_URL;
 const gift = process.env.APPLYMENTOR_APPROVED_PATREON_PRODUCT;
 if (link || gift) {
@@ -72,7 +77,7 @@ function workspacePreloads(bundle) {
   </script>`;
 }
 
-// Only the official Pages build opts in. Keep local and single-file builds
+// Only the official Pages build opts in. Keep local builds
 // independent of any directory that happens to exist on the builder's machine.
 const directory = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
   ? JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8"))
@@ -103,7 +108,7 @@ export default {
         manualChunks(id) {
           if (
             id.endsWith("/index.html") ||
-            /\/src\/(main\.tsx|roleFocus\.ts|lastWorkspace\.ts|Review\.tsx|application\.ts)$/.test(
+            /\/src\/(main\.tsx|WorkspaceUI\.tsx|workspaceFiles\.ts|roleFocus\.ts|lastWorkspace\.ts|Review\.tsx|application\.ts)$/.test(
               id,
             ) ||
             id.includes("/lucide-react/")
@@ -127,6 +132,15 @@ export default {
     ],
   },
   plugins: [
+    {
+      name: "inline-public-campaigns",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          return html.replace("/* public-campaigns */[]", JSON.stringify(campaigns));
+        },
+      },
+    },
     {
       // A blocking stylesheet in the head would hide the loader on slow links.
       // Inline just the shell CSS. Lazy workspace styles stay separate.
@@ -164,12 +178,18 @@ export default {
           fileName: "assets/preact-license.txt",
           source: readFileSync("node_modules/preact/LICENSE", "utf8"),
         });
+        for (const [fileName, file] of tourVideos)
+          this.emitFile({ type: "asset", fileName, source: readFileSync(new URL(file, import.meta.url)) });
         for (const [fileName, source] of pages)
           this.emitFile({ type: "asset", fileName, source });
       },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const name = req.url.split("?")[0].slice(1);
+          if (tourVideos.has(name)) {
+            req.url = "/" + tourVideos.get(name);
+            return next();
+          }
           if (!pages.has(name)) return next();
           const type = name.endsWith(".xml")
             ? "application/xml"

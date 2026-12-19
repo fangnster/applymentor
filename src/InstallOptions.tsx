@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, X, Check, RefreshCw } from "lucide-react";
 import "./install.css";
 

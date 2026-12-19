@@ -1,3 +1,4 @@
+import { campaign, campaigns } from "../analytics/channels.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -376,7 +377,7 @@ test("channel totals require a valid ordered step, match the opening source and 
 
 test("publication channels use the same fixed labels on entry, failover and collection", async () => {
   const { call } = setup();
-  for (const channel of [
+  const expected = [
     "devto",
     "juejin",
     "eleduck",
@@ -392,19 +393,13 @@ test("publication channels use the same fixed labels on entry, failover and coll
     "v2ex",
     "class",
     "phd",
-  ]) {
-    for (const file of [
-      "index.html",
-      "scripts/share-jobs.mjs",
-      "src/Opening.tsx",
-      "src/UsagePanel.tsx",
-    ])
-      assert.ok(
-        readFileSync(new URL("../" + file, import.meta.url), "utf8").includes(
-          JSON.stringify(channel),
-        ),
-        file + " " + channel,
-      );
+  ];
+  assert.deepEqual([...campaigns].sort(), expected.sort());
+  for (const value of ["direct", "search", "other", "unknown", "phd&utf=1"])
+    assert.equal(campaign(new URLSearchParams({ utm_source: value })), "");
+  assert.equal(campaign(new URLSearchParams("utm_source=class&utm_source=phd")), "");
+  for (const channel of expected) {
+    assert.equal(campaign(new URLSearchParams({ utm_source: channel.toUpperCase() })), channel);
     assert.equal(
       (
         await call([

@@ -1,3 +1,4 @@
+import { campaign } from "../analytics/channels.js";
 import { useEffect, useState } from "react";
 
 // The inline shell handles the first network request. Keep its visual treatment
@@ -44,28 +45,8 @@ export function Opening({
           (hiring ? "#/web-recruit" : "#/web-seeker"),
     alternate || location.href,
   );
-  const tags = retry.searchParams.getAll("utm_source");
-  if (
-    tags.length === 1 &&
-    [
-      "github",
-      "profile",
-      "linkedin",
-      "class",
-      "phd",
-      "v2ex",
-      "devto",
-      "juejin",
-      "eleduck",
-      "x",
-      "2ai",
-      "ai55",
-      "atb",
-      "maimai",
-      "reddit",
-    ].includes(tags[0].toLowerCase())
-  )
-    destination.searchParams.set("utm_source", tags[0].toLowerCase());
+  const source = campaign(retry.searchParams);
+  if (source) destination.searchParams.set("utm_source", source);
   if (retry.searchParams.get("am_test") === "1")
     destination.searchParams.set("am_test", "1");
   const title = hiring

@@ -1,11 +1,12 @@
+import { BackupInput } from "./WorkspaceUI";
 import { jobRisks } from "./signals";
 import { Safety } from "./FieldNotes";
 import { Stories } from "./Stories";
 import { postingFields } from "./application";
 import { ModelReview } from "./Review";
-import React, { useState as use, useEffect } from "react";
+import { useState as use, useEffect } from "react";
 import { api, Field, download, safe } from "./common";
-import { blank, merge, evaluate, resumeImport, validBackup } from "./domain";
+import { merge, evaluate, resumeImport, validBackup } from "./domain";
 export function Profile({ s, save, go, run, demo, t }: any) {
   const p = s.profile,
     set = (patch: any) => save({ ...s, profile: { ...p, ...patch } });
@@ -569,12 +570,10 @@ export function Sources({ s, save, go, run, demo, t }: any) {
 export function SettingsPage({
   demo,
   s,
-  save,
   go,
   run,
   t,
   reset,
-  queue,
   clear,
   restore,
   toggle,
@@ -637,29 +636,17 @@ export function SettingsPage({
           >
             {t("Export workspace", "导出工作台")}
           </button>
-          <label>
-            {t("Restore trusted backup", "恢复可信备份")}
-            <input
-              type="file"
-              accept=".json"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                // Allow selecting the same file again after cancelling or retrying.
-                e.currentTarget.value = "";
-                if (f)
-                  run(async () => {
-                    const x = JSON.parse(await f.text());
-                    if (!validBackup(x)) throw Error("Invalid backup");
-                    if (
-                      confirm(
-                        t("Replace workspace records?", "覆盖工作台记录？"),
-                      )
-                    )
-                      await restore(x.state);
-                  });
-              }}
-            />
-          </label>
+          <BackupInput
+            label={t("Restore trusted backup", "恢复可信备份")}
+            onFile={(file) =>
+              run(async () => {
+                const x = JSON.parse(await file.text());
+                if (!validBackup(x)) throw Error("Invalid backup");
+                if (confirm(t("Replace workspace records?", "覆盖工作台记录？")))
+                  await restore(x.state);
+              })
+            }
+          />
           <button
             onClick={() =>
               run(async () => {

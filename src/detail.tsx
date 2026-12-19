@@ -8,12 +8,11 @@ import { draftWarnings } from "./application";
 import { Practice, Sources, resumePlan } from "./Craft";
 import { currentProvider } from "./Review";
 import Interviews from "./Interviews";
-import React, { useState as use } from "react";
+import { useState as use } from "react";
 import { api, Field, Logo, safe, download, ResumeExample } from "./common";
 import {
   evaluate,
   pack,
-  ics,
   extractTime,
   proofMap,
   interviewKit,

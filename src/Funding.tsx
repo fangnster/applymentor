@@ -1,4 +1,3 @@
-import React from "react";
 import entries from "./funding.json";
 type Channel = { name: string; url: string };
 export const channels = (entries as Channel[]).filter(({ name, url }) => {

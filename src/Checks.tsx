@@ -1,5 +1,5 @@
 import { communityCount } from "./usage";
-import React, { useState } from "react";
+import { useState } from "react";
 import { Feedback, suggested } from "./Feedback";
 // Original editorial examples. Keep stable IDs so shared links survive wording changes.
 const cases = [

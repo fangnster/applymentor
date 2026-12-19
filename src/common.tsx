@@ -3,7 +3,7 @@ export { SupportLinks } from "./PublicUI";
 import { Funding } from "./Funding";
 import { ToolContent } from "./ToolEntry";
 import React, { useState } from "react";
-import { Star, X, Search, ChevronRight, BookOpen } from "lucide-react";
+import { Star, X, BookOpen } from "lucide-react";
 const InstallOptions = React.lazy(() => import("./InstallOptions"));
 const Community = React.lazy(() =>
   import("./Mentor")
@@ -43,13 +43,7 @@ export async function api(
   if (!r.ok) throw Error((await r.text()).slice(0, 350) || r.statusText);
   return blob ? r.blob() : r.json();
 }
-export function download(name: string, data: any) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-}
+export { download } from "./workspaceFiles";
 export const safe = (x: string) =>
   /^https?:\/\//i.test(x || "") ? x : undefined;
 export function WorkspaceSupport({ t }) {

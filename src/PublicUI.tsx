@@ -198,13 +198,12 @@ export function PublicHeader({
   zh,
   toggle,
   section,
-  standalone = false,
   children,
 }: Props & {
   section: Section;
-  standalone?: boolean;
   children?: React.ReactNode;
 }) {
+  const standalone = location.protocol === "file:";
   const { dark, theme } = useTheme();
   const mode = dark
     ? t("Switch to light mode", "切换到日间模式")

@@ -2403,6 +2403,8 @@ test("hosted JobsDB displays one list first and merges date ordering only on req
   await p.reload();
   await expect(p.locator(".ws-job")).toHaveCount(2);
   await expect(p.locator("[data-acquired-at]")).toHaveCount(0);
+  // Reload can show cached results before the last local asset has been fulfilled.
+  await p.unrouteAll({ behavior: "wait" });
 });
 
 test("hosted search defers only list-only 51job leads after a direct board match",async({page:p,baseURL})=>{

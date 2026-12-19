@@ -1,6 +1,6 @@
 import { jobRisks } from "./signals";
 import { Safety } from "./FieldNotes";
-import React, { useState } from "react";
+import { useState } from "react";
 import { mailSignal, canSuggest } from "./noticeRules";
 export function Suggestion({ text, job, t, stage, apply }) {
   const signal = mailSignal(text);

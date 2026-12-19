@@ -88,7 +88,7 @@ def test_readme_destinations_and_media(lang):
     assert page.html["lang"].startswith(lang)
     assert page.video.has_attr("controls") and page.video["poster"] == f"{lang}-1.png"
     assert page.video["src"] == page.select_one("a[download]")["href"] == f"{lang}.mp4"
-    assert (tours / page.video["src"]).read_bytes() == (
+    assert (ROOT / "dist/tours" / page.video["src"]).read_bytes() == (
         ROOT / f"docs/demo{suffix}.mp4"
     ).read_bytes()
     assert [img["src"] for img in page.find_all("img")] == [
@@ -211,6 +211,18 @@ def test_cold_start_transfer_budget(chunk):
         files.append(asset)
     sizes = {path.name: len(gzip.compress(path.read_bytes())) for path in files}
     assert sum(sizes.values()) < 110 * 1024, sizes
+
+
+@pytest.mark.parametrize("page", ["index", "jobs", "recruit", "recruit-en"])
+def test_built_channels_on_entry_and_failover(page):
+    labels = json.loads((ROOT / "analytics/channels.json").read_text())
+    html = (ROOT / "dist" / f"{page}.html").read_text()
+    assert "/* public-campaigns */" not in html
+    # The inline loader must work even when the application cannot load.
+    allowed = json.dumps(list(labels), separators=(",", ":"))
+    assert allowed + ".includes(tags[0].toLowerCase())" in html
+    if page != "index":
+        assert allowed + ".includes(source)" in html
 
 
 def test_job_chat_metadata_and_preloads():

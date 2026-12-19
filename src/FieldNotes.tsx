@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { download } from "./workspaceFiles";
+import { useState } from "react";
 import {
   aggregate,
   bases,
@@ -338,13 +339,7 @@ export function Patterns({
     }
   }
   function exportCounts() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-    );
-    a.download = "community-patterns.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    download("community-patterns.json", JSON.stringify(report, null, 2));
   }
   return (
     <details className="field-note">
