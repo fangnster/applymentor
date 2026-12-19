@@ -136,16 +136,18 @@ export function checkWorkLocation(url: string) {
 
 function matchDirectory(term: string, city: string): SearchResult {
   const hits: Hit[] = [];
+  const seen = new Set<string>();
+  const hk = hkCity(city), market = mainland(city)?.cn;
   for (const job of officialRoles()) {
     if (
-      !(hkCity(city)
-        ? hkCity(job.city)
-        : mainland(city)?.cn === mainland(job.city)?.cn)
+      seen.has(job.url) ||
+      !(hk ? hkCity(job.city) : market && market === mainland(job.city)?.cn)
     )
       continue;
     const company = employerName(job.url),
       score = titleMatch(term, job.title);
     if (!company || !score) continue;
+    seen.add(job.url);
     hits.push({
       title: job.title,
       company,
@@ -360,6 +362,12 @@ export async function discover(
     local = matchDirectory(term, city);
     if (local.hits.length) show();
   }
+  // The speculative HK snippets never survive the real list. If the
+  // public index already provides three distinct direct matches, give
+  // LinkedIn and JobsDB the connection instead. Still request both lists.
+  const ready = local && local.hits.filter(
+    (job) => !job.related && !checkWorkLocation(job.url),
+  ).length >= 3;
   const catalogue = directory(term, city, signal)
     .then((r) => {
       local = r;
@@ -381,7 +389,7 @@ export async function discover(
         if (!eligible()) backup.abort();
         show();
       },
-      preview,
+      preview && !ready,
     );
   } catch (error) {
     signal.throwIfAborted();

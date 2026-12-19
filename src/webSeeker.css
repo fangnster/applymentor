@@ -179,6 +179,26 @@
   font-weight: 500;
   font-size: 17px;
 }
+.ws-result-head {
+  margin-top: 20px;
+  scroll-margin-top: 8px;
+}
+.ws-result-head h2 {
+  font-size: 18px;
+  flex: 1;
+}
+.ws-result-head + .ws-checking {
+  margin: 6px 0;
+  padding: 8px 14px;
+}
+.ws-result-head + .ws-checking span {
+  flex: 1;
+  font-size: 14px;
+}
+.ws-result-head + .ws-checking + .ws-count,
+.ws-result-head + .ws-count {
+  margin-top: 10px;
+}
 .ws-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

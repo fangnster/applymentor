@@ -201,7 +201,7 @@ export function parsePage(
       city: place,
       summary: description,
       english: "",
-      topic: suggested({title,summary:description}),
+      topic: suggested({ title, summary: description }),
       related: score === 1,
       ageMinutes: minutes(block),
       indexed,
@@ -512,7 +512,8 @@ export async function searchBoards(
   const limit = AbortSignal.any([signal, timeout]);
   const tasks: { source: string; run: () => Promise<SearchResult> }[] = [];
   const urls = resultUrls(term, city, site);
-  // Queue the small index queries before the much larger full-page reads.
+  // Keep the index tasks as a fallback. Detail links from full lists
+  // get first use of the connection, ahead of search snippets.
   for (const name of ["前程无忧", "BOSS 直聘"]) {
     if (!requested.includes(name)) continue;
     tasks.push({
@@ -582,59 +583,68 @@ export async function searchBoards(
   // It cannot extend the search, count as a working board or enter the cache.
   const preview = new AbortController();
   let suggestions: Hit[] = [];
-  if (
-    allowPreview &&
-    progress &&
-    inHK(city) &&
-    requested.includes("LinkedIn") &&
-    !/[":@]|\bsite\s*:/i.test(term)
-  ) {
-    const key = searchTerm(term);
-    const month = new Date().toLocaleDateString("en-US", {
-      month: "short",
-      year: "numeric",
-    });
-    const queries = ["site:hk.linkedin.com " + key + " Hong Kong"];
-    if (requested.includes("JobsDB"))
-      queries.unshift("site:hk.jobsdb.com " + key + " Hong Kong " + month);
-    void callIndex(
-      "web_search",
-      {
-        search_queries: queries,
-        objective:
-          "Current Hong Kong " +
-          key +
-          " vacancies posted in the past week on " +
-          (requested.includes("JobsDB") ? "JobsDB or LinkedIn" : "LinkedIn") +
-          ". Include dated lists with individual job links.",
-      },
-      AbortSignal.any([limit, preview.signal, AbortSignal.timeout(5000)]),
-    )
-      .then((raw) => {
-        if (preview.signal.aborted || limit.aborted) return;
-        const hits = hkPreview(raw, term);
-        const shown = new Set<string>();
-        suggestions = hits.filter((hit) => {
-          const key = jobKey(hit);
-          if (shown.has(key)) return false;
-          shown.add(key);
-          return true;
-        });
-        if (suggestions.length)
-          progress(
-            { hits: suggestions, searched: requested, unavailable: [] },
-            requested,
-          );
-      })
-      .catch((err) => {
-        if (preview.signal.aborted || limit.aborted) return;
-        if (err instanceof Error && err.message === "limit") rateLimited = true;
-        if (err instanceof TypeError) opaqueFailure = true;
+  function startPreview() {
+    if (
+      allowPreview &&
+      progress &&
+      inHK(city) &&
+      requested.includes("LinkedIn") &&
+      !/[":@]|\bsite\s*:/i.test(term)
+    ) {
+      const key = searchTerm(term);
+      const month = new Date().toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
       });
+      const queries = ["site:hk.linkedin.com " + key + " Hong Kong"];
+      if (requested.includes("JobsDB"))
+        queries.unshift("site:hk.jobsdb.com " + key + " Hong Kong " + month);
+      void callIndex(
+        "web_search",
+        {
+          search_queries: queries,
+          objective:
+            "Current Hong Kong " +
+            key +
+            " vacancies posted in the past week on " +
+            (requested.includes("JobsDB") ? "JobsDB or LinkedIn" : "LinkedIn") +
+            ". Include dated lists with individual job links.",
+        },
+        AbortSignal.any([limit, preview.signal, AbortSignal.timeout(5000)]),
+      )
+        .then((raw) => {
+          if (preview.signal.aborted || limit.aborted) return;
+          const hits = hkPreview(raw, term);
+          const shown = new Set<string>();
+          suggestions = hits.filter((hit) => {
+            const key = jobKey(hit);
+            if (shown.has(key)) return false;
+            shown.add(key);
+            return true;
+          });
+          if (suggestions.length)
+            progress(
+              { hits: suggestions, searched: requested, unavailable: [] },
+              requested,
+            );
+        })
+        .catch((err) => {
+          if (preview.signal.aborted || limit.aborted) return;
+          if (err instanceof Error && err.message === "limit")
+            rateLimited = true;
+          if (err instanceof TypeError) opaqueFailure = true;
+        });
+    }
   }
   // Up to four in flight, including the smaller queries. Do not start
   // queued requests after a quota error, cancellation or the shared deadline.
   const queue = tasks.slice();
+  // Keep the original four mainland tasks and quota cap. Start the two
+  // board reads first, before competing snippets on a slow connection.
+  if (china) {
+    const first = (s: string) => s === "猎聘" || s === "脉脉";
+    queue.sort((a, b) => Number(first(b.source)) - Number(first(a.source)));
+  }
   async function worker() {
     while (!limit.aborted && !rateLimited && !opaqueFailure) {
       const task = queue.shift();
@@ -673,7 +683,9 @@ export async function searchBoards(
       progress(partial, waiting);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, worker));
+  const workers = Array.from({ length: Math.min(4, tasks.length) }, worker);
+  startPreview();
+  await Promise.all(workers);
   preview.abort();
   signal.throwIfAborted();
   if (!groups.length) {
@@ -697,7 +709,7 @@ async function callIndex(
 ) {
   const response = await fetch(indexUrl, {
     method: "POST",
-    priority: name === "web_search" ? "high" : "auto",
+    priority: name === "web_fetch" ? "high" : "auto",
     signal,
     credentials: "omit",
     referrerPolicy: "no-referrer",
@@ -725,12 +737,44 @@ async function callIndex(
           ? "upstream"
           : "index",
     );
-  return indexBody(response);
+  return indexBody(response, name === "web_fetch");
+}
+
+// Parallel repeats its complete text result as structuredContent. Only
+// skip that second copy for a successful extract with matching extraction
+// IDs. Unrecognised layouts and non-extract providers use the full event.
+function completeExtract(data: string, start: number, from: number) {
+  const marker = ',"structuredContent":{"extract_id":"';
+  const at = data.indexOf(marker, Math.max(start, from - 120));
+  if (at < 0 || !data.startsWith("data:", start)) return;
+  const id = data
+    .slice(at + marker.length, at + marker.length + 85)
+    .match(/^(extract_[a-z0-9_-]{1,70})"/i)?.[1];
+  if (!id) return;
+  const line = data.slice(start, at) + "}}";
+  try {
+    const message = JSON.parse(line.slice(5));
+    const result = message?.result;
+    if (
+      message?.id !== 1 ||
+      message.jsonrpc !== "2.0" ||
+      message.error ||
+      result?.isError !== false ||
+      !Array.isArray(result.content) ||
+      result.content.length !== 1 ||
+      result.content[0]?.type !== "text"
+    )
+      return;
+    const body = JSON.parse(result.content[0].text);
+    if (body?.extract_id === id && Array.isArray(body.results)) return line;
+  } catch {
+    // Partial content cannot be used as a list.
+  }
 }
 
 // The index can keep an SSE connection open after its JSON-RPC reply.
 // Read through the matching event, not until the socket is closed.
-export async function indexBody(response: Response) {
+export async function indexBody(response: Response, extract = false) {
   if (
     !response.body ||
     !response.headers.get("content-type")?.includes("text/event-stream")
@@ -746,6 +790,7 @@ export async function indexBody(response: Response) {
   try {
     for (;;) {
       const { done, value } = await reader.read();
+      const previous = data.length;
       data += decoder.decode(value, { stream: !done });
       if (data.length > 3000000) throw Error("format");
       if (done) return data;
@@ -758,6 +803,10 @@ export async function indexBody(response: Response) {
         if (!payload || payload === "[DONE]") continue;
         const message = JSON.parse(payload);
         if (message?.id === 1 && (message.result || message.error)) return line;
+      }
+      if (extract) {
+        const ready = completeExtract(data, start, previous);
+        if (ready) return ready;
       }
     }
   } finally {

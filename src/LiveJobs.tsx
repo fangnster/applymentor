@@ -10,7 +10,7 @@ import {
   recent,
   cacheKey,
 } from "./SeekerNetwork";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   Search,
   ArrowRight,
@@ -148,6 +148,17 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const [waiting, setWaiting] = useState<string[]>([]);
   const [stopped, setStopped] = useState(false);
   const choseView = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const firstResults = useRef<HTMLDivElement>(null);
+  const reveal = useRef(false);
+  // Only move once, on a manual search. Later results, restoring a session
+  // and refreshing in the background must not move a reader or reset filters.
+  useLayoutEffect(() => {
+    if (!reveal.current || !result?.hits.length || !firstResults.current)
+      return;
+    reveal.current = false;
+    firstResults.current.scrollIntoView({ block: "start" });
+  }, [result]);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
@@ -166,6 +177,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     return () => clearTimeout(timer);
   }, []);
   function cancel() {
+    reveal.current = false;
     restoring.current = false;
     active.current?.abort();
     active.current = null;
@@ -203,6 +215,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       recent()?.time === cache.time;
     if (!more && !refresh) reset();
     else setProblem("");
+    reveal.current = !more && !refresh;
+    if (
+      reveal.current &&
+      document.activeElement instanceof HTMLElement &&
+      form.current?.contains(document.activeElement)
+    )
+      document.activeElement.blur();
     background.current = refresh;
     const controller = new AbortController();
     active.current = controller;
@@ -427,7 +446,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   return (
     <>
-      <form className="ws-search ws-live" onSubmit={submit} onFocus={warmIndex}>
+      <form
+        ref={form}
+        className="ws-search ws-live"
+        onSubmit={submit}
+        onFocus={warmIndex}
+      >
         <div className="ws-query">
           <label>
             <Search />
@@ -740,11 +764,35 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           </div>
         </div>
       )}
+      {!!result?.hits.length && (
+        <div ref={firstResults} className="ws-row ws-result-head">
+          <h2>{role.place ? term : term + " · " + city}</h2>
+          <button
+            type="button"
+            className="plain"
+            onClick={() => {
+              form.current?.scrollIntoView({ block: "start" });
+              form.current
+                ?.querySelector("input")
+                ?.focus({ preventScroll: true });
+            }}
+          >
+            {t("Edit search", "调整搜索")}
+          </button>
+        </div>
+      )}
       {busy && (
-        <div role="status" className="ws-row ws-card ws-count">
+        <div role="status" className="ws-row ws-card ws-count ws-checking">
           <span>
             {!!result?.hits.length &&
-              t("Results ready to save · ", "可先收藏 · ")}
+              (result.hits.every(
+                (j) => boardName(j) === employer && !j.cachedAt,
+              ) && !cached
+                ? t(
+                    "Employer index · save now · ",
+                    "官网索引已匹配，可先收藏 · ",
+                  )
+                : t("Results ready to save · ", "可先收藏 · "))}
             {t("Checking ", "正在查 ")}
             {waiting.map(label).join(t(", ", "、"))}…
           </span>

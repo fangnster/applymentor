@@ -677,7 +677,7 @@ test("Shanghai checks city, matching, deep links, list-only leads and cached sav
   await expect(button(p, "联网读取岗位要求")).toHaveCount(0);
   await expect(p.getByText(/这条线索没有单独/)).toBeVisible();
   await button(p, "面试准备").click();
-  await expect(p.locator("h2")).toContainText("转化率");
+  await expect(p.getByRole("heading", { level: 2 })).toContainText("转化率");
   await p.reload();
   await expect(p.locator(".ws-cache")).toContainText("本机缓存");
   await expect(cards).toHaveCount(3);
@@ -1929,4 +1929,128 @@ test("chat entry offers same-window fallback on script failure without sharing p
   await expect(p).toHaveURL(mirror + "jobs.html?lang=zh#/web-seeker");
   // The install panel can request its lazy assets after the search button renders.
   await p.unrouteAll({ behavior: "wait" });
+});
+
+for (const width of [390, 1360]) {
+  test(
+    "first direct jobs scroll into view once and remain saveable at " + width,
+    async ({ page: p }) => {
+      await p.setViewportSize({ width, height: 850 });
+      const row = {
+        title: "Officer, Credit Analysis – 1 year contract",
+        city: "Hong Kong",
+        url: official,
+      };
+      await p.route("**/employer-jobs.json", (r) =>
+        r.fulfill({
+          json: {
+            checked: time,
+            jobs: [
+              row,
+              row,
+              { ...row, city: "Shanghai", url: official + "1" },
+              {
+                ...row,
+                title: "Officer, Credit Analysis Sales",
+                url: official + "2",
+              },
+              { ...row, title: "Credit Card Analyst", url: official + "3" },
+              {
+                ...row,
+                title: "Credit Analyst",
+                url: official + "4",
+                checked: "2020-02-01",
+              },
+            ],
+          },
+        }),
+      );
+      let release: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await p.route(service, async (route) => {
+        const { urls } = route.request().postDataJSON().params.arguments;
+        if (!urls) return route.fulfill({ body: packets([]) });
+        await gate;
+        return route.fulfill({
+          body: packets(
+            urls.map((url) => ({
+              url,
+              acquired_at: time,
+              full_content: url.includes("jobsdb") ? listJD : listLI,
+            })),
+          ),
+        });
+      });
+      await p.goto(web);
+      await p.getByLabel("职位关键词").fill("香港信用分析师");
+      await button(p, "联网搜职位").click();
+      const cards = p.locator(".ws-job");
+      await expect(cards).toHaveCount(1);
+      await expect(cards).toContainText(row.title);
+      await expect(cards.locator("h3")).toBeInViewport({ ratio: 1 });
+      await expect(button(p, "收藏职位")).toBeInViewport({ ratio: 1 });
+      await button(p, "收藏职位").click();
+      await button(p, "调整搜索").click();
+      await expect(p.getByLabel("职位关键词")).toBeFocused();
+      release();
+      await expect(button(p, "重新搜索")).toBeEnabled();
+      await expect(cards).toHaveCount(3);
+      await expect(button(p, "已收藏 · 打开")).toHaveCount(1);
+      await expect(p.getByLabel("职位关键词")).toBeInViewport({ ratio: 1 });
+    },
+  );
+}
+
+test("a complete verified extract can be used before the duplicate structured payload", async ({
+  page: p,
+}) => {
+  const url = "https://hk.linkedin.com/jobs/credit-analyst-jobs?sortBy=DD";
+  const packet = {
+    extract_id: "extract_demo",
+    results: [{ url, acquired_at: time, full_content: listLI }],
+  };
+  await p.addInitScript(
+    ({ service, packet }) => {
+      const original = window.fetch;
+      window.fetch = async (input, init) => {
+        if (input !== service) return original(input, init);
+        const body = JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            content: [{ type: "text", text: JSON.stringify(packet) }],
+            isError: false,
+            structuredContent: packet,
+          },
+        });
+        const split = body.indexOf('"structuredContent"') + 9;
+        const stream = new ReadableStream({
+          start(c) {
+            const enc = new TextEncoder();
+            c.enqueue(
+              enc.encode("event: message\r\ndata: " + body.slice(0, split)),
+            );
+            c.enqueue(
+              enc.encode(body.slice(split, body.lastIndexOf('"results"'))),
+            );
+          },
+          cancel() {
+            (window as any).cancelledDuplicate = true;
+          },
+        });
+        return new Response(stream, {
+          headers: { "content-type": "text/event-stream" },
+        });
+      };
+    },
+    { service, packet },
+  );
+  await p.goto(web);
+  await p.getByLabel("职位来源", { exact: true }).selectOption("LinkedIn");
+  await button(p, "联网搜职位").click();
+  await expect(p.locator(".ws-job")).toContainText("Demo Bank");
+  await expect(button(p, "重新搜索")).toBeEnabled();
+  expect(await p.evaluate(() => (window as any).cancelledDuplicate)).toBe(true);
 });

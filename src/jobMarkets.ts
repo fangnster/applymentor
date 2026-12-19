@@ -141,7 +141,7 @@ export function titleMatch(term: string, title: string, detail = "") {
   }
   if (key === "credit analyst") {
     if (
-      /信用分析|信[貸贷]分析|信用研究|\bcredit\s+(?:(?:research|risk|fixed income|investment|ratings?|portfolio|financial)\s+)?analysts?\b|\banalysts?\b[ ,()]+credit(?:\s+(?:research|analysis|risk|markets?|ratings?|fixed income)\b|$)/i.test(
+      /^(?:(?:senior|assistant)\s+)?officer[, ]+credit analysis(?:$|\s*(?:[–—(]|\d+ (?:year|month)))|信用分析|信[貸贷]分析|信用研究|\bcredit\s+(?:(?:research|risk|fixed income|investment|ratings?|portfolio|financial)\s+)?analysts?\b|\banalysts?\b[ ,()]+credit(?:\s+(?:research|analysis|risk|markets?|ratings?|fixed income)\b|$)/i.test(
         label,
       ) &&
       !/\b(?:mis|quantitative|administration|collections?|credit cards?)\b|信用卡|催收/i.test(
