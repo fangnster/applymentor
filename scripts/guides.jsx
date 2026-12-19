@@ -26,6 +26,11 @@ const guides = {
           "In the installed workspace, start with a problem such as dynamic batching. Search arXiv by topic or author, or search merged GitHub pull requests by keyword and repository. Open the source and save the excerpt alongside the person it names.",
         ],
         [
+          "compare",
+          "Who is already on the client’s list?",
+          "Under Screening terms & existing profiles, add one GitHub or LinkedIn profile per line. The comparison uses same-site account links, never names. Inspect unlisted accounts before calling them new. Select two or three people on the shortlist to compare evidence and questions. Check other assignments before reaching out.",
+        ],
+        [
           "evidence",
           "What can I infer from a paper or pull request?",
           "A paper lists co-authors. A merged pull request identifies its submitter. Neither establishes who designed a benchmark, owned a deployment or wants a new role. Record an open question before adding someone to the shortlist.",
@@ -63,6 +68,11 @@ const guides = {
           "sources",
           "职位名称对不上，猎头怎么找人？",
           "在本机猎头工作台里，把“推理优化工程师”拆成具体问题，例如动态批处理（dynamic batching）。按主题或作者检索 arXiv，或指定 GitHub 仓库和关键词查找已合并的 PR。打开原文，把摘录与署名一起保存。",
+        ],
+        [
+          "compare",
+          "怎样避免重复推荐，找出真正值得复核的人？",
+          "展开「核对重点与原名单」，每行贴一个 GitHub 或 LinkedIn 个人主页。只比对同平台账号，不按姓名合并。检索时可隐藏已知账号。进入「岗位名单」勾选两到三人，对照原文提及和待问问题。原名单未见该账号仍须核对身份，跨岗位人选先查联系历史。",
         ],
         [
           "evidence",

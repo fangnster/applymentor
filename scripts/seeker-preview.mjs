@@ -3,9 +3,10 @@ import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+for (const hiring of [false, true]) {
 const { outputFiles } = await build({
   stdin: {
-    contents: `import React from "react";
+    contents: hiring ? 'import "./src/PortableRecruiter"' : `import React from "react";
  import {createRoot} from "react-dom/client";
  import "./src/style.css";
  import WebSeeker from "./src/WebSeeker";
@@ -29,7 +30,7 @@ const { outputFiles } = await build({
   minify: true,
   format: "iife",
   target: "es2022",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
   plugins: [
     {
       name: "embedded-worker",
@@ -69,6 +70,7 @@ const notices = [
   .map((p) => readFileSync("node_modules/" + p, "utf8"))
   .join("\n");
 writeFileSync(
-  process.argv[2] || "dist/ApplyMentor.html",
-  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://mcp.parallel.ai https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com;style-src 'unsafe-inline';script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title>${bootStyle}<div id="app">${bootScreen}</div><style>${asset(".css")}</style><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
+  hiring ? "dist/ApplyMentor-Recruiter.html" : process.argv[2] || "dist/ApplyMentor.html",
+  `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src ${hiring ? "https://api.github.com https://api.crossref.org" : "https://mcp.parallel.ai https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://dashscope.aliyuncs.com https://*.cn-beijing.maas.aliyuncs.com"};style-src 'unsafe-inline';script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:;worker-src blob:;base-uri 'none';form-action 'none'"><title>千里策 · ApplyMentor</title>${bootStyle}<div id="app">${bootScreen}</div><style>${asset(".css")}</style><script>${asset(".js").replace(/<\/script/gi, "<\\/script")}</script><!--${notices.replaceAll("-->", "-- >")}--></html>`,
 );
+}

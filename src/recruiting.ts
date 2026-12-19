@@ -5,6 +5,8 @@ export type Role = {
   client: string;
   task: string;
   intake?: string;
+  baseline?: string;
+  criteria?: string;
 };
 export type Evidence = { source: string; excerpt: string; date: string | null };
 export type Contact = {
@@ -337,4 +339,86 @@ export function prepareReview(
     .filter(Boolean)
     .join("\n");
   return { draft, note, next: nextReviewDay() };
+}
+
+// Scope the comparison to a single client brief. Never match names or a shared paper.
+export function profileKey(value: string) {
+  const v = value.trim();
+  const li = linkedInProfile(v);
+  if (li) return li;
+  const gh =
+    /^(?:https:\/\/github\.com\/|@)([a-z0-9][a-z0-9-]{0,38})\/?(?:[?#].*)?$/i.exec(
+      v,
+    );
+  return gh ? "https://github.com/" + gh[1].toLowerCase() : "";
+}
+export function baselineKeys(text = "") {
+  return new Set(text.split(/\r?\n/).map(profileKey).filter(Boolean));
+}
+export function identities(c: Contact) {
+  const keys = new Set(
+    [c.channel, ...c.evidence.map((e) => e.source)]
+      .map((v) => (v.startsWith("@") ? "" : profileKey(v)))
+      .filter(Boolean),
+  );
+  for (const e of c.evidence) {
+    if (
+      !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+\/?$/i.test(e.source)
+    )
+      continue;
+    const account = /^(?:PR author|PR 提交人) · ([a-z0-9-]+) · /i.exec(
+      e.excerpt,
+    )?.[1];
+    if (account && profileKey("@" + account))
+      keys.add(profileKey("@" + account));
+  }
+  return [...keys];
+}
+export function origin(keys: string[], baseline: Set<string>) {
+  if (!baseline.size) return "none";
+  if (keys.some((k) => baseline.has(k))) return "known";
+  const sites = new Set([...baseline].map((k) => new URL(k).hostname));
+  return keys.some((k) => sites.has(new URL(k).hostname))
+    ? "unlisted"
+    : "unknown";
+}
+export function criteria(role: Role, defaults: string[]) {
+  const terms = role.criteria?.trim()
+    ? role.criteria.split(/[,，、;；\n]+/)
+    : defaults;
+  const distinct = new Map<string, string>();
+  for (const term of terms) {
+    const v = term.trim().slice(0, 60);
+    if (v) distinct.set(v.toLowerCase(), v);
+  }
+  return [...distinct.values()].slice(0, 8);
+}
+export function coverage(c: Contact, focus: string[]) {
+  const hits = focus.filter((term) =>
+    mentionsEvidence(
+      c.evidence.map((e) => e.excerpt),
+      term,
+    ),
+  );
+  return { hits, missing: focus.filter((term) => !hits.includes(term)) };
+}
+export function due(l: Lead, date = today()) {
+  return Boolean(
+    l.next && l.next <= date && l.stage !== "placed" && l.stage !== "closed",
+  );
+}
+
+export function mentionsEvidence(texts: string[], term: string) {
+  // Do not split “KV cache” or “machine learning” into unrelated words.
+  const aliases = vocabulary.find((group) =>
+    group.includes(term.toLowerCase()),
+  ) || [term];
+  return texts.some((raw) => {
+    const text = evidenceBody(raw).toLowerCase();
+    return aliases.some((key) =>
+      /^[a-z0-9+# .-]+$/i.test(key)
+        ? mentionsTerm(text, key)
+        : text.includes(key.toLowerCase()),
+    );
+  });
 }

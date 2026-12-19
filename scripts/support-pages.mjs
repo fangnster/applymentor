@@ -29,3 +29,33 @@ export function supportPage(html, lang, link) {
     `<h2>${copy[0]}</h2><p>${copy[1]}</p><a class="button" href="${link}" rel="noopener noreferrer" target="_blank">${copy[2]} ↗</a>${heading}`,
   );
 }
+
+// Only set after a live one-time product and delivery have been verified.
+export function patreonPage(html, lang, url) {
+  if (!url) return html;
+  if (
+    typeof url !== "string" ||
+    !/^https:\/\/www\.patreon\.com\/shop\/[a-z0-9-]+-[1-9][0-9]{1,14}$/.test(
+      url,
+    ) ||
+    /\s/.test(url)
+  )
+    throw Error(
+      "Expected a public Patreon shop product, without tracking parameters",
+    );
+  const notice = /<p class="notice">[\s\S]*?<\/p>/;
+  if (!notice.test(html)) throw Error("Missing thank-you gift notice");
+  const zh = lang === "zh";
+  return html.replace(
+    notice,
+    '<p class="notice">' +
+      (zh
+        ? "自愿一次性赞助 4.99 美元。Patreon 将按数字商品结账，并提供完整版 PDF 作为感谢礼。无需订阅，税费和实际金额以结账页为准。"
+        : "Optional one-time support of US$4.99. Patreon processes this as a digital product and delivers the full PDF as a thank-you. No subscription. Check taxes and the total at checkout.") +
+      '</p><a class="button" href="' +
+      url +
+      '" target="_blank" rel="noopener noreferrer">' +
+      (zh ? "通过 Patreon 一次性赞助" : "Support once on Patreon") +
+      " ↗</a>",
+  );
+}

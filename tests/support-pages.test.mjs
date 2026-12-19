@@ -8,7 +8,12 @@ for (const lang of ["zh", "en"]) {
     () => {
       const page = readFileSync("public/support-" + lang + ".html", "utf8");
       assert.equal(supportPage(page, lang, undefined), page);
-      assert.match(page, lang === "zh" ? /一次性赞助.*不会自动续费/ : /one-time contribution[\s\S]*no recurring charge/);
+      assert.match(
+        page,
+        lang === "zh"
+          ? /一次性赞助.*不会自动续费/
+          : /one-time contribution[\s\S]*no recurring charge/,
+      );
       assert.doesNotMatch(page, /buy\.stripe\.com|patreon\.com/);
       const url = "https://buy.stripe.com/placeholder1234";
       const result = supportPage(page, lang, url);
@@ -32,3 +37,26 @@ for (const lang of ["zh", "en"]) {
     },
   );
 }
+import { patreonPage } from "../scripts/support-pages.mjs";
+test("only verified one-time Patreon shop links replace the preview notice", () => {
+  for (const lang of ["zh", "en"]) {
+    const page = readFileSync("public/support-" + lang + ".html", "utf8");
+    assert.equal(patreonPage(page, lang, ""), page);
+    const link = "https://www.patreon.com/shop/example-123";
+    const html = patreonPage(page, lang, link);
+    assert.ok(
+      html.includes(link) &&
+        html.includes("4.99") &&
+        html.includes("alipay.png"),
+    );
+    assert.doesNotMatch(html, /仅供预览|only the preview|<script|<form/);
+    for (const bad of [
+      link + "?abc",
+      link + "\n",
+      link.replace("com/", "com.fake/"),
+      "https://www.patreon.com/c/applymentor",
+      "https://www.patreon.com/join/applymentor",
+    ])
+      assert.throws(() => patreonPage(page, lang, bad));
+  }
+});

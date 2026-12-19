@@ -20,6 +20,8 @@ The screenshots show the current browser workspaces with fictional employers, ca
 3. Choose **Confirm person and add to role**. On the person's card, open **Cross-project, contribution & interview checks**. Compare other projects and individual commits. Ask how the author measured latency under mixed traffic, then **Save role check**.
 4. Choose **Prepare draft and review plan**, edit the message and set **Next follow-up**. **Save outreach** saves a record in **Follow-ups**. You decide whether to send anything in your own messaging app.
 
+**Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
+
 ![The recruiter workspace shows an example PR, the recruiter’s note and the three verification checks.](public/recruiter-en.png)
 
 <details>
@@ -85,7 +87,9 @@ Running `npm run build` also generates a self-contained `dist/ApplyMentor.html`.
 
 Download and extract the [source release](https://github.com/fangnster/applymentor/releases). This release provides source and a standalone HTML job workspace. There is no official desktop installer in this release.
 
-On macOS or Linux, install Python 3.11+, Node.js 22.13+ and npm. Run `bash start.sh` in the extracted folder. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
+Use [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) to install the browser app where supported or download a single HTML file for either workspace. Searches require a connection. Back up before switching between files, sites or the local service.
+
+For the full local service, install Python 3.11+, Node.js 22.13+ and npm. Extract the official ZIP and double-click `ApplyMentor.cmd` on Windows or `ApplyMentor.command` on Mac. On macOS or Linux you can also run `bash start.sh`. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 
 To enable the employer directory in a self-hosted build, run `python3 scripts/jobs.py` before `bash start.sh`. See [local setup](docs/local.md) for refresh details.
 

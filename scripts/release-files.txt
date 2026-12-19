@@ -7,6 +7,8 @@
 .github/workflows/ci.yml
 .github/workflows/pages.yml
 .gitignore
+ApplyMentor.cmd
+ApplyMentor.command
 CHANGELOG.md
 CONTRIBUTING.md
 LICENSE
@@ -61,6 +63,7 @@ package-lock.json
 package.json
 playwright.config.ts
 public/alipay.png
+public/app.webmanifest
 public/examples/resume-en.docx
 public/examples/resume-en.pdf
 public/examples/resume-en.png
@@ -68,6 +71,8 @@ public/examples/resume-zh.docx
 public/examples/resume-zh.pdf
 public/examples/resume-zh.png
 public/guide.css
+public/icon-192.png
+public/icon-512.png
 public/library.json
 public/mark.svg
 public/recruit-en.html
@@ -100,6 +105,7 @@ requirements.txt
 scripts/guides.jsx
 scripts/job-pages.mjs
 scripts/jobs.py
+scripts/launch.py
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs
@@ -128,12 +134,14 @@ src/ExperienceNotes.tsx
 src/Feedback.tsx
 src/FieldNotes.tsx
 src/Funding.tsx
+src/InstallOptions.tsx
 src/Interviews.tsx
 src/JobClip.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx
 src/Opening.tsx
+src/PortableRecruiter.tsx
 src/PostingFit.tsx
 src/PostingInput.tsx
 src/PublicUI.tsx
@@ -145,6 +153,7 @@ src/Review.tsx
 src/Search.tsx
 src/SeekerAI.tsx
 src/SeekerNetwork.tsx
+src/Shortlist.tsx
 src/Stories.tsx
 src/UsagePanel.tsx
 src/WebSeeker.tsx
@@ -198,11 +207,13 @@ tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
 tests/posting-import.spec.ts
+tests/pro-recruit.spec.ts
 tests/profile.spec.ts
 tests/recruiter.spec.ts
 tests/role-fit.test.mjs
 tests/search.spec.ts
 tests/search.test.mjs
+tests/shortlist.test.mjs
 tests/signals.test.mjs
 tests/support-pages.test.mjs
 tests/test_ai.py

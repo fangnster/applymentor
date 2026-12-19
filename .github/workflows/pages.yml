@@ -40,6 +40,7 @@ jobs:
         env:
           APPLYMENTOR_BUNDLE_PUBLIC_JOBS: ${{ github.repository == 'fangnster/applymentor' && '1' || '0' }}
           APPLYMENTOR_APPROVED_STRIPE_TIP_URL: ${{ vars.APPLYMENTOR_APPROVED_STRIPE_TIP_URL }}
+          APPLYMENTOR_APPROVED_PATREON_PRODUCT: ${{ vars.APPLYMENTOR_APPROVED_PATREON_PRODUCT }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
       - run: echo "$GITHUB_SHA" > dist/published-commit.txt

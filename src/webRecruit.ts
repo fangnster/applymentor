@@ -44,11 +44,11 @@ export function validRecruiting(s: any): s is RecruitingState {
     pairs = new Set<string>();
   for (const r of s.roles) {
     if (
-      !fields(r, "id title client task intake") ||
+      !fields(r, "id title client task intake baseline criteria") ||
       !key(r.id) ||
       roles.has(r.id) ||
       ![r.title, r.client, r.task].every((v) => str(v, 240, true)) ||
-      (r.intake !== undefined && !str(r.intake))
+      [r.intake, r.baseline, r.criteria].some((v) => v !== undefined && !str(v))
     )
       return false;
     roles.add(r.id);

@@ -1,18 +1,19 @@
 import { publicPages } from "./scripts/guides.jsx";
 
 import { readFileSync } from "node:fs";
-import { supportPage } from "./scripts/support-pages.mjs";
+import { supportPage, patreonPage } from "./scripts/support-pages.mjs";
 
 const pages = publicPages();
 const link = process.env.APPLYMENTOR_APPROVED_STRIPE_TIP_URL;
-if (link) {
+const gift = process.env.APPLYMENTOR_APPROVED_PATREON_PRODUCT;
+if (link || gift) {
   for (const lang of ["zh", "en"]) {
     const file = "support-" + lang + ".html";
     const html = readFileSync(
       new URL("./public/" + file, import.meta.url),
       "utf8",
     );
-    pages.set(file, supportPage(html, lang, link));
+    pages.set(file, patreonPage(supportPage(html, lang, link), lang, gift));
   }
 }
 // Only warm the requested workspace, including its static imports. The

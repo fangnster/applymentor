@@ -4,6 +4,7 @@ import { Funding } from "./Funding";
 import { matches } from "./match";
 import React, { useState, useEffect } from "react";
 import { Star, X, Search, ChevronRight, BookOpen } from "lucide-react";
+const InstallOptions = React.lazy(() => import("./InstallOptions"));
 const Community = React.lazy(() =>
   import("./Mentor")
     .then(({ Community }) => ({ default: Community }))
@@ -423,52 +424,9 @@ export function Site({ t, zh, toggle, route }: any) {
                 </a>
               </nav>
             )}
-            <h2>{t("Job search without installation", "免安装求职版")}</h2>
-            <p>
-              {t(
-                "Open the browser workspace or save the single HTML file. Search and track jobs without an account or AI key. Use the same browser and file location each time.",
-                "可以直接在线使用，或保存单个 HTML 文件。不注册、不配 AI 也能搜岗位、记录投递。请固定使用同一浏览器和文件位置。",
-              )}
-            </p>
-            <div className="actions">
-              <a className="btn primary" href="#/web-seeker">
-                {t("Start my job search", "免安装找工作")} →
-              </a>
-              <a
-                className="btn"
-                download="ApplyMentor.html"
-                href="./ApplyMentor.html"
-              >
-                {t("Download HTML", "下载单文件网页")}
-              </a>
-            </div>
-            <h2>1 · {t("Get the source", "获取源码")}</h2>
-            <p>
-              <a href={repo + "/archive/refs/heads/main.zip"}>
-                {t("Download source", "下载源码")} ↗
-              </a>{" "}
-              ·{" "}
-              <a
-                href={
-                  repo + "/blob/main/" + (zh ? "README.zh-CN.md" : "README.md")
-                }
-              >
-                {t("English setup guide", "中文安装说明")}
-              </a>{" "}
-              ·{" "}
-              {t(
-                "Download the source archive and open a terminal in the extracted folder. We do not endorse third-party installers.",
-                "下载源码并在解压目录中打开终端。我们不为第三方安装包背书。",
-              )}
-            </p>
-            <h2>2 · {t("Start the workspace", "启动工作台")}</h2>
-            <p>
-              {t(
-                "Use Node.js 22.13+ and Python 3.11+ on macOS or Linux. Setup downloads dependencies.",
-                "在 macOS 或 Linux 上准备 Node.js 22.13+ 和 Python 3.11+。首次安装需要下载依赖。",
-              )}
-            </p>
-            <pre className="box">bash start.sh</pre>
+            <React.Suspense fallback={<p>{t("Loading…", "正在加载…")}</p>}>
+              <InstallOptions t={t} repo={repo} />
+            </React.Suspense>
             <a
               href={
                 "http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/start"
@@ -476,7 +434,7 @@ export function Site({ t, zh, toggle, route }: any) {
             >
               {t("Open local workspace", "打开本地工作台")} ↗
             </a>
-            <h2>3 · {t("Choose your workspace", "选择工作台")}</h2>
+            <h2>{t("Choose your workspace", "选择工作台")}</h2>
             <p>
               {t(
                 "Choose “Find people for a role”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. Choose “Look for work” to search for jobs, tailor your résumé, track applications and practise interviews.",

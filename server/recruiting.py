@@ -20,6 +20,8 @@ class Role(Record):
     client: Name
     task: Name
     intake: Text = ""
+    baseline: Text = ""
+    criteria: Text = ""
 
 
 class Evidence(Record):

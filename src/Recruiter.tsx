@@ -1,4 +1,5 @@
 import { count as usage } from "./usage";
+import { Calibration, calibrated, Shortlist } from "./Shortlist";
 import { lastWorkspace } from "./lastWorkspace";
 import { Opening } from "./Opening";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
@@ -45,6 +46,8 @@ import {
   outreach,
   prepareReview,
   readContactsCsv,
+  identities,
+  due,
 } from "./recruiting";
 import "./recruiter.css";
 import { RecruitResearch } from "./RecruitResearch";
@@ -197,6 +200,7 @@ function RoleForm({
         const f = new FormData(e.currentTarget);
         await create({
           id: crypto.randomUUID(),
+          ...calibrated(f),
           title: get(f, "title"),
           client: get(f, "client") || t("Private client", "保密客户"),
           task:
@@ -252,6 +256,7 @@ function RoleForm({
           />
         </>
       )}
+      <Calibration t={t} />
       <button className="primary">{t("Create search", "创建寻访岗位")}</button>
     </form>
   );
@@ -477,8 +482,11 @@ function SearchRole({
   const [query, Q] = useState(role.task);
   const web = base === webBase;
   const [view, setView] = useState(
-    s.leads.some((l) => l.role === role.id) ? "list" : "search",
+    s.leads.some((l) => l.role === role.id) && !location.hash.endsWith("/find")
+      ? "list"
+      : "search",
   );
+  const [duplicate, setDuplicate] = useState("");
   const terms = evidenceTerms(query);
   const found = s.contacts
     .map((c) => ({ c, hits: matchingEvidence(c, terms) }))
@@ -536,6 +544,7 @@ function SearchRole({
                   item.id === role.id
                     ? {
                         ...item,
+                        ...calibrated(form),
                         intake,
                         ...(web
                           ? {
@@ -581,6 +590,7 @@ function SearchRole({
                 "硬条件、地点、薪酬范围、避访企业",
               )}
             />
+            <Calibration t={t} role={role} />
             <button>{t("Save brief", "保存委托条件")}</button>
             {web && (
               <button
@@ -617,20 +627,7 @@ function SearchRole({
           </h2>
         )}
         {leads.length ? (
-          leads.map((l) => (
-            <a
-              className="rec-row"
-              key={l.contact}
-              href={base + "/lead/" + role.id + "/" + l.contact}
-            >
-              {s.contacts.find((c) => c.id === l.contact)?.name}
-              <span>
-                {!!l.reviews?.length &&
-                  t("Checks", "核验记录") + " " + l.reviews.length + " · "}
-                {stageName(l.stage, t)} →
-              </span>
-            </a>
-          ))
+          <Shortlist {...{ role, s, t, base, stageName }} />
         ) : (
           <p>
             {t(
@@ -651,6 +648,15 @@ function SearchRole({
             <summary>
               {t("Add directly with a source", "凭已有依据直接加入名单")}
             </summary>
+            {duplicate && (
+              <p role="alert">
+                {duplicate} ·{" "}
+                {t(
+                  "Profile already saved. Use My contacts to attach the existing record.",
+                  "该主页已存在，请在「已有联系人」中使用原记录。",
+                )}
+              </p>
+            )}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -661,6 +667,17 @@ function SearchRole({
                   channel: get(f, "channel"),
                   evidence: [extract(f)],
                 };
+                const keys = identities(c);
+                const existing =
+                  keys.length &&
+                  s.contacts.find((person) =>
+                    identities(person).some((key) => keys.includes(key)),
+                  );
+                if (existing) {
+                  setDuplicate(existing.name);
+                  return;
+                }
+                setDuplicate("");
                 if (
                   await save({
                     ...s,
@@ -824,6 +841,28 @@ function Outreach({
         {r.client} · {r.title}
       </small>
       <h1>{c.name}</h1>
+      {s.leads.some(
+        (other) => other.role !== r.id && other.contact === c.id,
+      ) && (
+        <details className="am-calibrate">
+          <summary>
+            {t(
+              "Already on another assignment · check before contacting",
+              "已在其他岗位中，联系前请核对历史",
+            )}
+          </summary>
+          {s.leads
+            .filter((other) => other.role !== r.id && other.contact === c.id)
+            .map((other) => (
+              <p key={other.role}>
+                <a href={base + "/lead/" + other.role + "/" + c.id}>
+                  {s.roles.find((i) => i.id === other.role)?.title} ·{" "}
+                  {stageName(other.stage, t)} ↗
+                </a>
+              </p>
+            ))}
+        </details>
+      )}
       <p>
         {safe(c.channel) ? (
           <a href={c.channel} target="_blank" rel="noreferrer">
@@ -1290,20 +1329,28 @@ export default function Recruiter({
   );
   if (web && !s && !error) return <Opening zh={zh} hiring />;
   return (
-    <div className={web ? "shell recruit am-surface am-recruit" : "shell recruit"}>
-      {web ? <PublicHeader {...{zh,t,toggle}} section="recruit">
-        {nav("roles", rolesName, BriefcaseBusiness)}
-        {nav("sourcing", t("External search", "外部寻访"), Search)}
-        {nav("contacts", people, Users)}
-        {nav("follow", tasks, CalendarClock)}
-        {nav("backup", t("Data & backup", "数据与备份"), Settings)}
-      </PublicHeader> : (
-      <aside
-        className={"rail" + (menuOpen ? " shown" : "")}
-        aria-label={t("Recruiter navigation", "猎头导航")}
-      >
-        <Brand zh={zh} />
-        <div className="rail-navigation">
+    <div
+      className={web ? "shell recruit am-surface am-recruit" : "shell recruit"}
+    >
+      {web ? (
+        <PublicHeader
+          {...{ zh, t, toggle }}
+          section="recruit"
+          standalone={location.protocol === "file:"}
+        >
+          {nav("roles", rolesName, BriefcaseBusiness)}
+          {nav("sourcing", t("External search", "外部寻访"), Search)}
+          {nav("contacts", people, Users)}
+          {nav("follow", tasks, CalendarClock)}
+          {nav("backup", t("Data & backup", "数据与备份"), Settings)}
+        </PublicHeader>
+      ) : (
+        <aside
+          className={"rail" + (menuOpen ? " shown" : "")}
+          aria-label={t("Recruiter navigation", "猎头导航")}
+        >
+          <Brand zh={zh} />
+          <div className="rail-navigation">
             <a className="community-link" href={lastWorkspace(demo, false)}>
               {t("Switch to job seeker", "切换到求职工作台")}{" "}
               <span aria-hidden="true">→</span>
@@ -1444,7 +1491,7 @@ export default function Recruiter({
                     <a
                       key={r.id}
                       className="rec-row"
-                      href={base + "/role/" + r.id}
+                      href={base + "/role/" + r.id + "/find"}
                     >
                       {r.title} · {r.client} →
                     </a>
@@ -1578,6 +1625,15 @@ export default function Recruiter({
                           key={r.id}
                         >
                           <strong>{r.title}</strong>
+                          {s.leads.some((l) => l.role === r.id && due(l)) && (
+                            <b>
+                              {t("Due today or overdue", "今日及逾期")} ·{" "}
+                              {
+                                s.leads.filter((l) => l.role === r.id && due(l))
+                                  .length
+                              }
+                            </b>
+                          )}
                           <span>
                             {r.client} ·{" "}
                             {web

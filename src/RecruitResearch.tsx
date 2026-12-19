@@ -16,6 +16,11 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./common";
 import {
   linkedInProfile,
+  identities,
+  baselineKeys,
+  profileKey,
+  criteria,
+  mentionsEvidence,
   newLead,
   roleKeywords,
   type Role,
@@ -140,10 +145,40 @@ export function RecruitResearch({
     web && (method === "pr" || method === "both")
       ? filtered?.filter(isSupport).length || 0
       : 0;
-  const visibleWorks =
+  const baseline = baselineKeys(role.baseline);
+  const hasGithub = [...baseline].some((v) =>
+    v.startsWith("https://github.com/"),
+  );
+  const [hideKnown, hide] = useState(false);
+  const account = (v: Work) =>
+    workSource(v) === "pr" ? profileKey("@" + v.authors[0]) : "";
+  const localAccounts = new Map<string, string>();
+  if (works?.length && !contact) {
+    const here = new Set(
+      s.leads.filter((l) => l.role === role.id).map((l) => l.contact),
+    );
+    for (const c of s.contacts)
+      for (const key of identities(c)) {
+        if (!localAccounts.has(key) || here.has(c.id))
+          localAccounts.set(
+            key,
+            here.has(c.id)
+              ? t("Already shortlisted", "本岗位已入选")
+              : t("Saved contact", "已有联系人"),
+          );
+      }
+  }
+  const known = (v: Work) =>
+    baseline.has(account(v)) || localAccounts.has(account(v));
+  const countKnown = filtered?.filter(known).length || 0;
+  const focus = criteria(role, keywords);
+  const filteredWorks =
     supportCount && hideSupport
       ? filtered?.filter((v) => !isSupport(v))
       : filtered;
+  const visibleWorks = hideKnown
+    ? filteredWorks?.filter((v) => !known(v))
+    : filteredWorks;
   const exactPaper =
     web &&
     method === "paper" &&
@@ -241,6 +276,7 @@ export function RecruitResearch({
     setFailed([]);
     setFilter("all");
     setHideSupport(false);
+    hide(false);
     setPublicName("");
     setAssessment("");
     setGitInfo(null);
@@ -472,9 +508,27 @@ export function RecruitResearch({
       );
       return;
     }
+    const githubOwners = github
+      ? s.contacts.filter((c) => identities(c).includes(github.toLowerCase()))
+      : [];
+    if (
+      githubOwners.length > 1 ||
+      (githubOwners.length &&
+        (contact || sameProfile) &&
+        (contact || sameProfile)?.id !== githubOwners[0].id)
+    ) {
+      E(
+        t(
+          "Profile links belong to different contacts. Verify identities before saving.",
+          "主页对应不同联系人，请先核对身份，未合并记录。",
+        ),
+      );
+      return;
+    }
     const prev =
       contact ||
       sameProfile ||
+      githubOwners[0] ||
       s.contacts.find(
         (c) =>
           (github &&
@@ -916,6 +970,7 @@ export function RecruitResearch({
                       onClick={() => {
                         setFilter(source);
                         setHideSupport(false);
+                        hide(false);
                       }}
                     >
                       {source === "all"
@@ -966,7 +1021,19 @@ export function RecruitResearch({
                 · {supportCount}
               </button>
             )}
-            {hideSupport && !work && !visibleWorks?.length && (
+            {!work && !contact && (countKnown > 0 || hideKnown) && (
+              <button
+                type="button"
+                aria-pressed={hideKnown}
+                onClick={() => hide(!hideKnown)}
+              >
+                {hideKnown
+                  ? t("Include known accounts", "恢复已知账号")
+                  : t("Hide known accounts", "隐藏已知账号")}{" "}
+                · {countKnown}
+              </button>
+            )}
+            {(hideSupport || hideKnown) && !work && !visibleWorks?.length && (
               <p>
                 {t(
                   "All results are hidden. Show all to inspect them.",
@@ -1039,9 +1106,40 @@ export function RecruitResearch({
                     {v.date} · {v.authors.slice(0, 6).join(", ")}
                     {v.authors.length > 6 ? " …" : ""}
                   </p>
-                  <button onClick={() => selectWork(v)}>
-                    {t("Review attribution", "查看署名和依据")}
-                  </button>
+                  {!contact &&
+                    account(v) &&
+                    (localAccounts.has(account(v)) || hasGithub) && (
+                      <p className="rec-status">
+                        {[
+                          localAccounts.get(account(v)),
+                          baseline.has(account(v))
+                            ? t("On original list", "原名单已有")
+                            : hasGithub
+                              ? t(
+                                  "GitHub account not listed",
+                                  "原名单未见该 GitHub 账号",
+                                )
+                              : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  {!!focus.length && (
+                    <small>
+                      {t("Source mentions", "原文提及")} ·{" "}
+                      {focus
+                        .filter((term) =>
+                          mentionsEvidence([v.title, v.excerpt], term),
+                        )
+                        .join(" / ") || t("No focus terms", "未见重点词")}
+                    </small>
+                  )}
+                  <div>
+                    <button onClick={() => selectWork(v)}>
+                      {t("Review attribution", "查看署名和依据")}
+                    </button>
+                  </div>
                 </article>
               ))}
           </>
