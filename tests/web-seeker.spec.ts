@@ -207,7 +207,7 @@ const tavilySearch = "https://api.tavily.com/search";
 const exaSearch = "https://mcp.exa.ai/mcp";
 // Offline fixtures must never leak test searches to a live backup.
 test.beforeEach(async ({page}) => {
-  for (const url of [tavilySearch, exaSearch])
+  for (const url of [tavilySearch, exaSearch, "https://boards-api.greenhouse.io/**"])
     await page.route(url, r => r.fulfill({status:503}));
 });
 // Existing board fixtures are independent of the changing public directory.
@@ -2331,4 +2331,74 @@ test("a blocked JobsDB search only saves dated matching list leads from the sele
   await expect(button(p,"仅列表线索 · 1")).toBeVisible();
   await expect(button(p,"已收藏 · 打开")).toBeVisible();
   expect(calls).toBe(1);
+});
+
+test("direct hiring board reads are private, validated, deduplicated and never restored as live", async ({page:p})=>{
+  const url = "https://job-boards.greenhouse.io/flexport/jobs/123456";
+  const row = {id:123456, title:"Data Analyst",location:{name:"Shanghai, China"},absolute_url:url};
+  const reads: string[] = [];
+  await p.route("**/employer-jobs.json", r => r.fulfill({json:{checked:time,jobs:[
+    {title:"Data Analyst",city:"Shanghai",url},
+    {title:"Data Analyst II",city:"Shanghai",url:url+"8"},
+  ]}}));
+  await p.route(service, r => r.fulfill({status:429}));
+  await p.route("https://boards-api.greenhouse.io/**", async r=>{
+    const req = r.request();
+    reads.push(req.url());
+    expect(req.method()).toBe("GET");
+    expect(req.headers().referer).toBeUndefined();
+    await r.fulfill({json:{jobs:[row,row,
+      {...row,id:123457,absolute_url:url.replace("6","7"),location:{name:"Beijing"}},
+      {...row,id:123458,absolute_url:url.replace("6","8"),title:"Marketing Director"},
+      {...row,id:123459,absolute_url:url.replace("6","9").replace("flexport","unknown")},
+      {...row,id:987654,absolute_url:"https://example.org/jobs/987654"},
+    ]}});
+  });
+  await p.goto(web);
+  await p.getByLabel("职位关键词").fill("上海数据分析师");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(1);
+  await expect(p.locator("[data-direct-at]")).toContainText("本次直查");
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  await p.reload();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator("[data-direct-at]")).toHaveCount(0);
+  await p.getByLabel(/自动补查/).uncheck();
+  await button(p,"重新搜索").click();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(0);
+  expect(reads).toEqual(["https://boards-api.greenhouse.io/v1/boards/flexport/jobs"]);
+});
+
+test("hosted JobsDB displays one list first and merges date ordering only on request",async({page:p,baseURL})=>{
+  const mirror="https://applymentor-web.pages.dev";
+  const batches:string[][]=[];
+  await p.route("**/*",async r=>{
+    const u=new URL(r.request().url());
+    if(u.href===service){
+      const urls=r.request().postDataJSON().params.arguments.urls;
+      batches.push(urls);
+      return r.fulfill({body:packets(urls.map((url:string)=>({
+        url,acquired_at:time,full_content:url.includes("?") ? listJD+"\n"+listJD.replace("333333","888888") : listJD,
+      })))});
+    }
+    if(u.origin!==mirror)return r.fulfill({status:503});
+    if(u.pathname==="/v1/board-jobs")return r.fulfill({json:{jobs:[]}});
+    return r.fulfill({response:await p.request.get(baseURL+u.pathname)});
+  });
+  await p.goto(mirror+"/?lang=zh#/web-seeker");
+  await p.getByLabel("职位关键词").fill("香港信用分析师");
+  await p.getByLabel("职位来源",{exact:true}).selectOption("JobsDB");
+  await button(p,"联网搜职位").click();
+  await expect(p.locator("[data-acquired-at]")).toHaveCount(1);
+  const list="https://hk.jobsdb.com/credit-analyst-jobs";
+  expect(batches).toEqual([[list]]);
+  await button(p,"按发布日期补查 JobsDB").click();
+  await expect(p.locator("[data-acquired-at]")).toHaveCount(2);
+  expect(batches).toEqual([[list],[list+"?sortmode=ListedDate"]]);
+  await expect(button(p,"按发布日期补查 JobsDB")).toHaveCount(0);
+  await p.reload();
+  await expect(p.locator(".ws-job")).toHaveCount(2);
+  await expect(p.locator("[data-acquired-at]")).toHaveCount(0);
 });

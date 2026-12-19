@@ -24,7 +24,7 @@ import {
   ageLabel,
   publicPosting,
   readRequirements,
-  extendMaimai,
+  extendBoard,
   indexUrl,
   safeQuery,
   sourcesFor,
@@ -245,7 +245,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     active.current = controller;
     setBusy(true);
     setStopped(false);
-    setWaiting(more ? ["脉脉"] : site ? [site] : available);
+    const extra = result?.moreJobsDB ? "JobsDB" : "脉脉";
+    setWaiting(more ? [extra] : site ? [site] : available);
     function display(next: SearchResult) {
       setResult(next);
       if (!more && !choseView.current) bestTab(next.hits);
@@ -253,7 +254,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     function storeResult(response: SearchResult, partial: boolean) {
       if (site === custom) return;
       // Provider summaries are transient unless explicitly saved.
-      const hits = response.hits.filter((h) => !h.via && !h.boardCheckedAt);
+      const hits = response.hits.filter((h) => !h.via && !h.boardCheckedAt && !h.directAt);
       if (!hits.length) return;
       const latest = {
         term,
@@ -261,7 +262,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         site,
         time: Date.now(),
         partial,
-        result: { ...response, hits: hits.map((hit) => ({ ...hit })) },
+        result: { ...response, hits: hits.map(({ acquiredAt, ...hit }) => hit) },
         refresh: refreshEnabled.current,
       };
       if (remember(latest)) setCache(latest);
@@ -289,7 +290,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     try {
       const live =
         more && result
-          ? await extendMaimai(result, term, city, controller.signal)
+          ? await extendBoard(result, term, city, controller.signal)
           : await discover(
               term,
               city,
@@ -357,8 +358,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
       if (more) {
         setDays(0);
-        if (only && only !== "boards") setOnly("脉脉");
-        bestTab(response.hits.filter((j) => boardName(j) === "脉脉"));
+        if (only && only !== "boards") setOnly(extra);
+        bestTab(response.hits.filter((j) => boardName(j) === extra));
       }
     } catch (err) {
       if (active.current === controller)
@@ -380,6 +381,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   // Never move a reader's existing cards to surface a late board. Allow
   // switching straight to board results without scrolling past the directory.
   const inSource = (job: Hit, source = only) =>
+    source === "direct" ? !!job.directAt :
     source === "boards" ? boardName(job) !== employer : !source || boardName(job) === source;
   const now = Date.now();
   const availableHits = (result?.hits || []).filter(j => !j.boardUntil || j.boardUntil > now);
@@ -408,6 +410,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   useLayoutEffect(() => {
     if ((tab === 3 || tab === 2) && !jobs.length && filtered.length) bestTab(filtered);
   }, [tab, jobs.length, filtered.length]);
+  const firstDirect = !only && !tab && jobs.find(j => j.directAt);
   const sameRole = (j: Hit) =>
     j.title.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
   const duplicate = (j: Hit, i: number) =>
@@ -691,6 +694,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   "Allow Exa and Tavily to check the role, city and public job links on manual searches. No key needed.",
                   "自动补查 · 手动搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
+                {!site && market && t(" Greenhouse receives only a board ID.", " Greenhouse 仅接收企业招聘页编号。")}
               </label>
             )}
             <label className="ws-auto">
@@ -827,7 +831,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           <span>
             {!!result?.hits.length &&
               (result.hits.every(
-                (j) => boardName(j) === employer && !j.cachedAt,
+                (j) => boardName(j) === employer && !j.cachedAt && !j.directAt,
               ) && !cached
                 ? t(
                     "Employer index · save now · ",
@@ -867,6 +871,11 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       )}
       {result && (
         <>
+          {result.moreJobsDB && !cached && (!only || only === "boards" || only === "JobsDB") && (
+            <button className="plain" disabled={busy} onClick={(e) => submit(e, true)}>
+              {t("Check JobsDB by date", "按发布日期补查 JobsDB")}
+            </button>
+          )}
           {!!result.maimaiPages && (!only || only === "boards" || only === "脉脉") && (
             <small className="ws-disclaimer">
               {t(
@@ -1000,6 +1009,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                           {availableHits.filter((j) => inSource(j, "boards")).length}
                         </option>
                       )}
+                      {availableHits.some(j => j.directAt) && (
+                        <option value="direct">{t("Greenhouse · just checked", "Greenhouse · 本次直查")}</option>
+                      )}
                       {visibleSources.map((name) => (
                         <option key={name} value={name}>
                           {label(name)} ·{" "}
@@ -1050,6 +1062,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   )}
                 </p>
               )}
+              {firstDirect && firstDirect !== jobs[0] && (
+                <button className="plain" onClick={() => {
+                  choseView.current = true;
+                  setOnly("direct");
+                }}>
+                  {t("Just checked on Greenhouse", "Greenhouse 本次直查")} · {firstDirect.title} · {firstDirect.company} →
+                </button>
+              )}
               <small className="ws-disclaimer">
                 {jobs.some(j => j.boardCheckedAt)
                   ? t(
@@ -1074,7 +1094,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               )}
               <div className="ws-grid">
                 {jobs.map((j, i) => (
-                  <article key={jobKey(j)} className="ws-card ws-job" data-board-checked={j.boardCheckedAt}>
+                  <article key={jobKey(j)} className="ws-card ws-job" data-board-checked={j.boardCheckedAt}
+                    data-direct-at={!cached && !j.cachedAt ? j.directAt : undefined}
+                    data-acquired-at={!cached && !j.cachedAt && !j.related && !j.snippet && j.url ? j.acquiredAt : undefined}>
                     {j.cachedAt && (
                       <small>
                         {t("Local result from ", "上次结果 · ")}
@@ -1133,7 +1155,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         "Indexed details match · confirm vacancy on site · ",
                         "已核对索引中的岗位与地点 · 在招状态待核实 · ",
                       )}
-                      {j.boardCheckedAt
+                      {j.directAt
+                        ? t("Greenhouse · fetched ", "Greenhouse · 本次直查 ") + new Date(j.directAt).toLocaleTimeString()
+                        : j.boardCheckedAt
                         ? t("Scheduled check · ", "定时核验 · ") + new Date(j.boardCheckedAt).toLocaleString()
                         : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}
                     </small>

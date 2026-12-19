@@ -194,6 +194,7 @@ src/fit.worker.ts
 src/funding.json
 src/install.css
 src/jobMarkets.ts
+src/jobDetails.ts
 src/jobSearch.ts
 src/lastWorkspace.ts
 src/main.tsx

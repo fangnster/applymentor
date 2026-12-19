@@ -169,6 +169,36 @@ function matchDirectory(term: string, city: string): SearchResult {
   return { hits, searched: [employer], unavailable: [] };
 }
 
+// Read one public hiring board on explicit multi-source searches. Only a
+// fixed board identifier leaves the browser. Neither the term nor a record
+// from a scheduled feed participates in the request or response parsing.
+async function readHiringBoard(tenant: string, term: string, city: string, parent: AbortSignal) {
+  const signal = AbortSignal.any([parent, AbortSignal.timeout(4500)]);
+  const response = await fetch("https://boards-api.greenhouse.io/v1/boards/" + tenant + "/jobs", {
+    signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", cache: "no-store",
+  });
+  if (!response.ok) return [];
+  const { jobs } = await response.json();
+  signal.throwIfAborted();
+  const hits = new Map<string, Hit>();
+  const directAt = Date.now();
+  const market = mainland(city)?.cn;
+  if (!market || !Array.isArray(jobs)) return [];
+  for (const row of jobs.slice(0, 3000)) {
+    const title = row?.title, place = row?.location?.name, url = row?.absolute_url;
+    if (!Number.isSafeInteger(row?.id) || row.id <= 0 ||
+        url !== "https://job-boards.greenhouse.io/" + tenant + "/jobs/" + row.id ||
+        typeof place !== "string" || mainland(place)?.cn !== market ||
+        typeof title !== "string" || !title.trim() || title.length > 250 ||
+        titleMatch(term, title) !== 2) continue;
+    const company = employerName(url);
+    if (company) hits.set(url, { url, title, company, city: place, summary: "", english: "",
+      topic: detectTopic(title), related: false, ageMinutes: null, directAt,
+      indexed: new Date(directAt).toISOString().slice(0,10) });
+  }
+  return [...hits.values()];
+}
+
 export async function discover(
   term: string,
   city: string,
@@ -214,6 +244,7 @@ export async function discover(
     unavailable: [],
   };
   let waiting = requested;
+  let direct: Hit[] = [];
   let supplemental: Hit[] = [];
   let provider = "";
   const backup = new AbortController();
@@ -245,12 +276,19 @@ export async function discover(
       repeats.push(j);
       return false;
     });
-    const regular = [...first, ...(local?.hits || []), ...repeats,
+    // Update matching cards in place while someone may be saving another one.
+    const updates = new Map(direct.map(j => [jobKey(j), j]));
+    const companies = (local?.hits || []).map(j => {
+      const key = jobKey(j), replacement = updates.get(key);
+      updates.delete(key);
+      return replacement || j;
+    });
+    const regular = [...first, ...companies, ...updates.values(), ...repeats,
       ...current.hits.filter((hit) => !indexed.has(jobKey(hit)))];
     const known = new Set(regular.map(jobKey));
     return {
       ...current,
-      searched: local?.hits.length ? [employer, ...requested] : requested,
+      searched: direct.length || local?.hits.length ? [employer, ...requested] : requested,
       hits: [...regular, ...supplemental.filter((h) => !known.has(jobKey(h)))],
     };
   }
@@ -312,6 +350,17 @@ export async function discover(
   const ready = local && local.hits.filter(
     (job) => !job.related && !checkWorkLocation(job.url),
   ).length >= 3;
+  const market = mainland(city)?.cn;
+  const tenant = market === "北京" ? "worldquant" :
+    market === "上海" || market === "深圳" ? "flexport" : "";
+  const hiring = !site && allowBackup && tenant && !signal.aborted && navigator.onLine &&
+    !/[":@]|\bsite\s*:/i.test(term)
+    ? readHiringBoard(tenant, term, city, signal).then(hits => {
+        if (signal.aborted || !hits.length) return;
+        direct = hits;
+        show();
+      }).catch(() => { /* A failed board cannot erase other matches. */ })
+    : undefined;
   const catalogue = site ? undefined : directory(term, city, signal)
     .then((r) => {
       local = r;
@@ -356,7 +405,7 @@ export async function discover(
   if (current.hits.length) show();
   // On a fast provider failure give the fixed feed a chance to return.
   if (!verified.length && !current.hits.length) await update;
-  await Promise.all([catalogue, reserve]);
+  await Promise.all([catalogue, reserve, hiring]);
   finished = true;
   signal.throwIfAborted();
   const result = merge();
