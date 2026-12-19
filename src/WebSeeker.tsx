@@ -29,9 +29,6 @@ import {
 } from "lucide-react";
 import { LiveJobs, JobRequirements } from "./LiveJobs";
 export { takeDraft } from "./LiveJobs";
-import { PostingInput } from "./PostingInput";
-import { ExperienceNotes } from "./ExperienceNotes";
-import { PostingFit } from "./PostingFit";
 import {
   groups,
   practiceTopic,
@@ -154,6 +151,23 @@ function savedKey(j: Listing) {
     ? key
     : JSON.stringify([key, j.summary]);
 }
+// Keep the editor, OCR and evidence controls out of the initial search.
+function deferredPanel<P extends { t: T }>(load: () => Promise<React.ComponentType<P>>) {
+  const Panel = React.lazy(() => load().then(component => ({ default: component })).catch(() => ({
+    default: ({ t }: P) => (
+      <p role="alert">{t("Could not load this panel. Reload when online.", "面板加载失败，请联网后刷新重试。")}</p>
+    ),
+  })));
+  return (props: P) => (
+    <React.Suspense fallback={<p role="status">{props.t("Loading…", "正在加载…")}</p>}>
+      <Panel {...props} />
+    </React.Suspense>
+  );
+}
+const PostingInput = deferredPanel(() => import("./PostingInput").then(m => m.PostingInput));
+const PostingFit = deferredPanel(() => import("./PostingFit").then(m => m.PostingFit));
+const ExperienceNotes = deferredPanel(() => import("./ExperienceNotes").then(m => m.ExperienceNotes));
+
 // Keep optional AI controls out of the first search and manual workflows.
 const SeekerAI = React.lazy<typeof import("./SeekerAI").SeekerAI>(() =>
   import("./SeekerAI")
