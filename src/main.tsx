@@ -264,6 +264,9 @@ async function mount() {
   if (draft && location.hash === "#/web-seeker") {
     // Keep the native field usable while the workspace downloads. Avoid
     // replacing the focused input halfway through a Chinese IME composition.
+    const progress = document.querySelector("#startup [role=progressbar]");
+    progress?.setAttribute("aria-label", document.documentElement.lang.startsWith("zh")
+      ? "正在准备工作台…" : "Opening your workspace…");
     const loaded = await loadSeeker();
     if (draft.dataset.composing) {
       await new Promise<void>((resolve) => {

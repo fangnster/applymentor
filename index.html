@@ -117,7 +117,7 @@
             draft.maxLength = 90;
             draft.autocomplete = "off";
             draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Hong Kong credit analyst";
-            draft.setAttribute("aria-label", zh ? "职位关键词" : "Job title");
+            draft.setAttribute("aria-label", zh ? "提前输入城市和职位" : "Enter a city and role while loading");
             draft.addEventListener("compositionstart", () => draft.dataset.composing = "1");
             const finish = () => delete draft.dataset.composing;
             draft.addEventListener("compositionend", finish);
