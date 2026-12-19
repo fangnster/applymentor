@@ -1,8 +1,8 @@
 # Optional usage counts · 自愿使用统计
 
-Only the official home, browser seeker and recruiter workspaces can opt in. Local builds, downloads and forks do not send counts. Refusing has no effect on features. Choose **Community → Usage privacy** to change your choice separately on each site. Browser Do Not Track and Global Privacy Control override opt-in. Use **互动 → 使用统计隐私** to stop counting and clear local dates.
+Only the official home, community page and browser workspaces can opt in. Local builds, downloads and forks do not send counts. Refusing has no effect on features. Choose **Community → Usage privacy** to change your choice separately on each site. Browser Do Not Track and Global Privacy Control override opt-in. Use **互动 → 使用统计隐私** to stop counting and clear local dates.
 
-The browser sends fixed labels only after opt-in. It omits cookies and referrers. No ID, fingerprint, raw URL, text, user profile, CV, job, candidate, message, API key or model prompt is part of this protocol. Cloudflare handles network metadata such as IP addresses and may process it overseas. Do not enable request logging or record payloads. D1 keeps counters for 90 calendar days, trimmed at the next active date. Merged counts cannot be withdrawn individually.
+The browser sends fixed labels only after opt-in. It omits cookies and referrers. No user ID, fingerprint, raw URL, text, user profile, CV, job, candidate, message, API key or model prompt is part of this protocol. Cloudflare handles network metadata such as IP addresses and may process it overseas. Do not enable request logging or record payloads. D1 keeps counters for 90 calendar days, trimmed at the next active date. Merged counts cannot be withdrawn individually.
 
 - Browser days count the first successful open per site, local browser storage and Beijing date. D7 means an open exactly seven calendar days after the first counted day. Clearing storage resets this. No cross-site or cross-device deduplication.
 - Daily source uses a fixed channel label or the referring domain category. Use `?lang=zh&utm_source=class#/web-seeker` for classmates and `?lang=zh&utm_source=phd#/web-seeker` for a doctoral group. Never put personal identifiers in links.
@@ -28,3 +28,19 @@ The usage route `/v1/usage` only accepts increments. Three exact paths, `/v1/sum
 看板按北京时间统计每天主动搜索、成功加入名单的浏览器数。中英文合并，每个站点单独去重。不同设备可能重复计数，两个数字不代表同一批人。
 
 The private dashboard shows daily browsers that actively searched or successfully added a candidate, across both languages. A consenting browser flags each first action with a fixed fourth field, `daily`, once per site and Beijing day. The same request increments the action total and its `search_browser` or `save_browser` counter. Background refreshes do not count. Only dates are kept locally for deduplication. Clearing storage or using another site or browser can increase counts. These independent totals cannot identify people or measure individual conversion.
+
+### Community reading and contributions · 经验广场
+
+过去只同意工作台统计的用户，首次进入广场时可以选择「仅保留原统计」。未明确同意不发送广场计数。通过各站「互动 → 使用统计隐私」关闭统计。两站按北京时间、站点、求职或猎头视角和固定动作合计。卡片动作只附[公开目录](../docs/field-notes.zh-CN.md)编号，岗位榜按卡片主分类计算。不会上传本机岗位、所选方向、搜索词、笔记、分享内容、反馈选项或撤回码。提交反馈本身使用独立的[反馈服务](../docs/feedback.zh-CN.md)。
+
+- 正文至少 60% 在前台连续可见 4 秒才计阅读。查看原帖计点击，复制经验只计复制成功，写入计划须实际写入。每个页面生命周期内，每个视角、卡号、动作至多一次，刷新会重计。
+- 复制固定问题、打开 GitHub 草稿、收到提交成功确认分别计次，只按视角统计。无法得知是否真正转发或在 GitHub 发布。反馈撤回不调整已合并的使用统计。
+- 私人看板按近 7 天阅读量展示两侧各自的岗位和经验前十。至少 3 次阅读才上榜。计数不是独立人数，默认推荐位置也会影响阅读量。测试区单列，旧数据不回填。
+
+Existing workspace consent alone never enables community counts. Users can retain their original scope. Only consenting visits on the two official sites participate. The [public catalogue](../docs/field-notes.md) number identifies a note, never a person. Topic rankings use the note’s primary category. No selected role, search, private plan, clipboard content, outcome or withdrawal code goes to analytics. The [feedback service](../docs/feedback.md) is independent.
+
+- A read requires at least 60% of the summary visible in the foreground for four consecutive seconds. A source click, successful copy and completed plan insertion are distinct. Each card action counts at most once per perspective and note during a page load. Refreshing can count again.
+- Question copies, GitHub draft clicks and confirmed feedback submissions are counted by perspective only. These do not prove sharing, posting or unique participation. Withdrawing feedback does not decrement aggregate counters.
+- The private report ranks up to ten topics and notes per perspective across both sites for seven days, with a minimum of three reads. Default ordering can affect rankings. QA is excluded. No past activity is reconstructed.
+
+The internal `_budget` row tracks the daily increment allowance for each site and mode in the same atomic statement. Omit it from manual totals. No schema migration, paid analytics service or background polling is needed.

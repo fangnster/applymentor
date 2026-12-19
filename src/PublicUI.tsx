@@ -156,7 +156,7 @@ function CommunityActions({
   );
 }
 
-type Section = "home" | "recruit" | "seeker" | "other";
+type Section = "community" | "home" | "recruit" | "seeker" | "other";
 export function useTheme() {
   const [dark, set] = React.useState(() => {
     try {
@@ -289,7 +289,7 @@ export function PublicHeader({
             )}
           </nav>
           <div className="am-right">
-            {!standalone && section !== "other" && (
+            {!standalone && section !== "other" && section !== "community" && (
               <React.Suspense fallback={null}>
                 <Install t={t} compact />
               </React.Suspense>

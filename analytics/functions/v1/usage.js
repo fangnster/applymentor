@@ -60,17 +60,34 @@ export async function onRequest({ request: r, env }) {
   }
   if (!Array.isArray(row) || ![3, 4, 5].includes(row.length)) return reply(400);
   const [mode, area, metric, source, kind] = row;
+  const card = ["note_read", "note_copy", "note_source", "note_plan"].includes(
+    metric,
+  );
+  const forum = ["forum_question", "forum_feedback", "forum_draft"].includes(
+    metric,
+  );
   if (
     !["live", "qa"].includes(mode) ||
     !["home", "seeker", "recruit"].includes(area) ||
     !(
       ["open", "star", "support"].includes(metric) ||
-      (area !== "home" && actions.includes(metric))
+      (area !== "home" && (actions.includes(metric) || forum || card))
     )
   )
     return reply(400);
   const entries = [[area, metric]];
-  if (row.length === 4) {
+  if (card) {
+    if (
+      row.length !== 4 ||
+      !Number.isInteger(source) ||
+      source < 1 ||
+      source > 100
+    )
+      return reply(400);
+    entries[0][1] = metric + "_" + source;
+  } else if (forum) {
+    if (row.length !== 3) return reply(400);
+  } else if (row.length === 4) {
     if (
       area !== "recruit" ||
       !["search", "save"].includes(metric) ||
@@ -91,15 +108,28 @@ export async function onRequest({ request: r, env }) {
   }
   const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   try {
-    // One atomic upsert, shared daily ceiling below D1 Free. A bounded number
-    // of rows per day keeps the aggregate scan small. QA cannot drain live quota.
+    // Update the counters and their daily budget atomically. Two primary-key
+    // lookups replace a scan of all cards per request. Seed each site's budget
+    // from the day's earlier counters on first use after the upgrade.
+    const units = entries.length;
+    entries.push(["site", "_budget"]);
     const result = await env.USAGE.prepare(
       `
+      WITH budgets AS MATERIALIZED (
+        SELECT value AS host, coalesce(
+          (SELECT n FROM traffic WHERE day=?1 AND mode=?2 AND site=value
+             AND area='site' AND metric='_budget'),
+          (SELECT sum(n) FROM traffic WHERE day=?1 AND mode=?2 AND site=value),0
+        ) AS used FROM json_each('["main","backup"]')
+      )
       INSERT INTO traffic(day,mode,site,area,metric,n)
-      SELECT ?1,?2,?3,json_extract(value,'$[0]'),json_extract(value,'$[1]'),1
+      SELECT ?1,?2,?3,json_extract(value,'$[0]'),json_extract(value,'$[1]'),
+             CASE WHEN json_extract(value,'$[1]')='_budget'
+                  THEN (SELECT used FROM budgets WHERE host=?3)+?6 ELSE 1 END
       FROM json_each(?4)
-      WHERE (SELECT coalesce(sum(n),0) FROM traffic WHERE day=?1 AND mode=?2) <= ?5
-      ON CONFLICT(day,mode,site,area,metric) DO UPDATE SET n=n+1
+      WHERE (SELECT sum(used) FROM budgets) <= ?5
+      ON CONFLICT(day,mode,site,area,metric) DO UPDATE SET
+        n=CASE WHEN excluded.metric='_budget' THEN excluded.n ELSE traffic.n+1 END
     `,
     )
       .bind(
@@ -107,7 +137,8 @@ export async function onRequest({ request: r, env }) {
         mode,
         site,
         JSON.stringify(entries),
-        (mode === "qa" ? 1500 : 20000) - entries.length,
+        (mode === "qa" ? 1500 : 20000) - units,
+        units,
       )
       .run();
     return reply(result.meta.changes ? 204 : 429);

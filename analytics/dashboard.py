@@ -1,5 +1,6 @@
 """Render a private snapshot from daily D1 totals. No public read endpoint."""
 import argparse
+from collections import Counter, defaultdict
 import json
 import os
 import subprocess
@@ -14,6 +15,10 @@ SOURCES = dict(direct="直接或未知", profile="个人主页", github="GitHub"
                **{"class": "同学群"}, phd="博士群", other="其他")
 STYLE = """
 *{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#15363a;font:15px/1.6 system-ui,sans-serif}
+.rankings{grid-template-columns:repeat(auto-fit,minmax(min(100%,450px),1fr));gap:20px}
+.rankings aside{min-width:0}.rankings td,.rankings th{padding:8px;font-size:13px}
+.rankings td:first-child{white-space:normal;min-width:115px}h3{font-size:16px;margin:12px 0 6px}
+.rankings tbody tr:first-child{background:#ecf8f4;color:#084f48}
 main{max-width:1120px;margin:auto;padding:36px 4%}small,p,th{color:#516d71}h1,h2,p{margin:0 0 8px}
 h2{font-size:18px;margin-top:26px}b{display:block;font-size:30px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:20px 0}
 article,div{background:white;border:1px solid #d9e4e1;border-radius:14px;overflow:auto}
@@ -30,6 +35,65 @@ def table(columns, rows):
         return "<tr>" + "".join(f"<{tag}>{escape(str(v))}</{tag}>" for v in entries) + "</tr>"
     return ("<div><table><thead>" + cells("th", columns.split()) + "</thead><tbody>"
             + "".join(cells("td", row) for row in rows) + "</tbody></table></div>")
+
+
+def catalogue():
+    # Permanent numbers link the bilingual source directory to the counters.
+    topic = ""
+    notes = {}
+    for line in (Path(__file__).resolve().parents[1] / "docs/field-notes.zh-CN.md").read_text(encoding="utf8").splitlines():
+        if line.startswith("## "):
+            topic = line[3:]
+        elif line.startswith("### "):
+            number, title = line[4:].split(". ", 1)
+            if not topic or number in notes:
+                raise ValueError("Check community catalogue numbering")
+            notes[number] = (topic, title)
+    return notes
+
+
+def community(rows, days, mode="live"):
+    notes = catalogue()
+    totals = []
+    rankings = []
+    for area, name in AREAS.items():
+        counts = Counter()
+        by_note = defaultdict(Counter)
+        by_topic = defaultdict(Counter)
+        for r in rows:
+            if r["day"] not in days or r["mode"] != mode or r["area"] != area:
+                continue
+            action, _, number = r["metric"].rpartition("_")
+            if action not in ("note_read", "note_copy", "note_source", "note_plan") or number not in notes:
+                if r["metric"] in ("forum_question", "forum_feedback", "forum_draft"):
+                    counts[r["metric"]] += int(r["n"])
+                continue
+            for group in (counts, by_note[number], by_topic[notes[number][0]]):
+                group[action] += int(r["n"])
+
+        def values(c):
+            return [c[k] for k in ("note_read", "note_copy", "note_plan", "note_source")]
+
+        def rank(data, label):
+            eligible = [(k, c) for k, c in data.items() if c["note_read"] >= 3]
+            eligible.sort(key=lambda pair: (-pair[1]["note_read"], -pair[1]["note_copy"], -pair[1]["note_plan"], pair[0]))
+            if not eligible:
+                return "<p>暂无达到 3 次阅读的条目</p>"
+            return table("名称 阅读 复制 写入计划 查看原帖", [[label(k), *values(c)] for k, c in eligible[:10]])
+
+        totals.append([name, *values(counts), counts["forum_question"], counts["forum_draft"], counts["forum_feedback"]])
+        if mode == "live":
+            rankings.append(f'<h3>{name} · 热门岗位方向</h3>' + rank(by_topic, str)
+                            + f'<h3>{name} · 热门经验</h3>' + rank(by_note, lambda k: f'#{k} {notes[k][1]}'))
+    overview = table("视角 阅读 复制经验 写入计划 查看原帖 复制问题 打开草稿 反馈成功", totals)
+    if mode == "qa":
+        return overview
+    return f"""<h2>经验广场 · 近 7 天</h2>
+<p>主备站合计，按阅读时的求职或猎头视角区分。正文在前台至少 60% 可见满 4 秒计一次阅读。卡片操作按本次页面、视角、卡号和动作去重，刷新后可重复。</p>
+{overview}
+<p>复制成功不代表已转发，打开草稿不代表发布。反馈只计收到提交成功确认的次数，撤回不回减。问题、草稿和反馈均不归到某张卡。</p>
+<section class="rankings">{''.join('<aside>'+row+'</aside>' for row in rankings)}</section>
+<p>按公开卡片主分类归入岗位方向，不代表用户的实际职位。每榜至少 3 次阅读才列出，按阅读、复制、写入计划依次排序，最多 10 条。首屏推荐可能带来更多阅读，次数不等于人数。</p>"""
 
 
 def render(rows, now):
@@ -65,7 +129,7 @@ def render(rows, now):
         [label, n("browser", site=k), n("first", site=k), n("open", "home", k),
          n("star", site=k), n("support", site=k)] for k, label in SITES.items()])
     daily = table("日期 浏览器 首访 首页 求职 猎头 搜索 有结果 保存 第七天回访", [summary(d) for d in days[:7]])
-    empty = "" if n("open") else "<p>最近 7 天尚未收到正式访问计数。测试结果在下方单列。</p>"
+    empty = "" if n("open") else "<p>最近 7 天未收到首页或工作台的正式打开计数。广场操作单列。</p>"
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
@@ -77,11 +141,12 @@ def render(rows, now):
 <h2>猎头试用 · 每日去重</h2>{recruitment}
 <p>同一浏览器在同一站点每天每项只计一次，中英文合并。只看主动搜索和成功加入名单，两项独立计数，不能据此认定是同一批人。上线前未记录这两项。</p>
 <h2>两个工作台</h2>{breakdown("live")}
+{community(rows,days[:7])}
 <h2>站点与来源</h2>{stats}<p>{chips or '暂无正式访问来源'}</p>
 <h2>每日趋势</h2>{daily}
 <h2>首次访问后第七天回访</h2>
 <p>{days[13]} 至 {days[8]} 首访，观察至昨天　·　{retention}</p>
-<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}
+<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}
 <p>主站首页 {n("open","home","main",mode="qa")} 次 · 备用站首页 {n("open","home","backup",mode="qa")} 次 · 浏览器人次 {n("browser",mode="qa")}</p></details>
 <footer>同一浏览器在同一站点每天计一次，跨天或跨站会重复。首访以本机首次成功计数为准。来源取当天首次计数。清除存储、网络故障或拒绝统计会影响结果。<br>
 搜索和保存是操作次数，无法追踪个人转化。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
@@ -97,7 +162,7 @@ def main():
     raw = subprocess.check_output([
         os.environ.get("WRANGLER", "wrangler"), "d1", "execute", "applymentor-usage",
         "--remote", "--json", "--command",
-        "SELECT day,mode,site,area,metric,n FROM traffic ORDER BY day DESC"
+        "SELECT day,mode,site,area,metric,n FROM traffic WHERE day >= date('now','+8 hours','-13 days') AND metric != '_budget' ORDER BY day DESC"
     ], env={**os.environ, "WRANGLER_SEND_METRICS": "false"})
     data = json.loads(raw)[0]
     if not data.get("success"):

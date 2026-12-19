@@ -160,3 +160,63 @@ test("recruiter first actions count both an action and a browser", async () => {
     assert.equal(total(action + "_browser"), 1);
   }
 });
+
+test("community counters accept only exact catalogue IDs, keep roles apart and isolate QA", async () => {
+  const { call, db } = setup();
+  for (const data of [
+    ["live", "seeker", "note_read"],
+    ["qa", "home", "note_read", 2],
+    ["qa", "seeker", "note_read", 1, 2],
+    ["qa", "seeker", "note_read_4"],
+    ["qa", "recruit", "forum_feedback", "changed"],
+    ["qa", "seeker", "forum_feedback", 1],
+    ["qa", "seeker", "forum_question", "daily"],
+    ...[0, 101, 3.5, -1, "3", true, {}, ["1"], null, "private"].map((v) => [
+      "live",
+      "recruit",
+      "note_copy",
+      v,
+    ]),
+  ])
+    assert.equal((await call(data)).status, 400);
+  for (const role of ["seeker", "recruit"]) {
+    for (const m of ["note_read", "note_copy", "note_plan", "note_source"])
+      assert.equal((await call(["qa", role, m, 100])).status, 204);
+    for (const m of ["forum_question", "forum_draft", "forum_feedback"])
+      assert.equal((await call(["qa", role, m], backup)).status, 204);
+  }
+  const rows = db.prepare("SELECT * FROM traffic WHERE area!='site'").all();
+  assert.equal(rows.length, 14);
+  assert.ok(rows.every((r) => r.mode === "qa" && r.n === 1));
+  assert.equal(rows.filter((r) => r.metric === "note_read_100").length, 2);
+  assert.equal(db.prepare("SELECT count(*) n FROM daily").get().n, 0);
+});
+test("quota seeds from legacy counters and remains shared across sites and metrics", async () => {
+  const { call, db } = setup();
+  const day = new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+  db.prepare(
+    "INSERT INTO traffic VALUES (?,'live','main','home','open',19992),(?,'live','backup','seeker','open',2)",
+  ).run(day, day);
+  assert.equal((await call(["live", "recruit", "note_read", 1])).status, 204);
+  assert.equal(
+    (await call(["live", "seeker", "open", "direct", "first"], backup)).status,
+    204,
+  );
+  assert.equal(
+    (await call(["live", "recruit", "search", "daily"])).status,
+    429,
+  );
+  assert.equal(
+    (await call(["live", "seeker", "forum_feedback"], backup)).status,
+    204,
+  );
+  assert.equal((await call(["live", "seeker", "note_copy", 2])).status, 429);
+  assert.equal(
+    db.prepare("SELECT sum(n) n FROM traffic WHERE metric='_budget'").get().n,
+    20000,
+  );
+  assert.equal(
+    db.prepare("SELECT sum(n) n FROM traffic WHERE metric!='_budget'").get().n,
+    20000,
+  );
+});

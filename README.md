@@ -119,7 +119,7 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/start` in your br
 
 ## What leaves the computer
 
-On the two official sites, [optional usage counts](analytics/README.md) are off by default. If you agree, only categories such as source, visits, searches, saves and support clicks are counted. The counter sends no search text, résumés or candidate details. Turn it off under **Community → Usage privacy**. Cloudflare processes network metadata. Local builds do not participate.
+On the two official sites, [optional usage counts](analytics/README.md) are off by default. If you agree, only categories such as source, visits, searches, saves and support clicks are counted. The counter sends no search text, résumés or candidate details. Turn it off under **Community → Usage privacy**. Cloudflare processes network metadata. Local builds do not participate. Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
 
 Keep the single-user service on loopback. There is no account login or built-in database encryption. Protect the machine, exported files and backups. Other local processes may access the API. Avoid concurrent edits from multiple tabs.
 

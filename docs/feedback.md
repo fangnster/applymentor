@@ -14,6 +14,8 @@ Choose **Related experiences** in a workspace or **Practical toolkit → Experie
 - **What keeps coming up?** separately reviews public GitHub observations from the last 90 days. An opted-in tag combination needs at least three accounts to appear.
 - The optional sign-in-free service groups personal responses by question across jobs and employers. Both sites use `https://applymentor-web.pages.dev` to reach the same Cloudflare Worker and D1 database. Earlier official Worker withdrawal codes still work. Local workspace records remain separate. Withdraw reports sent to a custom service at the original service.
 
+[Optional usage counts](../analytics/README.md) · Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
+
 ## Recruiter demo feedback
 
 In the [sample search](https://fangnster.github.io/applymentor/recruit-en.html), expand **How did the search go?** Choose whether you found someone worth contacting, needed more evidence or got stuck. Opening, selecting, copying the sample link and skipping send no feedback. The link always points to the public sample role and never includes the current record.

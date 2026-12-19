@@ -1,3 +1,4 @@
+import { communityCount } from "./usage";
 import React, { useState } from "react";
 import { Feedback, suggested } from "./Feedback";
 // Original editorial examples. Keep stable IDs so shared links survive wording changes.
@@ -216,6 +217,11 @@ export function Checks({
         t={t}
         scenario={item[0]}
         demo={demo}
+        onReported={
+          !canSave && !demo
+            ? () => communityCount(recruiter, "forum_feedback")
+            : undefined
+        }
         saveTask={
           canSave ? (text) => useTip(item[2][i] + " " + text) : undefined
         }
@@ -242,6 +248,8 @@ export function Checks({
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(message);
+              if (!canSave && !demo)
+                communityCount(recruiter, "forum_question");
               S(t("Copied", "已复制"));
             } catch {
               S(

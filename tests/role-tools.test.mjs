@@ -148,6 +148,14 @@ test("the two reading guides keep the same exercises and original links as the a
       "utf8",
     );
     assert.equal(guide.match(/^### /gm).length, communityCases.length);
+    assert.equal(new Set(communityCases.map((r) => r.id)).size, 100);
+    for (const row of communityCases) {
+      assert.ok(Number.isInteger(row.id) && row.id > 0 && row.id <= 100);
+      const index = guide.indexOf("### " + row.id + ". " + row.title[i] + "\n");
+      assert.ok(index > 0);
+      const topic = guide.slice(0, index).split("\n## ").at(-1).split("\n")[0];
+      assert.equal(topic, topicNames((en, zh) => (i ? zh : en))[row.topics[0]]);
+    }
     for (const row of communityCases) {
       assert.ok(guide.includes("](" + row.url + ")"));
       for (const field of ["title", "account", "recruiter", "seeker"])

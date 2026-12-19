@@ -128,6 +128,7 @@ export function Feedback({
   t,
   scenario,
   saveTask,
+  onReported,
   draftOnly = false,
   demo = false,
 }: any) {
@@ -209,12 +210,12 @@ export function Feedback({
       </p>
       <Survey
         key={base + scenario}
-        {...{ base, t, scenario, saveTask, draftOnly, demo }}
+        {...{ base, t, scenario, saveTask, draftOnly, demo, onReported }}
       />
     </details>
   );
 }
-function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
+function Survey({ base, t, scenario, saveTask, draftOnly, demo, onReported }) {
   const [choice, C] = useState(""),
     [receipt, R] = useState(""),
     [withdraw, W] = useState(""),
@@ -274,7 +275,8 @@ function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
           consent: "checks-v1",
           receipt,
         });
-        if (!result.accepted) throw Error();
+        if (result.accepted !== true) throw Error();
+        onReported?.();
         D(true);
         M(
           t(

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { T } from "./webJobs";
 import { type Topic, topicNames } from "./roleFocus";
+import { communityCount, watchNotes, notesEnabled } from "./usage";
 import { repo } from "./signals";
 import { readingList } from "./communityCases";
 
@@ -10,7 +11,66 @@ const labels = Object.fromEntries(
   Object.keys(english).map((key: Topic) => [key, [english[key], chinese[key]]]),
 );
 
-function ShareNote({ t, text }: { t: T; text: string }) {
+// Count attention to the actual summary, not the container or automatic recommendations.
+function useReading(hiring: boolean, id?: number) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || !id || !("IntersectionObserver" in window)) return;
+    let visible = false,
+      disposed = false;
+    let timer: number | undefined;
+    function schedule() {
+      window.clearTimeout(timer);
+      if (
+        !disposed &&
+        visible &&
+        notesEnabled() &&
+        document.visibilityState === "visible"
+      ) {
+        timer = window.setTimeout(() => {
+          if (document.visibilityState === "visible")
+            communityCount(hiring, "note_read", id);
+        }, 4000);
+      }
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          visible = entry.isIntersecting && entry.intersectionRatio >= 0.6;
+          schedule();
+        }
+      },
+      {
+        threshold: 0.6,
+        rootMargin:
+          "-" +
+          (document.querySelector(".am-top")?.clientHeight || 0) +
+          "px 0px 0px",
+      },
+    );
+    observer.observe(element);
+    const unwatch = watchNotes(schedule);
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      unwatch();
+      document.removeEventListener("visibilitychange", schedule);
+      window.clearTimeout(timer);
+    };
+  }, [hiring, id]);
+  return ref;
+}
+function ShareNote({
+  t,
+  text,
+  onCopied,
+}: {
+  t: T;
+  text: string;
+  onCopied: () => void;
+}) {
   const [status, notify] = useState("");
   return (
     <details className="am-copy-note">
@@ -36,6 +96,7 @@ function ShareNote({ t, text }: { t: T; text: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text);
+            onCopied();
             notify(t("Copied", "已复制"));
           } catch {
             notify(
@@ -62,7 +123,7 @@ export function CommunityReading({
   t: T;
   focus: Topic;
   hiring: boolean;
-  useTip: (s: string) => void;
+  useTip: (s: string) => boolean;
 }) {
   const all = readingList(focus, hiring);
   const [query, search] = useState("");
@@ -93,6 +154,7 @@ export function CommunityReading({
   }
   const [index, pick] = useState(0);
   const item = entries[index];
+  const reading = useReading(hiring, item?.id);
   const names = topicNames(t);
   const name = (key: Topic) =>
     key === "other" ? t("Across roles", "通用经验") : names[key];
@@ -218,15 +280,22 @@ export function CommunityReading({
             </button>
           </div>
           <div aria-live="polite">
-            <h3>{t(...item.title)}</h3>
-            <p>{t(...item.account)}</p>
+            <div ref={reading}>
+              <h3>{t(...item.title)}</h3>
+              <p>{t(...item.account)}</p>
+            </div>
             <small>
               {item.topics.map(name).join(" / ")} ·{" "}
               {item.language === "zh"
                 ? t("Chinese", "中文")
                 : t("English", "英文")}{" "}
               · {item.year} ·{" "}
-              <a href={item.url} rel="noopener noreferrer" target="_blank">
+              <a
+                onClick={() => communityCount(hiring, "note_source", item.id)}
+                href={item.url}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
                 {item.source} · {t("Source", "读原帖")} ↗
               </a>
             </small>
@@ -243,13 +312,17 @@ export function CommunityReading({
               <button
                 type="button"
                 className="link"
-                onClick={() => useTip(action)}
+                onClick={() => {
+                  if (useTip(action))
+                    communityCount(hiring, "note_plan", item.id);
+                }}
               >
                 {t("Use in my private plan", "写入本页私人练习计划")} →
               </button>
             </div>
           </div>
           <ShareNote
+            onCopied={() => communityCount(hiring, "note_copy", item.id)}
             key={item.url + t("en", "zh")}
             t={t}
             text={[
@@ -318,7 +391,12 @@ export function CommunityReading({
             {"\n"}
             {body}
           </p>
-          <a href={draft} target="_blank" rel="noopener noreferrer">
+          <a
+            onClick={() => communityCount(hiring, "forum_draft")}
+            href={draft}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t("Edit on GitHub before posting", "去 GitHub 编辑，确认后再发")} ↗
           </a>
         </details>

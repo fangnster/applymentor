@@ -1,6 +1,8 @@
 import type { Topic } from "./roleFocus";
 type Copy = [english: string, chinese: string];
 export type Entry = {
+  // Permanent public catalogue number. Never recycle it or derive it from list order.
+  id: number;
   topics: Topic[];
   side: "seeker" | "recruiter";
   source: string;
@@ -17,6 +19,7 @@ export type Entry = {
 // Keep the two original exercises distinct from the source's claims.
 export const communityCases: Entry[] = [
   {
+    id: 1,
     topics: ["other", "hr"],
     side: "recruiter",
     source: "Reddit · r/Recruitment",
@@ -38,6 +41,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 2,
     topics: ["other", "hr"],
     side: "seeker",
     source: "V2EX",
@@ -62,6 +66,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 87,
     topics: ["credit"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -86,6 +91,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 89,
     topics: ["bonds", "credit", "finance"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -110,6 +116,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 6,
     topics: ["data"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -134,6 +141,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 7,
     topics: ["data", "operations", "marketing"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -158,6 +166,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 29,
     topics: ["ai"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -179,6 +188,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 14,
     topics: ["software", "ai"],
     side: "recruiter",
     source: "Reddit · r/recruiting",
@@ -203,6 +213,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 15,
     topics: ["software", "research"],
     side: "recruiter",
     source: "Hacker News",
@@ -224,6 +235,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 16,
     topics: ["software", "management"],
     side: "recruiter",
     source: "V2EX",
@@ -245,6 +257,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 43,
     topics: ["product", "ai"],
     side: "seeker",
     source: "牛客 · Nowcoder",
@@ -269,6 +282,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 47,
     topics: ["design", "management"],
     side: "seeker",
     source: "Reddit · r/UXDesign",
@@ -293,6 +307,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 58,
     topics: ["sales", "customer"],
     side: "seeker",
     source: "Reddit · r/sales",
@@ -317,6 +332,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 70,
     topics: ["hr", "other"],
     side: "recruiter",
     source: "Reddit · r/recruiting",
@@ -341,6 +357,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 96,
     topics: ["loans", "credit"],
     side: "seeker",
     source: "Reddit · r/FinancialCareers",
@@ -362,6 +379,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 94,
     topics: ["institutions"],
     side: "seeker",
     source: "Reddit · r/FinancialCareers",
@@ -386,6 +404,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 39,
     topics: ["research"],
     side: "seeker",
     source: "Reddit · r/academia",
@@ -410,6 +429,7 @@ export const communityCases: Entry[] = [
     ],
   },
   {
+    id: 100,
     topics: ["compliance"],
     side: "recruiter",
     source: "Reddit · r/AMLCompliance",
@@ -435,6 +455,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 30,
     topics: ["ai"],
     year: 2026,
     title: ["Why did the agent fail?", "智能体失败在哪一步？"],
@@ -456,6 +477,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 31,
     topics: ["ai"],
     year: 2026,
     title: ["When embeddings drift", "检索效果突然变差"],
@@ -477,6 +499,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 32,
     topics: ["ai"],
     year: 2026,
     title: ["Beyond naming a vector store", "向量库之外做了什么"],
@@ -498,6 +521,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 33,
     topics: ["ai", "software"],
     year: 2026,
     title: ["Retries in agent workflows", "多智能体失败后怎么重试"],
@@ -519,6 +543,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 34,
     topics: ["ai"],
     year: 2026,
     title: ["When does memory persist?", "哪些对话会进入长期记忆"],
@@ -540,6 +565,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 8,
     topics: ["data", "hr"],
     title: ["When randomization is off the table", "无法随机分组时"],
     account: [
@@ -561,6 +587,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 9,
     topics: ["data", "product"],
     title: ["What is a click worth?", "一次点击值多少？"],
     account: [
@@ -582,6 +609,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 10,
     topics: ["data"],
     title: ["Which data team?", "先弄清数据岗在哪个团队"],
     account: [
@@ -603,6 +631,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 11,
     topics: ["data", "software"],
     title: ["Before the experiment dashboard", "没有实验平台怎么办？"],
     account: [
@@ -624,6 +653,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 17,
     topics: ["software"],
     title: ["Build or reuse a cache?", "缓存为什么自己写？"],
     account: [
@@ -645,6 +675,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 18,
     topics: ["software"],
     title: ["Two cache layers, two versions", "两级缓存读到了不同版本"],
     account: [
@@ -666,6 +697,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 19,
     topics: ["software"],
     title: ["A late cache write", "后到的缓存写入"],
     account: [
@@ -687,6 +719,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 44,
     topics: ["product", "design"],
     title: ["Another notes app?", "为什么还要做笔记应用？"],
     account: [
@@ -708,6 +741,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 45,
     topics: ["product", "design"],
     title: ["From needs to a feature", "从需求到功能"],
     account: [
@@ -729,6 +763,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 46,
     topics: ["product"],
     title: ["Trace a hardware requirement", "硬件需求从哪里来？"],
     account: [
@@ -750,6 +785,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 52,
     topics: ["operations", "marketing"],
     title: ["Growth or revenue?", "拉新还是收入？"],
     account: [
@@ -771,6 +807,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 54,
     topics: ["marketing", "operations"],
     title: ["A holiday campaign abroad", "海外节日活动怎么选场景？"],
     account: [
@@ -792,6 +829,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 53,
     topics: ["operations", "marketing"],
     title: ["Content bottleneck or product fit?", "内容做得慢，还是选品不对？"],
     account: [
@@ -813,6 +851,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 85,
     topics: ["finance"],
     title: ["Recognize or measure?", "确认和计量分别答什么？"],
     account: [
@@ -834,6 +873,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 86,
     topics: ["finance", "compliance"],
     title: ["A minute of audit evidence", "一分钟讲清审计经历"],
     account: [
@@ -855,6 +895,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 88,
     topics: ["credit", "finance"],
     title: ["A factory’s falling profit", "工厂利润为何下滑？"],
     account: [
@@ -876,6 +917,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 95,
     topics: ["institutions", "management"],
     title: ["Who gets the credit?", "业绩怎么分？"],
     account: [
@@ -897,6 +939,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 55,
     topics: ["marketing"],
     title: ["Read a brand’s strategy", "从品牌动作推策略"],
     account: [
@@ -918,6 +961,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 56,
     topics: ["marketing", "sales"],
     title: ["Pitch as the platform", "站在平台方做提案"],
     account: [
@@ -939,6 +983,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 57,
     topics: ["marketing"],
     title: ["Introduce a former workplace", "把实习公司讲得有趣"],
     account: [
@@ -960,6 +1005,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 48,
     topics: ["design", "research"],
     title: ["Why this research method?", "为什么选这种调研方法？"],
     account: [
@@ -981,6 +1027,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 49,
     topics: ["design"],
     title: ["A week to design", "一周限时设计题"],
     account: [
@@ -1002,6 +1049,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 50,
     topics: ["design", "product"],
     title: ["Rewind a recording", "录音能不能前后调整？"],
     account: [
@@ -1023,6 +1071,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 51,
     topics: ["design"],
     title: ["The designer’s own contribution", "设计师具体贡献了什么？"],
     account: [
@@ -1044,6 +1093,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 20,
     topics: ["software", "data"],
     title: ["Show the query time", "把查询耗时写出来"],
     account: [
@@ -1065,6 +1115,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 21,
     topics: ["software", "hr"],
     title: ["After the introduction", "引荐之后还能做什么？"],
     account: [
@@ -1086,6 +1137,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 71,
     topics: ["hr", "management"],
     title: ["More messages, same small pool", "小人才池还要加大发信量吗？"],
     account: [
@@ -1107,6 +1159,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 59,
     topics: ["sales", "operations"],
     title: ["When short emails go unanswered", "短邮件也没人回"],
     account: [
@@ -1128,6 +1181,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 81,
     topics: ["management", "software"],
     title: ["A leadership invitation", "给技术负责人发邀请"],
     account: [
@@ -1149,6 +1203,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 72,
     topics: ["hr"],
     title: ["Personalize at shortlist time", "筛人时就想好联系理由"],
     account: [
@@ -1170,6 +1225,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 22,
     topics: ["software", "hr"],
     title: ["Screening outside your specialty", "不熟悉技术栈，初筛怎么问？"],
     account: [
@@ -1191,6 +1247,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 73,
     topics: ["hr", "sales"],
     title: ["Five requirements or a full JD?", "五条要求能开搜吗？"],
     account: [
@@ -1212,6 +1269,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 74,
     topics: ["hr"],
     title: ["A late decline", "临签前退出"],
     account: [
@@ -1233,6 +1291,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 3,
     topics: ["other"],
     title: ["A verbal offer goes quiet", "口头录用后没了消息"],
     account: [
@@ -1254,6 +1313,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 4,
     topics: ["other"],
     title: ["Finalists left waiting", "终面之后等多久？"],
     account: [
@@ -1275,6 +1335,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 82,
     topics: ["management", "hr"],
     title: ["Accepted but absent", "接受录用后未到岗"],
     account: [
@@ -1296,6 +1357,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 5,
     topics: ["other", "hr"],
     title: ["Permission before reference calls", "背调先问谁能联系"],
     account: [
@@ -1317,6 +1379,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 83,
     topics: ["management", "hr"],
     title: ["When to tell a supervisor", "何时告知主管？"],
     account: [
@@ -1338,6 +1401,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 75,
     topics: ["hr"],
     title: ["Off-list references", "名单之外的前经理"],
     account: [
@@ -1359,6 +1423,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 76,
     topics: ["hr"],
     title: ["How early is too early?", "背调安排在哪一轮？"],
     account: [
@@ -1380,6 +1445,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 23,
     topics: ["software"],
     title: ["Beyond the same shortlist", "绕开雷同的人选名单"],
     account: [
@@ -1401,6 +1467,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 24,
     topics: ["software", "research"],
     title: ["A speaker list as a lead", "从技术分享找线索"],
     account: [
@@ -1422,6 +1489,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 77,
     topics: ["hr", "software"],
     title: ["A small agency’s sourcing budget", "小团队怎样评估搜寻成本？"],
     account: [
@@ -1443,6 +1511,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 84,
     topics: ["management", "sales"],
     title: ["A client brings hiring in-house", "客户开始自己招人"],
     account: [
@@ -1464,6 +1533,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 60,
     topics: ["sales", "hr"],
     title: ["What does exclusive mean?", "独家委托的边界"],
     account: [
@@ -1485,6 +1555,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 35,
     topics: ["ai", "software"],
     title: ["What did you override?", "模型建议里，哪一步你改了？"],
     account: [
@@ -1506,6 +1577,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 78,
     topics: ["hr"],
     title: ["A live sourcing test", "现场共享屏幕筛人"],
     account: [
@@ -1527,6 +1599,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 36,
     topics: ["ai", "software"],
     title: ["LLM keywords are not enough", "大模型关键词筛不准"],
     account: [
@@ -1548,6 +1621,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 79,
     topics: ["hr", "software"],
     title: ["Sourcing or full cycle?", "只寻访还是跟全程？"],
     account: [
@@ -1569,6 +1643,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 40,
     topics: ["research", "management"],
     title: ["A lab plan in twenty minutes", "二十分钟初面就问建组计划"],
     account: [
@@ -1590,6 +1665,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 41,
     topics: ["research"],
     title: ["Know the panel’s work", "了解评委研究方向"],
     account: [
@@ -1611,6 +1687,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 42,
     topics: ["research"],
     title: ["Who attends the teaching demo?", "试讲到底给谁听？"],
     account: [
@@ -1632,6 +1709,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 97,
     topics: ["loans", "credit"],
     title: ["Explain a ratio in words", "把偿债指标讲成人话"],
     account: [
@@ -1653,6 +1731,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 98,
     topics: ["loans", "credit"],
     title: ["End with a lending decision", "读完报表，给出判断"],
     account: [
@@ -1674,6 +1753,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 99,
     topics: ["loans", "institutions"],
     title: ["Where will repayment come from?", "还款来源在哪里？"],
     account: [
@@ -1695,6 +1775,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 90,
     topics: ["bonds", "finance"],
     title: ["Bond prices in an interview", "债券价格怎样随收益率变化？"],
     account: [
@@ -1716,6 +1797,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 91,
     topics: ["bonds", "institutions"],
     title: ["A screening call with the CIO", "首轮就和投资负责人通话"],
     account: [
@@ -1737,6 +1819,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 92,
     topics: ["bonds", "finance"],
     title: ["A short origination interview", "债券承销初面如何分配时间？"],
     account: [
@@ -1758,6 +1841,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 93,
     topics: ["bonds"],
     title: ["Which fixed income desk?", "先问固收团队做什么"],
     account: [
@@ -1779,6 +1863,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 66,
     topics: ["customer"],
     title: ["Two customers, two journeys", "两个客户，两套续约路径"],
     account: [
@@ -1800,6 +1885,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 67,
     topics: ["customer", "data"],
     title: ["Portfolio growth can mask churn", "组合增长可能掩盖流失"],
     account: [
@@ -1821,6 +1907,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 68,
     topics: ["customer", "management"],
     title: ["A sudden handover", "临时接手流失风险客户"],
     account: [
@@ -1842,6 +1929,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 69,
     topics: ["customer", "hr"],
     title: ["The burden of a take-home", "作业要占用几个晚上？"],
     account: [
@@ -1863,6 +1951,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 61,
     topics: ["sales"],
     title: ["Close the interview", "面试快结束时怎么问？"],
     account: [
@@ -1884,6 +1973,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 62,
     topics: ["sales", "management"],
     year: 2023,
     title: ["Replay the cold call", "陌生电话再试一次"],
@@ -1905,6 +1995,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 63,
     topics: ["sales"],
     title: ["Past the mock call", "模拟电话过了，主管面却卡住"],
     account: [
@@ -1926,6 +2017,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 64,
     topics: ["sales"],
     title: ["Contacting the sales manager", "申请后要不要主动联系主管？"],
     account: [
@@ -1947,6 +2039,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 25,
     topics: ["software", "data"],
     title: ["Was the project complex enough?", "项目被认为不够复杂怎么办？"],
     account: [
@@ -1968,6 +2061,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 26,
     topics: ["software", "compliance"],
     title: ["Technical depth without secrets", "保密项目如何考技术深度？"],
     account: [
@@ -1989,6 +2083,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 27,
     topics: ["software"],
     title: ["Ask about the last rollout", "反问最近一次上线"],
     account: [
@@ -2010,6 +2105,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 28,
     topics: ["software"],
     title: ["Debug one clue at a time", "一次只给一条排错线索"],
     account: [
@@ -2031,6 +2127,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 12,
     topics: ["data", "ai"],
     title: ["What business decision changes?", "数据科学改变哪个业务决策？"],
     account: [
@@ -2052,6 +2149,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 37,
     topics: ["ai", "data"],
     title: ["Who shipped the model?", "模型上线由谁推进？"],
     account: [
@@ -2073,6 +2171,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 13,
     topics: ["data"],
     title: ["From data collection to the recipient", "从取数讲到交付对象"],
     account: [
@@ -2094,6 +2193,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "seeker",
+    id: 38,
     topics: ["ai", "data"],
     title: ["A self-directed classifier demo", "个人分类项目怎么演示？"],
     account: [
@@ -2115,6 +2215,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 65,
     topics: ["sales", "hr"],
     title: ["From internal hiring to winning a brief", "从甲方招聘到开发客户"],
     account: [
@@ -2136,6 +2237,7 @@ export const communityCases: Entry[] = [
   },
   {
     side: "recruiter",
+    id: 80,
     topics: ["hr", "management"],
     title: ["Who confirmed the pay ceiling?", "薪资上限谁确认过？"],
     account: [

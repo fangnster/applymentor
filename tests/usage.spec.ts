@@ -235,3 +235,97 @@ test("shared recruiter entries deduplicate actions per browser and Beijing day",
   expect(errors).toEqual([]);
   await p.unrouteAll({ behavior: "wait" });
 });
+
+test("community only counts visible notes and successful actions, scoped by perspective", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events, errors } = await simulate(p, baseURL!);
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await p.setViewportSize({ width: 390, height: 840 });
+  await p.goto(main + "?lang=zh&am_test=1&private=secret#/community/seeker");
+  const card = p.locator(".am-reading");
+  const heading = card.locator("h3");
+  const view = () =>
+    heading.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await view();
+  await p.waitForTimeout(4250);
+  expect(events).toEqual([]);
+  await b(p, "同意统计").click();
+  await card.locator("input").fill("private_person");
+  await card.locator("input").fill("");
+  await view();
+  await p.waitForTimeout(700);
+  await card.locator(".am-reading-nav button").click();
+  await view();
+  await expect.poll(() => events.length, { timeout: 6500 }).toBe(1);
+  expect(events[0]).toEqual(["qa", "seeker", "note_read", 3]);
+  await card.locator(".am-takeaway button").click();
+  await p.locator("#story-plan").fill("private_plan");
+  await card.locator(".am-copy-note summary").click();
+  await card.locator(".am-copy-note button").click();
+  await card.locator(".am-copy-note button").click();
+  await expect.poll(() => events.length).toBe(3);
+  expect(events.slice(1)).toEqual([
+    ["qa", "seeker", "note_plan", 3],
+    ["qa", "seeker", "note_copy", 3],
+  ]);
+  await p.locator(".am-focus-row button").last().click();
+  await card.locator(".am-copy-note summary").click();
+  await card.locator(".am-copy-note button").click();
+  await expect
+    .poll(() => events.at(-1))
+    .toEqual(["qa", "recruit", "note_copy", 1]);
+  await card.locator(".am-share-brief summary").click();
+  await card
+    .locator(".am-share-brief a")
+    .evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await card.locator(".am-share-brief a").click();
+  await expect
+    .poll(() => events.at(-1))
+    .toEqual(["qa", "recruit", "forum_draft"]);
+  await settings(p);
+  await b(p, "关闭统计").click();
+  await view();
+  await p.waitForTimeout(4250);
+  expect(events.length).toBe(5);
+  expect(JSON.stringify(events)).not.toMatch(/private|secret/);
+  expect(errors).toEqual([]);
+});
+
+test("legacy consent does not extend to community and accepted feedback sends only a total", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events, errors } = await simulate(p, baseURL!, backup);
+  await p.addInitScript(() =>
+    localStorage.setItem("applymentor.usage.v1.qa", "yes"),
+  );
+  let sent = 0;
+  await p.route(backup + "v1/report", (r) =>
+    r.fulfill({ json: { accepted: ++sent === 2 } }),
+  );
+  await p.goto(backup + "?lang=en&am_test=1#/community/recruiter");
+  await b(p, "Keep previous scope").click();
+  await p.locator(".am-takeaway button").click();
+  await p.reload();
+  await expect(b(p, "Include community")).toHaveCount(0);
+  await p.locator(".am-right .am-tools button").first().click();
+  await b(p, "Usage privacy").click();
+  await b(p, "Include community").click();
+  const f = p.locator(".starter-check .feedback");
+  await f.locator("summary").first().click();
+  await f.getByLabel(/What happened/).selectOption("changed");
+  await f.getByText("Prepare withdrawal code locally").click();
+  await f.getByLabel(/I saved/).check();
+  await f.getByLabel(/I agree/).check();
+  const submit = f.getByText("Submit this result");
+  await submit.click();
+  await expect(f.getByText(/Delivery uncertain/)).toBeVisible();
+  expect(events).toEqual([]);
+  await submit.click();
+  await expect
+    .poll(() => events)
+    .toEqual([["qa", "recruit", "forum_feedback"]]);
+  expect(errors).toEqual([]);
+});

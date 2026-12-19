@@ -238,6 +238,7 @@ tests/support-pages.test.mjs
 tests/test_ai.py
 tests/test_backup.py
 tests/test_core.py
+tests/test_dashboard.py
 tests/test_integrations.py
 tests/test_introductions.py
 tests/test_jobs_feed.py

@@ -222,7 +222,7 @@ export function Site({ t, zh, toggle, route }: any) {
     return <RoleHome {...{ t, zh, toggle }} />;
   return (
     <div className="am-surface">
-      <PublicHeader {...{ t, zh, toggle }} section="other" />
+      <PublicHeader {...{ t, zh, toggle }} section={route === "community" ? "community" : "other"} />
       <div className="site am-secondary">
         {route === "community" ? (
           <React.Suspense fallback={<p role="status">{t("Loading…", "加载中…")}</p>}>

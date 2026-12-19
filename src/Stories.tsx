@@ -114,11 +114,12 @@ export function Stories({
         t("Replace your unsaved practice plan?", "替换尚未保存的练习计划？"),
       )
     )
-      return;
+      return false;
     setSource(id ? "story:" + id : "");
     D(value);
     document.getElementById("story-plan")?.focus();
     F(false);
+    return true;
   }
   const tips = [
     [
