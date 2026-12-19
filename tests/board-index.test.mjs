@@ -58,3 +58,15 @@ test("a redirect cannot replace the public feed or enter the edge cache", async 
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(fetch.mock.calls[0].arguments[1].redirect, "manual");
 });
+
+test("expanded feeds fit through the mirror but oversized inputs still fail", async t => {
+  const request = new Request("https://applymentor-web.pages.dev/v1/board-jobs");
+  let jobs = Array(160).fill({title:"数据分析师"});
+  t.mock.method(globalThis,"fetch",async()=>Response.json({checked:new Date().toISOString(),jobs}));
+  const get = () => onRequest({request, waitUntil:()=>{}});
+  assert.equal((await (await get()).json()).jobs.length,160);
+  jobs = Array(193).fill({});
+  assert.equal((await get()).status,503);
+  jobs = ["岗".repeat(50000)];
+  assert.equal((await get()).status,503);
+});

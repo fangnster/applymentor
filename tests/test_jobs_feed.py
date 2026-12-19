@@ -111,3 +111,42 @@ def test_greenhouse_requires_matching_board_location_and_job_id(monkeypatch):
     rows[:] = [entry('Hong Kong, Hong Kong', jane), entry('Hong Kong', jane + '3')]
     assert list(jobs.greenhouse('janestreet')) == [
         dict(title="Data Analyst", city="Hong Kong", url=jane)]
+
+
+def test_mainland_details_require_employer_id_country_city_and_open_visibility(monkeypatch):
+    item = dict(id='744000123456789', name='嵌入式软件开发工程师', visibility='PUBLIC',
+                ref='https://api.smartrecruiters.com/v1/companies/BoschGroup/postings/744000123456789',
+                location=dict(city='Suzhou', country='cn'), company=dict(identifier='BoschGroup'))
+    rows = [item, dict(item, visibility='PRIVATE'), dict(item, ref=item['ref'] + '1'),
+            dict(item, location=dict(city='Shanghai', country='cn')),
+            dict(item, location=dict(city='Suzhou', country='cn', remote=True)),
+            dict(item, company=dict(identifier='Another'))]
+    monkeypatch.setattr(jobs, 'request', lambda url: dict(content=rows))
+    assert list(jobs.bosch('Suzhou')) == [dict(title=item['name'], city='Suzhou',
+        url='https://jobs.smartrecruiters.com/BoschGroup/744000123456789')]
+    assert not jobs.location_consistent('深圳', 'Java后端（base东莞）')
+    assert not jobs.location_consistent('成都', '大模型（北京，广州）')
+    assert jobs.location_consistent('成都', '大模型（北京，成都）')
+
+
+def test_mainland_bank_reads_location_not_the_branch_name(monkeypatch):
+    rss = b"""<rss><channel>
+    <item><link>https://bank.example/job/Test/123/</link>
+    <title>Nanjing Road (Shanghai, SH, CN, 200000)</title></item>
+    <item><link>https://bank.example/job/Test/124/?utm=1</link>
+    <title>Finance Manager (Nanjing, JS, CN, 210000)</title></item>
+    <item><link>https://bank.example/job/Test/125/</link>
+    <title>Finance Manager (Nanjing, JS, US, 210000)</title></item>
+    </channel></rss>"""
+    monkeypatch.setattr(jobs.subprocess, 'check_output', lambda *a, **kw: rss)
+    assert list(jobs.rss_jobs('https://bank.example', 'Nanjing', mainland=True)) == [
+        dict(title='Finance Manager', city='Nanjing', url='https://bank.example/job/Test/124/')]
+
+
+def test_tencent_source_rechecks_title_and_status(monkeypatch):
+    row = dict(LocationName='武汉', RecruitPostName='Java后端开发工程师',
+               IsValid=True, PostId='12345678912345')
+    posts = [row, dict(row, IsValid=False), dict(row, RecruitPostName='JavaScript工程师'),
+             dict(row, LocationName='东京')]
+    monkeypatch.setattr(jobs, 'request', lambda url: dict(Data=dict(Posts=posts)))
+    assert [j['title'] for j in jobs.tencent('java')] == ['Java后端开发工程师']

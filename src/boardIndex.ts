@@ -12,7 +12,7 @@ type BoardJob = {
   city: string;
   url: string;
 };
-type Feed = { checked: string; jobs: BoardJob[] };
+export type Feed = { checked: string; jobs: BoardJob[] };
 declare const __PUBLIC_BOARD_JOBS__: Feed | null;
 const hour = 3600000;
 let latest =
@@ -28,7 +28,7 @@ export function matches(
 ): Hit[] {
   const target = hkCity(city) ? "香港" : mainland(city)?.cn;
   const hits: Hit[] = [];
-  if (!target || !feed || !Array.isArray(feed.jobs) || feed.jobs.length > 56)
+  if (!target || !feed || !Array.isArray(feed.jobs) || feed.jobs.length > 192)
     return hits;
   const seen = new Set<string>();
   for (const row of feed.jobs) {
@@ -98,6 +98,12 @@ export function matches(
   return hits.sort((a, b) => campus(a) - campus(b));
 }
 
+// Only hydrate the same build. Never replace a newer refresh with a lazy chunk.
+export function expandBoardIndex(feed: Feed | null) {
+  if (feed && latest && feed.checked === latest.checked && feed.jobs.length <= 192)
+    latest = feed;
+}
+
 export const boardMatches = (term: string, city: string) =>
   matches(latest, term, city, Date.now());
 
@@ -129,7 +135,7 @@ export function refreshBoardIndex() {
         if (
           !(age >= -300000 && age < 30 * hour) ||
           !Array.isArray(feed.jobs) ||
-          feed.jobs.length > 56 ||
+          feed.jobs.length > 192 ||
           (time && time > checked)
         )
           continue;

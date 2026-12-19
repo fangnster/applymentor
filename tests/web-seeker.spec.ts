@@ -2186,6 +2186,7 @@ test("daily board matches reject invalid, expired and duplicate entries and skip
     if (u.pathname === "/v1/board-jobs") {
       feed.push(u.href);
       return r.fulfill({ json: {checked: item.checked, jobs: [
+        ...Array(80).fill({...item, city:"北京"}), // valid feeds can exceed the old 56-row cap
         item, item, {...item, url:item.url+"1", until:item.checked},
         {...item, url:item.url+"2", city:"上海"},
         {...item, url:item.url+"3", title:"Credit Card Analyst"},

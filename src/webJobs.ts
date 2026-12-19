@@ -152,9 +152,11 @@ export const hosts: Record<string,string> = {
   "www.riotgames.com": "Riot Games 拳头游戏",
   "www.jumptrading.com": "Jump Trading",
   "jobs.standardchartered.com": "Standard Chartered 渣打银行",
+  "jobs.smartrecruiters.com": "Bosch 博世",
   "careers.tencent.com": "Tencent 腾讯",
 };
 const employerPaths: Record<string, RegExp> = {
+  "jobs.smartrecruiters.com": /^\/BoschGroup\/\d{15}$/,
   "nio.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
   "moonton.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
   "careers.dewu.com": /^\/index\/position\/\d{15,22}\/detail$/,
@@ -207,7 +209,7 @@ export function employerName(url: string) {
     return id && u.search === "?gh_jid=" + id ? hosts[u.hostname] : "";
   }
   if (["jobs.standardchartered.com","apply.careers.hsbc.com","careers.fitch.group"].includes(u.hostname))
-    return !u.search && /^\/job\/[\w.,%&()+-]+\/\d+\/$/.test(u.pathname) ? hosts[u.hostname] : "";
+    return !u.search && /^\/job\/[\w.,%&()'+-]+\/\d+\/$/.test(u.pathname) ? hosts[u.hostname] : "";
   if (u.hostname==="careers.tencent.com")
     return /^\/jobdesc\.html\?postId=\d{10,22}$/.test(u.pathname+u.search) ? hosts[u.hostname] : "";
   if (!u.hostname.endsWith(".myworkdayjobs.com")) return "";

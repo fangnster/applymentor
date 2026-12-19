@@ -1,5 +1,6 @@
 """Build a small public directory. No user input, job descriptions or accounts."""
 import argparse
+import threading
 from html import unescape
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
@@ -49,13 +50,29 @@ def workday(board):
             yield dict(title=item['title'], city=city, url=f'{root}/en-US/{site}{path}')
 
 
-def tencent():
+MAINLAND = ('上海', '北京', '深圳', '广州', '杭州', '南京', '成都', '武汉', '苏州', '西安')
+# Each additional topic gets a source key so a failed query cannot wipe out
+# a different topic, or renew a carried-over posting's timestamp.
+TOPICS = {
+    'llm': ('大模型', r'大模型|多模态|\bLLM\b'),
+    'algorithm': ('算法', '算法|机器学习|深度学习'),
+    'backend': ('后台开发', '后[端台]|服务端'),
+    'java': ('Java', r'(?<![a-z])java(?![a-z])'),
+    'frontend': ('前端开发', '前端'),
+    'finance': ('金融科技', '金融|支付|信贷'),
+    'risk': ('风控', '证券|量化|金融|信贷|支付风控|反洗钱'),
+}
+
+
+def tencent(topic=None):
     root = 'https://careers.tencent.com'
-    data = request(root + '/tencentcareer/api/post/Query?keyword=' + quote('数据分析') +
+    term, pattern = TOPICS[topic] if topic else ('数据分析', '')
+    data = request(root + '/tencentcareer/api/post/Query?keyword=' + quote(term) +
                    '&pageIndex=1&pageSize=250&language=zh-cn')
     for job in data['Data']['Posts']:
-        if job['IsValid'] and re.fullmatch(r'\d{10,22}', job['PostId']):
-            yield dict(title=job['RecruitPostName'], city=job['LocationName'],
+        if (job['LocationName'] in MAINLAND and re.search(pattern, job['RecruitPostName'], re.I)
+                and job['IsValid'] and re.fullmatch(r'\d{10,22}', job['PostId'])):
+            yield dict(title=job['RecruitPostName'].strip(), city=job['LocationName'],
                        url=root + '/jobdesc.html?postId=' + job['PostId'])
 
 
@@ -96,7 +113,23 @@ def greenhouse(tenant):
             yield dict(title=row['title'].strip(), city=city, url=url)
 
 
-def rss_jobs(root, keywords, locale='en_GB'):
+BOSCH_CITIES = ('Suzhou', 'Shanghai', 'Hangzhou', 'Beijing', 'Nanjing', 'Chengdu', 'Wuhan')
+
+
+def bosch(city):
+    root = 'https://api.smartrecruiters.com/v1/companies/BoschGroup/postings'
+    data = request(root + '?country=cn&city=' + quote(city) + '&limit=100')
+    for item in data['content']:
+        ident, loc = item['id'], item['location']
+        if (item['visibility'] == 'PUBLIC' and item['company']['identifier'] == 'BoschGroup'
+                and loc['country'] == 'cn' and loc['city'] == city and not loc.get('remote')
+                and re.fullmatch(r'\d{15}', ident) and item['ref'] == root + '/' + ident
+                and re.search(r'软件|算法|人工智能|大模型|数据|开发|金融|财务|\bAI|software|data |financ|analyst|machine learning',
+                              item['name'], re.I)):
+            yield dict(title=item['name'].strip(), city=city, url='https://jobs.smartrecruiters.com/BoschGroup/' + ident)
+
+
+def rss_jobs(root, keywords, locale='en_GB', mainland=False):
     import xml.etree.ElementTree as ET
     rss = f'{root}/services/rss/job/?locale={locale}&keywords={keywords}'
     content = subprocess.check_output(['curl', '-fsS', '--max-time', '16', '--max-filesize', '1000000', rss], timeout=20)
@@ -111,7 +144,13 @@ def rss_jobs(root, keywords, locale='en_GB'):
     for item in feed.findall('.//item'):
         url = item.findtext('link', '').split('?')[0]
         title = item.findtext('title', '')
-        if (re.fullmatch(re.escape(root) + r'/job/[\w.,%&()+-]+/\d+/', url) and re.search(r'\((?:[^()]*, )?HK\)$', title)):
+        if not re.fullmatch(re.escape(root) + r"/job/[\w.,%&()'+-]+/\d+/", url):
+            continue
+        if mainland:
+            place = re.search(r" \(([A-Za-z' ]+), [A-Z]{2}, CN, (?:\d{5,6}|-)\)$", title)
+            if place and place[1] in MARKETS[1:] and keywords in ('China', place[1]):
+                yield dict(title=title[:place.start()], city=place[1], url=url)
+        elif (re.search(r'\((?:[^()]*, )?HK\)$', title)):
             yield dict(title=title.rsplit(' (', 1)[0], city='Hong Kong', url=url)
 
 
@@ -230,6 +269,10 @@ def rendered(source):
 HK_CREDIT = '(credit)%20AND%20locationSearch:(Hong%20Kong)'
 EXTRA = {
     'tencent': tencent,
+    **{'tencent-' + key: (lambda topic=key: tencent(topic)) for key in TOPICS},
+    **{'bosch-' + city: (lambda city=city: bosch(city)) for city in BOSCH_CITIES},
+    'hsbc-nanjing': lambda: rss_jobs('https://apply.careers.hsbc.com', 'Nanjing', mainland=True),
+    'hsbc-cn': lambda: rss_jobs('https://apply.careers.hsbc.com', 'China', mainland=True),
     **{tenant: (lambda name=tenant: greenhouse(name)) for tenant in GREENHOUSE},
     'standard': lambda: rss_jobs('https://jobs.standardchartered.com', HK_CREDIT),
     'standard-title': lambda: rss_jobs('https://jobs.standardchartered.com', '(title:credit)%20AND%20locationSearch:(Hong%20Kong)'),
@@ -246,9 +289,13 @@ def location_consistent(city, title):
     # A regional board sometimes returns postings for another office.
     if city == 'Hong Kong':
         return not re.search(r'(?:, | - )(?:Tokyo|Singapore|London|New York|Macau)$', title, re.I)
-    if city == '上海':
-        other = re.search(r'[(（]((?:北京|深圳|广州|杭州|成都|南京)(?:[/、](?:北京|深圳|广州|杭州|成都|南京))*)[）)]$', title)
-        return not other or '上海' in title
+    if city in MAINLAND:
+        for locations in re.findall(r'[(（]([\u4e00-\u9fff/、,，]+)[）)]', title):
+            offices = re.split('[/、,，]', locations)
+            if all(o in MAINLAND for o in offices) and city not in offices:
+                return False
+        base = re.search(r'(?:base|工作地点|常驻|驻场)\s*[:：]?\s*([\u4e00-\u9fff]{2})', title, re.I)
+        return not base or base[1] == city
     return True
 
 
@@ -271,8 +318,18 @@ def build(file):
             previous.setdefault(row.get("source"), []).append(row)
     jobs = {}
     boards = [*BOARDS, *EXTRA]
+    # Keep concurrent traffic to the same careers host at one request.
+    locks = {key: threading.Lock() for key in ('tencent', 'hsbc', 'bosch')}
+
+    def refresh(board):
+        lock = locks.get(board.split('-')[0]) if isinstance(board, str) else None
+        if lock:
+            with lock:
+                return collect(board)
+        return collect(board)
+
     with ThreadPoolExecutor(3) as pool:
-        for board, rows in zip(boards, pool.map(collect, boards)):
+        for board, rows in zip(boards, pool.map(refresh, boards)):
             source = board if isinstance(board, str) else board[0] + '-' + board[-1]
             if rows is None:
                 # Reuse only a failed source, never a successful empty list.

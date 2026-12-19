@@ -80,7 +80,14 @@ const boardJobs = publicJobs && existsSync(boards) ? JSON.parse(readFileSync(boa
 
 export default {
   define: {
-    __PUBLIC_BOARD_JOBS__: JSON.stringify(boardJobs),
+    __PUBLIC_BOARD_JOBS__: JSON.stringify(boardJobs && {
+      checked: boardJobs.checked,
+      jobs: [
+        ...boardJobs.jobs.filter(j => j.city === "香港" && /credit/i.test(j.title)).slice(0, 4),
+        ...boardJobs.jobs.filter(j => j.city === "上海" && /数据分析|data analyst/i.test(j.title)).slice(0, 4),
+      ],
+    }),
+    __PUBLIC_FULL_BOARDS__: JSON.stringify(boardJobs),
     __PUBLIC_EMPLOYER_JOBS__: JSON.stringify(publicJobs?.quick ?? null),
     __PUBLIC_EXTRA_JOBS__: JSON.stringify(publicJobs?.rest ?? []),
   },

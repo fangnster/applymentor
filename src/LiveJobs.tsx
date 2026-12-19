@@ -932,10 +932,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   )
                   .map(label)
                   .join("、")}
-                {t(
-                  " · No readable recent list. The site may restrict access or the index may be stale. Check the original site.",
-                  " 暂无可读取的近期列表，可能受访问限制或索引过旧。请到原站核对。",
-                )}
+                {checkedCount
+                  ? t(
+                      " · Live lookup unavailable. You can still review scheduled matches below and confirm on the original site.",
+                      " 实时查询暂不可用。下方仍有定时核验的职位，投递前请打开原文确认。",
+                    )
+                  : t(
+                      " · Live lookup unavailable. Check the original site or try again later.",
+                      " 实时查询暂不可用。请到原站核对或稍后重试。",
+                    )}
               </p>
             )}
           {(result.hits.length > 0 ||

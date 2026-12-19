@@ -66,3 +66,24 @@ def test_board_evidence(base):
     assert not verify(title="Office assistant")
     assert not verify(validThrough=(now - timedelta(seconds=1)).isoformat())
     assert not verify(jobLocation={"address": {"addressRegion": "Other", "addressLocality": "Other"}})
+
+
+def test_fixed_budget_and_stop_on_verification():
+    plan = [p for p in b.plans() if p[0] == b.LP]
+    cities = {p[1] for p in plan}
+    assert len(cities) == 10 and len(plan) == len({p[3] for p in plan})
+    assert {p[1] for p in plan[:10] if p[2] == 'data-analyst'} == cities
+    for city in cities:
+        assert {'ai', 'java', 'frontend', 'quant', 'data-analyst'} <= {p[2] for p in plan if p[1] == city}
+    calls = []
+
+    def read(url):
+        calls.append(url)
+        return "<title>安全验证</title>"
+
+    assert not b.build(read, plan, gap=0)['jobs']
+    assert len(calls) == 1
+    assert b.relevant('java', 'Java后端开发')
+    assert not b.relevant('java', 'JavaScript工程师')
+    assert not b.relevant('ai', '大模型开发培训讲师')
+    assert not b.relevant('quant', '量化交易软件开发')

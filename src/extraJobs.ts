@@ -8,7 +8,7 @@ import {
   type SearchResult,
   type Hit,
 } from "./jobSearch";
-import { boardMatches, refreshBoardIndex } from "./boardIndex";
+import { boardMatches, expandBoardIndex, refreshBoardIndex } from "./boardIndex";
 import { jobKey } from "./domesticJobs";
 
 export const employer = "Employer";
@@ -80,7 +80,10 @@ async function readDirectory(signal: AbortSignal) {
           else deadline.addEventListener("abort", () => resolve(null), { once: true });
         }),
       ]);
-      if (extra) fallback = { checked: bundled.checked, jobs: bundled.jobs.concat(extra.default) };
+      if (extra) {
+        expandBoardIndex(extra.boards);
+        fallback = { checked: bundled.checked, jobs: bundled.jobs.concat(extra.default) };
+      }
     } catch { /* A tab may be one release behind. Try the public JSON below. */ }
     signal.throwIfAborted();
   }
@@ -311,9 +314,11 @@ export async function discover(
   const backup = new AbortController();
   const cn = !!mainland(city);
   let verified = boardMatches(term, city);
+  const signature = (j: Hit) => j.company + "|" + j.title.toLowerCase().replace(/\s+/g, "");
+  const enough = () => new Set(verified.map(signature)).size >= 3;
   const eligible = () =>
     allowBackup &&
-    verified.length < 3 &&
+    !enough() &&
     !signal.aborted &&
     !backup.signal.aborted &&
     !/[":@]|\bsite\s*:/i.test(term) &&
@@ -322,7 +327,17 @@ export async function discover(
   function merge(): SearchResult {
     const boards = verified.filter(j => j.boardUntil! > Date.now());
     const indexed = new Set(boards.map(jobKey));
-    const regular = [...boards, ...(local?.hits || []),
+    // Distinct IDs may still describe the same vacancy. Keep all links, but
+    // put other employers ahead of repeats from the same scheduled board.
+    const labels = new Set<string>();
+    const repeats: Hit[] = [];
+    const first = boards.filter(j => {
+      const label = signature(j);
+      if (!labels.has(label)) { labels.add(label); return true; }
+      repeats.push(j);
+      return false;
+    });
+    const regular = [...first, ...(local?.hits || []), ...repeats,
       ...current.hits.filter((hit) => !indexed.has(jobKey(hit)))];
     const known = new Set(regular.map(jobKey));
     return {
@@ -379,7 +394,7 @@ export async function discover(
     if (finished || signal.aborted) return;
     const before = verified;
     verified = boardMatches(term, city);
-    if (verified.length >= 3) stopBackup();
+    if (enough()) stopBackup();
     if (before.length || verified.length) show();
   });
   // The speculative HK snippets never survive the real list. If the
@@ -391,7 +406,9 @@ export async function discover(
   const catalogue = directory(term, city, signal)
     .then((r) => {
       local = r;
-      if (r.hits.length || current.hits.length) show();
+      verified = boardMatches(term, city);
+      if (enough()) stopBackup();
+      if (verified.length || r.hits.length || current.hits.length) show();
     })
     .catch(() => {
       /* Public boards can still return results. */

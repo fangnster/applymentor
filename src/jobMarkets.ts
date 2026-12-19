@@ -51,21 +51,44 @@ const roles = [
     /^(?:固收研究|固定收益研究|fixed income research)$/i,
   ],
   ["高收益债", "High Yield", /^(?:高收益[债債]|high yield)$/i],
-  [
-    "软件工程师",
-    "Software Engineer",
-    /^(?:软件工程师|软件开发工程师|software engineer)$/i,
-  ],
   ["数据工程师", "Data Engineer", /^(?:数据工程师|data engineer)$/i],
   ["商业分析师", "Business Analyst", /^(?:商业分析师|business analyst)$/i],
-  ["算法工程师", "Algorithm Engineer", /^(?:算法工程师|algorithm engineer)$/i],
   ["产品经理", "Product Manager", /^(?:产品经理|product manager)$/i],
-  [
-    "机器学习工程师",
-    "Machine Learning Engineer",
-    /^(?:机器学习工程师|machine learning engineer)$/i,
-  ],
 ] as const;
+
+// Match the role itself. Mentions in a description or department do not
+// turn a marketing job into an engineering or investment research role.
+const tracks: [string, string, RegExp, RegExp][] = [
+  ["软件工程师", "Software Engineer", /^(软件开发(工程师)?|软件工程师|software (developer|engineer))$/i,
+    /软件(开发|研发|工程师)|后[端台]开发|前端开发|software (developer|engineer)/i],
+  ["Java开发", "Java Developer", /^java\s*((后端)?开发(工程师)?|工程师|developer|engineer)?$/i,
+    /(?:^|[^a-z])java(?![a-z]).{0,10}(开发|研发|工程师|developer|engineer)/i],
+  ["前端开发", "Frontend Engineer", /^(web\s*)?(前端(开发)?(工程师)?|front[ -]?end (developer|engineer))$/i,
+    /前端.{0,6}(开发|研发|工程师)|front ?end (developer|engineer)/i],
+  ["后端开发", "Backend Engineer", /^(后[端台](开发)?(工程师)?|back[ -]?end (developer|engineer))$/i,
+    /(后[端台]|服务端).{0,6}(开发|研发|工程师)|back ?end (developer|engineer)/i],
+  ["算法工程师", "Algorithm Engineer", /^(算法工程师|algorithm engineer)$/i,
+    /算法(研发|开发)?工程师|algorithm engineer/i],
+  ["机器学习工程师", "Machine Learning Engineer", /^(机器学习(工程师)?|machine learning( engineer)?)$/i,
+    /机器学习|machine learning|\bml engineer/i],
+  ["人工智能工程师", "AI Engineer", /^(人工智能|ai)\s*(工程师|engineer)?$/i,
+    /(大模型|人工智能|机器学习|深度学习|强化学习|多模态|machine learning|\b(ai|llm)\b).{0,16}(算法|研究员|工程师|开发|研发|训练|推理|engineer|scientist)/i],
+  ["大模型工程师", "LLM Engineer", /^(大模型(开发|工程师)?|llm( engineer)?)$/i,
+    /(大模型|\bllm\b|large language model).{0,14}(算法|研究员|工程师|开发|研发|训练|推理|engineer)/i],
+  ["大模型算法工程师", "LLM Algorithm Engineer", /^(大模型算法(工程师)?|llm algorithm engineer)$/i,
+    /(大模型|\bllm\b).{0,8}(算法|algorithm)|(算法|algorithm).{0,8}(大模型|\bllm\b)/i],
+  ["量化研究", "Quantitative Research", /^(量化研究(员)?|quant(itative)? research(er)?)$/i,
+    /量化.{0,6}研究|\bquant(itative)? research/i],
+  ["证券分析师", "Equity Analyst", /^(证券分析师?|equity analyst)$/i,
+    /证券分析师|证券研究员|equity (analyst|research analyst)/i],
+  ["金融风控", "Financial Risk", /^(金融(风控|风险管理)|financial risk( management)?)$/i,
+    /(支付|信贷|信用|证券|量化|金融|反洗钱).{0,5}(风控|风险)|\b(financial|credit|market) risk\b/i],
+  ["金融分析师", "Financial Analyst", /^(金融分析师?|financial analyst)$/i,
+    /金融分析师?|\bfinancial analyst\b/i],
+  ["金融科技", "Fintech", /^(金融科技|fintech)$/i, /金融科技|\bfintech\b/i],
+];
+const trackByName = new Map(tracks.map(row => [row[1].toLowerCase(), row[3]]));
+
 export function roleWords(term: string) {
   const raw = term.trim().replace(/\s+/g, " ");
   const place = [["香港", "Hong Kong"], ...cities].find(
@@ -78,7 +101,7 @@ export function roleWords(term: string) {
         .slice(raw.startsWith(place[0]) ? place[0].length : place[1].length)
         .replace(/^市?\s*/, "")
     : raw;
-  const row = roles.find(([, , match]) => match.test(word));
+  const row = roles.find(([, , match]) => match.test(word)) ?? tracks.find(([, , match]) => match.test(word));
   return { cn: row?.[0] || word, en: row?.[1] || word, place: place?.[0] };
 }
 export function maimaiList(city: string, page = 1) {
@@ -124,6 +147,15 @@ export function titleMatch(term: string, title: string, detail = "") {
     label = title.toLowerCase().replace(/[-_/]+/g, " ");
   const words = key.split(/\s+/).filter(Boolean);
   if (!words.length) return 0;
+  const track = trackByName.get(key);
+  if (track) {
+    if (/讲师|培训|课程|招生|销售|售前|催收|\b(sales|trainer|instructor)\b/i.test(label)) return 0;
+    if (key !== "fintech" && /产品经理|运营经理|产品运营|市场营销|product manager/i.test(label)) return 0;
+    if (!track.test(label)) return 0;
+    if (/实习|校招|\bintern(ship)?\b/.test(label) ||
+        (key === "financial risk" && /解决方案|产品|solution/.test(label))) return 1;
+    return 2;
+  }
   if (key === "data analyst") {
     if (
       /数据分析[师岗]?|數據分析[師崗]?|\bdata (?:and insights |insights )?analysts?\b|\banalysts?[, ]+data analytics\b/i.test(

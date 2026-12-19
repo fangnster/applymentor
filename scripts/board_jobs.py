@@ -23,6 +23,12 @@ DETAIL = {
 ROLES = {
     "credit-analyst": re.compile(r"\bcredit (?:risk |research )?analyst\b", re.I),
     "data-analyst": re.compile(r"数据分析师|\bdata analyst\b", re.I),
+    "ai": re.compile(r"(?:大模型|机器学习|深度学习|人工智能|多模态|强化学习|\b(?:AI|LLM)\b).{0,14}(?:工程师|算法|训练|推理|开发|研发|研究员|engineer)", re.I),
+    "java": re.compile(r"(?<![a-z])java(?![a-z]).{0,10}(?:工程师|研发|开发|developer|engineer)", re.I),
+    "frontend": re.compile(r"(?:web)?前端.{0,6}(?:工程师|研发|开发)|front ?end (?:developer|engineer)", re.I),
+    "quant": re.compile(r"量化.{0,6}研究|quant(?:itative)? research", re.I),
+    "securities": re.compile(r"证券分析师|证券研究员|equity (?:research|analyst)", re.I),
+    "credit": re.compile(r"信贷(?:管理|风险|分析|审批)|信用(?:分析|风险|研究)", re.I),
     "algorithm-engineer": re.compile(r"算法工程师|\balgorithm engineer\b", re.I),
 }
 CLOSED = re.compile(
@@ -37,15 +43,38 @@ def plans():
     for role in ("credit-analyst", "data-analyst"):
         yield HAYS, "香港", role, f"/job-search/{role}-jobs-in-hong-kong"
         yield PAGE, "香港", role, f"/jobs/{role}"
-    for role, slug in (("data-analyst", "shujufenxi"), ("algorithm-engineer", "suanfakaifa")):
-        for short, city in (("sh", "上海"), ("bj", "北京"), ("sz", "深圳"), ("hz", "杭州"), ("gz", "广州")):
+    cities = (("sh", "上海"), ("bj", "北京"), ("sz", "深圳"), ("hz", "杭州"), ("gz", "广州"),
+              ("nj", "南京"), ("cd", "成都"), ("wuhan", "武汉"), ("suzhou", "苏州"), ("xian", "西安"))
+    topics = (("data-analyst", "shujufenxi"), ("ai", "damoxingsuanfa"),
+              ("java", "java"), ("quant", "lianghuayanjiu"),
+              ("frontend", "qianduankaifa"), ("algorithm-engineer", "suanfakaifa"),
+              ("securities", "zhengquanfenxishi"), ("credit", "xindaiguanli"))
+    # Stagger topics across cities so a slow host still yields a mix of roles.
+    # Check data analysis in every city first. Rotate other topics so
+    # the same cities do not lose their slot every day when the budget runs out.
+    for role, slug in (topics[0], topics[5]):
+        for short, city in (cities if role == "data-analyst" else cities[:5]):
             yield LP, city, role, f"/city-{short}/career/{slug}/"
+    day = datetime.now(CST).date().toordinal()
+    for offset in range(day, day + len(topics)):
+        for i, (short, city) in enumerate(cities):
+            role, slug = topics[(offset + i) % len(topics)]
+            if role in ("data-analyst", "algorithm-engineer"):
+                continue
+            if i >= 5 and role in ("securities", "credit"):
+                continue
+            yield LP, city, role, f"/city-{short}/career/{slug}/"
+
+
+def relevant(role, title):
+    return (ROLES[role].search(title.replace("-", " "))
+            and not re.search(r"培训|讲师|课程|销售|催收|招生|[<>@]|\d{10}", title))
 
 
 def candidates(base, role, soup):
     for a in soup.select("a[href]"):
         label = a.get_text(" ", strip=True).replace("-", " ")
-        if not ROLES[role].search(label):
+        if not relevant(role, label.split("【")[0]):
             continue
         u = urlsplit(urljoin(base, a["href"]))
         if (u.scheme == "https" and u.netloc == urlsplit(base).netloc
@@ -87,7 +116,7 @@ def verify(base, city, role, url, soup, now):
         return
     job = matches[0]
     title = clean(job["title"])
-    if not ROLES[role].search(title.replace("-", " ")) or not 2 <= len(title) <= 150:
+    if not relevant(role, title) or not 2 <= len(title) <= 150:
         return
     address = job["jobLocation"]["address"]
     locations = [clean(address.get(k, "")).lower().replace(" ", "")
@@ -98,6 +127,9 @@ def verify(base, city, role, url, soup, now):
         return
     if base == LP:
         if locations[0] not in (city, city + "市") or not locations[1].startswith(city):
+            return
+        work = re.search(r"(?:base|工作地点|常驻|驻场)\s*[:：]?\s*([\u4e00-\u9fff]{2})", title, re.I)
+        if work and work[1] != city:
             return
         changed = next((r.get("upDate") for r in records if r.get("@id") == url), None)
         if not changed:
@@ -123,7 +155,7 @@ def verify(base, city, role, url, soup, now):
             if not active(button) or urljoin(base, button["href"]) != url.replace("/job-detail/", "/job-apply/"):
                 return
             company = "Michael Page"
-    if not 1 <= len(company) <= 100 or not posted <= updated <= now:
+    if not 1 <= len(company) <= 100 or re.search(r"[<>@]|\d{10}", company) or not posted <= updated <= now:
         return
     until = min(now + timedelta(hours=30), updated + timedelta(days=90 if expires else 30))
     if expires:
@@ -134,12 +166,18 @@ def verify(base, city, role, url, soup, now):
                 until=until.isoformat(), posted=posted.date().isoformat())
 
 
+class AccessLimited(Exception):
+    """Stop the host on access checks instead of retrying each topic."""
+
+
 def download(url):
     # Only public directories and allowlisted canonical detail URLs. Refuse redirects.
-    r = subprocess.run(["curl", "-q", "-fsS", "--compressed", "--max-time", "10",
+    r = subprocess.run(["curl", "-q", "-sS", "--compressed", "--max-time", "10",
                         "--max-filesize", "3000000", "-w", "\n%{http_code}", url],
                        capture_output=True, timeout=13, check=True)
     body, status = r.stdout.rsplit(b"\n", 1)
+    if status in (b"301", b"302", b"303", b"307", b"308", b"401", b"403", b"429"):
+        raise AccessLimited()
     if status != b"200":
         raise ValueError("status")
     return body.decode("utf-8")
@@ -147,30 +185,43 @@ def download(url):
 
 def check_host(read, schedule, gap):
     rows, seen = [], set()
-    deadline = time.monotonic() + 210
+    deadline = time.monotonic() + 400
+    remaining = 160
 
     def get(url):
+        nonlocal remaining
+        remaining -= 1
         time.sleep(gap)
-        return BeautifulSoup(read(url), "html.parser")
+        page = BeautifulSoup(read(url), "html.parser")
+        if page.title and re.search("安全验证|访问验证|人机验证|captcha", page.title.get_text(), re.I):
+            raise AccessLimited()
+        return page
 
     for base, city, role, path in schedule:
-        if time.monotonic() >= deadline:
+        if time.monotonic() >= deadline or remaining <= 0:
             break
         count = tried = 0
+        limit = 4 if base != LP or role == "data-analyst" else 2
         try:
             links = list(dict.fromkeys(candidates(base, role, get(base + path))))
+        except AccessLimited:
+            print(base, "stopped at directory access check")
+            break
         except (OSError, ValueError, subprocess.SubprocessError):
             print(city, role, base, "directory unavailable")
             continue
         for url in links:
             if url in seen:
                 continue
-            if count >= 4 or tried >= 6 or time.monotonic() >= deadline:
+            if count >= limit or tried >= limit + 1 or remaining <= 0 or time.monotonic() >= deadline:
                 break
             seen.add(url)
             tried += 1
             try:
                 row = verify(base, city, role, url, get(url), datetime.now(CST))
+            except AccessLimited:
+                print(base, "stopped at detail access check")
+                return rows
             except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError):
                 continue
             if row:
@@ -180,7 +231,7 @@ def check_host(read, schedule, gap):
     return rows
 
 
-def build(read=download, schedule=None, gap=0.8):
+def build(read=download, schedule=None, gap=1.5):
     # Serial requests per source. A slow agency must not consume another site's budget.
     grouped = {}
     for item in schedule or plans():

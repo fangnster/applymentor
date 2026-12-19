@@ -38,7 +38,7 @@ jobs:
           python scripts/jobs.py
       - name: Check public board listings for popular searches
         if: github.repository == 'fangnster/applymentor'
-        timeout-minutes: 5
+        timeout-minutes: 9
         continue-on-error: true
         run: |
           python -m pip install 'beautifulsoup4>=4.13,<5'

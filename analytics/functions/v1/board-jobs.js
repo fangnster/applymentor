@@ -17,15 +17,15 @@ export async function onRequest({ request, waitUntil }) {
       redirect: "manual",
       signal: AbortSignal.timeout(2500),
     });
-    if (!r.ok || Number(r.headers.get("content-length")) > 65536) throw Error();
+    if (!r.ok || Number(r.headers.get("content-length")) > 131072) throw Error();
     const text = await r.text();
-    if (text.length > 65536) throw Error();
+    if (new TextEncoder().encode(text).length > 131072) throw Error();
     const feed = JSON.parse(text);
     const age = Date.now() - Date.parse(feed.checked);
     if (
       !(age >= -300000 && age < 30 * 3600000) ||
       !Array.isArray(feed.jobs) ||
-      feed.jobs.length > 56
+      feed.jobs.length > 192
     )
       throw Error();
     const response = new Response(text, {
