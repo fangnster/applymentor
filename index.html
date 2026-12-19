@@ -122,7 +122,7 @@
             link.href = share ? alt + share + (alt.includes("github.io") ? ".html" : "") : alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
             const destination = new URL(link.href);
             const tags = url.searchParams.getAll("utm_source");
-            if (tags.length === 1 && ["github","profile","linkedin","class","phd","v2ex","maimai","reddit"].includes(tags[0].toLowerCase()))
+            if (tags.length === 1 && ["github","profile","linkedin","class","phd","v2ex","devto","juejin","eleduck","x","2ai","ai55","atb","maimai","reddit"].includes(tags[0].toLowerCase()))
               destination.searchParams.set("utm_source", tags[0].toLowerCase());
             if (url.searchParams.get("am_test") === "1") destination.searchParams.set("am_test", "1");
             link.href = destination.href;

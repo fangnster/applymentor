@@ -362,3 +362,50 @@ test("channel totals require a valid ordered step, match the opening source and 
   assert.equal(read("seeker", "channel_class_open", "live"), 1);
   assert.equal(read("site", "_budget", "live"), 7);
 });
+
+test("publication channels use the same fixed labels on entry, failover and collection", async () => {
+  const { call } = setup();
+  for (const channel of [
+    "devto",
+    "juejin",
+    "eleduck",
+    "x",
+    "2ai",
+    "ai55",
+    "atb",
+    "linkedin",
+    "profile",
+    "github",
+    "maimai",
+    "reddit",
+    "v2ex",
+    "class",
+    "phd",
+  ]) {
+    for (const file of [
+      "index.html",
+      "scripts/share-jobs.mjs",
+      "src/Opening.tsx",
+      "src/UsagePanel.tsx",
+    ])
+      assert.ok(
+        readFileSync(new URL("../" + file, import.meta.url), "utf8").includes(
+          JSON.stringify(channel),
+        ),
+        file + " " + channel,
+      );
+    assert.equal(
+      (
+        await call([
+          "qa",
+          "home",
+          "open",
+          channel,
+          "first",
+          "flow_home:" + channel,
+        ])
+      ).status,
+      204,
+    );
+  }
+});

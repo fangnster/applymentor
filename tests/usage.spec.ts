@@ -654,6 +654,13 @@ for (const [referer, source] of [
   ["https://github.com/", "github"],
   ["https://lnkd.in/", "linkedin"],
   ["https://fangnster.github.io/applymentor/", "direct"],
+  ["https://dev.to/", "devto"],
+  ["https://juejin.cn/", "juejin"],
+  ["https://eleduck.com/", "eleduck"],
+  ["https://x.com/", "x"],
+  ["https://2ai.tools/", "2ai"],
+  ["https://ai55.cc/", "ai55"],
+  ["https://newsweekly.aitobox.com/", "atb"],
   ["https://github.com.invalid/", "other"],
 ])
   test("referrer classification " + referer, async ({ page: p, baseURL }) => {

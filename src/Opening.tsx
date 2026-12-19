@@ -54,6 +54,13 @@ export function Opening({
       "class",
       "phd",
       "v2ex",
+      "devto",
+      "juejin",
+      "eleduck",
+      "x",
+      "2ai",
+      "ai55",
+      "atb",
       "maimai",
       "reddit",
     ].includes(tags[0].toLowerCase())

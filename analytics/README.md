@@ -65,7 +65,7 @@ Each qualifying event appends one fixed label to the existing batch. D1 adds one
 
 ### Conversion by channel · 按渠道看实际使用
 
-The first counted visit on each site and Beijing day sets one fixed source for both workspaces. Use a public channel tag before the hash, such as `?lang=en&utm_source=linkedin#/web-recruit`. A single recognized tag takes priority over a recognized referring site. Tags include `github`, `profile`, `linkedin`, `class`, `phd`, `maimai`, `reddit` and `v2ex`. No names, group IDs, click IDs or free text. Missing or ambiguous referrers cannot identify a campaign. Forwarding a tagged link may carry its source to another audience.
+The first counted visit on each site and Beijing day sets one fixed source for both workspaces. Use a public channel tag before the hash, such as `?lang=en&utm_source=linkedin#/web-recruit`. A single recognized tag takes priority over a recognized referring site. Tags include `github`, `profile`, `linkedin`, `class`, `phd`, `maimai`, `reddit` `v2ex`, `devto`, `juejin`, `eleduck`, `x`, `2ai`, `ai55` and `atb`. No names, group IDs, click IDs or free text. Missing or ambiguous referrers cannot identify a campaign. Forwarding a tagged link may carry its source to another audience.
 
 Grouping is optional. Existing path consent stays ungrouped until a new grant and a new counted day. Only the channel label is added to local progress and the existing ordered marker. One atomic batch adds a shared daily visit counter in area `site` and up to four workspace increments per side under the existing cap. No additional network requests, service or analytics identifiers. Notes, feedback, manual saves and unlinked actions are never broken down by channel.
 

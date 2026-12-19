@@ -86,7 +86,7 @@ ${prompt[0]}
     const retry = u.searchParams.get("retry");
     const qa = u.searchParams.get("am_test") === "1";
     u.search = "?lang=" + lang;
-    if (["linkedin","maimai","reddit","v2ex","profile","github","class","phd"].includes(source)) u.searchParams.set("utm_source", source);
+    if (["linkedin","devto","juejin","eleduck","x","2ai","ai55","atb","maimai","reddit","v2ex","profile","github","class","phd"].includes(source)) u.searchParams.set("utm_source", source);
     if (retry && /^\\d{13}$/.test(retry)) u.searchParams.set("retry", retry);
     if (qa) u.searchParams.set("am_test", "1");
     u.hash = "/${route}";
