@@ -7,11 +7,15 @@ const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 const canary = "PrivateBrief-227";
 const errors = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   const messages: string[] = [];
   errors.set(page, messages);
   page.on("pageerror", (e) => messages.push(e.message));
   page.on("console", (m) => {
+    // Request-interception tests explicitly disable workers. Keep all app warnings.
+    if (info.project.use.serviceWorkers === "block" &&
+        m.type() === "warning" &&
+        m.text() === "Service Worker registration blocked by Playwright") return;
     if (["warning", "error"].includes(m.type())) messages.push(m.text());
   });
 });
@@ -901,3 +905,20 @@ test("retry only the unavailable source, count authors once and keep two roles o
   await p.context().setOffline(false);
   expect([pr,papers]).toEqual([2,3]);
 });
+
+if (process.env.APPLYMENTOR_PUBLIC_DEMO) {
+  test.describe("published offline app", () => {
+    test.use({ serviceWorkers: "allow" });
+    test("web recruiter and seeker reopen from the same offline install", async ({page, context}) => {
+      test.setTimeout(90000);
+      await page.goto("./?lang=zh&am_test=1#/web-seeker");
+      await expect(page.locator(".am-install")).toHaveAttribute("data-status", "ready", {timeout: 65000});
+      await context.setOffline(true);
+      await page.reload();
+      await expect(page.getByLabel("职位关键词")).toBeVisible();
+      await page.goto("./?lang=en&am_test=1#/web-recruit");
+      await expect(page.locator(".am-tabs")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    });
+  });
+}

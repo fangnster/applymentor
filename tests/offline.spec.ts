@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
@@ -107,7 +107,20 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
         await caches.open("another-project")
       ).put("test", new Response("keep"));
     });
+    const models = readdirSync("dist/assets")
+      .filter((file) => /traineddata|tesseract-core/.test(file))
+      .map((file) => root + "assets/" + file);
+    expect(models).toHaveLength(3);
+    expect(paths.some((path) => /traineddata|tesseract-core/.test(path))).toBe(false);
+    const readModels = (page: typeof p) =>
+      page.evaluate(async (urls) => Promise.all(urls.map(async (url) => {
+        const response = await fetch(url);
+        return (await response.arrayBuffer()).byteLength;
+      })), models);
+    const sizes = await readModels(p);
+    expect(sizes.every((size) => size > 100000)).toBeTruthy();
     await context.setOffline(true);
+    await expect(readModels(p)).resolves.toEqual(sizes);
     await p.goto(root + "ApplyMentor.html?lang=zh");
     await expect(p).toHaveURL(seeker);
     await p.locator(".am-tabs button").nth(1).click();
@@ -182,6 +195,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     await after.goto(root + "index.html?lang=en#/web-seeker");
     await after.reload();
     await expect(after.locator("html")).toHaveAttribute("lang", "en");
+    await expect(readModels(after)).resolves.toEqual(sizes);
     const snapshot = await after.evaluate(async () => {
       const keys = await caches.keys();
       const app = keys.filter((k) => k.startsWith("applymentor-static:"));

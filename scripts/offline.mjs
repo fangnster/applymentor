@@ -37,7 +37,7 @@ location.replace(target.href);
   paths.push(file);
 }
 for (const file of readdirSync(new URL("assets/", dir)).sort()) {
-  if (/\.(js|css|traineddata\.gz)$/.test(file)) paths.push("assets/" + file);
+  if (/\.(js|css|traineddata-[\w-]+\.gz)$/.test(file)) paths.push("assets/" + file);
 }
 const files = Object.fromEntries(
   paths.map((path) => [
