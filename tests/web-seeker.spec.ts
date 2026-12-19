@@ -1509,6 +1509,7 @@ test("dropping a supported job strips tracking and rejects unrelated pages", asy
 
 test("expanded employer directory restricts tenants and preserves hash-based jobs", async ({page: p}) => {
   const china = [
+    "https://job-boards.greenhouse.io/worldquant/jobs/1234567",
     "https://jobs.bilibili.com/social/positions/12345",
     "https://job.xiaohongshu.com/social/position/12345",
     "https://jobs.bytedance.com/experienced/position/1234567890123456789/detail",
@@ -1521,11 +1522,14 @@ test("expanded employer directory restricts tenants and preserves hash-based job
     "https://careers.fitch.group/job/Central-Credit-Analyst/12345/",
     "https://dbs.wd3.myworkdayjobs.com/en-US/DBS_Careers/job/Central/Analyst_1",
     "https://manulife.wd3.myworkdayjobs.com/en-US/MFCJH_Jobs/job/Central/Analyst_2",
+    "https://boards.greenhouse.io/point72/jobs/123456?gh_jid=123456",
+    "https://www.mongodb.com/careers/job/?gh_jid=123456",
+    "https://job-boards.greenhouse.io/flowtraders/jobs/123456",
   ];
   const jobs = [
     ...[...china, "https://jobs.mihoyo.com/#/position/123?x=private", china[1]+"?ref=a", china[0]+"/bad"].map(
       url=>({title:"数据分析师",city:"上海",url})),
-    ...[...hk,hk[0].replace("798","799"),hk[3].replace("DBS_Careers","other")].map(
+    ...[...hk,hk[5]+"9",hk[6]+"&ref=1",hk[7].replace("flowtraders","other"),hk[0].replace("798","799"),hk[3].replace("DBS_Careers","other")].map(
       url=>({title:"Credit Analyst",city:"Hong Kong",url})),
   ];
   await p.route("**/employer-jobs.json", r=>r.fulfill({json:{checked:time,jobs}}));

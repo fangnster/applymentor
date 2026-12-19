@@ -117,6 +117,10 @@ def render(rows, now):
                 value("open", "seeker"), value("open", "recruit"), value("search"),
                 value("result"), value("save"), value("d7")]
 
+    spent = sum(int(r["n"]) for r in rows if r["day"] == days[0] and r["mode"] == "live"
+                and r["metric"] != "_budget")
+    pressure = ("已达上限" if spent >= 20000 else "暂停后续统计" if spent >= 17000 else
+                "优先保留打开、搜索和保存" if spent >= 14000 else "正常")
     cards = [("今日浏览器", n("browser", dates=days[:1])), ("近 7 天浏览器人次", n("browser")),
              ("主动搜索", n("search")), ("有结果的搜索", n("result")), ("收藏或加入名单", n("save"))]
     recruitment = table("日期 主动搜索的浏览器 加入候选名单的浏览器", [
@@ -138,6 +142,7 @@ def render(rows, now):
 <h1>千里策 · 流量看板</h1>
 <p>正式统计　{days[6]} 至 {days[0]}（含今天）　·　仅含主动同意的访问</p>
 <section>{''.join(f'<article>{label}<b>{v:,}</b></article>' for label, v in cards)}</section>{empty}
+<p>今日正式计数预算 {spent:,} / 20,000（{spent/20000:.1%}） · {pressure}。达到 70% 或 85% 后客户端分级减少统计，数据可能不完整。此预算不代表平台账户总额度。</p>
 <h2>猎头试用 · 每日去重</h2>{recruitment}
 <p>同一浏览器在同一站点每天每项只计一次，中英文合并。只看主动搜索和成功加入名单，两项独立计数，不能据此认定是同一批人。上线前未记录这两项。</p>
 <h2>两个工作台</h2>{breakdown("live")}

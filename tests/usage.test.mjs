@@ -17,12 +17,15 @@ function setup() {
         return {
           bind(...xs) {
             return {
-              run() {
+              all() {
                 const statement = db.prepare(sql);
-                const result = statement.run(
+                const results = statement.all(
                   Object.fromEntries(xs.map((v, i) => ["?" + (i + 1), v])),
                 );
-                return { meta: { changes: result.changes } };
+                return {
+                  results,
+                  meta: { changes: db.prepare("SELECT changes() n").get().n },
+                };
               },
             };
           },
@@ -219,4 +222,43 @@ test("quota seeds from legacy counters and remains shared across sites and metri
     db.prepare("SELECT sum(n) n FROM traffic WHERE metric!='_budget'").get().n,
     20000,
   );
+});
+
+test("bounded batches combine writes and validate every row before spending budget", async () => {
+  const { db, call } = setup();
+  const a = ["live", "seeker", "search"];
+  for (const batch of [
+    [a, null],
+    [a, ["qa", "seeker", "open"]],
+    [a, ["live", "home", "result"]],
+    Array(13).fill(a),
+    [a, ["live", "seeker", "note_read", "private"]],
+  ]) {
+    assert.equal((await call(batch)).status, 400);
+  }
+  assert.equal(db.prepare("SELECT count(*) n FROM traffic").get().n, 0);
+  assert.equal(
+    (await call([a, a, ["live", "recruit", "save", "daily"]])).status,
+    204,
+  );
+  assert.equal(
+    db.prepare("SELECT n FROM traffic WHERE metric='search'").get().n,
+    2,
+  );
+  assert.equal(
+    db.prepare("SELECT n FROM traffic WHERE metric='_budget'").get().n,
+    4,
+  );
+  assert.equal(db.prepare("SELECT changes() n").get().n, 4);
+  db.exec("UPDATE traffic SET n=13998 WHERE metric='_budget'");
+  const hint = async (site) =>
+    (await call(a, site)).headers.get("X-Usage-Pressure");
+  assert.equal(await hint(backup), null);
+  assert.equal(await hint(backup), "busy");
+  db.exec("UPDATE traffic SET n=16997 WHERE metric='_budget' AND site='main'");
+  assert.equal(await hint(main), "high");
+  db.exec("UPDATE traffic SET n=19997 WHERE metric='_budget' AND site='main'");
+  assert.equal((await call([a, a])).status, 429);
+  assert.equal((await call(a)).status, 204);
+  assert.equal((await call(a)).status, 429);
 });

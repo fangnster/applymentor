@@ -21,7 +21,17 @@ SELECT * FROM daily ORDER BY day DESC, site LIMIT 28;
 
 The main site remains static. For the backup Pages project create an isolated D1 database, apply schema.sql once, copy wrangler.example.toml to the ignored wrangler.toml and set the binding ID locally. Use only a verified public build in dist. From this directory, copy routes.json to ../dist/_routes.json and run `wrangler pages deploy ../dist --project-name applymentor-web --branch main`. Deploy from this directory on future updates so the function and binding remain attached. Verify the production route and both sites in QA mode. Do not upload Wrangler config, snapshots or desktop builds.
 
-The usage route `/v1/usage` only accepts increments. Three exact paths, `/v1/summary`, `/v1/report` and `/v1/withdraw`, use the FEEDBACK service binding to reach the separately deployed feedback Worker. Keep that binding when updating an existing production configuration. The relay does not use the usage database. Without the binding it returns 503. Set DISABLE_USAGE=1 on the production function to stop accepting counts. The shared free quotas also cover other projects. A ceiling of 20,000 counter increments per day plus 1,500 for QA limits database writes, not total requests. Failures drop counts without retries or queues. Keep the account on free plans.
+The usage route `/v1/usage` only accepts increments. Three exact paths, `/v1/summary`, `/v1/report` and `/v1/withdraw`, use the FEEDBACK service binding to reach the separately deployed feedback Worker. Keep that binding when updating an existing production configuration. The relay does not use the usage database. Without the binding it returns 503. Set DISABLE_USAGE=1 on the production function to stop accepting counts. The shared free quotas also cover other projects. A ceiling of 20,000 counter increments per day plus 1,500 for QA limits database writes, not total requests. Failures drop counts without retries or persistent queues. Keep the account on free plans.
+
+### Quota protection · 免费额度保护
+
+Deploy the usage function before serving new browser assets. It accepts legacy single increments and up to 12 fixed events in one request. The client holds events in memory for up to 900 ms under normal conditions, flushes on hide and discards unsent events on opt-out. Coalescing saves requests and repeated writes. Each increment still spends its full allowance.
+
+The private dashboard shows today's live counter allowance across both sites, separate from account-wide Cloudflare usage. At 70% the response asks the current tab to prioritize opens, searches and saves. At 85% or HTTP 429 the browser pauses counting until Beijing midnight. Network errors and other failures pause counting for 15 minutes. Only the pause deadline is saved. New visitors may still make an initial request. Counts during overload are incomplete.
+
+两站按北京时间共用每日统计预算。达到 70% 后当前页优先统计打开、搜索和保存。达到 85% 或收到限流后，该浏览器在本站暂停计数到次日零点。断网或服务错误时暂停 15 分钟。不补发。私人看板显示本项目预算，平台账户总额度需在 Cloudflare 查看。静态页面、职位目录和本机保存不经统计接口，第三方搜索仍受各自额度限制。
+
+Keep routes.json limited to the four optional paths. Never proxy workspaces, assets, employer listings, browser searches or saved records through a metered function. When the provider itself rejects requests, feedback and withdrawals can also be unavailable. Retain receipts and try again later.
 
 ### Recruiter trials · 猎头试用
 

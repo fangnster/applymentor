@@ -309,3 +309,37 @@ test("Pages returns a closed response for missing bindings, redirects and transp
     assert.equal((await onRequest({ request, env })).status, 503);
   }
 });
+
+test("upgrade seeds existing weeks, retries do not consume slots and withdrawal frees capacity", async () => {
+  const { sql, call, env } = setup();
+  const schema = readFileSync(
+    new URL("../feedback/schema.sql", import.meta.url),
+    "utf8",
+  );
+  sql.exec("DROP TRIGGER report_add; DROP TABLE report_totals;");
+  const w = weekOf(Date.now());
+  sql
+    .prepare(
+      "WITH RECURSIVE numbers(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM numbers WHERE n<1499) INSERT INTO reports SELECT n,?, 'data','clear','checks-v1' FROM numbers",
+    )
+    .run(w);
+  sql.exec(schema);
+  sql.exec(schema);
+  const used = () =>
+    sql.prepare("SELECT n FROM report_totals WHERE week=?").get(w)?.n;
+  assert.equal(used(), 1499);
+  for (let i = 0; i < 2; i++)
+    assert.equal((await call("report", report(61))).status, 200);
+  assert.equal(used(), 1500);
+  assert.equal((await call("report", report(62))).status, 409);
+  env.PAUSED = "1";
+  assert.equal(
+    (await call("withdraw", { receipt: report(61).receipt })).status,
+    200,
+  );
+  assert.equal(used(), 1499);
+  env.PAUSED = "0";
+  assert.equal((await call("report", report(62))).status, 200);
+  await refresh(env.DB, Date.now() + 14 * 604800000);
+  assert.equal(used(), undefined);
+});

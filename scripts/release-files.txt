@@ -108,6 +108,7 @@ public/tours/zh-7.png
 public/tours/zh.html
 public/tours/zh.mp4
 requirements.txt
+scripts/directory.mjs
 scripts/guides.jsx
 scripts/job-pages.mjs
 scripts/jobs.py
@@ -180,6 +181,7 @@ src/detail.tsx
 src/discover.css
 src/domain.ts
 src/domesticJobs.ts
+src/employerIndex.ts
 src/extraJobs.ts
 src/fit.worker.ts
 src/funding.json

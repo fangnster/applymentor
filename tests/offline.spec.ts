@@ -283,7 +283,8 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
   }
 });
 
-test("a broken first entry script recovers on the original site when the other CDN wins", async ({
+for (const stalled of [true,false])
+test("a broken entry script recovers on the original site with " + (stalled?"stalled":"healthy")+" pack downloads", async ({
   browser,
 }) => {
   test.setTimeout(35000);
@@ -320,7 +321,10 @@ test("a broken first entry script recovers on the original site when the other C
       return res.end(readFileSync("dist/index.html"));
     }
     // A stalled origin must not delay the other download.
-    if (path.endsWith(".bin")) return;
+    if (path.endsWith(".bin")) {
+      if (!stalled) res.end(readFileSync("dist/" + path));
+      return;
+    }
     res.writeHead(503).end();
   });
   origin.listen(0, "127.0.0.1");
@@ -334,7 +338,8 @@ test("a broken first entry script recovers on the original site when the other C
     await p.goto(address, { waitUntil: "commit" });
     await expect(p.getByLabel("职位关键词")).toBeVisible({ timeout: 12000 });
     await expect(p).toHaveURL(address);
-    expect(requests).toHaveLength(2);
+    if (!stalled) await p.waitForTimeout(900);
+    expect(requests).toHaveLength(stalled ? 2 : 0);
     expect(
       requests.every((url) => /^\/assets\/offline-[a-f0-9]+\.bin$/.test(url)),
     ).toBeTruthy();

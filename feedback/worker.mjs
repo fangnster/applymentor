@@ -117,6 +117,7 @@ async function handle(req, env) {
         ...headers,
         "Access-Control-Allow-Methods": "GET, POST",
         "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "600",
       },
     });
   const db = env.DB,
@@ -180,7 +181,7 @@ async function handle(req, env) {
     const [, stored] = await db.batch([
       db
         .prepare(
-          "INSERT OR IGNORE INTO reports SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM revoked WHERE digest=?) AND (SELECT count(*) FROM (SELECT 1 FROM reports WHERE week=? LIMIT 1500))<1500",
+          "INSERT OR IGNORE INTO reports SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM revoked WHERE digest=?) AND coalesce((SELECT n FROM report_totals WHERE week=?),0)<1500",
         )
         .bind(id, w, body.scenario, body.outcome, body.consent, id, w),
       db

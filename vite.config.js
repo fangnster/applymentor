@@ -1,3 +1,4 @@
+import { splitDirectory } from "./scripts/directory.mjs";
 import { publicPages } from "./scripts/guides.jsx";
 
 import { readFileSync } from "node:fs";
@@ -71,11 +72,14 @@ function workspacePreloads(bundle) {
 // Only the official Pages build opts in. Keep local and single-file builds
 // independent of any directory that happens to exist on the builder's machine.
 const publicJobs = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
-  ? JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8"))
+  ? splitDirectory(JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8")))
   : null;
 
 export default {
-  define: { __PUBLIC_EMPLOYER_JOBS__: JSON.stringify(publicJobs) },
+  define: {
+    __PUBLIC_EMPLOYER_JOBS__: JSON.stringify(publicJobs?.quick ?? null),
+    __PUBLIC_EXTRA_JOBS__: JSON.stringify(publicJobs?.rest ?? []),
+  },
   build: {
     rollupOptions: {
       output: {

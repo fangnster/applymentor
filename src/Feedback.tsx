@@ -106,7 +106,31 @@ const key = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
     n.toString(16).padStart(2, "0"),
   ).join("");
-async function request(base, path, body = null) {
+// Reuse concurrent reads, and cache only empty published weeks. A group
+// suppressed after withdrawal must never be redisplayed from a client cache.
+let summary: {base:string; week:number; until:number; data:Promise<any>} | undefined;
+function request(base, path, body = null) {
+  if (path !== "summary") {
+    summary = undefined;
+    return transfer(base,path,body);
+  }
+  const week = Math.floor((Date.now()+259200000)/604800000);
+  if (summary && summary.base === base && summary.week === week && summary.until > Date.now())
+    return summary.data;
+  const data = transfer(base,path);
+  summary = {base,week,until:Date.now()+5000,data};
+  data.then(result => {
+    if (summary?.data !== data) return;
+    if (result?.week === week && result.policy === "checks-v1" &&
+        Array.isArray(result.groups) && !result.groups.length)
+      summary.until = Date.now()+60000;
+    else summary = undefined;
+  }, () => {
+    if (summary?.data === data) summary = undefined;
+  });
+  return data;
+}
+async function transfer(base, path, body = null) {
   const r = await fetch(base + "/v1/" + path, {
     method: body ? "POST" : "GET",
     ...(body
@@ -119,7 +143,7 @@ async function request(base, path, body = null) {
     referrerPolicy: "no-referrer",
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(path === "summary" ? 4000 : 12000),
   });
   if (!r.ok) throw Error(String(r.status));
   return r.json();

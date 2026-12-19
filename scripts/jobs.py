@@ -62,6 +62,10 @@ def tencent():
 # Published listings only. Match the URL supplied by the employer, including
 # the requisition ID. Never manufacture an application link for a new tenant.
 GREENHOUSE = {
+    'flowtraders': 'https://job-boards.greenhouse.io/flowtraders/jobs/{id}',
+    'point72': 'https://boards.greenhouse.io/point72/jobs/{id}?gh_jid={id}',
+    'worldquant': 'https://job-boards.greenhouse.io/worldquant/jobs/{id}',
+    'mongodb': 'https://www.mongodb.com/careers/job/?gh_jid={id}',
     'flexport': 'https://job-boards.greenhouse.io/flexport/jobs/{id}',
     'okx': 'https://job-boards.greenhouse.io/okx/jobs/{id}',
     'schonfeld': 'https://job-boards.greenhouse.io/schonfeld/jobs/{id}',

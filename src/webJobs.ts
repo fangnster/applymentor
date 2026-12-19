@@ -144,6 +144,8 @@ export const hosts: Record<string,string> = {
   "spgi.wd5.myworkdayjobs.com": "S&P Global",
   "kone.wd3.myworkdayjobs.com": "KONE",
   "springernature.wd3.myworkdayjobs.com": "Springer Nature",
+  "boards.greenhouse.io": "Point72",
+  "www.mongodb.com": "MongoDB",
   "job-boards.greenhouse.io": "Greenhouse",
   "job-boards.eu.greenhouse.io": "IMC",
   "www.janestreet.com": "Jane Street",
@@ -165,6 +167,7 @@ const employerPaths: Record<string, RegExp> = {
   "manulife.wd3.myworkdayjobs.com": /^\/en-US\/MFCJH_Jobs\/job\/[\w.,%&()/+-]+$/,
 };
 const greenhouseEmployers: Record<string, string> = {
+  flowtraders: "Flow Traders", worldquant: "WorldQuant",
   flexport: "Flexport", okx: "OKX", schonfeld: "Schonfeld", virtu: "Virtu Financial", thetradedesk: "The Trade Desk",
 };
 export function employerName(url: string) {
@@ -182,8 +185,14 @@ export function employerName(url: string) {
   if (u.hash) return "";
   if (employerPaths[u.hostname])
     return !u.search && employerPaths[u.hostname].test(u.pathname) ? hosts[u.hostname] : "";
+  if (u.hostname === "boards.greenhouse.io") {
+    const id = u.pathname.match(/^\/point72\/jobs\/([0-9]{4,12})$/)?.[1];
+    return id && u.search === "?gh_jid=" + id ? hosts[u.hostname] : "";
+  }
+  if (u.hostname === "www.mongodb.com")
+    return u.pathname === "/careers/job/" && /^\?gh_jid=[0-9]{4,12}$/.test(u.search) ? hosts[u.hostname] : "";
   if (u.hostname === "job-boards.greenhouse.io") {
-    const tenant = u.pathname.match(/^\/(flexport|okx|schonfeld|virtu|thetradedesk)\/jobs\/[0-9]+$/)?.[1];
+    const tenant = u.pathname.match(/^\/(flexport|okx|schonfeld|virtu|thetradedesk|flowtraders|worldquant)\/jobs\/[0-9]+$/)?.[1];
     return !u.search && tenant ? greenhouseEmployers[tenant] : "";
   }
   if (u.hostname === "job-boards.eu.greenhouse.io")

@@ -471,6 +471,9 @@ for (const site of [
         expect(calls).toEqual([]);
         await f.getByText("Load all topic summaries and match here").click();
         await expect(f.getByText(/No publishable group/)).toBeVisible();
+        await f.getByText("Load all topic summaries and match here").click();
+        await expect(f.getByText(/No publishable group/)).toBeVisible();
+        expect(calls).toHaveLength(1);
         await f.getByText("Prepare withdrawal code locally").click();
         const receipt = await f
           .getByLabel(/Private withdrawal code/)
@@ -615,3 +618,27 @@ test("external accounts, private notes, optional result and public template stay
   expect(network).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+for (const status of [429,503,0]) {
+  test("feedback summary failure leaves local practice usable "+status,async ({page:p})=>{
+    let calls=0;
+    await p.route(host + "/v1/summary", async r=>{
+      calls++;
+      if(status) return r.fulfill({status,headers:{"Access-Control-Allow-Origin":"*"}});
+      await new Promise(resolve=>setTimeout(resolve,4300));
+      return r.abort().catch(()=>{});
+    });
+    await p.goto("/?lang=zh&case=developer#/demo/job/demo0");
+    const box=p.locator(".job-check");
+    await box.locator("summary").first().click();
+    await box.getByLabel("选择核实问题").selectOption("remote");
+    const f=box.locator(".feedback");
+    await f.locator("summary").first().click();
+    await f.getByText(/读取全部话题/).click();
+    await expect(f.getByText(/本机建议仍可用/)).toBeVisible({timeout:6500});
+    await f.getByLabel(/问过之后/).selectOption("clear");
+    await f.getByText("把建议加入任务").first().click();
+    await expect(f.getByText("已保存",{exact:true}).first()).toBeVisible();
+    expect(calls).toBe(1);
+  });
+}

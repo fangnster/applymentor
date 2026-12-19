@@ -124,3 +124,18 @@ test("literal phrases stay intact and explicit non-remote titles do not match re
   );
   assert.equal(find("remote", "", "smart", { location: "Non-remote" }), null);
 });
+
+
+import { splitDirectory } from "../scripts/directory.mjs";
+test("bounded initial job list preserves all vacancies, rare employers and dates", () => {
+  const checked = "2026-10-01", older = "2026-09-30";
+  const jobs = Array.from({length:150},(_,i)=>({
+    title:i<75?"Credit Analyst":"数据分析师",city:i<75?"Hong Kong":"上海",
+    source:i===72?"small":"large",url:String(i),checked:i===72?older:checked,
+  }));
+  const {quick,rest}=splitDirectory({checked,jobs});
+  assert.equal(quick.jobs.length,64);
+  assert.equal(quick.jobs.find(j=>j.url==="72").checked,older);
+  assert.equal(new Set([...quick.jobs,...rest].map(j=>j.url)).size,150);
+  assert.equal(quick.jobs.length + rest.length,150);
+});

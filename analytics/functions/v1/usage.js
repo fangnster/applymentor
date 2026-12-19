@@ -23,12 +23,18 @@ export async function onRequest({ request: r, env }) {
   const url = new URL(r.url);
   const origin = r.headers.get("Origin");
   const site = origins.get(origin);
-  const reply = (status) =>
+  const reply = (status, pressure = "") =>
     new Response(null, {
       status,
       headers: {
         "Cache-Control": "no-store",
         Vary: "Origin",
+        ...(pressure
+          ? {
+              "X-Usage-Pressure": pressure,
+              "Access-Control-Expose-Headers": "X-Usage-Pressure",
+            }
+          : {}),
         ...(site ? { "Access-Control-Allow-Origin": origin } : {}),
       },
     });
@@ -46,7 +52,7 @@ export async function onRequest({ request: r, env }) {
   if (
     !Number.isInteger(size) ||
     size < 1 ||
-    size > 120 ||
+    size > 768 ||
     !/^text\/plain(?:;\s*charset=utf-8)?$/i.test(
       r.headers.get("content-type") || "",
     )
@@ -54,58 +60,23 @@ export async function onRequest({ request: r, env }) {
     return reply(400);
   let row;
   try {
-    row = JSON.parse(await r.text());
+    const body = await r.text();
+    if (new TextEncoder().encode(body).length !== size) return reply(400);
+    row = JSON.parse(body);
   } catch {
     return reply(400);
   }
-  if (!Array.isArray(row) || ![3, 4, 5].includes(row.length)) return reply(400);
-  const [mode, area, metric, source, kind] = row;
-  const card = ["note_read", "note_copy", "note_source", "note_plan"].includes(
-    metric,
-  );
-  const forum = ["forum_question", "forum_feedback", "forum_draft"].includes(
-    metric,
-  );
-  if (
-    !["live", "qa"].includes(mode) ||
-    !["home", "seeker", "recruit"].includes(area) ||
-    !(
-      ["open", "star", "support"].includes(metric) ||
-      (area !== "home" && (actions.includes(metric) || forum || card))
-    )
-  )
-    return reply(400);
-  const entries = [[area, metric]];
-  if (card) {
-    if (
-      row.length !== 4 ||
-      !Number.isInteger(source) ||
-      source < 1 ||
-      source > 100
-    )
-      return reply(400);
-    entries[0][1] = metric + "_" + source;
-  } else if (forum) {
-    if (row.length !== 3) return reply(400);
-  } else if (row.length === 4) {
-    if (
-      area !== "recruit" ||
-      !["search", "save"].includes(metric) ||
-      source !== "daily"
-    )
-      return reply(400);
-    entries.push([area, metric + "_browser"]);
+  // One bad event rejects the entire batch. Older clients send a single tuple.
+  const rows = Array.isArray(row?.[0]) && Array.isArray(row) ? row : [row];
+  if (!rows.length || rows.length > 12) return reply(400);
+  const mode = rows[0]?.[0];
+  const entries = [];
+  for (const event of rows) {
+    const validated = increments(event);
+    if (!validated || event[0] !== mode) return reply(400);
+    entries.push(...validated);
   }
-  if (row.length === 5) {
-    if (
-      metric !== "open" ||
-      !sources.includes(source) ||
-      !["first", "d7", "again"].includes(kind)
-    )
-      return reply(400);
-    entries.push(["site", "browser"], ["site", "src_" + source]);
-    if (kind !== "again") entries.push(["site", kind]);
-  }
+  const ceiling = mode === "qa" ? 1500 : 20000;
   const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   try {
     // Update the counters and their daily budget atomically. Two primary-key
@@ -125,24 +96,78 @@ export async function onRequest({ request: r, env }) {
       INSERT INTO traffic(day,mode,site,area,metric,n)
       SELECT ?1,?2,?3,json_extract(value,'$[0]'),json_extract(value,'$[1]'),
              CASE WHEN json_extract(value,'$[1]')='_budget'
-                  THEN (SELECT used FROM budgets WHERE host=?3)+?6 ELSE 1 END
+                  THEN (SELECT used FROM budgets WHERE host=?3)+?6 ELSE count(*) END
       FROM json_each(?4)
       WHERE (SELECT sum(used) FROM budgets) <= ?5
+      GROUP BY value
       ON CONFLICT(day,mode,site,area,metric) DO UPDATE SET
-        n=CASE WHEN excluded.metric='_budget' THEN excluded.n ELSE traffic.n+1 END
+        n=CASE WHEN excluded.metric='_budget' THEN excluded.n ELSE traffic.n+excluded.n END
+      RETURNING CASE WHEN metric='_budget' THEN
+        (SELECT sum(used) FROM budgets)+?6 ELSE 0 END AS consumed
     `,
     )
-      .bind(
-        day,
-        mode,
-        site,
-        JSON.stringify(entries),
-        (mode === "qa" ? 1500 : 20000) - units,
-        units,
-      )
-      .run();
-    return reply(result.meta.changes ? 204 : 429);
+      .bind(day, mode, site, JSON.stringify(entries), ceiling - units, units)
+      .all();
+    if (!result.meta.changes) return reply(429);
+    // Send only a coarse backoff hint, never counts or a read API.
+    const used = result.results.find((r) => r.consumed)?.consumed || 0;
+    return reply(
+      204,
+      used >= ceiling * 0.85 ? "high" : used >= ceiling * 0.7 ? "busy" : "",
+    );
   } catch {
     return reply(503);
   }
+}
+
+function increments(row) {
+  if (!Array.isArray(row) || ![3, 4, 5].includes(row.length)) return null;
+  const [mode, area, metric, source, kind] = row;
+  const card = ["note_read", "note_copy", "note_source", "note_plan"].includes(
+    metric,
+  );
+  const forum = ["forum_question", "forum_feedback", "forum_draft"].includes(
+    metric,
+  );
+  if (
+    !["live", "qa"].includes(mode) ||
+    !["home", "seeker", "recruit"].includes(area) ||
+    !(
+      ["open", "star", "support"].includes(metric) ||
+      (area !== "home" && (actions.includes(metric) || forum || card))
+    )
+  )
+    return null;
+  const entries = [[area, metric]];
+  if (card) {
+    if (
+      row.length !== 4 ||
+      !Number.isInteger(source) ||
+      source < 1 ||
+      source > 100
+    )
+      return null;
+    entries[0][1] = metric + "_" + source;
+  } else if (forum) {
+    if (row.length !== 3) return null;
+  } else if (row.length === 4) {
+    if (
+      area !== "recruit" ||
+      !["search", "save"].includes(metric) ||
+      source !== "daily"
+    )
+      return null;
+    entries.push([area, metric + "_browser"]);
+  }
+  if (row.length === 5) {
+    if (
+      metric !== "open" ||
+      !sources.includes(source) ||
+      !["first", "d7", "again"].includes(kind)
+    )
+      return null;
+    entries.push(["site", "browser"], ["site", "src_" + source]);
+    if (kind !== "again") entries.push(["site", kind]);
+  }
+  return entries;
 }

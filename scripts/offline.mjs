@@ -1,4 +1,5 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
+import { splitDirectory } from "./directory.mjs";
 import { sharePage } from "./share-jobs.mjs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -63,20 +64,17 @@ const core = paths.filter(
 // and the names of chunks that reference each other. Keep those substitutions
 // with that release's worker so yesterday's mirror can still supply the shell.
 // Only replace exact matches. A different minifier simply gets a new pack.
-const directory =
+const directories =
   process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
-    ? JSON.stringify(JSON.parse(bytes("employer-jobs.json"))).replace(
-        /([,{])"(\w+)":/g,
-        "$1$2:",
-      )
-    : "";
+    ? splitDirectory(JSON.parse(bytes("employer-jobs.json")))
+    : {};
 // A CSS and JS file can share a base name. Their hash order is not stable.
 core.sort((a, b) => Number(a.endsWith(".js")) - Number(b.endsWith(".js")));
 const packs = [false, true].map((pdf) => {
   const entries = core.filter(
     (path) => path.startsWith("assets/pdfText-") === pdf,
   );
-  let feed;
+  const feeds = {};
   const tokens = entries
     .filter((path) => path.endsWith(".js"))
     .map((path) => path.slice(7));
@@ -90,13 +88,20 @@ const packs = [false, true].map((pdf) => {
     let text = raw.toString();
     if (text.includes("\0") || !Buffer.from(text).equals(raw))
       throw Error("Invalid shell text");
-    if (
-      directory &&
-      path.startsWith("assets/WebSeeker-") &&
-      text.includes(directory)
-    ) {
-      feed = gzipSync(directory).toString("base64");
-      text = text.replaceAll(directory, "\0feed\0");
+    const key = path.startsWith("assets/WebSeeker-")
+      ? "quick"
+      : path.startsWith("assets/employerIndex-")
+        ? "rest"
+        : "";
+    if (key && directories[key]?.length !== 0 && directories[key]) {
+      const part = JSON.stringify(directories[key]).replace(
+        /([,{])"(\w+)":/g,
+        "$1$2:",
+      );
+      if (text.includes(part)) {
+        feeds[key] = gzipSync(part).toString("base64");
+        text = text.replaceAll(part, "\0" + key + "\0");
+      }
     }
     tokens.forEach((name, i) => {
       text = text.replaceAll(name, "\0" + i + "\0");
@@ -114,7 +119,7 @@ const packs = [false, true].map((pdf) => {
     name,
     hash,
     entries,
-    feed,
+    feeds,
     tokens: pdf ? [] : tokens,
     sizes: chunks.map((chunk) => chunk.length),
   };
@@ -160,26 +165,38 @@ function worker(files, packs, version) {
   // Race only version-pinned public files, never a navigation, API or user URL.
   // Read the whole response before accepting a winner, including SRI checks.
   async function fastest(path, hash) {
-    const origins = peer ? [scope, peer] : [scope];
     const cancel = new AbortController();
-    const timer = setTimeout(() => cancel.abort(), 75000);
+    const deadline = setTimeout(() => cancel.abort(), 75000);
+    let grace;
+    async function read(base) {
+      const response = await fetch(new URL(path, base), {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        redirect: "error",
+        integrity: "sha256-" + hash,
+        signal: cancel.signal,
+      });
+      if (response.status !== 200) throw Error("Incomplete public resource");
+      return response.arrayBuffer();
+    }
     try {
-      return await Promise.any(
-        origins.map(async (base) => {
-          const response = await fetch(new URL(path, base), {
-            credentials: "omit",
-            referrerPolicy: "no-referrer",
-            redirect: "error",
-            integrity: "sha256-" + hash,
-            signal: cancel.signal,
-          });
-          if (response.status !== 200)
-            throw Error("Incomplete public resource");
-          return response.arrayBuffer();
-        }),
-      );
+      const local = read(scope);
+      if (!peer) return await local;
+      // Give a healthy origin a head start. On error start the peer immediately.
+      // A stalled body or integrity check must not block the fallback.
+      const delay = new Promise((resolve) => {
+        grace = setTimeout(resolve, scope === primary ? 400 : 800);
+      });
+      try {
+        const ready = await Promise.race([local, delay]);
+        if (ready) return ready;
+      } catch {
+        return await read(peer);
+      }
+      return await Promise.any([local, read(peer)]);
     } finally {
-      clearTimeout(timer);
+      clearTimeout(grace);
+      clearTimeout(deadline);
       cancel.abort();
     }
   }
@@ -192,11 +209,12 @@ function worker(files, packs, version) {
     if (typeof DecompressionStream === "undefined") return null;
     const compressed = await fastest(pack.name, pack.hash);
     const data = await inflate(compressed).arrayBuffer();
-    const feed = pack.feed
-      ? await inflate(
-          Uint8Array.from(atob(pack.feed), (c) => c.charCodeAt(0)),
-        ).text()
-      : "";
+    const feeds = {};
+    for (const [key, value] of Object.entries(pack.feeds)) {
+      feeds[key] = await inflate(
+        Uint8Array.from(atob(value), (c) => c.charCodeAt(0)),
+      ).text();
+    }
     let offset = 0;
     const entries = new Map();
     for (const [i, path] of pack.entries.entries()) {
@@ -208,8 +226,9 @@ function worker(files, packs, version) {
       ) {
         const template = new TextDecoder().decode(part);
         part = new TextEncoder().encode(
-          template.replace(/\0(feed|\d+)\0/g, (_, key) =>
-            key === "feed" ? feed : pack.tokens[Number(key)],
+          template.replace(
+            /\0(quick|rest|\d+)\0/g,
+            (_, key) => feeds[key] ?? pack.tokens[Number(key)],
           ),
         ).buffer;
       }

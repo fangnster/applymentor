@@ -42,7 +42,7 @@ let cleanRows: OfficialRole[] | undefined;
 
 // Only public, allowlisted detail URLs can be promoted to an employer match.
 // A board-only search, pasted post or restored record must not trigger a lookup.
-export function officialRolesVersion() {return latest?.checked;}
+export function officialRolesVersion() {return latest && latest.checked + ":" + latest.jobs.length;}
 export function officialRoles() {
   const stamp = Date.parse(latest?.checked ?? "");
   if (!Number.isFinite(stamp) || stamp > Date.now()+300000 || stamp < Date.now()-7*day ||
@@ -66,7 +66,25 @@ async function readDirectory(signal: AbortSignal) {
   // A tab left open across daily builds still requests the current file.
   const snapshot = latest;
   const age = snapshot ? Date.now() - Date.parse(snapshot.checked) : Infinity;
-  if (snapshot?.jobs?.length && age >= -300000 && age < day && bundled) return snapshot;
+  // The lazy chunk is identical for all queries and installed offline.
+  // Even an older build keeps its full catalogue if today's fetch fails.
+  let fallback = snapshot;
+  if (bundled && snapshot === bundled && age >= -300000 && age <= 7 * day) {
+    try {
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(2500)]);
+      const extra = await Promise.race([
+        import("./employerIndex"),
+        new Promise<null>((resolve) => {
+          if (deadline.aborted) resolve(null);
+          else deadline.addEventListener("abort", () => resolve(null), { once: true });
+        }),
+      ]);
+      if (extra) fallback = { checked: bundled.checked, jobs: bundled.jobs.concat(extra.default) };
+    } catch { /* A tab may be one release behind. Try the public JSON below. */ }
+    signal.throwIfAborted();
+  }
+  if (bundled && fallback !== bundled && fallback?.jobs?.length && age >= -300000 && age < day)
+    return fallback;
   const file=location.protocol==="file:" ?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
   try {
   const r = await fetch(file, {
@@ -83,7 +101,7 @@ async function readDirectory(signal: AbortSignal) {
   } catch (error) {
     // A mirror or a long-lived tab may lose access to the primary site.
     // Never reset the original per-vacancy timestamps or ignore cancellation.
-    if (!signal.aborted && bundled && snapshot && age >= -300000 && age <= 7*day) return snapshot;
+    if (!signal.aborted && bundled && fallback && age >= -300000 && age <= 7*day) return fallback;
     throw error;
   }
 }
@@ -264,6 +282,10 @@ export async function discover(
     }
   }
   if (site === employer) {
+    if (bundled && !signal.aborted) {
+      const initial = matchDirectory(term,city);
+      if (initial.hits.length) progress(initial,[employer]);
+    }
     try {
       return await directory(term, city, signal);
     } catch {
@@ -333,9 +355,8 @@ export async function discover(
   // A slow index cannot delay local cards. Give it a head start, then try
   // one backup at a time. Never repeat this on automatic refresh.
   const timer = allowBackup ? setTimeout(startBackup, 1250) : undefined;
-  // An already open tab can still have a usable but older daily directory.
-  // Show those dated results immediately while refreshing the feed.
-  if (bundled && latest && Date.now() - Date.parse(latest.checked) >= day) {
+  // Show initial matches while loading the rest or refreshing an older feed.
+  if (bundled && latest) {
     local = matchDirectory(term, city);
     if (local.hits.length) show();
   }

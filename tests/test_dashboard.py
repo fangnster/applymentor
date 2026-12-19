@@ -29,3 +29,12 @@ def test_private_community_rankings():
     assert all(f"#{i} " not in doc.text for i in [2, 4, 5, 999])
     assert "88" in doc.select_one("details").text
     assert not doc.select("script,iframe,img")
+
+
+def test_warning_counts_live_increments_only():
+    def counter(n, mode="live", metric="open"):
+        return dict(day="2026-12-10", metric=metric, n=n, area="home", mode=mode, site="main")
+    for n, label in [(14000, "优先保留"), (17000, "暂停后续统计"), (20000, "已达上限")]:
+        doc = dashboard.render([counter(n), counter(700, "qa"), counter(n, metric="_budget")],
+                               datetime(2026, 12, 10))
+        assert f"{n:,} / 20,000" in doc and label in doc

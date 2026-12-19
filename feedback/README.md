@@ -16,6 +16,17 @@ npx wrangler d1 execute DB --remote --config wrangler.live.json --file schema.sq
 npx wrangler deploy --config wrangler.live.json
 ```
 
+For upgrades, reapply the idempotent schema.sql to the **feedback** database before switching Worker versions. It seeds report_totals from existing rows and maintains each week on insertion, withdrawal or expiry. Existing clients and the prior Worker can keep using reports. Verify the following query returns no rows. The usage database needs no migration.
+
+```sql
+SELECT week,count(*) AS actual FROM reports GROUP BY week
+EXCEPT SELECT week,n FROM report_totals;
+```
+
+The client shares concurrent summary reads. It caches empty weeks in memory for at most one minute and never reuses a populated summary from that cache. Submissions and withdrawals invalidate it. Keep withdrawal available even when pausing submissions. If the platform itself rejects requests, preserve the code and retry after service returns.
+
+升级前请先在反馈库重新执行 schema.sql，确认周计数与明细一致，再切换 Worker。统计库无需迁移。若平台整体拒绝请求，撤回也可能暂时不可用，请保存撤回码，恢复后再试。
+
 For isolated testing, use the included placeholder config with local storage.
 
 ```sh
@@ -25,7 +36,7 @@ npx wrangler dev --local --test-scheduled
 
 ## Review recruiter demo feedback privately
 
-Deploy the Worker before publishing the demo pages. No D1 schema changes are needed. Keep this voluntary survey separate from job reports. Use only grouped results for internal improvements. A response is neither a unique visitor nor proof of a real placement. Never submit verification data to production.
+Deploy the Worker before publishing the demo pages. The trial uses the same schema as the rest of feedback. Keep this voluntary survey separate from job reports. Use only grouped results for internal improvements. A response is neither a unique visitor nor proof of a real placement. Never submit verification data to production.
 
 ```sql
 SELECT week, outcome, count(*) AS responses

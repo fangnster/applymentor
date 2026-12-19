@@ -72,22 +72,87 @@ function attribution() {
   return "other";
 }
 const pending = new Set<AbortController>();
-function stop() {
-  for (const c of pending) c.abort();
+// A bounded, memory-only buffer. Never replay actions or persist a payload.
+type EventRow = (string | number)[];
+type Item = { row: EventRow; done: (ok: boolean) => void };
+const buffer: Item[] = [];
+let timer: number | undefined;
+const pauseKey = key + ".pause";
+let until = 0;
+let busyDay = -1;
+function paused() {
+  try {
+    return (
+      Math.max(until, Number(localStorage.getItem(pauseKey)) || 0) > Date.now()
+    );
+  } catch {
+    return true;
+  }
 }
-async function post(
+function pause(ms?: number) {
+  if (choice() !== "yes") return;
+  const midnight = (beijingDay() + 1) * 86400000 - 28800000;
+  until = Math.max(until, ms ? Date.now() + ms : midnight);
+  try {
+    localStorage.setItem(pauseKey, String(until));
+  } catch {
+    /* keep the in-memory pause */
+  }
+}
+function stop() {
+  clearTimeout(timer);
+  timer = undefined;
+  buffer.splice(0).forEach((item) => item.done(false));
+  for (const c of pending) c.abort();
+  until = 0;
+  busyDay = -1;
+}
+function post(
   area: Area,
   metric: Action | "open" | NoteMetric,
   extra: (string | number)[] = [],
-) {
-  if (choice() !== "yes") return false;
+): Promise<boolean> {
+  if (choice() !== "yes" || paused()) return Promise.resolve(false);
+  if (busyDay === beijingDay() && !["search", "save", "open"].includes(metric))
+    return Promise.resolve(false);
+  return new Promise((done) => {
+    buffer.push({ row: [qa ? "qa" : "live", area, metric, ...extra], done });
+    if (buffer.length >= 12 || document.hidden) flush();
+    else timer ??= window.setTimeout(flush, 900);
+  });
+}
+function flush() {
+  clearTimeout(timer);
+  timer = undefined;
+  const batch = buffer.splice(0);
+  if (!batch.length) return;
+  if (
+    choice() !== "yes" ||
+    paused() ||
+    pending.size >= 2 ||
+    (noteChoice() !== "yes" &&
+      batch.some(({ row }) => /^(note_|forum_)/.test(String(row[2]))))
+  ) {
+    batch.forEach((item) => item.done(false));
+    return;
+  }
+  void transmit(batch.map((item) => item.row)).then((ok) =>
+    batch.forEach((item) => item.done(ok)),
+  );
+}
+window.addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) flush();
+});
+
+async function transmit(rows: EventRow[]) {
   const c = new AbortController();
   pending.add(c);
   const timer = setTimeout(() => c.abort(), 5000);
   try {
     const res = await fetch("https://applymentor-web.pages.dev/v1/usage", {
       method: "POST",
-      body: JSON.stringify([qa ? "qa" : "live", area, metric, ...extra]),
+      body: JSON.stringify(rows.length === 1 ? rows[0] : rows),
       credentials: "omit",
       referrerPolicy: "no-referrer",
       redirect: "error",
@@ -95,8 +160,16 @@ async function post(
       keepalive: true,
       signal: c.signal,
     });
-    return res.status === 204;
+    if (res.status !== 204) {
+      pause(res.status === 429 ? undefined : 15 * 60000);
+      return false;
+    }
+    const hint = res.headers.get("X-Usage-Pressure");
+    if (hint === "high") pause();
+    else if (hint === "busy") busyDay = beijingDay();
+    return true;
   } catch {
+    pause(15 * 60000);
     return false;
   } finally {
     clearTimeout(timer);
@@ -200,6 +273,7 @@ export default function UsagePanel({
       setNotes(noteChoice());
       if (!allow && !extend) {
         stop();
+        localStorage.removeItem(pauseKey);
         localStorage.removeItem(dateKey);
         localStorage.removeItem(key + ".search");
         localStorage.removeItem(key + ".save");
@@ -238,8 +312,8 @@ export default function UsagePanel({
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>

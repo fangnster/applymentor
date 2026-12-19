@@ -7,8 +7,14 @@ const b = (p: Page, name: string) =>
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "wait" });
 });
-async function simulate(p: Page, base: string, site = main) {
+async function simulate(
+  p: Page,
+  base: string,
+  site = main,
+  checked = new Date().toISOString(),
+) {
   const events: string[][] = [];
+  const batches: number[] = [];
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("**/*", async (r) => {
@@ -23,7 +29,10 @@ async function simulate(p: Page, base: string, site = main) {
         req.method() !== "POST"
       )
         errors.push("unexpected headers");
-      events.push(req.postDataJSON());
+      const data = req.postDataJSON();
+      const rows = Array.isArray(data[0]) ? data : [data];
+      events.push(...rows);
+      batches.push(rows.length);
       return r.fulfill({
         status: 204,
         headers: { "Access-Control-Allow-Origin": new URL(site).origin },
@@ -47,7 +56,7 @@ async function simulate(p: Page, base: string, site = main) {
     if (u.pathname.endsWith("/employer-jobs.json"))
       return r.fulfill({
         json: {
-          checked: new Date().toISOString(),
+          checked,
           jobs: [
             {
               title: "Credit Analyst",
@@ -62,7 +71,7 @@ async function simulate(p: Page, base: string, site = main) {
     );
     return r.fulfill({ response });
   });
-  return { events, errors };
+  return { events, errors, batches };
 }
 async function settings(p: Page) {
   await b(p, "互动").click();
@@ -120,35 +129,15 @@ for (const [site, area] of [
   test(
     "counts only explicit " + area + " actions without any private fields",
     async ({ page: p, baseURL }) => {
-      const { events, errors } = await simulate(p, baseURL!, site);
+      const { events, errors, batches } = await simulate(p, baseURL!, site);
       await p
         .context()
         .addCookies([{ name: "private", value: "private", url: backup }]);
       await p.goto(site + "?lang=zh&am_test=1&utm_source=class#/web-" + area);
       await b(p, "同意统计").click();
-      if (area === "seeker") {
-        await p
-          .getByLabel("职位来源", { exact: true })
-          .selectOption("Employer");
-        await b(p, "香港 · 信用分析师").click();
-        await b(p, "联网搜职位").click();
-        await b(p, "收藏职位").first().click();
-      } else {
-        await p.getByRole("link", { name: "新建寻访岗位" }).click();
-        await p.getByLabel("岗位名称").fill("推理优化工程师");
-        await p
-          .getByLabel("职位描述或核心要求")
-          .fill("优化 vLLM ROCm 批处理，降低延迟。");
-        await p.getByLabel("客户代号").fill("Private QA");
-        await b(p, "创建寻访岗位").click();
-        await p.getByLabel("寻访方式").selectOption("pr");
-        await b(p, "ROCm").click();
-        await p.getByLabel(/GitHub 仓库/).fill("example/qa");
-        await b(p, "检索真实成果").click();
-        await b(p, "查看署名和依据").first().click();
-        await b(p, "确认人选并加入本岗位").click();
-      }
+      await searchAndSave(p, area);
       await expect.poll(() => events.length).toBe(4);
+      expect(batches.length).toBeLessThan(4);
       await p.reload();
       await expect.poll(() => events.length).toBe(5);
       expect(errors).toEqual([]);
@@ -328,4 +317,125 @@ test("legacy consent does not extend to community and accepted feedback sends on
     .poll(() => events)
     .toEqual([["qa", "recruit", "forum_feedback"]]);
   expect(errors).toEqual([]);
+});
+
+async function searchAndSave(p: Page, area: string) {
+  if (area === "seeker") {
+    await p.getByLabel("职位来源", { exact: true }).selectOption("Employer");
+    await b(p, "香港 · 信用分析师").click();
+    await b(p, "联网搜职位").click();
+    await b(p, "收藏职位").first().click();
+  } else {
+    await p.getByRole("link", { name: "新建寻访岗位" }).click();
+    await p.getByLabel("岗位名称").fill("推理优化工程师");
+    await p
+      .getByLabel("职位描述或核心要求")
+      .fill("优化 vLLM ROCm 批处理，降低延迟。");
+    await p.getByLabel("客户代号").fill("Private QA");
+    await b(p, "创建寻访岗位").click();
+    await p.getByLabel("寻访方式").selectOption("pr");
+    await b(p, "ROCm").click();
+    await p.getByLabel(/GitHub 仓库/).fill("example/qa");
+    await b(p, "检索真实成果").click();
+    await b(p, "查看署名和依据").first().click();
+    await b(p, "确认人选并加入本岗位").click();
+  }
+}
+for (const [area, fault] of [
+  ["seeker", "429"],
+  ["recruit", "429"],
+  ["seeker", "503"],
+  ["seeker", "timeout"],
+  ["recruit", "503"],
+  ["recruit", "timeout"],
+  ["seeker", "high"],
+]) {
+  test(
+    area + " can search and save while usage is unavailable: " + fault,
+    async ({ page: p, baseURL }) => {
+      const { errors } = await simulate(p, baseURL!, backup);
+      let attempts = 0;
+      await p.route(backup + "v1/usage", async (r) => {
+        attempts++;
+        if (fault === "timeout") {
+          await new Promise((resolve) => setTimeout(resolve, 5300));
+          return r.abort().catch(() => {});
+        }
+        return r.fulfill(
+          fault === "high"
+            ? { status: 204, headers: { "X-Usage-Pressure": "high" } }
+            : { status: Number(fault) },
+        );
+      });
+      await p.goto(backup + "?lang=zh#/web-" + area);
+      await b(p, "同意统计").click();
+      await expect.poll(() => attempts).toBe(1);
+      const paused = () =>
+        p.evaluate(
+          () =>
+            Number(localStorage.getItem("applymentor.usage.v1.pause")) >
+            Date.now(),
+        );
+      if (fault !== "timeout") await expect.poll(paused).toBe(true);
+      await searchAndSave(p, area);
+      if (area === "seeker") await expect(b(p, "已收藏 · 打开")).toBeVisible();
+      else await expect(p.getByLabel("联系话术")).toBeVisible();
+      await expect.poll(paused, { timeout: 6500 }).toBe(true);
+      const before = attempts;
+      await p.reload();
+      if (area === "seeker") await expect(b(p, "已收藏 · 打开")).toBeVisible();
+      else
+        await expect(
+          p.getByText("example-qa", { exact: true }).first(),
+        ).toBeVisible();
+      await p.waitForTimeout(1100);
+      expect(attempts).toBe(before);
+      expect(errors).toEqual([]);
+    },
+  );
+}
+test("turning off counts discards a pending batch before the page closes", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!, backup);
+  await p.goto(backup + "?lang=zh#/web-seeker");
+  await b(p, "同意统计").click();
+  await settings(p);
+  await b(p, "关闭统计").click();
+  await p.reload();
+  await p.waitForTimeout(1100);
+  expect(events).toEqual([]);
+});
+
+test("busy signal prioritizes searches and saves and high pressure expires at Beijing midnight", async ({
+  page: p,
+  baseURL,
+}) => {
+  const start = "2026-10-01T15:30:00Z";
+  await simulate(p, baseURL!, backup, start);
+  const batches = [];
+  await p.route(backup + "v1/usage", (r) => {
+    const rows = r.request().postDataJSON();
+    batches.push((Array.isArray(rows[0]) ? rows : [rows]).map((row) => row[2]));
+    return r.fulfill({
+      status: 204,
+      headers: { "X-Usage-Pressure": batches.length === 1 ? "busy" : "high" },
+    });
+  });
+  await p.clock.setFixedTime(new Date(start));
+  await p.goto(backup + "?lang=zh#/web-seeker");
+  await b(p, "同意统计").click();
+  await expect.poll(() => batches.length).toBe(1);
+  await searchAndSave(p, "seeker");
+  await expect.poll(() => batches).toEqual([["open"], ["search", "save"]]);
+  await expect
+    .poll(() =>
+      p.evaluate(() => localStorage.getItem("applymentor.usage.v1.pause")),
+    )
+    .toBe(String(Date.parse("2026-10-01T16:00:00Z")));
+  await p.clock.setFixedTime(new Date("2026-10-01T16:01:00Z"));
+  await p.reload();
+  await expect.poll(() => batches.length).toBe(3);
+  expect(batches[2]).toEqual(["open"]);
 });
