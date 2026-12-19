@@ -844,7 +844,13 @@ test("assignment navigation stays visible when switching from a long sourcing pa
   await expect.poll(() => tabs.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(bottom, 0);
   await expect(tabs).toBeInViewport({ ratio: 1 });
   await button(page, "岗位要求").click();
-  await expect(page.getByLabel("岗位名称")).toBeInViewport();
+  await expect(page.getByLabel("岗位名称")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".am-experience-link")).toHaveCount(0);
+  await page.getByText("核对委托条件", {exact:true}).click();
+  await button(page, "找人").click();
+  await expect(page.locator(".am-experience-link")).toBeVisible();
+  await button(page, "岗位要求").click();
+  await expect(page.getByLabel("岗位名称")).toBeInViewport({ ratio: 1 });
   await expect(button(page, "岗位要求")).toHaveAttribute("aria-pressed","true");
 });
 

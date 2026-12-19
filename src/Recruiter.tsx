@@ -515,6 +515,15 @@ function SearchRole({
       ? "list"
       : "search",
   );
+  const brief = useRef<HTMLDetailsElement>(null);
+  React.useLayoutEffect(() => {
+    if (!web || view !== "brief" || !brief.current) return;
+    brief.current.open = true;
+    const title = brief.current.querySelector("input[name=title]");
+    if (title && title.getBoundingClientRect().bottom > window.innerHeight) {
+      brief.current.scrollIntoView({ block: "start" });
+    }
+  }, [view, web]);
   const tabs = [
     ["search", t("Find people", "找人")],
     ["list", t("Shortlist", "岗位名单")],
@@ -562,12 +571,16 @@ function SearchRole({
       ) : (
         <p>{role.task}</p>
       )}
-      <ToolButton t={t} topic="screen" focus={focus}>
-        {t("Sourcing & screening", "寻访与初筛")} · {topicNames(t)[focus]}
-      </ToolButton>
-      {web && <ExperienceLink t={t} side="recruiter" />}
+      {(!web || view === "search" || view === "list") && (
+        <>
+          <ToolButton t={t} topic="screen" focus={focus}>
+            {t("Sourcing & screening", "寻访与初筛")} · {topicNames(t)[focus]}
+          </ToolButton>
+          {web && <ExperienceLink t={t} side="recruiter" />}
+        </>
+      )}
       <div hidden={web && view !== "brief"}>
-        <details className="box rec-box" open={web || undefined}>
+        <details ref={brief} className="box rec-box" open={web || undefined}>
           <summary>{t("Review client brief", "核对委托条件")}</summary>
           <form
             onSubmit={async (event) => {
