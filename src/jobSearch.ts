@@ -48,6 +48,7 @@ export type SearchResult = {
   rateLimited?: boolean;
   indexFailed?: boolean;
   linkedinIssue?: "timeout" | "network";
+  listDeferred?: boolean;
   moreJobsDB?: boolean;
   maimaiPages?: number;
   maimaiNext?: number;
@@ -538,6 +539,19 @@ export async function searchBoards(
       }});
       continue;
     }
+    // The 51job list parser can only produce leads without detail URLs.
+    // Keep its separate detail search. Defer only the last, list-only call
+    // once an actual board has returned a match, never on a single-site search.
+    if (hosted && !site && source === "前程无忧" && batch.length) {
+      tasks.push({ source, run: async () => {
+        if (groups.some(g => g.hits.some(h => h.url && !h.related && !h.snippet))) {
+          listDeferred = true;
+          return { hits: [], unavailable: [source], searched: [source] };
+        }
+        return decodePages(await lookup(batch, limit), batch, term, city);
+      }});
+      continue;
+    }
     if (batch.length)
       tasks.push({
         source,
@@ -558,6 +572,7 @@ export async function searchBoards(
       });
   }
   if (!tasks.length) throw Error("fields");
+  let listDeferred = false;
   const groups: SearchResult[] = [];
   const pending = new Set(tasks);
   let rateLimited = false,
@@ -566,6 +581,7 @@ export async function searchBoards(
   let linkedinIssue: SearchResult["linkedinIssue"];
   function snapshot() {
     const result = combineChina(groups, requested);
+    if (listDeferred) result.listDeferred = true;
     if (groups.some(g => g.moreJobsDB)) result.moreJobsDB = true;
     if (rateLimited) result.rateLimited = true;
     if (linkedinIssue) result.linkedinIssue = linkedinIssue;

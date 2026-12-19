@@ -923,6 +923,8 @@ test("partial domestic throttling is visible alongside usable results",async({pa
   await expect(citySources).toHaveCount(8);
   await button(p,"联网搜职位").click();
   await expect(p.getByText(/部分请求被限流/)).toBeVisible();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(p.locator(".ws-unavailable")).toHaveCount(1);
   await expect(p.locator(".ws-job").first()).toContainText("示例公司");
 })
 
@@ -2401,4 +2403,38 @@ test("hosted JobsDB displays one list first and merges date ordering only on req
   await p.reload();
   await expect(p.locator(".ws-job")).toHaveCount(2);
   await expect(p.locator("[data-acquired-at]")).toHaveCount(0);
+});
+
+test("hosted search defers only list-only 51job leads after a direct board match",async({page:p,baseURL})=>{
+  const mirror="https://applymentor-web.pages.dev";
+  let lists=0, details=0;
+  await p.route("**/*",async r=>{
+    const u=new URL(r.request().url());
+    if(u.href===service){
+      const {name,arguments:a}=r.request().postDataJSON().params;
+      if(name==="web_search"){
+        if(JSON.stringify(a).includes("51job.com"))details++;
+        return r.fulfill({body:packets([])});
+      }
+      if(a.urls[0].includes("we.51job.com"))lists++;
+      return r.fulfill({body:packets(a.urls.map((url:string)=>({
+        url,acquired_at:time,full_content:url.includes("liepin.com")
+          ? "[数据分析师 【 上海-浦东 】 20k](https://www.liepin.com/job/123456789.shtml)\n\n示例公司" : "no jobs found",
+      })))});
+    }
+    if(u.origin!==mirror)return r.fulfill({status:503});
+    if(u.pathname==="/v1/board-jobs"||u.pathname.endsWith("employer-jobs.json"))return r.fulfill({json:{jobs:[]}});
+    return r.fulfill({response:await p.request.get(baseURL+u.pathname)});
+  });
+  await p.goto(mirror+"/?lang=zh#/web-seeker");
+  await p.getByLabel("职位关键词").fill("上海数据分析师");
+  await button(p,"联网搜职位").click();
+  await expect(button(p,"重新搜索")).toBeEnabled();
+  await expect(p.locator(".ws-job")).toContainText("示例公司");
+  await expect(p.getByText(/请单选前程无忧/)).toBeVisible();
+  expect(lists).toBe(0);
+  expect(details).toBe(1);
+  await p.getByLabel("职位来源",{exact:true}).selectOption("前程无忧");
+  await p.locator(".ws-live button[type=submit]").click();
+  await expect.poll(()=>lists).toBe(1);
 });

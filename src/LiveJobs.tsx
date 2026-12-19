@@ -871,6 +871,11 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       )}
       {result && (
         <>
+          {result.listDeferred && (
+            <small className="ws-disclaimer">
+              {t("Select 51job alone to include leads without detail links.", "如需查看没有独立详情页的列表线索，请单选前程无忧搜索。")}
+            </small>
+          )}
           {result.moreJobsDB && !cached && (!only || only === "boards" || only === "JobsDB") && (
             <button className="plain" disabled={busy} onClick={(e) => submit(e, true)}>
               {t("Check JobsDB by date", "按发布日期补查 JobsDB")}
@@ -920,13 +925,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           )}
           {result.rateLimited && (
             <p className="ws-unavailable" role="status">
+              {!result.indexFailed && result.unavailable.length > 0 &&
+                result.unavailable.map(label).join(t(", ", "、")) + " · "}
               {t(
                 "Some requests were rate limited. These results are partial. Use the original sites above or try a single source later.",
                 "部分请求被限流，结果可能不全。可点上方「原站核对」，或稍后单选一个平台再搜。",
               )}
             </p>
           )}
-          {result.linkedinIssue && (
+          {!result.rateLimited && result.linkedinIssue && (
             <p className="ws-unavailable" role="status">
               {result.linkedinIssue === "timeout"
                 ? t(
@@ -939,7 +946,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   )}
             </p>
           )}
-          {!result.indexFailed &&
+          {!result.rateLimited && !result.indexFailed &&
             result.unavailable.some(
               (name) => name !== "LinkedIn" || !result.linkedinIssue,
             ) && (
