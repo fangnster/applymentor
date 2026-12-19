@@ -2214,3 +2214,46 @@ test("daily board matches reject invalid, expired and duplicate entries and skip
   // Finish in-flight lazy asset routes before Playwright disposes p.request.
   await p.unrouteAll({ behavior: "wait" });
 });
+
+test("job link filters public openings before hydration without sending a search", async ({ page: p }) => {
+  const { sharePage } = await import("../scripts/share-jobs.mjs");
+  const now = Math.floor(Date.now()/1000);
+  const url = "https://www.liepin.com/job/123456789.shtml";
+  const html = sharePage(await readFile("dist/index.html", "utf8"), "jobs", {
+    names: [["南京","Nanjing"], ["上海","Shanghai"]],
+    roles: [["数据分析师","Data Analyst"]],
+    cards: [
+      [0,[0],"数据分析师","样例</script><i>公司",url,now + 300,""],
+      [0,[0],"已过期","过期公司",url+"1",now - 1,""],
+      [1,[0],"Data Analyst","上海公司",url+"2",now + 300,""],
+    ],
+    built: now,
+  });
+  const sent:string[]=[];
+  p.on("request", r=>{if(r.method()!=="GET") sent.push(r.url())});
+  let release:()=>void;
+  const held=new Promise<void>(r=>release=r);
+  await p.route("**/jobs.html",r=>r.fulfill({body:html,contentType:"text/html; charset=utf-8"}));
+  await p.route("**/assets/WebSeeker-*.js",async r=>{await held;await r.continue()});
+  await p.setViewportSize({width:390,height:844});
+  await p.goto("./jobs.html",{waitUntil:"commit"});
+  const draft=p.locator("#job-draft"), links=p.locator("am-openings a");
+  try {
+    await draft.fill("Nanjing Data Analyst");
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute("href",url);
+    await expect(links).toContainText("样例</script><i>公司");
+    await expect(links.locator("i")).toHaveCount(0);
+    await draft.fill("南京Java开发");
+    await expect(links).toHaveCount(0);
+    await draft.fill("南京数据分析师");
+    await expect(links).toBeInViewport();
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  } finally {release!()}
+  await expect(p.locator(".ws-query input").first()).toHaveValue("南京数据分析师");
+  await expect(links).toHaveAttribute("href",url);
+  await p.getByLabel("工作地点").fill("上海");
+  await expect(links).toHaveCount(0);
+  expect(sent).toEqual([]);
+  expect(decodeURIComponent(p.url())).not.toContain("南京");
+});

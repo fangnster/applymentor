@@ -1,7 +1,10 @@
 import { splitDirectory } from "./scripts/directory.mjs";
+import { firstJobs } from "./scripts/first-jobs.mjs";
+import { sharePage } from "./scripts/share-jobs.mjs";
 import { publicPages } from "./scripts/guides.jsx";
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { supportPage, patreonPage } from "./scripts/support-pages.mjs";
 
 const pages = publicPages();
@@ -71,10 +74,11 @@ function workspacePreloads(bundle) {
 
 // Only the official Pages build opts in. Keep local and single-file builds
 // independent of any directory that happens to exist on the builder's machine.
-const publicJobs = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
-  ? splitDirectory(JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8")))
+const directory = process.env.APPLYMENTOR_BUNDLE_PUBLIC_JOBS === "1"
+  ? JSON.parse(readFileSync(new URL("./public/employer-jobs.json", import.meta.url), "utf8"))
   : null;
 
+const publicJobs = directory && splitDirectory(directory);
 const boards = new URL("./public/board-jobs.json", import.meta.url);
 const boardJobs = publicJobs && existsSync(boards) ? JSON.parse(readFileSync(boards, "utf8")) : null;
 
@@ -146,6 +150,14 @@ export default {
     },
     {
       name: "applymentor-public-guides",
+      writeBundle({ dir }) {
+        const shell = readFileSync(join(dir, "index.html"), "utf8");
+        for (const page of ["jobs", "recruit", "recruit-en"]) {
+          const preview = page === "jobs" ? firstJobs(directory, boardJobs) : null;
+          if (preview) writeFileSync(join(dir, "first-jobs.json"), JSON.stringify(preview));
+          writeFileSync(join(dir, page + ".html"), sharePage(shell, page, preview));
+        }
+      },
       generateBundle() {
         this.emitFile({
           type: "asset",

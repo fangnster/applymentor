@@ -112,6 +112,7 @@ public/tours/zh.mp4
 requirements.txt
 scripts/board_jobs.py
 scripts/directory.mjs
+scripts/first-jobs.mjs
 scripts/guides.jsx
 scripts/job-pages.mjs
 scripts/jobs.py

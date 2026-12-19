@@ -573,6 +573,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             )}
           </button>
         </div>
+        {!result && !site && term && city &&
+          React.createElement("am-openings", { query: term, city })}
         <div className="ws-row ws-chips">
           <small>{t("Try", "试试")}</small>
           <button
