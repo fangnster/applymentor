@@ -47,6 +47,7 @@ export type SearchResult = {
   searched: string[];
   rateLimited?: boolean;
   indexFailed?: boolean;
+  citiIssue?: "timeout" | "limit" | "network";
   linkedinIssue?: "timeout" | "network";
   listDeferred?: boolean;
   moreJobsDB?: boolean;

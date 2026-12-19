@@ -29,7 +29,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { LiveJobs, JobRequirements } from "./LiveJobs";
+import { LiveJobs } from "./LiveJobs";
 export { takeDraft } from "./LiveJobs";
 import {
   groups,
@@ -151,6 +151,7 @@ function deferredPanel<P extends { t: T }>(load: () => Promise<React.ComponentTy
     </React.Suspense>
   );
 }
+const JobRequirements = deferredPanel(() => import("./JobRequirements").then(m => m.JobRequirements));
 const PostingInput = deferredPanel(() => import("./PostingInput").then(m => m.PostingInput));
 const PostingFit = deferredPanel(() => import("./PostingFit").then(m => m.PostingFit));
 const ExperienceNotes = deferredPanel(() => import("./ExperienceNotes").then(m => m.ExperienceNotes));

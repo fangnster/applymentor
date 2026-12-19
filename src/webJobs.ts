@@ -140,6 +140,11 @@ export const hosts: Record<string,string> = {
   "job.xiaohongshu.com": "Xiaohongshu 小红书",
   "jobs.mihoyo.com": "miHoYo 米哈游",
   "citi.wd5.myworkdayjobs.com": "Citi",
+  "htsc.wd102.myworkdayjobs.com": "Huatai 华泰",
+  "mizuhogroup.wd102.myworkdayjobs.com": "Mizuho 瑞穗",
+  "troweprice.wd5.myworkdayjobs.com": "T. Rowe Price 普信",
+  "smithweb.wd108.myworkdayjobs.com": "Smith",
+  "careers.moodys.com": "Moody’s 穆迪",
   "mufgub.wd3.myworkdayjobs.com": "MUFG",
   "spgi.wd5.myworkdayjobs.com": "S&P Global",
   "kone.wd3.myworkdayjobs.com": "KONE",
@@ -155,7 +160,24 @@ export const hosts: Record<string,string> = {
   "jobs.smartrecruiters.com": "Bosch 博世",
   "careers.tencent.com": "Tencent 腾讯",
 };
+const hkSites: Record<string, string> = {
+  citi:"wd5.myworkdayjobs.com/en-US/2",
+  htsc:"wd102.myworkdayjobs.com/en-US/huatai_careers",
+  mizuhogroup:"wd102.myworkdayjobs.com/en-US/External",
+  troweprice:"wd5.myworkdayjobs.com/en-US/TRowePriceInternational",
+  smithweb:"wd108.myworkdayjobs.com/en-US/SMITH2",
+  spgi:"wd5.myworkdayjobs.com/en-US/SPGI_Careers",
+};
+const moodysJob = /^\/en\/job\/hong-kong-sar\/[a-z0-9-]+\/49841\/\d+$/;
+export function hkOpening(source: string, id: string) {
+  if (source === "moodys" && moodysJob.test(id)) return "https://careers.moodys.com"+id;
+  if (typeof source !== "string" || !Object.hasOwn(hkSites,source) || id.length > 360 ||
+      !/^\/job\/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?\/[\w.,&()+-]+_[\w-]*$/i.test(id) ||
+      (source === "citi" && !/_\d+(?:-\d+)?$/.test(id))) return "";
+  return "https://"+source+"."+hkSites[source]+id;
+}
 const employerPaths: Record<string, RegExp> = {
+  "careers.moodys.com": moodysJob,
   "jobs.smartrecruiters.com": /^\/BoschGroup\/\d{15}$/,
   "nio.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
   "moonton.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
@@ -213,6 +235,9 @@ export function employerName(url: string) {
   if (u.hostname==="careers.tencent.com")
     return /^\/jobdesc\.html\?postId=\d{10,22}$/.test(u.pathname+u.search) ? hosts[u.hostname] : "";
   if (!u.hostname.endsWith(".myworkdayjobs.com")) return "";
+  const tenant = u.hostname.split(".")[0];
+  if (Object.hasOwn(hkSites,tenant) && tenant !== "citi" && tenant !== "spgi")
+    return hkOpening(tenant,u.pathname.slice(u.pathname.indexOf("/job/"))) === url ? hosts[u.hostname] : "";
   return !u.search && /^\/(?:en-US\/)?[\w-]+\/job\/[\w.,%&()/+-]+$/.test(u.pathname)
     ? hosts[u.hostname] : "";
 }

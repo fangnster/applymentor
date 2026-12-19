@@ -151,6 +151,7 @@ src/Funding.tsx
 src/InstallOptions.tsx
 src/Interviews.tsx
 src/JobClip.tsx
+src/JobRequirements.tsx
 src/LiveJobs.tsx
 src/MailStage.tsx
 src/Mentor.tsx

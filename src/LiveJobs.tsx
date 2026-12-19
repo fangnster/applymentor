@@ -22,8 +22,6 @@ import {
 } from "lucide-react";
 import {
   ageLabel,
-  publicPosting,
-  readRequirements,
   extendBoard,
   indexUrl,
   safeQuery,
@@ -262,7 +260,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         site,
         time: Date.now(),
         partial,
-        result: { ...response, hits: hits.map(({ acquiredAt, ...hit }) => hit) },
+        result: { ...response, citiIssue: undefined, hits: hits.map(({ acquiredAt, ...hit }) => hit) },
         refresh: refreshEnabled.current,
       };
       if (remember(latest)) setCache(latest);
@@ -694,7 +692,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   "Allow Exa and Tavily to check the role, city and public job links on manual searches. No key needed.",
                   "自动补查 · 手动搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
-                {!site && t(" Also checks public employer lists by preset topic or city. HK bank lists use Cloudflare.", " 同时按预设类别或城市查企业官网，香港银行列表经 Cloudflare 读取。")}
+                {!site && t(" Also checks public employer lists by preset topic or city. HK finance lists use Cloudflare.", " 同时按预设类别或城市查企业官网，香港金融职位列表经 Cloudflare 读取。")}
               </label>
             )}
             <label className="ws-auto">
@@ -931,6 +929,16 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 "Some requests were rate limited. These results are partial. Use the original sites above or try a single source later.",
                 "部分请求被限流，结果可能不全。可点上方「原站核对」，或稍后单选一个平台再搜。",
               )}
+            </p>
+          )}
+          {result.citiIssue && (
+            <p className="ws-unavailable" role="status">
+              {result.citiIssue === "limit" ? t("Citi rate limited. ", "花旗限流。")
+                : result.citiIssue === "timeout" ? t("Citi timed out. ", "花旗查询超时。")
+                : t("Citi unavailable. ", "花旗暂时未返回结果。")}
+              <a href="https://jobs.citi.com/location/hong-kong-jobs/287/1819730/2/2" target="_blank" rel="noreferrer">
+                {t("Check Citi Hong Kong", "去花旗香港官网核对")}
+              </a>
             </p>
           )}
           {!result.rateLimited && result.linkedinIssue && (
@@ -1207,70 +1215,5 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         </>
       )}
     </>
-  );
-}
-
-export function JobRequirements({
-  url,
-  t,
-  save,
-}: {
-  url: string;
-  t: T;
-  save: (summary: string) => boolean;
-}) {
-  const latest = useRef(save);
-  latest.current = save;
-  const [status, set] = useState("");
-  const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
-  if (!publicPosting(url)) return null;
-  async function load() {
-    const controller = new AbortController();
-    active.current = controller;
-    set("busy");
-    const timer = setTimeout(() => controller.abort(), 30000);
-    try {
-      const result = await readRequirements(url, controller.signal);
-      if (!controller.signal.aborted)
-        set(latest.current(result) ? "saved" : "failed");
-      else set("failed");
-    } catch (e) {
-      set(e instanceof Error ? e.message : "failed");
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  return (
-    <div className="ws-tools">
-      <button disabled={status === "busy"} onClick={load}>
-        {status === "busy"
-          ? t("Reading…", "读取中…")
-          : t("Load job requirements", "联网读取岗位要求")}
-      </button>
-      <small>
-        {!status
-          ? t(
-              "Sends only the public posting URL to Parallel. Replaces the job summary if successful.",
-              "只向 Parallel 发送这条公开职位网址。成功后用岗位要求替换摘要。",
-            )
-          : status === "busy"
-            ? ""
-            : status === "saved"
-              ? t(
-                  "Saved. Check against the original posting.",
-                  "已保存，请对照原站核实。",
-                )
-              : status === "closed"
-                ? t(
-                    "This posting appears closed. Check the source.",
-                    "原页显示招聘可能已结束，请核对。",
-                  )
-                : t(
-                    "Could not load. Original record unchanged.",
-                    "暂时无法读取，原记录未改动。",
-                  )}
-      </small>
-    </div>
   );
 }

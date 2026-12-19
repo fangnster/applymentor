@@ -2490,6 +2490,13 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
         batch("CR/AAA","Corporate Credit Analyst","ccb")+
         batch("CR/ABC","Credit Analyst","ccb",3600000)+batch("CR/ABA","Sales","ccb")+
         batch("/job/HK/Analyst_999","Officer, Credit Analyst","citi")+
+        batch("/job/Central-HK/Credit_331536-1","Senior Analyst, Credit Market Research","spgi")+
+        batch("/job/Hong-Kong/FICC_","FICC - Credit Sales","htsc")+
+        batch("/job/Mumbai/Credit_21","Hong Kong Credit Analyst","mizuhogroup")+
+        batch("/job/Hong-Kong/Analyst_77026","Investment Analyst - Equity Research","troweprice")+
+        batch("/job/Kowloon-Bay-Hong-Kong/Credit_REQ-2376","Senior Credit Analyst / Credit Supervisor","smithweb")+
+        batch("/en/job/hong-kong-sar/credit/49841/123","Senior Credit Associate","moodys")+
+        batch("/job/Hong-Kong/Analyst_123","Credit Analyst","__proto__")+
         batch("https://example.invalid","Credit Analyst","citi")});
     }
     if(u.pathname==="/v1/board-jobs"||u.pathname.endsWith("employer-jobs.json"))return r.fulfill({json:{jobs:[]}});
@@ -2498,7 +2505,7 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
   await p.goto(mirror+"/?lang=zh#/web-seeker");
   await p.getByLabel("职位关键词").fill("香港信用分析师");
   await button(p,"联网搜职位").click();
-  await expect(p.locator("[data-direct-at]")).toHaveCount(2);
+  await expect(p.locator("[data-direct-at]")).toHaveCount(4);
   await expect(button(p,"重新搜索")).toBeEnabled();
   await p.locator("[data-direct-at]").first().getByRole("button",{name:"收藏职位"}).click();
   await expect(button(p,"已收藏 · 打开")).toBeVisible();
@@ -2507,4 +2514,27 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
   await expect(p.locator(".ws-live button[type=submit]")).toBeEnabled();
   await expect(p.locator("[data-direct-at]")).toHaveCount(0);
   expect(reads).toBe(1);
+});
+
+test("Citi limit is visible without blocking other real-time employer results",async({page:p,baseURL})=>{
+  const mirror="https://applymentor-web.pages.dev";
+  await p.route("**/*",async r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!==mirror)return r.fulfill({status:503});
+    if(u.pathname==="/v1/hk-openings"){
+      const readAt=Date.now();
+      return r.fulfill({headers:{"cache-control":"no-store"},body:[
+        {source:"ccb",readAt,status:"ok",rows:[{id:"CR/XXX",title:"Credit Analyst"}]},
+        {source:"citi",readAt,status:"limit",rows:[]},
+      ].map(b=>JSON.stringify(b)+"\n").join("")});
+    }
+    if(u.pathname==="/v1/board-jobs"||u.pathname.endsWith("employer-jobs.json"))return r.fulfill({json:{jobs:[]}});
+    return r.fulfill({response:await p.request.get(baseURL+u.pathname)});
+  });
+  await p.goto(mirror+"/?lang=zh#/web-seeker");
+  await p.getByLabel("职位关键词").fill("香港信用分析师");
+  await button(p,"联网搜职位").click();
+  await expect(p.locator("[data-direct-at]")).toHaveCount(1);
+  await expect(p.getByText("花旗限流。",{exact:false})).toBeVisible();
+  await expect(p.getByRole("link",{name:"去花旗香港官网核对"})).toHaveAttribute("href",/^https:\/\/jobs\.citi\.com\/location\/hong-kong-jobs\//);
 });

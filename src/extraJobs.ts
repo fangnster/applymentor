@@ -216,6 +216,7 @@ export async function discover(
   };
   let waiting = requested;
   let direct: Hit[] = [];
+  let citiIssue: SearchResult["citiIssue"];
   let supplemental: Hit[] = [];
   let provider = "";
   const backup = new AbortController();
@@ -258,7 +259,7 @@ export async function discover(
       ...current.hits.filter((hit) => !indexed.has(jobKey(hit)))];
     const known = new Set(regular.map(jobKey));
     return {
-      ...current,
+      ...current, citiIssue,
       searched: direct.length || local?.hits.length ? [employer, ...requested] : requested,
       hits: [...regular, ...supplemental.filter((h) => !known.has(jobKey(h)))],
     };
@@ -324,11 +325,15 @@ export async function discover(
   const hiring = !site && allowBackup && !signal.aborted && navigator.onLine &&
     !/[":@]|\bsite\s*:/i.test(term)
     ? (async () => {
-        const deadline = AbortSignal.any([signal, AbortSignal.timeout(5500)]);
+        const deadline = AbortSignal.any([signal, AbortSignal.timeout(hkCity(city) ? 10500 : 5500)]);
         await Promise.race([
           readEmployers(term, city, deadline, hits => {
             if (deadline.aborted || finished) return;
             direct.push(...hits);
+            show();
+          }, reason => {
+            if (signal.aborted || finished) return;
+            citiIssue = reason;
             show();
           }),
           new Promise<void>(resolve => deadline.addEventListener("abort", () => resolve(), {once:true})),

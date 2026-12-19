@@ -1,6 +1,6 @@
 import { hkCity, mainland, roleWords, titleMatch } from "./jobMarkets";
-import { employerName, detectTopic } from "./webJobs";
-import type { Hit } from "./jobSearch";
+import { hkOpening, employerName, detectTopic } from "./webJobs";
+import type { Hit, SearchResult } from "./jobSearch";
 import { hosted } from "./usage";
 
 const bosch = "https://api.smartrecruiters.com/v1/companies/BoschGroup/postings";
@@ -10,6 +10,7 @@ const bankFeed = "https://applymentor-web.pages.dev/v1/hk-openings";
 // No saved records, user-provided strings, keys or credentials leave this module.
 export async function readEmployers(
   term: string, city: string, signal: AbortSignal, show: (rows: Hit[]) => void,
+  issue: (reason: NonNullable<SearchResult["citiIssue"]>) => void,
 ) {
   const market = mainland(city), hk = hkCity(city);
   if (signal.aborted || (!market && !hk)) return;
@@ -82,36 +83,49 @@ export async function readEmployers(
   }
 
   async function banks() {
-    const response = await read(bankFeed);
-    if (!response.body || !response.headers.get("cache-control")?.includes("no-store")) return;
-    const reader = response.body.getReader(), decoder = new TextDecoder();
-    let text = "", size = 0;
+    let checked = false;
     try {
-      while (!signal.aborted) {
-        const {value,done} = await reader.read();
-        if (done || (size += value.byteLength) > 65536) break;
-        text += decoder.decode(value,{stream:true});
-        const lines = text.split("\n");
-        text = lines.pop()!;
-        for (const line of lines) {
-          const batch = JSON.parse(line);
-          // Compare against the HTTP server clock, independent of device skew.
-          const date = Date.parse(response.headers.get("date") || "") || Date.now();
-          if (!Number.isSafeInteger(batch?.readAt) || Math.abs(date-batch.readAt)>10000) continue;
-          match(batch.rows, ({id,title}) => {
-            if (typeof id !== "string") return;
-            if (batch.source==="ccb" && /^[A-Z0-9/-]{1,60}$/.test(id))
-              return [title,"https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno="+encodeURIComponent(id)];
-            if (batch.source==="citi" && /^\/job\/[\w,-]+\/[\w.,%&()+-]+_\d+$/.test(id))
-              return [title,"https://citi.wd5.myworkdayjobs.com/en-US/2"+id];
-          });
+      await stream();
+    } finally {
+      if (!checked) issue(signal.aborted ? "timeout" : "network");
+    }
+    async function stream() {
+      const response = await read(bankFeed);
+      if (!response.body || !response.headers.get("cache-control")?.includes("no-store")) return;
+      const reader = response.body.getReader(), decoder = new TextDecoder();
+      let text = "", size = 0;
+      try {
+        while (!signal.aborted) {
+          const {value,done} = await reader.read();
+          if (done || (size += value.byteLength) > 65536) break;
+          text += decoder.decode(value,{stream:true});
+          const lines = text.split("\n");
+          text = lines.pop()!;
+          for (const line of lines) {
+            const batch = JSON.parse(line);
+            // Compare against the HTTP server clock, independent of device skew.
+            const date = Date.parse(response.headers.get("date") || "") || Date.now();
+            if (!Number.isSafeInteger(batch?.readAt) || Math.abs(date-batch.readAt)>10000) continue;
+            if (batch.source === "citi") {
+              checked = true;
+              if (batch.status && !["ok","empty"].includes(batch.status))
+                issue(batch.status === "limit" || batch.status === "timeout" ? batch.status : "network");
+            }
+            match(batch.rows, ({id,title}) => {
+              if (typeof id !== "string") return;
+              if (batch.source==="ccb" && /^[A-Z0-9/-]{1,60}$/.test(id))
+                return [title,"https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno="+encodeURIComponent(id)];
+              const url = hkOpening(batch.source,id);
+              if (url) return [title,url];
+            });
+          }
         }
-      }
-    } finally { void reader.cancel().catch(()=>{}); }
+      } finally { void reader.cancel().catch(()=>{}); }
+    }
   }
 
   if (hk) {
-    if (hosted && /credit|risk|bank|analyst|finance|信貸|信用|银行|金融/i.test(topic)) tasks.push(banks());
+    if (hosted && /credit|risk|bank|analyst|finance|investment|securities|rating|信貸|信贷|信用|银行|銀行|金融|证券|證券|资管|投資|投资|评级/i.test(topic)) tasks.push(banks());
     tasks.push(greenhouse("okx"), greenhouse("schonfeld"));
   } else if (market) {
     if (market.cn === "上海") {
