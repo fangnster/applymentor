@@ -19,9 +19,10 @@ def test_readme_destinations_and_media(lang):
     suffix = "-zh" if zh else ""
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
-    assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-recruit"
+    assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github#/web-recruit"
     assert links[1] == f"https://fangnster.github.io/applymentor/recruiting-{lang}.html"
-    assert links[2] == f"https://fangnster.github.io/applymentor/?lang={lang}#/web-seeker"
+    assert links[2] == f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github#/web-seeker"
+    assert f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github" in links
     assert links[3] == f"https://fangnster.github.io/applymentor/job-search-{lang}.html"
     standalone = f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
     web = links[2]

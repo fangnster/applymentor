@@ -4,14 +4,14 @@
 
 | 选择工作台 | 直接使用 | 操作说明 |
 | --- | --- | --- |
-| 猎头工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-recruit) | [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
-| 求职工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) | [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
+| 猎头工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-recruit) | [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
+| 求职工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-seeker) | [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
 
 主站和备用站会自动选用先通过校验的离线资源。网址不变，记录留在当前站点。离线就绪后，原站暂时打不开也可从原书签或桌面图标重开。请勿清除网站数据。
 
-首次使用若连页面都打不开，可直接打开[求职备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/recruit)。手动换站不会同步记录，换站前请先备份。
+首次使用若连页面都打不开，可直接打开[求职备用入口](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/recruit?utm_source=github)。手动换站不会同步记录，换站前请先备份。
 
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github) · [English](README.md) · [安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
 
@@ -121,7 +121,7 @@ bash start.sh
 
 主站和备用站的[使用统计](analytics/README.md)默认关闭。同意后仅按天汇总来源、访问、搜索、保存和支持按钮点击等类别。统计不传搜索词、简历或人选资料。可在各站「互动 → 使用统计隐私」关闭。Cloudflare 会处理网络连接信息。本机部署不参与。 广场统计按求职和猎头视角分别汇总阅读、复制、使用建议和反馈提交等动作。岗位方向由公开卡号归类。统计不传本机岗位、笔记、分享内容、反馈选项或撤回码。旧版同意范围不会自动扩大。
 
-另经同意，本机会按天判断从进入工作台、主动搜索、获得新结果到收藏职位或加入候选名单的顺序。转化统计只附加固定计数标签，不生成访客编号。
+另经同意，本机会按天判断从进入工作台、主动搜索、获得新结果到收藏职位或加入候选名单的顺序。同意渠道统计后，两侧按当天首次来源（如 GitHub）分组。转化统计只附加固定计数标签，不生成访客编号。
 
 仅在可信的单用户电脑上使用，保持服务绑定本机回环地址。应用没有账户登录或数据库加密，本机其他进程可能访问接口。保护设备、导出文件和备份，避免多标签页同时修改。
 

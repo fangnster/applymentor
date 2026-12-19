@@ -62,3 +62,23 @@ Older choices do not authorize new counters. Opt in separately for daily steps, 
 Each qualifying event appends one fixed label to the existing batch. D1 adds one increment to the existing daily budget using the same statement. No separate call, table, visitor ID or new service. Use only `flow_home_open` in area `home` as the shared denominator. For area `seeker` or `recruit`, compare successive `flow_{home|other}_{open|search|result|save}` totals within one group. Sum the two groups before dividing for all workspace entries. Never join people or divide unrelated raw counts. Old versions do not backfill. Interrupted requests, missing storage, clock skew, browser privacy choices, open tabs crossing midnight without a new entry and browsers without cross-tab locks can skew totals.
 
 旧授权不自动扩展。每站按北京时间、浏览器和工作台，在本机保留最近一个统计日、首页是否打开、首次入口和最远一步。只有当日从首页同标签点击进入才归入首页组，其他入口单列。两侧独立，从本次主动搜索得到的新结果中成功新增收藏或入选才算完成。缓存、手动添加、重复保存、后台刷新不算。仅在原批次附固定标签，沿用现有同一条数据库语句、保留期与每日预算。按相同范围的逐步计数相除，勿与旧操作次数混算。跨日未重新进入、跨设备、撤回、网络和限流会影响统计。不识别个人，不回填。关闭统计会清除本站进度，不改动工作台内容。
+
+### Conversion by channel · 按渠道看实际使用
+
+The first counted visit on each site and Beijing day sets one fixed source for both workspaces. Use a public channel tag before the hash, such as `?lang=en&utm_source=linkedin#/web-recruit`. A single recognized tag takes priority over a recognized referring site. Tags include `github`, `profile`, `linkedin`, `class`, `phd`, `maimai`, `reddit` and `v2ex`. No names, group IDs, click IDs or free text. Missing or ambiguous referrers cannot identify a campaign. Forwarding a tagged link may carry its source to another audience.
+
+Grouping is optional. Existing path consent stays ungrouped until a new grant and a new counted day. Only the channel label is added to local progress and the existing ordered marker. One atomic batch adds a shared daily visit counter in area `site` and up to four workspace increments per side under the existing cap. No additional network requests, service or analytics identifiers. Notes, feedback, manual saves and unlinked actions are never broken down by channel.
+
+Compare `channel_<source>_visit` to `channel_<source>_{open,search,result,save}` separately for each side. Do not divide by older `src_*` counters, which include different consent scopes. A direct workspace landing counts as a visit. Combine sites by summing matching counts before computing rates. Never add the two sides together. The private seven-day report hides channels below five browser-days and suppresses the breakdown below five workspace entries. This display threshold does not make traffic anonymous by itself. Operators can see daily aggregates. QA is separate.
+
+按北京时间每站每天首次成功计数的访问归因，两个工作台沿用同一来源。旧授权不会自动扩展。已计数后才同意的浏览器从下一个统计日开始分渠道。只保留固定渠道类别，不按人、具体群、帖子或个人链接细分。缺少来源时不猜测。带标签的链接转发后仍可能计入原渠道。
+
+| 渠道 | 首页示例 |
+| --- | --- |
+| GitHub | `?lang=en&utm_source=github` |
+| 个人主页 | `?lang=zh&utm_source=profile` |
+| LinkedIn | `?lang=en&utm_source=linkedin` |
+| 同学群 | `?lang=zh&utm_source=class` |
+| 博士群 | `?lang=zh&utm_source=phd` |
+
+以同样授权范围内的渠道访问为分母，含首页和直接进入工作台。求职、猎头分别计算主动搜索和成功保存的比例。两侧可能重叠。近七天该渠道访问不足 5 人次不展示，该侧进入不足 5 人次不展开。仅限制私人看板的展示，数据库仍按日存合计。沿用现有批次和每日上限，每个浏览器每站每天最多多计 1 次渠道访问和每侧 4 个阶段。测试与正式分开。

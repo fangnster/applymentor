@@ -300,3 +300,65 @@ test("fixed path increments coexist with old counters and reject invented paths 
   assert.equal(totals.save_browser, 1);
   assert.equal(totals._budget, 11);
 });
+
+test("channel totals require a valid ordered step, match the opening source and never split notes", async () => {
+  const { call, db } = setup();
+  const opening = ["qa", "home", "open", "github", "first", "flow_home:github"];
+  for (const bad of [
+    [...opening.slice(0, -1), "flow_home:class"],
+    ["qa", "home", "open", "flow_other:profile"],
+    ["qa", "recruit", "star", "flow_home:linkedin"],
+    ["qa", "seeker", "note_plan", 1, "flow_other:class"],
+    ["qa", "seeker", "forum_draft", "flow_other:phd"],
+    ...[
+      "flow_home:",
+      "flow_home:github:class",
+      "flow_other:person@example.com",
+      "flow_home:__proto__",
+      "flow_other:https://github.com",
+      "flow_home:GITHUB",
+      ["flow_home:github"],
+    ].map((s) => ["qa", "seeker", "search", s]),
+  ])
+    assert.equal((await call([opening, bad])).status, 400);
+  assert.equal(db.prepare("SELECT count(*) n FROM traffic").get().n, 0);
+  assert.equal(
+    (
+      await call([
+        opening,
+        ["qa", "recruit", "open", "flow_home:github"],
+        ["qa", "recruit", "search", "daily", "flow_home:github"],
+        ["qa", "recruit", "result", "flow_home:github"],
+        ["qa", "recruit", "save", "daily", "flow_home:github"],
+        ["qa", "seeker", "open", "flow_other:github"],
+        ["qa", "seeker", "save"],
+      ])
+    ).status,
+    204,
+  );
+  assert.equal(
+    (
+      await call(
+        ["live", "seeker", "open", "class", "first", "flow_other:class"],
+        backup,
+      )
+    ).status,
+    204,
+  );
+  const read = (area, metric, mode = "qa") =>
+    db
+      .prepare(
+        "SELECT sum(n) n FROM traffic WHERE area=? AND metric=? AND mode=?",
+      )
+      .get(area, metric, mode).n;
+  assert.equal(read("site", "channel_github_visit"), 1);
+  for (const s of ["open", "search", "result", "save"]) {
+    assert.equal(read("recruit", "channel_github_" + s), 1);
+    assert.equal(read("recruit", "flow_home_" + s), 1);
+  }
+  assert.equal(read("seeker", "channel_github_open"), 1);
+  assert.equal(read("seeker", "channel_github_save"), null);
+  assert.equal(read("site", "channel_class_visit", "live"), 1);
+  assert.equal(read("seeker", "channel_class_open", "live"), 1);
+  assert.equal(read("site", "_budget", "live"), 7);
+});

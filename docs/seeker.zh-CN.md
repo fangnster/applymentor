@@ -1,10 +1,10 @@
 # 千里策 · 求职版快速上手
 
-[打开中文求职版](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) · [English](seeker.md)
+[打开中文求职版](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-seeker) · [English](seeker.md)
 
 微信群分享用 [千里策求职助手](https://applymentor-web.pages.dev/jobs)，点开即可搜职位。加载慢时请先重试，也可以点微信右上角「…」选择「在浏览器打开」，或用[备用入口](https://fangnster.github.io/applymentor/jobs.html)。记录留在原站点和浏览器，换站、换浏览器前请先导出备份。
 
-主站打不开时，可用[求职备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-recruit)。两个站点的本地记录不互通，建议固定使用一个，切换前先导出备份。
+主站打不开时，可用[求职备用入口](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-recruit)。两个站点的本地记录不互通，建议固定使用一个，切换前先导出备份。
 
 用电脑上的 Edge 或 Chrome 普通窗口打开，无需安装、注册或配置 AI。
 

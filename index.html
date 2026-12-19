@@ -120,6 +120,12 @@
             const link = document.createElement("a");
             link.dataset.alternate = "true";
             link.href = share ? alt + share + (alt.includes("github.io") ? ".html" : "") : alt + "?lang=" + (zh ? "zh" : "en") + (seeker ? "#/web-seeker" : recruiting ? "#/web-recruit" : "#/");
+            const destination = new URL(link.href);
+            const tags = url.searchParams.getAll("utm_source");
+            if (tags.length === 1 && ["github","profile","linkedin","class","phd","v2ex","maimai","reddit"].includes(tags[0].toLowerCase()))
+              destination.searchParams.set("utm_source", tags[0].toLowerCase());
+            if (url.searchParams.get("am_test") === "1") destination.searchParams.set("am_test", "1");
+            link.href = destination.href;
             link.rel = "noopener noreferrer";
             if (!share) link.target = "_blank";
             link.textContent = share && zh ? "打开备用入口（本地记录不互通）" : zh ? "改用另一入口（本地记录不互通）" : "Open alternate site (separate local records)";

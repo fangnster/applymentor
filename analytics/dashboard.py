@@ -122,6 +122,43 @@ def funnel(n, mode="live"):
             + table("工作台与来源 进入工作台 主动搜索 有新结果 收藏或入选 搜索→保存 起点→保存", data))
 
 
+def channels(n, mode="live"):
+    """Use only matched opt-in visit denominators. Never divide by old src_* totals."""
+    threshold = 5 if mode == "live" else 1
+
+    def rate(value, base):
+        if value > base:
+            return "待核对"
+        return f"{value/base:.1%}" if base else "—"
+
+    output = []
+    for area, name in AREAS.items():
+        goal = "收藏职位" if area == "seeker" else "加入名单"
+        data = []
+        for source, label in SOURCES.items():
+            prefix = "channel_" + source + "_"
+            visits = n(prefix + "visit", "site", mode=mode)
+            if visits < threshold:
+                continue
+            opened, searched, found, saved = [
+                n(prefix + step, area, mode=mode)
+                for step in ("open", "search", "result", "save")]
+            if opened < threshold:
+                data.append([label, visits, "样本不足"] + ["—"] * 7)
+                continue
+            if not visits >= opened >= searched >= found >= saved:
+                data.append([label, visits, "待核对"] + ["—"] * 7)
+                continue
+            data.append([label, visits, f"{opened} · {rate(opened, visits)}",
+                         f"{searched} · {rate(searched, opened)}",
+                         f"{found} · {rate(found, searched)}", f"{saved} · {rate(saved, found)}",
+                         rate(searched, visits), rate(saved, visits), rate(saved, opened), rate(saved, searched)])
+        columns = f"渠道 访问 进入工作台 主动搜索 有新结果 {goal} 访问→搜索 访问→保存 进入→保存 搜索→保存"
+        output.append(f'<h3>推广渠道 · {name} · 近 7 天</h3>' +
+                      (table(columns, data) if data else "<p>暂无达到展示门槛的渠道。</p>"))
+    return "".join(output)
+
+
 def render(rows, now):
     days = [(now.date() - timedelta(days=i)).isoformat() for i in range(14)]
 
@@ -172,6 +209,10 @@ def render(rows, now):
 <h2>从访问到收藏职位或加入候选名单</h2>{funnel(n)}
 <p>每格显示浏览器人次和相对上一步的比例。首页进入以共享首页为起点，须从该页点击进入。直达等和全部入口以工作台为起点。两侧可能重叠，不能相加推算人数。</p>
 <p>仅含同意新增统计后、同站同浏览器在北京时间同一天按顺序完成的步骤。每侧按首次入口归类，每步最多一次。手动添加、旧缓存和后台刷新不算搜索转化。旧数据不回填。分母为零显示 —，倒挂标待核对。小样本、跨天和漏报可能影响判断。</p>
+<h2>哪些渠道带来了实际使用</h2>
+<p>仅含同意渠道转化统计的浏览器人次。按每站当天首次成功计数的来源归类。访问涵盖首页和直达，两侧共用该渠道访问量，不能相加。中间四列显示数量和相对上一步的比例。</p>
+<p>渠道访问不足 5 人次不展示，该侧进入不足 5 人次不展开。小样本仅供观察。来源可能受转发、隐私设置或缺失标签影响，无法确认的访问不分配给已知渠道。旧来源总量不作转化分母。</p>
+{channels(n)}
 <h2>猎头试用 · 每日去重</h2>{recruitment}
 <p>同一浏览器在同一站点每天每项只计一次，中英文合并。只看主动搜索和成功加入名单，两项独立计数，不能据此认定是同一批人。上线前未记录这两项。</p>
 <h2>两个工作台</h2>{breakdown("live")}
@@ -180,10 +221,10 @@ def render(rows, now):
 <h2>每日趋势</h2>{daily}
 <h2>首次访问后第七天回访</h2>
 <p>{days[13]} 至 {days[8]} 首访，观察至昨天　·　{retention}</p>
-<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}{funnel(n,"qa")}
+<details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}{funnel(n,"qa")}{channels(n,"qa")}
 <p>主站首页 {n("open","home","main",mode="qa")} 次 · 备用站首页 {n("open","home","backup",mode="qa")} 次 · 浏览器人次 {n("browser",mode="qa")}</p></details>
 <footer>同一浏览器在同一站点每天计一次，跨天或跨站会重复。首访以本机首次成功计数为准。来源取当天首次计数。清除存储、网络故障或拒绝统计会影响结果。<br>
-除顺序转化与每日去重表外，搜索和保存均为操作次数。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
+除渠道、顺序转化与每日去重表外，搜索和保存均为操作次数。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
 
 
 def main():

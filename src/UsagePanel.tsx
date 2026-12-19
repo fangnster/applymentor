@@ -15,6 +15,14 @@ const qa = new URLSearchParams(location.search).get("am_test") === "1";
 const key = "applymentor.usage.v1" + (qa ? ".qa" : "");
 const notesKey = key + ".notes";
 const stepsKey = key + ".steps";
+const channelKey = key + ".channels";
+function channelChoice() {
+  try {
+    return localStorage.getItem(channelKey);
+  } catch {
+    return "no";
+  }
+}
 const progressKey = key + ".progress";
 function stepChoice() {
   try {
@@ -49,32 +57,48 @@ function choice() {
     return "blocked";
   }
 }
+// Never copy arbitrary campaign values, referrer paths or local storage strings
+// into a request. Prefer an explicit public channel over browser hints.
+const campaigns = [
+  "github",
+  "profile",
+  "linkedin",
+  "v2ex",
+  "maimai",
+  "reddit",
+  "class",
+  "phd",
+];
+const labels = new Set([...campaigns, "direct", "search", "other"]);
 function attribution() {
-  const tag = new URLSearchParams(location.search).get("utm_source");
-  if (
-    [
-      "github",
-      "profile",
-      "linkedin",
-      "v2ex",
-      "maimai",
-      "reddit",
-      "class",
-      "phd",
-    ].includes(tag)
-  )
-    return tag;
+  const tags = new URLSearchParams(location.search).getAll("utm_source");
+  const tag = tags.length === 1 ? tags[0].toLowerCase() : "";
+  if (campaigns.includes(tag)) return tag;
   if (!document.referrer) return "direct";
-  const ref = new URL(document.referrer);
+  let ref: URL;
+  try {
+    ref = new URL(document.referrer);
+  } catch {
+    return "direct";
+  }
   if (
-    ref.hostname === "fangnster.github.io" &&
-    !ref.pathname.startsWith("/applymentor/")
+    ref.hostname === "fangnster.pages.dev" ||
+    (ref.hostname === "fangnster.github.io" &&
+      !/^\/applymentor(?:\/|$)/i.test(ref.pathname) &&
+      (ref.origin === location.origin || ref.pathname !== "/"))
   )
     return "profile";
-  if (ref.origin === location.origin) return "direct";
+  // The backup receives only the origin on most cross-site navigations.
+  if (
+    ref.origin === location.origin ||
+    ref.hostname === "fangnster.github.io" ||
+    ref.hostname === "applymentor-web.pages.dev"
+  )
+    return "direct";
   for (const [label, domain] of [
     ["github", "github.com"],
     ["linkedin", "linkedin.com"],
+    ["linkedin", "lnkd.in"],
     ["v2ex", "v2ex.com"],
     ["maimai", "maimai.cn"],
     ["reddit", "reddit.com"],
@@ -98,6 +122,8 @@ type Item = {
   day: number;
   flow: boolean;
   viaHome: boolean;
+  channelAllowed: boolean;
+  source?: string;
 };
 const buffer: Item[] = [];
 let timer: number | undefined;
@@ -135,7 +161,7 @@ function stop() {
   busyDay = -1;
 }
 const beijingDay = () => Math.floor((Date.now() + 28800000) / 86400000);
-type Progress = { day: number; home?: boolean } & Partial<
+type Progress = { day: number; home?: boolean; source?: string } & Partial<
   Record<
     "recruit" | "seeker",
     {
@@ -194,6 +220,8 @@ function post(
     day: beijingDay(),
     flow: linked && enabledDay() !== undefined,
     viaHome,
+    channelAllowed: channelChoice() === "yes",
+    source: metric === "open" ? attribution() : undefined,
   });
   if (buffer.length >= 12 || document.hidden) flush();
   else timer ??= window.setTimeout(flush, 900);
@@ -220,15 +248,27 @@ function flush() {
       if (item.day !== day) continue;
       if (/^(note_|forum_)/.test(metric) && noteChoice() !== "yes") continue;
       const row: EventRow = [qa ? "qa" : "live", area, metric, ...extra];
+      const channelAllowed = item.channelAllowed && channelChoice() === "yes";
       if (metric === "open" && !writes.has(dateKey)) {
         const [first, last] = (localStorage.getItem(dateKey) || "")
           .split(",")
           .map(Number);
         if (last !== day) {
           row.push(
-            attribution(),
+            item.source,
             !first ? "first" : day - first === 7 ? "d7" : "again",
           );
+          // Start only with the site's first counted visit. Never infer a
+          // missing source from a later tab, an old release or a new opt-in.
+          if (
+            channelAllowed &&
+            steps &&
+            item.flow &&
+            !steps.home &&
+            !steps.seeker &&
+            !steps.recruit
+          )
+            steps.source = item.source;
           writes.set(dateKey, [first || day, day].join(","));
         }
       }
@@ -244,7 +284,11 @@ function flush() {
       }
       const flag = steps && item.flow && advance(steps, item);
       if (flag) {
-        row.push(flag);
+        row.push(
+          channelAllowed && labels.has(steps.source)
+            ? flag + ":" + steps.source
+            : flag,
+        );
         writes.set(progressKey, JSON.stringify(steps));
       }
       rows.push(row);
@@ -323,6 +367,7 @@ export default function UsagePanel({
   const [state, set] = useState(choice);
   const [notes, setNotes] = useState(noteChoice);
   const [steps, setSteps] = useState(stepChoice);
+  const [channels, setChannels] = useState(channelChoice);
   const [editing, edit] = useState(false);
   const [error, fail] = useState(false);
   useLayoutEffect(() => {
@@ -330,6 +375,7 @@ export default function UsagePanel({
       set(choice());
       setNotes(noteChoice());
       setSteps(stepChoice());
+      setChannels(channelChoice());
       if (stepChoice() !== "yes") forgetFlow();
       if (choice() !== "yes") stop();
     }
@@ -358,8 +404,9 @@ export default function UsagePanel({
   }, [area, state, notes]);
   // Older consent covered workspace actions only. Allow users to keep that scope.
   const inForum = area === "community";
-  const extend =
-    state === "yes" && (inForum ? notes : steps) === null && !editing;
+  const offerChannels = !inForum && steps === "yes";
+  const scope = inForum ? notes : offerChannels ? channels : steps;
+  const extend = state === "yes" && scope === null && !editing;
   function decide(allow: boolean) {
     try {
       if (allow && blocked()) {
@@ -370,8 +417,12 @@ export default function UsagePanel({
       if (!extend) localStorage.setItem(key, allow ? "yes" : "no");
       const all = was !== "yes" || (!extend && !allow);
       if (all || inForum) localStorage.setItem(notesKey, allow ? "yes" : "no");
-      if (all || !inForum) localStorage.setItem(stepsKey, allow ? "yes" : "no");
+      if (all || (!inForum && !offerChannels))
+        localStorage.setItem(stepsKey, allow ? "yes" : "no");
+      if (all || !inForum)
+        localStorage.setItem(channelKey, allow ? "yes" : "no");
       setSteps(stepChoice());
+      setChannels(channelChoice());
       setNotes(noteChoice());
       if (!allow && !extend) {
         stop();
@@ -407,22 +458,27 @@ export default function UsagePanel({
                 "Blocked by browser privacy or storage settings.",
                 "浏览器隐私或存储设置已阻止统计。",
               )
-            : !inForum && state === "yes" && steps !== "yes"
+            : offerChannels && state === "yes" && channels !== "yes"
               ? t(
-                  "Also count daily steps from entry to search, results and saving? This browser checks the order locally. Only fixed count labels are sent. You can keep your earlier settings.",
-                  "是否增加每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，仅发送固定计数标签。可保留原设置。",
+                  "Also group daily steps by the first channel of the day, such as GitHub? Starts on the next counted day. Only fixed labels are sent. You can keep your current settings.",
+                  "是否按当天首次访问渠道（如 GitHub）汇总转化？从下一个统计日生效，只发固定类别。可以保留原设置。",
                 )
-              : t(
-                  "Count visits, workspace actions, daily steps checked on this device and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
-                  "统计访问、工作台操作及本机判断的每日转化步骤，按求职或猎头视角、公开卡号统计经验阅读与分享。反馈仅计提交成功次数，不传搜索词、简历或反馈内容。",
-                )}
+              : !inForum && state === "yes" && steps !== "yes"
+                ? t(
+                    "Also count daily steps by first channel from entry to search, results and saving? This browser checks the order locally. Only fixed count labels are sent. You can keep your earlier settings.",
+                    "是否增加按首次来源渠道汇总的每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，仅发送固定计数标签。可保留原设置。",
+                  )
+                : t(
+                    "Count visits, workspace actions, daily steps checked on this device by first channel and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
+                    "统计访问、工作台操作及按首次渠道汇总的每日转化步骤，按求职或猎头视角、公开卡号统计经验阅读与分享。反馈仅计提交成功次数，不传搜索词、简历或反馈内容。",
+                  )}
         </span>
         <details>
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "For daily steps this site stores only today’s entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "每日转化在本站本机仅记当天两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "For daily steps this site stores only the latest counted day, first channel, entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. It sends only fixed categories including source, workspace, search success, and day-seven returns. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. We store only daily totals and trim to 90 days on the next active day. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "每日转化在本站本机仅记最近一个统计日、首次来源类别及两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。仅发固定类别，包括来源、工作台、搜索是否有结果和第七天回访。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。项目只存每日合计，在下一个有数据的日期清理超过 90 天的记录。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>
@@ -435,12 +491,14 @@ export default function UsagePanel({
       <div>
         {(state === "ask" ||
           state === "no" ||
-          (state === "yes" && (inForum ? notes : steps) !== "yes")) && (
+          (state === "yes" && scope !== "yes")) && (
           <button type="button" onClick={() => decide(true)}>
             {state === "yes"
               ? inForum
                 ? t("Include community", "同意增加广场统计")
-                : t("Include daily steps", "同意增加转化统计")
+                : offerChannels
+                  ? t("Include channels", "同意增加渠道统计")
+                  : t("Include daily steps", "同意增加转化统计")
               : t("Allow counts", "同意统计")}
           </button>
         )}

@@ -36,6 +36,31 @@ export function Opening({
       : location.hostname === "applymentor-web.pages.dev"
         ? "https://fangnster.github.io/applymentor/"
         : "";
+  const destination = new URL(
+    share
+      ? share + (alternate.includes("github.io") ? ".html" : "")
+      : "?lang=" +
+          (zh ? "zh" : "en") +
+          (hiring ? "#/web-recruit" : "#/web-seeker"),
+    alternate || location.href,
+  );
+  const tags = retry.searchParams.getAll("utm_source");
+  if (
+    tags.length === 1 &&
+    [
+      "github",
+      "profile",
+      "linkedin",
+      "class",
+      "phd",
+      "v2ex",
+      "maimai",
+      "reddit",
+    ].includes(tags[0].toLowerCase())
+  )
+    destination.searchParams.set("utm_source", tags[0].toLowerCase());
+  if (retry.searchParams.get("am_test") === "1")
+    destination.searchParams.set("am_test", "1");
   const title = hiring
     ? zh
       ? "猎头工作台"
@@ -67,16 +92,7 @@ export function Opening({
       )}
       {(failed || slow) && alternate && (
         <a
-          href={
-            share
-              ? alternate +
-                share +
-                (alternate.includes("github.io") ? ".html" : "")
-              : alternate +
-                "?lang=" +
-                (zh ? "zh" : "en") +
-                (hiring ? "#/web-recruit" : "#/web-seeker")
-          }
+          href={destination.href}
           target={share ? "_self" : "_blank"}
           rel="noopener noreferrer"
         >

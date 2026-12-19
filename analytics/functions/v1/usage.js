@@ -122,9 +122,11 @@ export async function onRequest({ request: r, env }) {
 
 function increments(row) {
   if (!Array.isArray(row)) return null;
-  const flow = ["flow_home", "flow_other"].includes(row.at(-1))
-    ? row.at(-1)
-    : null;
+  const marker = row.at(-1);
+  const parts = typeof marker === "string" ? marker.split(":") : [];
+  const flow = ["flow_home", "flow_other"].includes(parts[0]) ? parts[0] : null;
+  const channel = flow && parts.length === 2 ? parts[1] : null;
+  if (flow && parts.length !== 1 && !sources.includes(channel)) return null;
   if (flow) row = row.slice(0, -1);
   if (![3, 4, 5].includes(row.length)) return null;
   const [mode, area, metric, source, kind] = row;
@@ -178,6 +180,16 @@ function increments(row) {
     if (metric !== "open" && !actions.includes(metric)) return null;
     if (area === "home" && flow !== "flow_home") return null;
     entries.push([area, flow + "_" + metric]);
+    // Preserve legacy totals. Never combine channels with referrer details,
+    // individual notes or feedback. A shared daily denominator and one increment per workspace step.
+    if (channel) {
+      if (row.length === 5) {
+        if (source !== channel) return null;
+        entries.push(["site", "channel_" + channel + "_visit"]);
+      }
+      if (area !== "home")
+        entries.push([area, "channel_" + channel + "_" + metric]);
+    }
   }
   return entries;
 }

@@ -81,11 +81,12 @@ ${prompt[0]}
     // Drop messenger tracking parameters. A forwarded link still works even
     // when its fragment is lost. Explicit routes, including clips, win.
     const lang = ${hiring ? JSON.stringify(en ? "en" : "zh") : 'u.searchParams.get("lang") === "en" ? "en" : "zh"'};
-    const source = u.searchParams.get("utm_source");
+    const tags = u.searchParams.getAll("utm_source");
+    const source = tags.length === 1 ? tags[0].toLowerCase() : "";
     const retry = u.searchParams.get("retry");
     const qa = u.searchParams.get("am_test") === "1";
     u.search = "?lang=" + lang;
-    if (${hiring ? '["linkedin","maimai","reddit","v2ex","profile","github"].includes(source)' : 'source === "class" || source === "phd"'}) u.searchParams.set("utm_source", source);
+    if (["linkedin","maimai","reddit","v2ex","profile","github","class","phd"].includes(source)) u.searchParams.set("utm_source", source);
     if (retry && /^\\d{13}$/.test(retry)) u.searchParams.set("retry", retry);
     if (qa) u.searchParams.set("am_test", "1");
     u.hash = "/${route}";

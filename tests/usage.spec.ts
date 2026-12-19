@@ -102,9 +102,9 @@ test("no tracking without consent, withdrawal and seven-day local dedup", async 
   await expect(b(p, "同意统计")).toBeVisible();
   expect(errors).toEqual([]);
   expect(events).toEqual([
-    ["live", "home", "open", "direct", "first", "flow_home"],
+    ["live", "home", "open", "direct", "first", "flow_home:direct"],
     ["live", "home", "open"],
-    ["live", "home", "open", "direct", "d7", "flow_home"],
+    ["live", "home", "open", "direct", "d7", "flow_home:direct"],
   ]);
 });
 test("browser privacy signal takes precedence over opt-in", async ({
@@ -142,21 +142,21 @@ for (const [site, area] of [
       await expect.poll(() => events.length).toBe(5);
       expect(errors).toEqual([]);
       expect(events).toEqual([
-        ["qa", area, "open", "class", "first", "flow_other"],
+        ["qa", area, "open", "class", "first", "flow_other:class"],
         [
           "qa",
           area,
           "search",
           ...(area === "recruit" ? ["daily"] : []),
-          "flow_other",
+          "flow_other:class",
         ],
-        ["qa", area, "result", "flow_other"],
+        ["qa", area, "result", "flow_other:class"],
         [
           "qa",
           area,
           "save",
           ...(area === "recruit" ? ["daily"] : []),
-          "flow_other",
+          "flow_other:class",
         ],
         ["qa", area, "open"],
       ]);
@@ -234,7 +234,7 @@ test("shared recruiter entries deduplicate actions per browser and Beijing day",
             j === 1
               ? []
               : action === "search"
-                ? ["daily", "flow_other"]
+                ? ["daily", "flow_other:linkedin"]
                 : ["daily"],
           ),
         );
@@ -475,11 +475,11 @@ for (const [area, site] of [
       await searchAndSave(p, area);
       await expect.poll(() => events.length).toBe(5);
       expect(events.map((e) => [e[1], e[2], e.at(-1)])).toEqual([
-        ["home", "open", "flow_home"],
+        ["home", "open", "flow_home:direct"],
         ...["open", "search", "result", "save"].map((m) => [
           area,
           m,
-          "flow_home",
+          "flow_home:direct",
         ]),
       ]);
       const other = await p.context().newPage();
@@ -545,7 +545,7 @@ test("repeated searches and a save from restored cache cannot inflate completion
     .poll(() => events.filter((e) => e[2] === "save"))
     .toEqual([["live", "seeker", "save"]]);
   expect(
-    events.filter((e) => e.at(-1) === "flow_other").map((e) => e[2]),
+    events.filter((e) => e.at(-1) === "flow_other:direct").map((e) => e[2]),
   ).toEqual(["open", "search", "result"]);
 });
 test("simultaneous tabs share one first entry and a direct link never inherits a homepage", async ({
@@ -567,6 +567,133 @@ test("simultaneous tabs share one first entry and a direct link never inherits a
     [...a.events, ...b2.events].filter(
       (e) => e[1] === "seeker" && e.length > 3,
     ),
-  ).toEqual([["live", "seeker", "open", "flow_other"]]);
+  ).toEqual([["live", "seeker", "open", "flow_other:direct"]]);
   await other.close();
 });
+
+test("first channel survives a new tab, changed link and role until Beijing midnight", async ({
+  page: p,
+  baseURL,
+}) => {
+  const today = "2026-10-01T15:40:00Z";
+  const { events, errors } = await simulate(p, baseURL!, main, today);
+  await p.clock.setFixedTime(new Date(today));
+  await p.goto(main + "?lang=zh&utm_source=GitHub&utm_campaign=PRIVATE#/");
+  await b(p, "同意统计").click();
+  await expect
+    .poll(() => events)
+    .toEqual([["live", "home", "open", "github", "first", "flow_home:github"]]);
+  await expect
+    .poll(() =>
+      p.evaluate(
+        () =>
+          JSON.parse(
+            localStorage.getItem("applymentor.usage.v1.progress") || "{}",
+          ).source,
+      ),
+    )
+    .toBe("github");
+  const q = await p.context().newPage();
+  const second = await simulate(q, baseURL!, main, today);
+  await q.clock.setFixedTime(new Date(today));
+  await q.goto(main + "?lang=zh&utm_source=linkedin#/web-seeker");
+  await searchAndSave(q, "seeker");
+  await expect.poll(() => second.events.length).toBe(4);
+  expect(second.events.map((e) => e.at(-1))).toEqual(
+    Array(4).fill("flow_other:github"),
+  );
+  await p.goto(main + "?lang=zh&utm_source=profile#/web-recruit");
+  await searchAndSave(p, "recruit");
+  await expect.poll(() => events.length).toBe(5);
+  expect(events.slice(1).map((e) => e.at(-1))).toEqual(
+    Array(4).fill("flow_other:github"),
+  );
+  expect(JSON.stringify(events)).not.toContain("PRIVATE");
+  await q.close();
+  await p.clock.setFixedTime(new Date("2026-10-01T16:03:00Z"));
+  await p.goto(main + "?lang=zh&utm_source=class#/");
+  await expect
+    .poll(() => events.at(-1))
+    .toEqual(["live", "home", "open", "class", "again", "flow_home:class"]);
+  expect(errors).toEqual([]);
+});
+
+test("old path consent never groups steps by channel without new permission", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!);
+  await p.addInitScript(() => {
+    localStorage.setItem("applymentor.usage.v1", "yes");
+    localStorage.setItem("applymentor.usage.v1.steps", "yes");
+  });
+  await p.goto(main + "?lang=zh&utm_source=class#/web-seeker");
+  await b(p, "仅保留原统计").click();
+  await searchAndSave(p, "seeker");
+  await expect.poll(() => events.length).toBe(4);
+  expect(events.map((e) => e.at(-1))).toEqual(Array(4).fill("flow_other"));
+  expect(
+    await p.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("applymentor.usage.v1.progress")!)
+          .source,
+    ),
+  ).toBeUndefined();
+  await settings(p);
+  await b(p, "同意增加渠道统计").click();
+  await p.goto(main + "?lang=zh&utm_source=linkedin#/web-recruit");
+  await expect
+    .poll(() => events.at(-1))
+    .toEqual(["live", "recruit", "open", "flow_other"]);
+});
+
+for (const [referer, source] of [
+  ["https://fangnster.pages.dev/zh/", "profile"],
+  ["https://fangnster.github.io/zh/", "profile"],
+  ["https://www.linkedin.com/", "linkedin"],
+  ["https://github.com/", "github"],
+  ["https://lnkd.in/", "linkedin"],
+  ["https://fangnster.github.io/applymentor/", "direct"],
+  ["https://github.com.invalid/", "other"],
+])
+  test("referrer classification " + referer, async ({ page: p, baseURL }) => {
+    const { events } = await simulate(p, baseURL!);
+    await p.goto(main + "?lang=zh&utm_source=private&utm_source=class#/", {
+      referer: referer + "PRIVATE",
+    });
+    await b(p, "同意统计").click();
+    await expect
+      .poll(() => events)
+      .toEqual([
+        ["live", "home", "open", source, "first", "flow_home:" + source],
+      ]);
+  });
+
+for (const [slug, area, source] of [
+  ["jobs", "seeker", "linkedin"],
+  ["recruit", "recruit", "class"],
+]) {
+  test(
+    "shared " + slug + " keeps only fixed channel labels",
+    async ({ page: p, baseURL }) => {
+      const { events } = await simulate(p, baseURL!, backup);
+      await p.route(backup + slug + "?*", (r) =>
+        r.fulfill({ path: "dist/" + slug + ".html" }),
+      );
+      await p.goto(
+        backup +
+          slug +
+          "?am_test=1&utm_source=" +
+          source +
+          "&secret=PRIVATE#wechat_redirect",
+      );
+      await b(p, "同意统计").click();
+      expect(p.url()).not.toContain("PRIVATE");
+      await expect
+        .poll(() => events)
+        .toEqual([
+          ["qa", area, "open", source, "first", "flow_other:" + source],
+        ]);
+    },
+  );
+}

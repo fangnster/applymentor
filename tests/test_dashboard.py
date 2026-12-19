@@ -56,3 +56,28 @@ def test_ordered_conversion_has_shared_home_and_separate_denominators():
     assert data[1][1:3] == ["1", "0 · 0.0%"]
     assert data[2][-1] == "20.0%"
     assert data[3][-2] == "—" and "待核对" in data[4][-1]
+
+
+def test_channel_rates_use_their_own_denominator_and_suppress_small_samples():
+    def row(area, metric, n, site="main", mode="live", day="2026-12-10"):
+        return dict(area=area, metric=metric, n=n, mode=mode, site=site, day=day)
+    rows = [row("site", "src_github", 90), row("site", "channel_github_visit", 10),
+            row("site", "channel_github_visit", 10, site="backup"),
+            row("site", "channel_class_visit", 4), row("site", "channel_linkedin_visit", 8),
+            row("site", "channel_github_visit", 200, mode="qa"),
+            row("site", "channel_github_visit", 500, day="2026-12-03"),
+            row("seeker", "channel_linkedin_open", 6), row("seeker", "channel_linkedin_search", 7),
+            row("recruit", "channel_linkedin_open", 4), row("recruit", "channel_linkedin_save", 1)]
+    for side, counts in [("seeker", [10, 8, 6, 3]), ("recruit", [5, 2, 1, 0])]:
+        for step, value in zip(["open", "search", "result", "save"], counts):
+            rows.append(row(side, "channel_github_" + step, value))
+    doc = BeautifulSoup(dashboard.render(rows, datetime(2026, 12, 10)), "html.parser")
+    def data(name):
+        heading = doc.find("h3", string=lambda t: t and "推广渠道 · " + name in t)
+        return [[c.text for c in tr.select("td")] for tr in heading.find_next("table").select("tbody tr")]
+    seeker, recruit = data("求职"), data("猎头")
+    assert seeker[0] == ["GitHub", "20", "10 · 50.0%", "8 · 80.0%", "6 · 75.0%", "3 · 50.0%",
+                         "40.0%", "15.0%", "30.0%", "37.5%"]
+    assert recruit[0][-4:] == ["10.0%", "0.0%", "0.0%", "0.0%"]
+    assert len(seeker) == len(recruit) == 2
+    assert seeker[1][2] == "待核对" and recruit[1][2:] == ["样本不足"] + ["—"] * 7

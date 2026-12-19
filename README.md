@@ -4,14 +4,14 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 | Workspace | Open in your browser | Instructions |
 | --- | --- | --- |
-| Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
-| Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
+| Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
+| Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
 
 The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
 
-If the first page won't load on a new device, use the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en) link. Switching sites manually opens separate storage. Export a backup before moving.
+If the first page won't load on a new device, use the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en?utm_source=github) link. Switching sites manually opens separate storage. Export a backup before moving.
 
-[Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[Product home](https://fangnster.github.io/applymentor/?lang=en&utm_source=github) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
 
@@ -121,7 +121,7 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/start` in your br
 
 On the two official sites, [optional usage counts](analytics/README.md) are off by default. If you agree, only categories such as source, visits, searches, saves and support clicks are counted. The counter sends no search text, résumés or candidate details. Turn it off under **Community → Usage privacy**. Cloudflare processes network metadata. Local builds do not participate. Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
 
-With permission, each browser checks the daily path from entry to search, fresh results and saving a job or shortlisting a candidate on this device. Only fixed counter labels leave the device for this measurement. No visitor ID is created.
+With permission, each browser checks the daily path from entry to search, fresh results and saving a job or shortlisting a candidate on this device. With source grouping enabled, the first channel of the day (for example GitHub) applies to both workspaces. Only fixed counter labels leave the device for this measurement. No visitor ID is created.
 
 Keep the single-user service on loopback. There is no account login or built-in database encryption. Protect the machine, exported files and backups. Other local processes may access the API. Avoid concurrent edits from multiple tabs.
 
