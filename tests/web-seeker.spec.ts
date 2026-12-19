@@ -2210,4 +2210,6 @@ test("daily board matches reject invalid, expired and duplicate entries and skip
   await p.reload();
   await expect(p.locator(".ws-live")).toBeVisible();
   await expect(cards).toHaveCount(0);
+  // Finish in-flight lazy asset routes before Playwright disposes p.request.
+  await p.unrouteAll({ behavior: "wait" });
 });
