@@ -379,8 +379,8 @@ function Guide({ topic, lang }) {
           </a>
           <a href={home + "#/community/" + (hiring ? "recruiter" : "seeker")}>
             {hiring
-              ? t("Role checks & screening", "按岗位核实与初筛")
-              : t("Role checks & interview practice", "按岗位核实与练习")}
+              ? t("100 field notes · Screening", "100 条经验 · 猎头核实")
+              : t("100 field notes · Practice", "100 条经验 · 求职练习")}
           </a>
           <a href={repo + "/blob/main/docs/feedback" + suffix}>
             {t("Feedback and privacy", "反馈与隐私")}
@@ -426,7 +426,9 @@ export function publicPages() {
     "## Source and privacy",
     "- [Source code and installation](" + repo + ")",
     "- [中文安装说明](" + repo + "/blob/main/README.zh-CN.md)",
+    "- [100 field notes](" + repo + "/blob/main/docs/field-notes.md)",
     "- [Feedback and withdrawal](" + repo + "/blob/main/docs/feedback.md)",
+    "- [100 条社区经验](" + repo + "/blob/main/docs/field-notes.zh-CN.md)",
     "- [反馈与撤回](" + repo + "/blob/main/docs/feedback.zh-CN.md)",
     "",
   );

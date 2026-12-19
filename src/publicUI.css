@@ -709,3 +709,25 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
 .am-secondary .stories .am-role-experience .am-tool-link {margin:8px 0 0;color:var(--tint);}
 .am-secondary .am-prioritize {display:flex;align-items:center;gap:8px;}
 .am-secondary .am-prioritize input {width:auto;}
+.am-reading header, .am-reading-nav {display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
+.am-secondary .am-reading header h2 {margin:0;font-size:18px;}
+.am-reading small {color:var(--muted);}
+.am-reading-nav {margin-top:12px;}
+.am-secondary .am-reading-nav select {flex:1 1 130px;max-width:100%;margin:0;text-overflow:ellipsis;}
+.am-secondary .am-reading p {margin:5px 0 9px;}
+.am-secondary .am-reading .plain,.am-secondary .am-reading .link {color:var(--tint);margin:0;font-size:14px;}
+.am-secondary .am-reading .plain {background:var(--rail);border:1px solid var(--line);padding:8px 10px;}
+.am-reading .am-takeaway {margin:14px 0;background:var(--rail);border-radius:10px;padding:13px 15px;}
+.am-takeaway b {color:var(--tint);font-size:14px;}
+.am-takeaway button.link {padding:3px 0;}
+.am-share-brief {border-top:1px solid var(--line);padding-top:12px;margin-top:12px;}
+.am-share-brief details {margin-top:12px;}
+.am-share-brief .am-preview {white-space:pre-line;padding:10px 14px;background:var(--rail);border-radius:10px;}
+.am-case-filter,.am-prompts {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.am-secondary .am-case-filter input {flex:1 1 250px;width:100%;margin:0;font-size:16px}
+.am-secondary .am-reading .plain[aria-pressed=true] {background:var(--tint);color:var(--bg)}
+.am-secondary .am-reading-nav select {width:0;flex:1 1 130px;}
+.am-secondary .am-reading-nav button:disabled {opacity:.55;}
+.am-share-brief summary {color:var(--tint);font-size:14px;}
+.am-secondary .am-reading {scroll-margin-top:calc(var(--am-nav-height,70px) + 12px)}
+.am-copy-note {margin-block:10px;color:var(--tint);font-size:14px;}

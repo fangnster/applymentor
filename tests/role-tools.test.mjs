@@ -88,3 +88,70 @@ test("job titles override incidental skills and generic titles can use the brief
     "ai",
   );
 });
+
+import { communityCases, readingList } from "../src/communityCases.ts";
+test("sourced summaries are bilingual, use direct public URLs and rank actual topic matches first", () => {
+  assert.equal(
+    new Set(
+      communityCases.map((x) => x.url.replace(/.*\/comments\/([^/]+).*/, "$1")),
+    ).size,
+    communityCases.length,
+  );
+  assert.equal(communityCases.length, 100);
+  for (const audience of ["seeker", "recruiter"])
+    assert.equal(
+      communityCases.filter((row) => row.side === audience).length,
+      50,
+    );
+  for (const row of communityCases) {
+    assert.ok(
+      row.topics.length &&
+        row.topics.every((key) => key in topicNames((en) => en)),
+    );
+    const u = new URL(row.url);
+    assert.equal(u.protocol, "https:");
+    assert.ok(
+      [
+        "www.nowcoder.com",
+        "www.reddit.com",
+        "news.ycombinator.com",
+        "www.v2ex.com",
+      ].includes(u.hostname),
+    );
+    assert.ok(u.pathname.length > 2 && row.year >= 2018);
+    for (const field of ["title", "account", "seeker", "recruiter"]) {
+      assert.match(row[field][0], /[A-Za-z]/);
+      assert.match(row[field][1], /[\u4e00-\u9fff]/);
+    }
+    assert.notDeepEqual(row.seeker, row.recruiter);
+  }
+  for (const key of Object.keys(topicNames((en) => en)))
+    for (const hiring of [true, false]) {
+      const list = readingList(key, hiring);
+      const n = list.filter((e) => e.topics.includes(key)).length;
+      assert.ok(list.slice(0, n).every((e) => e.topics.includes(key)));
+      assert.ok(n > 0, key);
+    }
+  assert.equal(readingList("ai", true)[0].side, "recruiter");
+  assert.equal(readingList("ai", false)[0].side, "seeker");
+});
+
+import { readFileSync } from "node:fs";
+
+test("the two reading guides keep the same exercises and original links as the app", () => {
+  for (const [i, file] of [
+    "field-notes.md",
+    "field-notes.zh-CN.md",
+  ].entries()) {
+    const guide = readFileSync(
+      new URL("../docs/" + file, import.meta.url),
+      "utf8",
+    );
+    assert.equal(guide.match(/^### /gm).length, communityCases.length);
+    for (const row of communityCases) {
+      assert.ok(guide.includes("](" + row.url + ")"));
+      for (const field of ["title", "account", "recruiter", "seeker"])
+        assert.ok(guide.includes(row[field][i]), row.title[i]);
+    }
+  }
+});

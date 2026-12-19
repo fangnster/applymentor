@@ -1,5 +1,6 @@
+import { CommunityReading } from "./CommunityReading";
 import { Direction, ToolButton } from "./ToolEntry";
-import { detectTopic, recentFocus, type Topic } from "./roleFocus";
+import { detectTopic, recentFocus, topicNames, type Topic } from "./roleFocus";
 import { caseFor, experienceFor } from "./roleTools";
 import { Checks } from "./Checks";
 import { FieldNote, Patterns } from "./FieldNotes";
@@ -17,8 +18,16 @@ function startSide(): Side {
     ? "recruiter"
     : "seeker";
 }
+const publicLabels = [
+  topicNames((en) => en),
+  topicNames((_, zh) => zh),
+].flatMap((labels) => Object.entries(labels) as [Topic, string][]);
 function storyFocus(x): Topic {
   const title = x.title.replace(/^\[Experience\]\s*/i, "");
+  const labeled = publicLabels.find(([, label]) =>
+    title.startsWith(label + " · "),
+  );
+  if (labeled) return labeled[0];
   const body = String(x.body || "").slice(0, 1600);
   const tag = body.match(
     /(?:^|\n)ApplyMentor-v1 (apps|core|data|software) /,
@@ -218,6 +227,15 @@ export function Stories({
             →
           </ToolButton>
         </article>
+      )}
+      {!add && (
+        <CommunityReading
+          key={side + focus}
+          t={t}
+          hiring={hiring}
+          focus={focus}
+          useTip={useTip}
+        />
       )}
       <Checks
         demo={demo}

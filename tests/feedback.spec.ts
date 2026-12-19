@@ -34,6 +34,13 @@ test("private by default, explicit consent, retry with the same receipt and with
   await f.getByText("Prepare withdrawal code locally").click();
   const code = await f.getByLabel(/Private withdrawal code/).inputValue();
   expect(code).toMatch(/^[a-f0-9]{64}$/);
+  const file = p.waitForEvent("download");
+  await f.locator("a[download]").click();
+  const download = await file;
+  const text = (await import("node:fs/promises")).readFile;
+  const contents = await text(await download.path(), "utf8");
+  expect(contents.split("\n").slice(-2)).toEqual([host, code]);
+  expect(contents).not.toMatch(/canary|unclear|rag/);
   const submit = f.getByText("Submit this result");
   await expect(submit).toBeDisabled();
   await f.getByLabel(/I saved/).check();
@@ -501,3 +508,110 @@ for (const site of [
     },
   );
 }
+
+test("external accounts, private notes, optional result and public template stay separate", async ({
+  page: p,
+}) => {
+  const network: string[] = [],
+    errors: string[] = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.route(/^https:\/\//, (r) => {
+    network.push(r.request().url());
+    return r.abort();
+  });
+  await p.setViewportSize({ width: 360, height: 800 });
+  for (const lang of ["zh", "en"]) {
+    const zh = lang === "zh";
+    await p.goto("/?lang=" + lang + "&test=PRIVATE#/community/seeker");
+    const focus = p.locator(".am-role-experience select"),
+      card = p.locator(".am-reading"),
+      heading = card.locator("h3");
+    await focus.selectOption("credit");
+    await expect(heading).toContainText(zh ? "评级" : "credit");
+    await expect(card.locator("a").first()).toHaveAttribute(
+      "href",
+      /nowcoder\.com\/feed/,
+    );
+    await expect(card.locator("a").first()).toHaveAttribute(
+      "rel",
+      /noreferrer/,
+    );
+    await card.locator(".am-reading-nav button").click();
+    await expect(heading).toContainText(zh ? "工厂" : "factory");
+    await expect(card.locator("option")).toHaveCount(100);
+    const search = card.locator("input[type=search]");
+    await search.fill(zh ? "cache" : "缓存");
+    await expect(heading).toContainText(zh ? /缓存/ : /cache/i);
+    await card.locator(".am-case-filter button").click();
+    await expect(heading).toHaveCount(0);
+    await card.locator('[role="status"] button').click();
+    await expect(card.locator("option")).toHaveCount(100);
+    await search.fill("PRIVATE");
+    await search.fill("违约");
+    await expect(heading).toContainText(zh ? "违约" : "default");
+    await search.fill("");
+    await card.locator("select").selectOption("0");
+    await expect(heading).toContainText(zh ? "评级" : "credit");
+    await focus.selectOption("compliance");
+    await expect(heading).toContainText(zh ? "预警" : "alert");
+    await focus.selectOption("ai");
+    await expect(heading).toContainText(zh ? "显存" : "inference");
+    await p.locator(".am-focus-row button").last().click();
+    // Switching perspective must not copy a seeker preference to a recruiter.
+    await expect(focus).toHaveValue("other");
+    await focus.selectOption("ai");
+    await expect(heading).toContainText(zh ? "向量库" : "vector store");
+    const practice = p.locator("#story-plan");
+    await card.locator(".am-takeaway button").click();
+    await expect(practice).toBeFocused();
+    await expect(practice).toHaveValue(
+      await card.locator(".am-takeaway p").innerText(),
+    );
+    await practice.fill("PRIVATE candidate");
+    await card.locator(".am-copy-note summary").click();
+    const safe = await card.locator(".am-copy-note textarea").inputValue();
+    expect(safe).toContain(
+      await card.locator("a").first().getAttribute("href"),
+    );
+    expect(safe).not.toContain("PRIVATE");
+    await p.context().grantPermissions(["clipboard-write", "clipboard-read"]);
+    await card.locator(".am-copy-note button").click();
+    await expect(card.locator(".am-copy-note [role=status]")).toHaveText(
+      zh ? "已复制" : "Copied",
+    );
+    expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(safe);
+    await search.fill("向量库");
+    await card.locator(".am-share-brief details summary").click();
+    const draft = new URL(
+      (await card.locator(".am-share-brief a").getAttribute("href"))!,
+    );
+    expect(draft.href).not.toContain("PRIVATE");
+    expect(draft.searchParams.get("title")).toContain(
+      zh ? "人工智能与算法" : "AI & machine learning",
+    );
+    expect(draft.searchParams.get("body")).toContain(
+      zh ? "推荐人选" : "recommending",
+    );
+    await card.locator(".am-prompts button").last().click();
+    const alt = new URL(
+      (await card.locator(".am-share-brief a").getAttribute("href"))!,
+    );
+    expect(alt.searchParams.get("body")).toContain(zh ? "卡在" : "stalled");
+    expect(decodeURIComponent(alt.href)).not.toMatch(/PRIVATE|向量库/);
+    await card.locator(".am-share-brief > button").click();
+    const check = p.locator(".starter-check select").first(),
+      result = p.locator(".starter-check .feedback select");
+    await expect(check).toBeFocused();
+    await expect(result).toBeVisible();
+    await result.selectOption("changed");
+    await check.selectOption("rag");
+    await expect(result).toBeVisible();
+    await expect(result).toHaveValue("");
+    await expect(practice).toHaveValue("PRIVATE candidate");
+    expect(
+      await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBe(0);
+  }
+  expect(network).toEqual([]);
+  expect(errors).toEqual([]);
+});

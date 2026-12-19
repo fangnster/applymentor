@@ -213,7 +213,6 @@ export function Checks({
         )}
       </small>
       <Feedback
-        key={item[0]}
         t={t}
         scenario={item[0]}
         demo={demo}

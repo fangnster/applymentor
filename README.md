@@ -73,7 +73,7 @@ On GitHub Pages the three public OCR files load from our backup site first, with
 
 **Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. [Browse all resources](https://fangnster.github.io/applymentor/?lang=en#/library)
 
-**Experiences & feedback**　Open **Related experiences** from interview practice or a recruiting assignment. Check the scope, rehearse an answer or probe individual contributions across 18 specialties and a general track. Editorial examples work offline once cached. **Load public stories** ranks related GitHub posts on the current page locally. Both sites use the same optional, sign-in-free feedback service. Role matching stays in your browser.
+**[100 field notes](docs/field-notes.md)** · [Practise as a job seeker](https://fangnster.github.io/applymentor/?lang=en#/community/seeker) or [screen as a recruiter](https://fangnster.github.io/applymentor/?lang=en#/community/recruiter). Search in English or Chinese across 18 specialties and a general track. Each public discussion links to the original and includes a practice step and a screening question. Once cached, the notes work offline. Copy a note with its source, [share a first-hand outcome without an account](docs/feedback.md) or preview a public GitHub draft. Only submitted responses count toward feedback.
 
 ## Community and support
 

@@ -398,7 +398,7 @@ function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
                     "Only report a first-hand result. Preview of the categories sent",
                     "只提交亲身结果。将发送的分类",
                   )}{" "}
-                  · {scenario} · {choice} · checks-v1
+                  · {label(choice)} ({scenario} · {choice} · checks-v1)
                 </p>
                 <p>
                   {t(
@@ -423,6 +423,14 @@ function Survey({ base, t, scenario, saveTask, draftOnly, demo }) {
                         onFocus={(e) => e.target.select()}
                       />
                     </label>
+                    <a download="ApplyMentor-withdrawal.txt" referrerPolicy="no-referrer"
+                      href={"data:text/plain;charset=utf-8," + encodeURIComponent(
+                        [t("Keep private · Anyone with this code can withdraw the response.","请妥善保管，持码者可以撤回这条反馈。"),
+                        t("Open Experiences & feedback → Withdraw an earlier response. Check the service address and paste the code.","打开经验与反馈，展开反馈区，选择撤回以前的反馈。核对服务地址并粘贴撤回码。"),
+                        base, receipt].join("\n")
+                      )}>
+                      {t("Save code and service address privately (.txt)", "保存撤回码和服务地址到本机（.txt）")}
+                    </a>
                     <label>
                       <input
                         type="checkbox"

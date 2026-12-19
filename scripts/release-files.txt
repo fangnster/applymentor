@@ -34,6 +34,8 @@ docs/discovery-en.png
 docs/discovery-zh.png
 docs/feedback.md
 docs/feedback.zh-CN.md
+docs/field-notes.md
+docs/field-notes.zh-CN.md
 docs/first-application.md
 docs/first-application.zh-CN.md
 docs/funding.md
@@ -132,6 +134,7 @@ server/recruiting.py
 src/AI.tsx
 src/Capabilities.tsx
 src/Checks.tsx
+src/CommunityReading.tsx
 src/Connections.tsx
 src/Craft.tsx
 src/Discover.tsx
@@ -170,6 +173,7 @@ src/application.ts
 src/backupJobs.ts
 src/boards.ts
 src/common.tsx
+src/communityCases.ts
 src/connections.css
 src/craft.css
 src/detail.tsx
