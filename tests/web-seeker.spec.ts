@@ -492,13 +492,22 @@ test("desktop launcher and full workspace lead to the same online job records", 
   await expect(p.getByLabel("跟进记录")).toHaveValue("Desktop test");
 });
 
-test("single-file edition opens in both languages and separates board links from search", async ({
+test("legacy job bookmark opens in both languages and separates board links from search", async ({
   page: p,
 }) => {
   const sent = [];
   p.on("request", (r) => {
-    if (!r.isNavigationRequest() && r.url().startsWith("https:"))
-      sent.push(r.url());
+    if (r.isNavigationRequest()) return;
+    const u = new URL(r.url());
+    if (!/^https?:$/.test(u.protocol)) return;
+    // The legacy bookmark loads the normal app shell and its static assets.
+    if (
+      u.origin !== new URL(p.url()).origin ||
+      r.method() !== "GET" ||
+      u.search ||
+      u.pathname.includes("/api/") ||
+      /test(?:%40|@)example/i.test(u.href)
+    ) sent.push(r.url());
   });
   await p.setViewportSize({ width: 375, height: 780 });
   for (const lang of ["en", "zh"]) {

@@ -1,0 +1,211 @@
+import { test, expect } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import { extname, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+
+// Real service worker in an isolated Chrome profile, on the Pages subpath.
+// The second release changes the entry document; the first upgrade is broken.
+test("offline edits, a failed update and a two-window upgrade preserve both workspaces", async ({
+  browser,
+}) => {
+  test.setTimeout(65000);
+  const context = await browser.newContext({
+    serviceWorkers: "allow",
+    locale: "zh-CN",
+  });
+  let release = "initial";
+  const paths: string[] = [];
+  const first = readFileSync("dist/index.html", "utf8");
+  const hash = (s: string) => createHash("sha256").update(s).digest("base64");
+  const server = createServer((req, res) => {
+    const path = new URL(req.url!, "http://localhost").pathname;
+    const base = "/applymentor/";
+    const file = path.slice(base.length) || "index.html";
+    if (!path.startsWith(base) || !/^([\w.-]+\/)*[\w.-]+$/.test(file))
+      return res.writeHead(404).end();
+    const dir = release === "old" ? process.env.AM_LEGACY_TEST_DIR! : "dist";
+    const local = resolve(dir, file);
+    paths.push(req.url!);
+    if (!existsSync(local) || (release === "broken" && file === "library.json"))
+      return res.writeHead(404).end();
+    const types = {
+      ".css": "text/css",
+      ".js": "application/javascript",
+      ".html": "text/html",
+      ".webmanifest": "application/manifest+json",
+      ".json": "application/json",
+      ".png": "image/png",
+      ".svg": "image/svg+xml",
+    };
+    res.setHeader(
+      "Content-Type",
+      types[extname(file)] || "application/octet-stream",
+    );
+    res.setHeader("Cache-Control", "no-store");
+    if (release === "next" || release === "broken") {
+      const doc = first.replace(
+        "<head>",
+        '<head><meta name="qa-build" content="' + release + '">',
+      );
+      if (file === "index.html") return res.end(doc);
+      if (file === "sw.js")
+        return res.end(
+          readFileSync(local, "utf8")
+            .replace(hash(first), hash(doc))
+            .replace(
+              /,\s*"[^"]+"\);\s*$/,
+              "," + JSON.stringify(hash(doc)) + ");",
+            ) +
+            "\n// " +
+            release,
+        );
+    }
+    res.end(readFileSync(local));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const root =
+    "http://127.0.0.1:" + (server.address() as any).port + "/applymentor/";
+  const seeker = root + "?lang=zh#/web-seeker",
+    recruit = root + "?lang=zh#/web-recruit";
+  const p = await context.newPage();
+  const button = (name: string) => p.getByRole("button", { name, exact: true });
+  const mode = p.locator(".am-install");
+  try {
+    if (process.env.AM_LEGACY_TEST_DIR) release = "old";
+    await p.goto(seeker);
+    await button("粘贴职位").click();
+    await p.getByLabel("岗位描述").fill("香港信用分析师\n企业信用风险评估。");
+    await button("收藏并准备").click();
+    await p.getByLabel("跟进记录").fill("PrivateJobOld");
+    await p.goto(recruit);
+    await p.getByRole("link", { name: "新建寻访岗位" }).click();
+    await p.getByLabel("岗位名称").fill("PrivateRoleOld");
+    await p.getByLabel("职位描述或核心要求").fill("vLLM routing");
+    await button("创建寻访岗位").click();
+    await p.getByText("凭已有依据直接加入名单").click();
+    await p.getByLabel("姓名或代号").fill("PrivateContactOld");
+    await p.getByLabel("来源或公开链接").fill("演讲");
+    await p.getByLabel("经历原文摘录").fill("推理平台");
+    await button("保存并准备联系").click();
+    await p.getByLabel("联系话术").fill("PrivateDraftOld");
+    await button("保存联系记录").click();
+    await expect(
+      p.getByText("已保存到此浏览器", { exact: true }),
+    ).toBeVisible();
+    const lead = p.url();
+    release = "initial";
+    await p.reload();
+    await expect(mode).toHaveAttribute("data-status", "ready", {
+      timeout: 15000,
+    });
+    await expect(p.getByLabel("联系话术")).toHaveValue("PrivateDraftOld");
+    await p.evaluate(async () => {
+      await (
+        await caches.open("another-project")
+      ).put("test", new Response("keep"));
+    });
+    await context.setOffline(true);
+    await p.goto(root + "ApplyMentor.html?lang=zh");
+    await expect(p).toHaveURL(seeker);
+    await p.locator(".am-tabs button").nth(1).click();
+    await p.locator(".ws-saved").click();
+    await expect(p.getByLabel("跟进记录")).toHaveValue("PrivateJobOld");
+    await button("修改简历").click();
+    await p.getByLabel("编辑正文").fill("PrivateResumeOffline");
+    await button("面试准备").click();
+    await p.getByLabel("我的回答").fill("PrivateAnswerOffline");
+    const other = await context.newPage();
+    await other.goto(lead);
+    await expect(other.getByLabel("联系话术")).toHaveValue("PrivateDraftOld");
+    await other.getByLabel("联系话术").fill("PrivateDraftOffline");
+    await other.getByLabel("下次跟进日期").fill("2030-04-01");
+    await other.getByRole("button", { name: "保存联系记录" }).click();
+    await expect(other.getByText("联系记录已保存，未发送消息。")).toBeVisible();
+    await other.reload();
+    await expect(other.getByLabel("联系话术")).toHaveValue(
+      "PrivateDraftOffline",
+    );
+    await other.getByLabel("联系话术").fill("PrivateUnsaved");
+    const keys = await p.evaluate(async () =>
+      (await caches.keys()).filter((k) => k.startsWith("applymentor-static:")),
+    );
+    expect(keys.length).toBe(1);
+    const tryUpdate = () =>
+      p.evaluate(async () => {
+        const r = await navigator.serviceWorker.ready;
+        await r.update();
+      });
+    const before = paths.filter((x) => x.endsWith("library.json")).length;
+    release = "broken";
+    await context.setOffline(false);
+    await expect
+      .poll(() => paths.filter((x) => x.endsWith("library.json")).length)
+      .toBeGreaterThan(before);
+    await expect
+      .poll(() =>
+        p.evaluate(
+          async () => !(await navigator.serviceWorker.ready).installing,
+        ),
+      )
+      .toBeTruthy();
+    await expect(mode).toHaveAttribute("data-status", "ready");
+    await context.setOffline(true);
+    await p.reload();
+    await expect(mode).toHaveAttribute("data-status", "ready");
+    await expect(p.locator("meta[name=qa-build]")).toHaveCount(0);
+    release = "next";
+    await context.setOffline(false);
+    await tryUpdate();
+    await expect(mode).toHaveAttribute("data-status", "waiting", {
+      timeout: 15000,
+    });
+    await expect(other.getByLabel("联系话术")).toHaveValue("PrivateUnsaved");
+    await p.close();
+    await expect(other.locator("meta[name=qa-build]")).toHaveCount(0);
+    await other.close();
+    const after = await context.newPage();
+    await context.setOffline(true);
+    await after.goto(lead);
+    await expect(after.locator("meta[name=qa-build]")).toHaveAttribute(
+      "content",
+      "next",
+    );
+    await expect(after.getByLabel("联系话术")).toHaveValue(
+      "PrivateDraftOffline",
+    );
+    await expect(after.getByLabel("下次跟进日期")).toHaveValue("2030-04-01");
+    await after.goto(root + "ApplyMentor-Recruiter?lang=zh");
+    await expect(after).toHaveURL(root + "?lang=zh#/web-recruit");
+    await after.goto(root + "index.html?lang=en#/web-seeker");
+    await after.reload();
+    await expect(after.locator("html")).toHaveAttribute("lang", "en");
+    const snapshot = await after.evaluate(async () => {
+      const keys = await caches.keys();
+      const app = keys.filter((k) => k.startsWith("applymentor-static:"));
+      const urls = (await (await caches.open(app[0])).keys()).map((r) => r.url);
+      return {
+        keys,
+        urls,
+        jobs: localStorage.getItem("applymentor.web.jobseeker.v1"),
+      };
+    });
+    expect(snapshot.jobs).toContain("PrivateResumeOffline");
+    expect(snapshot.jobs).toContain("PrivateAnswerOffline");
+    expect(snapshot.keys).toContain("another-project");
+    expect(snapshot.keys).not.toContain(keys[0]);
+    expect(
+      snapshot.urls.every(
+        (url) =>
+          url.startsWith(root) && !url.includes("?") && !url.includes("api/"),
+      ),
+    ).toBeTruthy();
+    expect(paths.join(" ")).not.toContain("Private");
+  } finally {
+    await context.close();
+    server.closeAllConnections();
+    server.close();
+  }
+});

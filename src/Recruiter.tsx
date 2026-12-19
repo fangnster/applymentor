@@ -19,6 +19,7 @@ import {
 import {
   Plus,
   PanelLeft,
+  ChevronRight,
   RotateCcw,
   BriefcaseBusiness,
   Search,
@@ -464,6 +465,24 @@ function Contacts({
     </>
   );
 }
+function RecruitTrail({ base, t, title, role, back }: {
+  base: string; t: (en: string, zh: string) => string; title: string;
+  role?: { id: string; title: string }; back?: () => void;
+}) {
+  return (
+    <div className="ws-trail" role="navigation" aria-label={t("Current location", "当前位置")}>
+      <a className="plain" href={base + "/roles"}>{t("Recruiter workspace","猎头工作台")}</a>
+      <ChevronRight aria-hidden />
+      {role && <>
+        {back ? <button type="button" className="plain ws-trail-job" title={role.title} onClick={back}>{role.title}</button>
+          : <a className="plain ws-trail-job" title={role.title} href={base + "/role/" + role.id}>← {role.title}</a>}
+        <ChevronRight aria-hidden />
+      </>}
+      <strong aria-current="page" title={title}>{title}</strong>
+    </div>
+  );
+}
+
 function SearchRole({
   role,
   s,
@@ -486,6 +505,12 @@ function SearchRole({
       ? "list"
       : "search",
   );
+  const tabs = [
+    ["search", t("Find people", "找人")],
+    ["list", t("Shortlist", "岗位名单")],
+    ["contacts", t("My contacts", "已有联系人")],
+    ["brief", t("Edit brief", "岗位要求")],
+  ];
   const [duplicate, setDuplicate] = useState("");
   const terms = evidenceTerms(query);
   const found = s.contacts
@@ -507,12 +532,9 @@ function SearchRole({
       <h1>{role.title}</h1>
       {web ? (
         <div className="web-nav" role="navigation" aria-label={t("Assignment", "当前寻访岗位")}>
-          {[
-            ["search", t("Find people", "找人")],
-            ["list", t("Shortlist", "岗位名单") + " · " + leads.length],
-            ["contacts", t("My contacts", "已有联系人")],
-            ["brief", t("Edit brief", "岗位要求")],
-          ].map(([k, title]) => (
+          <RecruitTrail {...{base, t, role}} title={tabs.find(([key]) => key === view)![1]}
+            back={() => {setView("list"); window.scrollTo(0,0)}} />
+          {tabs.map(([k, title]) => (
             <button
               className="plain"
               type="button"
@@ -523,7 +545,7 @@ function SearchRole({
                 window.scrollTo(0, 0);
               }}
             >
-              {title}
+              {title}{k === "list" && " · " + leads.length}
             </button>
           ))}
         </div>
@@ -810,6 +832,7 @@ function Outreach({
   s: RecruitingState;
 }) {
   const [draft, D] = useState(l.draft);
+  const [outreachSaved, confirmSave] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [stage, setStage] = useState(l.stage);
   const clientStage = ["presented", "interview", "offer", "placed"].includes(
@@ -901,7 +924,9 @@ function Outreach({
       )}
       <form
         className="box rec-box"
-        onSubmit={(e) => {
+        onInput={() => confirmSave(false)}
+        onClick={(e) => {if ((e.target as Element).closest("button")) confirmSave(false)}}
+        onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           const updated = {
@@ -913,10 +938,10 @@ function Outreach({
             disclosure: get(f, "disclosure"),
             consent_date: get(f, "consent_date") || null,
           };
-          void save({
+          confirmSave(await save({
             ...s,
             leads: s.leads.map((x) => (x === l ? updated : x)),
-          });
+          }));
         }}
       >
         <h2>{t("Outreach & follow-up", "联系与跟进")}</h2>
@@ -1028,6 +1053,7 @@ function Outreach({
         <button className="primary">
           {t("Save outreach", "保存联系记录")}
         </button>
+        {outreachSaved && <small role="status">{t("Outreach saved. No message sent.","联系记录已保存，未发送消息。")}</small>}
       </form>
       {l.next && l.stage !== "closed" && l.stage !== "placed" && (
         <p>
@@ -1220,6 +1246,12 @@ export default function Recruiter({
   useEffect(() => {
     V("");
   }, [hash]);
+  useEffect(() => {
+    if (!busy) return;
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener("beforeunload", guard);
+    return () => removeEventListener("beforeunload", guard);
+  }, [busy]);
   const save: Save = async (data) => {
     if (lock.current) return false;
     lock.current = true;
@@ -1451,6 +1483,17 @@ export default function Recruiter({
               <small>{t("Export a backup in Data & backup before switching browsers or devices.","换设备或浏览器前，请在「数据与备份」导出备份。")}</small>
             </WorkspaceHelp>
           )}
+          {s && !(page === "role" && role && web) && (
+            <RecruitTrail {...{base, t}} role={page === "lead" ? role : undefined}
+              title={page === "new" ? t("New assignment","新建岗位")
+                : page === "contacts" ? people
+                : page === "follow" ? tasks
+                : page === "sourcing" ? t("External search","外部寻访")
+                : page === "channels" ? t("Channels","渠道")
+                : page === "backup" ? t("Data & backup","数据与备份")
+                : page === "lead" && contact ? t("Review & follow up · ","核实与跟进 · ") + contact.name
+                : page === "role" && role ? role.title : rolesName} />
+          )}
           {demo && (
             <div className="rec-banner rec-demo">
               <a href={webBase}>{t("Use my own role", "用真实岗位找人")} →</a>
@@ -1537,10 +1580,9 @@ export default function Recruiter({
                   />
                 </>
               ) : page === "role" && role ? (
-                <SearchRole {...{ role, s, t, save, base, zh }} />
+                <SearchRole key={role.id} {...{ role, s, t, save, base, zh }} />
               ) : page === "lead" && role && contact && lead ? (
                 <>
-                  <a href={base + "/role/" + role.id}>← {role.title}</a>
                   <Outreach
                     base={base}
                     demo={demo}
@@ -1583,7 +1625,6 @@ export default function Recruiter({
                     <>
                       <a href={base}>← {rolesName}</a>
                       <h1>{t("Data & backup", "数据与备份")}</h1>
-                      <button className="plain" aria-label={t("Theme","切换主题")} onClick={theme}>{dark ? <Sun/> : <Moon/>}{t("Theme","切换主题")}</button>
                       <p>
                         {t(
                           "This browser profile stores records without a password. No cloud sync. Clearing site data or closing a private window can erase them. Use a trusted device and protect your exported file.",

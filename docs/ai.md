@@ -4,7 +4,7 @@ Open **AI & budget** in the local app. No provider is required for ordinary trac
 
 ## Browser job search
 
-Use **AI settings** inside [the browser edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en) for DeepSeek, Qwen (Beijing), OpenAI or Claude. Only enter a restricted key on a trusted device and page. Browser scripts and extensions may be able to access it. The key lives in page memory and is excluded from backups. The optional connection test sends a short fixed prompt. Review and edit every job-specific request before sending it directly to your provider. Usage can incur fees. [Quick start](seeker.md) · [中文使用说明](seeker.zh-CN.md)
+Use **AI settings** inside [the browser edition](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) for DeepSeek, Qwen (Beijing), OpenAI or Claude. Only enter a restricted key on a trusted device and page. Browser scripts and extensions may be able to access it. The key lives in page memory and is excluded from backups. The optional connection test sends a short fixed prompt. Review and edit every job-specific request before sending it directly to your provider. Usage can incur fees. [Quick start](seeker.md) · [中文使用说明](seeker.zh-CN.md)
 
 ## Connect your own model in the full local workspace
 

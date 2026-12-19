@@ -7,10 +7,11 @@ import {
   Heart,
   Star,
   ThumbsUp,
+  Moon,
+  Sun,
   Globe,
   ArrowRight,
   BookOpen,
-  Download,
   Layers,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ export const guideURL = (hiring: boolean, zh: boolean) =>
     (hiring ? "recruiting" : "job-search") + (zh ? "-zh.html" : "-en.html"),
   );
 
+const Install = React.lazy(() => import("./InstallOptions").catch(() => ({ default: () => null })));
 const Usage = React.lazy(() =>
   import("./UsagePanel").catch(() => ({ default: () => null })),
 );
@@ -90,11 +92,12 @@ function CommunityActions({
     <div className="am-tools">
       <button
         type="button"
+        aria-label={label}
         aria-haspopup="dialog"
         onClick={() => ref.current?.showModal()}
       >
         <MessageSquare />
-        {label}
+        <span>{label}</span>
       </button>
       <dialog
         className="support-dialog"
@@ -153,6 +156,42 @@ function CommunityActions({
 }
 
 type Section = "home" | "recruit" | "seeker" | "other";
+export function useTheme() {
+  const [dark, set] = React.useState(() => {
+    try {
+      return localStorage.getItem("theme") === "dark";
+    } catch {
+      return document.documentElement.dataset.theme === "dark";
+    }
+  });
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    const sync = () => set(document.documentElement.dataset.theme === "dark");
+    const storage = (e: StorageEvent) => {
+      if (e.key === "theme") set(e.newValue === "dark");
+    };
+    addEventListener("applymentor-theme", sync);
+    addEventListener("storage", storage);
+    return () => {
+      removeEventListener("applymentor-theme", sync);
+      removeEventListener("storage", storage);
+    };
+  }, [dark]);
+  return {
+    dark,
+    theme: () => {
+      const next = dark ? "light" : "dark";
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        /* use in memory */
+      }
+      document.documentElement.dataset.theme = next;
+      dispatchEvent(new Event("applymentor-theme"));
+    },
+  };
+}
+
 export function PublicHeader({
   t,
   zh,
@@ -165,6 +204,10 @@ export function PublicHeader({
   standalone?: boolean;
   children?: React.ReactNode;
 }) {
+  const { dark, theme } = useTheme();
+  const mode = dark
+    ? t("Switch to light mode", "切换到日间模式")
+    : t("Switch to dark mode", "切换到夜间模式");
   const header = useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const bar = header.current!;
@@ -245,6 +288,20 @@ export function PublicHeader({
             )}
           </nav>
           <div className="am-right">
+            {!standalone && section !== "other" && (
+              <React.Suspense fallback={null}>
+                <Install t={t} compact />
+              </React.Suspense>
+            )}
+            <button
+              type="button"
+              className="plain am-mode"
+              aria-label={mode}
+              title={mode}
+              onClick={theme}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
             <button
               type="button"
               className="plain am-language"
@@ -357,10 +414,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
             <Users />
             {t("Stories", "经验广场")}
           </a>
-          <a href="#/install">
-            <Download />
-            {t("Install locally", "本机安装")}
-          </a>
+
         </div>
       </main>
     </div>

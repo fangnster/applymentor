@@ -9,7 +9,7 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
 
-[Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Run locally](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[Product home](https://fangnster.github.io/applymentor/?lang=en) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 
 The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
 
@@ -54,16 +54,16 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 
 </details>
 
-[Quick start](docs/seeker.md) · [Standalone browser edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en) · [English résumé example](https://fangnster.github.io/applymentor/examples/resume-en.pdf) · [Editable Word example](https://fangnster.github.io/applymentor/examples/resume-en.docx)
+[Quick start](docs/seeker.md) · [English résumé example](https://fangnster.github.io/applymentor/examples/resume-en.pdf) · [Editable Word example](https://fangnster.github.io/applymentor/examples/resume-en.docx)
 
 ## What stays local and when you need a key
 
 | Task | What happens |
 | --- | --- |
 | Browser records | Job search uses local storage. Recruiting uses IndexedDB. Records do not sync between browsers, the website and local copies. Export a backup before switching or clearing site data. Keep unencrypted files private. |
-| Last search | Each web workspace keeps its last successful search in this browser’s localStorage for up to 7 days. By default, it shows saved results first and refreshes the public query with the selected sources. Recruiter results reopen only under the original assignment. Contact checks stay out of the cache. Uncheck automatic refresh or choose **Forget search**. |
+| Last search | This browser keeps the latest successful job search and the latest result for each of up to five recruiting assignments in localStorage for up to 7 days. By default, it shows saved results first and refreshes the public query with the selected sources. Recruiter results reopen only under the original assignment. Contact checks stay out of the cache. Uncheck automatic refresh or choose **Forget search**. |
 | Public search | Employer matching runs locally. Job board searches send the role, location and sites to Parallel. Tavily is optional and manual only. Reading a link sends the URL. Recruiter queries use public terms and references. Sites may limit access or require sign-in. Remove confidential details before searching. |
-| Without AI | Save jobs, compare evidence, draft outreach, track progress and practise answers. Screenshot OCR runs locally after its first download. The standalone file supports offline text and screenshot processing. Live search needs a connection. |
+| Without AI | Save jobs, compare evidence, draft outreach, track progress and practise answers. Screenshot OCR runs locally after its first download. Live search needs a connection. |
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |
 
@@ -83,11 +83,11 @@ A voluntary one-time contribution helps maintain ApplyMentor. There is no recurr
 
 ## Start a private workspace
 
-Running `npm run build` also generates a self-contained `dist/ApplyMentor.html`.
+**Everyday use**　Open either workspace and choose [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and close all ApplyMentor windows to activate the new version on next launch.
 
-Download and extract the [source release](https://github.com/fangnster/applymentor/releases). This release provides source and a standalone HTML job workspace. There is no official desktop installer in this release.
+**Protect your records**　Keep the same site and browser profile. The primary site, mirror, old downloaded files and local server do not sync. Old web bookmarks redirect. For a previously downloaded file, export a backup from its original path and restore in an empty workspace. Restoring a recruiter backup replaces the destination records. Back up before clearing site data.
 
-Use [Install locally](https://fangnster.github.io/applymentor/?lang=en#/install) to install the browser app where supported or download a single HTML file for either workspace. Searches require a connection. Back up before switching between files, sites or the local service.
+**Developers and self-hosting**　Extract the [GitHub source](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip). We do not distribute EXE or DMG installers. Avoid unofficial packages.
 
 For the full local service, install Python 3.11+, Node.js 22.13+ and npm. Extract the official ZIP and double-click `ApplyMentor.cmd` on Windows or `ApplyMentor.command` on Mac. On macOS or Linux you can also run `bash start.sh`. Setup downloads dependencies. Before upgrading, save drafts, export a backup and stop the old service.
 

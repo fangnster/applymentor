@@ -581,6 +581,7 @@ for (const [route, chunk] of [
       await page.goto("./?lang=zh#/" + route, { waitUntil: "commit" });
       await expect.poll(() => files.some(file => file.startsWith(chunk + "-") && file.endsWith(".js"))).toBe(true);
       await expect(page.getByRole("progressbar")).toBeVisible();
+      expect(files.some(name => name.startsWith("InstallOptions-"))).toBe(false);
     } finally {
       release();
     }
@@ -590,7 +591,8 @@ for (const [route, chunk] of [
       await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
       await page.getByLabel("岗位名称").fill("Inference engineer");
     }
-    expect(files.filter(name => name.endsWith(".js")).map(name => name.split("-")[0]).sort()).toEqual([chunk, "index"]);
-    expect(files.filter(name => name.endsWith(".css"))).toHaveLength(1);
+    const workspace = files.filter(name => !name.startsWith("InstallOptions-"));
+    expect(workspace.filter(name => name.endsWith(".js")).map(name => name.split("-")[0]).sort()).toEqual([chunk, "index"]);
+    expect(workspace.filter(name => name.endsWith(".css"))).toHaveLength(1);
   });
 }

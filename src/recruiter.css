@@ -464,3 +464,29 @@
 .am-list .am-compare article {
   border-color: var(--tint);
 }
+
+.recruit .ws-trail {flex-wrap:nowrap;min-width:0}
+.recruit .ws-trail > :is(strong,.ws-trail-job) {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.recruit .ws-trail > :first-child,.recruit .ws-trail svg {flex:none}
+.recruit .ws-trail a {text-decoration:none}
+.recruit .web-nav .ws-trail {position:static;flex:0 0 100%;margin:0;padding-block:5px;border:0}
+.recruit .web-nav .ws-trail button.plain {flex:initial;white-space:nowrap;padding:2px 0;border:0;color:var(--tint)}
+.am-recruit .web-nav {display:grid;grid-template-columns:repeat(4,max-content);row-gap:0}
+.am-recruit .web-nav .ws-trail {grid-column:1/-1}
+@media(max-width:640px) {
+ .am-recruit .web-nav {grid-template-columns:repeat(4,minmax(0,1fr))}
+ .recruit .ws-trail {font-size:12px;gap:3px}
+ .recruit .ws-trail .ws-trail-job {max-width:26vw}
+}
+@media screen and (min-height:481px) {
+ html:has(.am-recruit .web-nav) {scroll-padding-top:calc(var(--am-nav-height, 0px) + 102px)}
+}
+.am-recruit .web-research label,.am-recruit .web-research form input,
+.am-recruit .web-research select {margin-block:0}
+.am-recruit .web-research form {gap:11px;margin-block:12px}
+.am-recruit .web-research form .primary {width:100%}
+.am-recruit .web-research .research-terms button {
+  border-radius:7px;font-size:13px;padding:5px 9px;min-height:33px;
+}
+.am-recruit .web-nav > button.plain {border-inline:none;border-top:none}
+.am-recruit .web-nav > button.plain[aria-pressed=true] {border-color:var(--tint)}

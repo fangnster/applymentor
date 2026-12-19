@@ -204,13 +204,54 @@ export type WorkCache = {
   rows: PublicWork[];
 };
 export const workCacheKey = "applymentor.web.recruiter.lastSearch.v1";
+// Keep the original key readable for existing installations. Only other
+// assignments move into the bounded history, never contact-level lookups.
+const olderKey = workCacheKey + ".other";
+function recentSearches() {
+  const now = Date.now();
+  const read = (key: string) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || "null");
+    } catch {
+      return null;
+    }
+  };
+  const extra = read(olderKey);
+  const latest = read(workCacheKey);
+  const list = [latest, ...(Array.isArray(extra) ? extra.slice(0, 4) : [])];
+  const live = list.filter(
+    (item): item is WorkCache =>
+      typeof item?.role === "string" &&
+      Number.isSafeInteger(item.time) &&
+      item.time <= now + 60000 &&
+      item.time >= now - 7 * 86400000,
+  );
+  if (latest && !live.includes(latest)) localStorage.removeItem(workCacheKey);
+  if (
+    extra &&
+    (!Array.isArray(extra) || extra.some((item) => !live.includes(item)))
+  ) {
+    localStorage.setItem(
+      olderKey,
+      JSON.stringify(live.filter((item) => item !== latest)),
+    );
+  }
+  return live;
+}
 export function forgetWorks(role?: string) {
   try {
-    if (
-      !role ||
-      JSON.parse(localStorage.getItem(workCacheKey) || "null")?.role === role
-    )
+    if (!role) {
       localStorage.removeItem(workCacheKey);
+      localStorage.removeItem(olderKey);
+      return true;
+    }
+    const rest = recentSearches().filter((item) => item.role !== role);
+    if (rest.length)
+      localStorage.setItem(workCacheKey, JSON.stringify(rest[0]));
+    else localStorage.removeItem(workCacheKey);
+    if (rest.length > 1)
+      localStorage.setItem(olderKey, JSON.stringify(rest.slice(1)));
+    else localStorage.removeItem(olderKey);
     return true;
   } catch {
     return false;
@@ -218,17 +259,8 @@ export function forgetWorks(role?: string) {
 }
 export function cachedWorks(role: string): WorkCache | null {
   try {
-    const text = localStorage.getItem(workCacheKey);
-    if (!text || text.length > 300000) return null;
-    const value = JSON.parse(text);
-    if (
-      !Number.isSafeInteger(value.time) ||
-      value.time > Date.now() + 60000 ||
-      Date.now() - value.time > 7 * 86400000
-    ) {
-      forgetWorks();
-      return null;
-    }
+    const value = recentSearches().find((item) => item.role === role);
+    if (!value || JSON.stringify(value).length > 300000) return null;
     const str = (v: unknown, max: number) =>
       typeof v === "string" && v.length <= max;
     if (
@@ -288,6 +320,11 @@ export function rememberWorks(value: WorkCache) {
   try {
     const text = JSON.stringify(value);
     if (text.length > 300000) return false;
+    const rest = recentSearches()
+      .filter((item) => item.role !== value.role)
+      .slice(0, 4);
+    if (rest.length) localStorage.setItem(olderKey, JSON.stringify(rest));
+    else localStorage.removeItem(olderKey);
     localStorage.setItem(workCacheKey, text);
     return true;
   } catch {

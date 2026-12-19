@@ -90,8 +90,9 @@ test("public recruiter workflow, resource categories, search, copy and installat
     "Check the exact title",
   );
   await p.getByRole("link", { name:"Home", exact:true }).click();
-  await p.getByRole("link", { name: "Install locally" }).click();
-  await expect(p.getByText("bash start.sh")).toBeVisible();
+  await p.getByRole("button", { name: "Install app" }).click();
+  await expect(p.getByRole("dialog")).toContainText("Edge");
+  await p.keyboard.press("Escape");
   await p.goto("/#/try");
   await expect(p.locator(".am-role .primary")).toHaveCount(2);
   await p.goto("/#/demo");
@@ -283,7 +284,7 @@ test("each Chinese destination has its own visible heading and fits desktop and 
       "demo/applications": "申请管理",
       "demo/job/demo0": "电商运营专员",
       library: "求职资源库",
-      install: "在本机运行",
+      install: "桌面与离线使用",
     })) {
       await p.goto("/#/" + path);
       await expect(p.locator("h1")).toHaveText(title);

@@ -12,8 +12,7 @@ test("local recruiter goes from a role to evidence, outreach and follow-up witho
   });
   const old = await request.get("/api/v1/state");
   const original = await old.json();
-  await p.goto("/?lang=zh");
-  await p.locator('.am-resources a[href="#/install"]').click();
+  await p.goto("/?lang=zh#/install");
   await p.getByRole("link", { name: "我是猎头", exact: true }).click();
   const link = (s: string) => p.getByRole("link", { name: s, exact: true });
   const btn = (s: string) => p.getByRole("button", { name: s, exact: true });

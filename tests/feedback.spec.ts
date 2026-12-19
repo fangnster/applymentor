@@ -122,10 +122,7 @@ test("explicit language wins over opposite browser preferences through install, 
         p.locator('a[href="./job-search-' + lang + '.html"]'),
       ).toBeVisible();
       await p.goto("/?lang=" + lang + "#/install");
-      await expect(p.locator('a[href*="127.0.0.1:8765"]')).toHaveAttribute(
-        "href",
-        "http://127.0.0.1:8765/?lang=" + lang + "#/start",
-      );
+      await expect(p.locator('a[href*="127.0.0.1:8765"]')).toHaveCount(0);
       await expect(
         p.locator('main a[href*="blob/main/README"]'),
       ).toHaveAttribute(

@@ -1,131 +1,263 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Download, X, Check, RefreshCw } from "lucide-react";
+import "./install.css";
+
+type Status = "preparing" | "ready" | "waiting" | "failed" | "unsupported";
+type Text = (en: string, zh: string) => string;
+let status: Status = "preparing";
+let started = false;
+let registration: ServiceWorkerRegistration | undefined;
+const listeners = new Set<() => void>();
+function report(next: Status) {
+  status = next;
+  listeners.forEach((update) => update());
+}
+
+function observe(reg: ServiceWorkerRegistration) {
+  registration = reg;
+  function refresh() {
+    if (reg.waiting && reg.active) report("waiting");
+    else if (reg.active?.state === "activated") report("ready");
+    else if (reg.installing || reg.active) report("preparing");
+    else report("failed");
+  }
+  function watch() {
+    reg.installing?.addEventListener("statechange", refresh);
+    refresh();
+  }
+  reg.addEventListener("updatefound", watch);
+  navigator.serviceWorker.addEventListener("controllerchange", refresh);
+  watch();
+  navigator.serviceWorker.ready.then(refresh);
+}
+async function check() {
+  try {
+    if (!registration || (!registration.active && !registration.installing)) {
+      observe(
+        await navigator.serviceWorker.register("./sw.js", {
+          scope: "./",
+          updateViaCache: "none",
+        }),
+      );
+    } else if (!registration.waiting && !registration.installing)
+      await registration.update();
+  } catch {
+    if (!registration?.active) report("failed");
+  }
+}
+function start() {
+  if (started) return;
+  started = true;
+  // The Python workspace at the loopback root has its own update mechanism.
+  if (
+    !import.meta.env.PROD ||
+    !("serviceWorker" in navigator) ||
+    (location.protocol !== "https:" &&
+      !location.pathname.startsWith("/applymentor/"))
+  ) {
+    report("unsupported");
+    return;
+  }
+  const init = () => {
+    void check();
+    addEventListener("online", check);
+    let checked = Date.now();
+    const periodic = () => {
+      if (
+        !document.hidden &&
+        navigator.onLine &&
+        Date.now() - checked >= 4 * 3600000
+      ) {
+        checked = Date.now();
+        void check();
+      }
+    };
+    document.addEventListener("visibilitychange", periodic);
+    setInterval(periodic, 4 * 3600000);
+  };
+  if (document.readyState === "complete") init();
+  else addEventListener("load", init, { once: true });
+}
 
 export default function InstallOptions({
   t,
+  compact = false,
   repo,
 }: {
-  t: (en: string, zh: string) => string;
-  repo: string;
+  t: Text;
+  compact?: boolean;
+  repo?: string;
 }) {
-  const [ready, set] = useState(!!(window as any).amInstall);
-  const [installed, installedNow] = useState(
-    matchMedia("(display-mode: standalone)").matches,
+  const [phase, setPhase] = useState(status);
+  const [installed, setInstalled] = useState(
+    matchMedia("(display-mode: standalone)").matches ||
+      !!(navigator as any).standalone,
   );
+  const [online, setOnline] = useState(navigator.onLine);
+  const [manual, setManual] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const refresh = () => set(!!(window as any).amInstall);
-    const done = () => {
-      installedNow(true);
-      set(false);
-    };
-    addEventListener("beforeinstallprompt", refresh);
+    const sync = () => setPhase(status);
+    const done = () => setInstalled(true);
+    const net = () => setOnline(navigator.onLine);
+    listeners.add(sync);
+    start();
+    sync();
     addEventListener("appinstalled", done);
-    refresh();
+    addEventListener("online", net);
+    addEventListener("offline", net);
     return () => {
-      removeEventListener("beforeinstallprompt", refresh);
+      listeners.delete(sync);
       removeEventListener("appinstalled", done);
+      removeEventListener("online", net);
+      removeEventListener("offline", net);
     };
   }, []);
-  return (
-    <>
-      <section className="box">
-        <h2>{t("Add ApplyMentor to your desktop", "把千里策装到桌面")}</h2>
+  const ready = phase === "ready" || phase === "waiting";
+  const label = !online
+    ? t("Offline", "离线")
+    : phase === "waiting"
+      ? t("Update ready", "更新就绪")
+      : installed
+        ? t("Offline access", "离线使用")
+        : t("Install app", "安装到桌面");
+  const stateText = {
+    preparing: t(
+      "Preparing both workspaces for offline use…",
+      "正在准备两个工作台的离线资源…",
+    ),
+    ready: t("Both workspaces are ready offline", "两个工作台均已支持离线打开"),
+    waiting: t(
+      "Update downloaded. Save your work and close all ApplyMentor windows to switch versions.",
+      "新版已下载。保存编辑并关闭千里策的所有窗口和标签页，下次打开自动更新。",
+    ),
+    failed: t(
+      "Offline setup incomplete. Reconnect and retry.",
+      "离线资源未准备好，请联网重试。",
+    ),
+    unsupported: t(
+      "Offline launch unavailable here. Open the HTTPS site in a supported browser.",
+      "当前环境不支持离线启动，请用支持的浏览器打开 HTTPS 网站。",
+    ),
+  };
+  async function install() {
+    const prompt = (window as any).amInstall;
+    if (!installed && prompt && online && phase !== "waiting") {
+      (window as any).amInstall = null;
+      setBusy(true);
+      try {
+        await prompt.prompt();
+        if ((await prompt.userChoice).outcome === "accepted")
+          setInstalled(true);
+        else setManual(true);
+      } catch {
+        setManual(true);
+      } finally {
+        setBusy(false);
+      }
+    } else setManual(!installed);
+    if (compact) panel.current?.showModal();
+  }
+  const details = (
+    <div className="am-install-info">
+      <p role="status">
+        <strong>{stateText[phase]}</strong>
+      </p>
+      {phase === "failed" && online && (
+        <button
+          type="button"
+          onClick={() => {
+            report("preparing");
+            void check();
+          }}
+        >
+          {t("Retry offline setup", "重新准备离线资源")}
+        </button>
+      )}
+      {!installed && (manual || !compact) && (
         <p>
           {t(
-            "Both workspaces, no developer tools. Opens online. Keep using this browser and site for your records.",
-            "求职和猎头两个入口都保留，无需开发环境。启动需要联网，资料保存在当前站点的浏览器里。",
+            "Use the install icon in Chrome’s address bar or Apps in Edge. On iPhone or iPad, use Safari → Share → Add to Home Screen. On Mac, choose File → Add to Dock.",
+            "Chrome 可点地址栏安装图标，Edge 可在「应用」中安装。iPhone 或 iPad 用 Safari 分享到主屏幕，Mac Safari 选「文件 → 添加到程序坞」。",
           )}
         </p>
-        <div className="actions">
-          {installed ? (
-            <strong>
-              {t("Already running as an app", "正在应用窗口中运行")}
-            </strong>
-          ) : ready ? (
+      )}
+      <p>
+        {t(
+          "Once ready, edit résumés, track jobs, practise interviews and manage shortlists and follow-ups offline. Live searches and cloud AI need internet. Use screenshot recognition online once before going offline.",
+          "准备好后可离线改简历、跟踪投递、练面试、管理名单和跟进。实时检索和云端 AI 需要联网。截图识别请先联网成功使用一次。",
+        )}
+      </p>
+      <p>
+        {t(
+          "Updates download automatically and apply after all windows close. Stay on the same site and browser profile. Export a backup before switching devices, sites or browsers.",
+          "联网自动下载更新，所有窗口关闭后生效。请固定站点和浏览器用户，换设备、换站或清理数据前先导出备份。",
+        )}
+      </p>
+    </div>
+  );
+  const Icon =
+    phase === "waiting" ? RefreshCw : installed && ready ? Check : Download;
+  if (compact)
+    return (
+      <>
+        <button
+          className="plain am-install"
+          aria-label={label}
+          title={label}
+          type="button"
+          onClick={install}
+          disabled={busy}
+          aria-haspopup="dialog"
+          data-status={phase}
+        >
+          <Icon aria-hidden />
+          <span>{label}</span>
+        </button>
+        <dialog
+          ref={panel}
+          className="am-install-panel"
+          aria-label={t("Desktop & offline access", "桌面与离线使用")}
+        >
+          <div className="spread">
+            <strong>{t("Desktop & offline access", "桌面与离线使用")}</strong>
             <button
-              className="primary"
-              onClick={async () => {
-                const prompt = (window as any).amInstall;
-                (window as any).amInstall = null;
-                set(false);
-                try {
-                  await prompt.prompt();
-                  if ((await prompt.userChoice).outcome === "accepted")
-                    installedNow(true);
-                } catch {
-                  /* manual instructions remain available */
-                }
-              }}
+              type="button"
+              aria-label={t("Close", "关闭")}
+              onClick={() => panel.current?.close()}
             >
-              {t("Install desktop app", "一键安装到桌面")}
+              <X />
             </button>
-          ) : null}
-          <a className="btn" href="#/web-recruit">
-            {t("Open recruiter workspace", "打开猎头工作台")}
-          </a>
-          <a className="btn" href="#/web-seeker">
-            {t("Open job search", "打开求职工作台")}
-          </a>
-        </div>
-        {!installed && !ready && (
-          <p>
-            {t(
-              "If available, use the install icon in Chrome’s address bar, Edge → Apps → Install this site, or Safari on Mac → File → Add to Dock. You can also download a file below.",
-              "支持时可点 Chrome 地址栏的安装图标，或用 Edge「应用 → 将此站点安装为应用」、Mac Safari「文件 → 添加到程序坞」。也可以直接下载下面的单文件。",
-            )}
-          </p>
-        )}
-      </section>
-      <h2>
-        {t("Prefer a file you can open offline?", "想离线打开？下载单文件")}
-      </h2>
-      <p>
-        {t(
-          "Save the HTML file and double-click it on Windows or Mac. Public searches require internet access. Use the same browser and file path. Back up before moving, switching versions or clearing browser data. Records do not sync automatically.",
-          "Windows 和 Mac 保存后双击 HTML 即可打开。查公开资料需要联网。请固定浏览器和文件路径，换版本、移动文件或清理浏览器前先导出备份，各版本资料不自动同步。",
-        )}
-      </p>
+          </div>
+          {details}
+        </dialog>
+      </>
+    );
+  return (
+    <>
+      {!installed && (
+        <button
+          className="primary"
+          type="button"
+          disabled={busy}
+          onClick={install}
+        >
+          {t("Install desktop app", "一键安装到桌面")}
+        </button>
+      )}
+      {details}
       <div className="actions">
-        <a
-          className="btn primary"
-          download="ApplyMentor-Recruiter.html"
-          href="./ApplyMentor-Recruiter.html"
-        >
-          {t("Download recruiter file", "下载猎头版")}
+        <a className="btn" href="#/web-recruit">
+          {t("Open recruiter workspace", "打开猎头工作台")}
         </a>
-        <a
-          className="btn"
-          download="ApplyMentor.html"
-          href="./ApplyMentor.html"
-        >
-          {t("Download job search file", "下载求职版")}
+        <a className="btn" href="#/web-seeker">
+          {t("Open job search", "打开求职工作台")}
         </a>
       </div>
-      <h2>{t("Full local service · advanced", "完整本机服务 · 进阶")}</h2>
-      <p>
-        {t(
-          "Install Python 3.11+ and Node.js 22.13+ with npm first. Extract the official source ZIP. Double-click the launcher for your system. It installs dependencies and opens your browser. Leave the terminal open while working.",
-          "先准备 Python 3.11+ 和 Node.js 22.13+（含 npm）。解压官方源码包，双击对应启动器，首次自动下载依赖并打开浏览器。使用期间保留终端窗口。",
-        )}
-      </p>
-      <p>
-        <strong>Windows</strong> · ApplyMentor.cmd　<strong>Mac</strong> ·
-        ApplyMentor.command
-      </p>
-      <div className="actions">
-        <a className="btn" href={repo + "/archive/refs/heads/main.zip"}>
-          {t("Download source ZIP", "下载官方源码包")} ↗
-        </a>
-        <a href={repo + "/blob/main/" + t("README.md", "README.zh-CN.md")}>
-          {t("English setup guide", "中文安装说明")}
-        </a>
-      </div>
-      <p>
-        {t(
-          "If the OS blocks the launcher, use the browser version. Do not bypass security warnings. Terminal option for macOS and Linux",
-          "如系统拦截启动器，请使用网页版，勿绕过安全提示。macOS 和 Linux 也可在解压目录运行",
-        )}
-      </p>
-      <pre className="box">bash start.sh</pre>
+      <a href={repo + "/blob/main/" + t("README.md", "README.zh-CN.md")}>
+        {t("Advanced setup on GitHub", "高级部署说明 · GitHub")} ↗
+      </a>
     </>
   );
 }

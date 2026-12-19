@@ -1,6 +1,6 @@
 # ApplyMentor · Job search quick start
 
-[Open job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [Single-file edition](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=en) · [简体中文](seeker.zh-CN.md)
+[Open job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [简体中文](seeker.zh-CN.md)
 
 If the site is slow, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/?lang=en#/web-recruit) link. Local records are separate. Stick to one site and export a backup before switching.
 
@@ -10,7 +10,7 @@ Open a regular window in Edge or Chrome. No installation, account or AI key is r
 
 If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
 
-**Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The web workspace loads the public directory with the job search screen and matches locally. If that copy is at least 24 hours old, a search requests the latest file. The directory samples public postings from Bank of China (Hong Kong), HSBC, Standard Chartered, Fitch, Tencent, ByteDance, Bilibili, Xiaohongshu and miHoYo, among others. It refreshes daily when possible and retains unavailable feeds for up to seven days. Title matches are listed separately from related roles such as corporate credit and portfolio risk. Check the posting before applying. The downloaded HTML also needs an internet connection to fetch the directory.
+**Search without Parallel.** Choose **Employer sites only**. Try **Credit Analyst** in Hong Kong or **Data Analyst** in Shanghai. The web workspace loads the public directory with the job search screen and matches locally. If that copy is at least 24 hours old, a search requests the latest file. The directory samples public postings from Bank of China (Hong Kong), HSBC, Standard Chartered, Fitch, Tencent, ByteDance, Bilibili, Xiaohongshu and miHoYo, among others. It refreshes daily when possible and retains unavailable feeds for up to seven days. Title matches are listed separately from related roles such as corporate credit and portfolio risk. Check the posting before applying.
 
 **Save from a job site.** Drop a posting link on **Save from a job site** or drag **Save to ApplyMentor** to the desktop bookmarks bar. Click the bookmark on a job page, then check the title, employer and link before saving. Use **Add a posting** for unsupported links or restricted sites.
 
@@ -38,7 +38,7 @@ Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search job
 
 **Add experience.** Expand a duty to compare the posting with your résumé. Choose **Add experience** and describe something you did. Preview the changes, then save. **My jobs** updates without changing your master résumé.
 
-**If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Download the single-file edition above while connected to process text, screenshots and résumés offline. Search and URL reading still need a connection.
+**If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Choose Install app in the header to check offline readiness. Once ready, you can reopen and edit offline. Run screenshot recognition once online first. Close all workspace windows to activate downloaded updates. Search and URL reading still need a connection.
 
 **Privacy and cost** — Job board search sends the role, location and selected sites to Parallel. Reading a posting sends its public URL. Screenshots, résumés and records stay on your device by default. In **AI settings**, optionally use your own DeepSeek, Qwen, OpenAI or Claude key for further analysis, an English profile or interview feedback. Remove sensitive details before confirming. Confirmed text goes directly to the provider and calls may cost tokens. Only use a restricted key on a trusted device and page. Refreshing clears the key.
 

@@ -19,7 +19,7 @@
   "version": "0.3.0-preview.17",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build --base=./ && node scripts/seeker-preview.mjs",
+    "build": "tsc --noEmit && vite build --base=./ && node scripts/offline.mjs",
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "e2e": "playwright test"

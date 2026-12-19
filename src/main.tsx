@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Brand, local, Site } from "./common";
 import { Opening } from "./Opening";
 import "./style.css";
+import { useTheme } from "./PublicUI";
 
 const WebSeeker = React.lazy<typeof import("./WebSeeker").default>(() =>
   import("./WebSeeker").catch(() => ({
@@ -72,8 +73,8 @@ function Root() {
       )
         .toLowerCase()
         .startsWith("zh"),
-    ),
-    [dark, D] = use(preference("theme") === "dark");
+    );
+  const { dark, theme } = useTheme();
   useLayoutEffect(() => {
     const change = () => {
       H(location.hash);
@@ -101,7 +102,6 @@ function Root() {
     document.title = zh
       ? "千里策 · 开源猎头与求职工作台 | ApplyMentor"
       : "ApplyMentor · Technical recruiting and job search";
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (
       hash === "#/demo/job/demo0" &&
       new URLSearchParams(location.search).get("exercise") === "retry"
@@ -114,7 +114,7 @@ function Root() {
     if (route === "features" || route === "capabilities")
       document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [hash, zh, dark]);
+  }, [hash, zh]);
   const t = (a: string, b: string) => (zh ? b : a),
     props = {
       t,
@@ -139,10 +139,7 @@ function Root() {
         Z(!zh);
       },
       dark,
-      theme: () => {
-        preference("theme", dark ? "light" : "dark");
-        D(!dark);
-      },
+      theme,
       route,
       page,
       id,
@@ -247,7 +244,10 @@ if (
   location.pathname === "/applymentor/" &&
   location.search === "?lang=zh" &&
   !location.hash &&
-  (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "navigate" &&
+  (
+    performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined
+  )?.type === "navigate" &&
   /^https:\/\/(?:www\.)?linkedin\.com(?:\/|$)/i.test(document.referrer)
 ) {
   history.replaceState(history.state, "", "?lang=en");

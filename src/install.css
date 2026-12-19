@@ -1,0 +1,81 @@
+.am-install-panel {
+  width: min(440px, 92vw);
+  white-space: normal;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 21px;
+}
+.am-install-panel::backdrop {
+  background: #101b355c;
+}
+.am-install-info {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.am-install-info p {
+  margin: 13px 0;
+}
+.am-install-info strong {
+  color: var(--tint);
+}
+.am-install-panel .spread {
+  font-size: 18px;
+}
+.am-install-panel .spread button {
+  padding: 6px;
+}
+.am-head .am-right button.am-install {
+  padding-inline: 6px;
+  position: relative;
+  color: var(--tint);
+}
+.am-head .am-right button.am-install svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.am-install[data-status="waiting"]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--tint);
+  border-radius: 50%;
+}
+@media (min-width: 1101px) {
+  .am-head {gap: 20px}
+  .am-mainnav {gap: 18px}
+  .am-right, .am-tools {gap: 7px}
+  .am-surface .am-head .am-right > button,
+  .am-surface .am-tools > :is(button, a) {padding-inline: 8px}
+}
+@media (max-width: 700px), (min-width: 1101px) and (max-width: 1190px) {
+  .am-install span {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .am-head .am-right button.am-install {
+    padding-inline: 3px;
+  }
+  .am-head .brand svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  :lang(en).am-surface .am-head .brand {
+    font-size: 14px;
+  }
+  :lang(en).am-surface .am-head .am-tools > *:is(a, button) {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  :lang(en).am-surface .am-head .am-right {
+    gap: 1px;
+  }
+}

@@ -106,6 +106,7 @@ scripts/guides.jsx
 scripts/job-pages.mjs
 scripts/jobs.py
 scripts/launch.py
+scripts/offline.mjs
 scripts/release-files.txt
 scripts/release.py
 scripts/seeker-preview.mjs
@@ -170,6 +171,7 @@ src/domesticJobs.ts
 src/extraJobs.ts
 src/fit.worker.ts
 src/funding.json
+src/install.css
 src/jobMarkets.ts
 src/jobSearch.ts
 src/lastWorkspace.ts
@@ -206,6 +208,7 @@ tests/feedback.spec.ts
 tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
+tests/offline.spec.ts
 tests/posting-import.spec.ts
 tests/pro-recruit.spec.ts
 tests/profile.spec.ts

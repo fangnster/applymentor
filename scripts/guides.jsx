@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "Choose New search assignment. Add a role and its requirements, then select GitHub + Crossref to search code and papers together. Review the first results while the other source loads. Reopening this assignment shows the last search and refreshes the public terms unless you turn that off. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
+        "Choose New search assignment. Add a role and its requirements, then select GitHub + Crossref to search code and papers together. Review the first results while the other source loads. GitHub accounts are counted once. Retry failed sources separately or open Gitee to check projects. Reopening this assignment shows the last search and refreshes the public terms unless you turn that off. Compare projects, inspect a contribution and prepare an interview question before drafting an introduction and setting a follow-up date.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -20,10 +20,11 @@ const guides = {
         "I saw your change to how the scheduler groups short requests. Did you test it with live traffic? I’d love to hear how you balanced throughput and tail latency.",
       caption: "An opening message based on the sample PR",
       questions: [
+        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Updates apply after all windows close."],
         [
           "sources",
           "How do I find engineers beyond job titles?",
-          "In the installed workspace, start with a problem such as dynamic batching. Search arXiv by topic or author, or search merged GitHub pull requests by keyword and repository. Open the source and save the excerpt alongside the person it names.",
+          "In the self-hosted workspace, start with a problem such as dynamic batching. Search arXiv by topic or author, or search merged GitHub pull requests by keyword and repository. Open the source and save the excerpt alongside the person it names.",
         ],
         [
           "compare",
@@ -43,7 +44,7 @@ const guides = {
         [
           "ai",
           "Do I need an AI API key for sourcing?",
-          "No. Public searches, evidence review, template drafts and follow-ups work without an AI model. In the installed app, a connected model can expand bilingual search terms and suggest questions for the first call. Source platforms may apply their own access limits.",
+          "No. Public searches, evidence review, template drafts and follow-ups work without an AI model. In the self-hosted app, a connected model can expand bilingual search terms and suggest questions for the first call. Source platforms may apply their own access limits.",
         ],
         [
           "privacy",
@@ -56,7 +57,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "点「新建寻访岗位」，填写岗位名称和要求。选「GitHub + Crossref」同时查代码和论文，先返回的成果可以先核对。重新打开同一岗位找人时，先显示上次结果，再自动重查公开关键词，可关闭。对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
+        "点「新建寻访岗位」，填写岗位名称和要求。选「GitHub + Crossref」同时查代码和论文，先返回的成果可以先核对。GitHub 账号单独去重，可只重试失败来源，或去 Gitee 核对项目。重新打开同一岗位找人时，先显示上次结果，再自动重查公开关键词，可关闭。对照跨项目记录与个人提交，准备技术追问，再写联系话术、安排跟进。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
         "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
@@ -64,6 +65,7 @@ const guides = {
         "看到你提交了短请求合并调度的改动，想请教一下，你们后来用真实流量测过吗？当时怎么权衡吞吐量和长尾延迟？",
       caption: "根据示例 PR 起草的开场白",
       questions: [
+        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。自动更新在所有窗口关闭后生效。"],
         [
           "sources",
           "职位名称对不上，猎头怎么找人？",
@@ -87,7 +89,7 @@ const guides = {
         [
           "ai",
           "不配 AI 密钥也能找人吗？",
-          "可以。公开检索、核对依据、用模板拟稿和安排跟进都无需调用模型。本机安装版接入模型后，还能扩展中英文搜索词、准备首通电话的问题。外部数据源可能有单独的访问限制。",
+          "可以。公开检索、核对依据、用模板拟稿和安排跟进都无需调用模型。源码部署版接入模型后，还能扩展中英文搜索词、准备首通电话的问题。外部数据源可能有单独的访问限制。",
         ],
         [
           "privacy",
@@ -110,10 +112,11 @@ const guides = {
         "I added an idempotency key to the booking API and replayed the same request after a timeout to check that only one booking was created.",
       caption: "Fictional example. Use only facts you can verify.",
       questions: [
+        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Updates apply after all windows close."],
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
-          "If a board is blocked, try Same title on employer site. Verify the job ID and team. Similar roles are separate leads. Choose Employer sites only to match the daily public directory locally. Drag a job link into the workspace, or use the Save to ApplyMentor bookmark. Optional Tavily searches use your own key and may incur charges. Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead as soon as it appears. The browser keeps the last search for 7 days. You can disable automatic refresh or choose Forget search. Check the original before applying. Listings may lag. The installed app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
+          "If a board is blocked, try Same title on employer site. Verify the job ID and team. Similar roles are separate leads. Choose Employer sites only to match the daily public directory locally. Drag a job link into the workspace, or use the Save to ApplyMentor bookmark. Optional Tavily searches use your own key and may incur charges. Search public results from LinkedIn, Hong Kong JobsDB and, in supported mainland cities, Liepin, 51job, BOSS Zhipin and Maimai via Parallel. Save a posting or a list-only lead as soon as it appears. The browser keeps the last search for 7 days. You can disable automatic refresh or choose Forget search. Check the original before applying. Listings may lag. The self-hosted app also searches supported job boards. Check location, work authorization and skills separately. Keep the original URL so you can verify the opening.",
         ],
         [
           "paste",
@@ -123,12 +126,12 @@ const guides = {
         [
           "resume",
           "Can I edit and export a résumé without uploading it?",
-          "Use Add experience to compare a new example with the job duties without changing your master. In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The installed app also exports Word. Apply on the original site.",
+          "Use Add experience to compare a new example with the job duties without changing your master. In the browser, import text from PDF, Pages, DOCX or TXT and edit a copy for each job. Print to PDF or download text. The self-hosted app also exports Word. Apply on the original site.",
         ],
         [
           "tracking",
           "Does an interview email change my application status?",
-          "Update your stage manually in the browser edition. In the installed app, paste a notice excerpt or authorize Gmail and search manually. Local rules suggest a stage. You check the role and confirm the change. Silence is never treated as a rejection.",
+          "Update your stage manually in the browser edition. In the self-hosted app, paste a notice excerpt or authorize Gmail and search manually. Local rules suggest a stage. You check the role and confirm the change. Silence is never treated as a rejection.",
         ],
         [
           "practice",
@@ -138,7 +141,7 @@ const guides = {
         [
           "privacy",
           "When can a model see my résumé?",
-          "The browser edition works without AI. With your own DeepSeek, Qwen, OpenAI or Claude key you can review fit, draft an English profile or get interview feedback. The key stays in this tab until refresh or close. Review the text before sending it directly to the provider. Calls may cost tokens. The full desktop workspace may include your entire résumé in model requests.",
+          "The browser edition works without AI. With your own DeepSeek, Qwen, OpenAI or Claude key you can review fit, draft an English profile or get interview feedback. The key stays in this tab until refresh or close. Review the text before sending it directly to the provider. Calls may cost tokens. The self-hosted workspace may include your entire résumé in model requests.",
         ],
       ],
     },
@@ -154,6 +157,7 @@ const guides = {
         "我给预订接口加了幂等键，模拟响应超时后重复发送同一个请求，核对最终只生成一笔预订。",
       caption: "虚构示例。写自己的简历时请换成可核实的经历。",
       questions: [
+        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。自动更新在所有窗口关闭后生效。"],
         [
           "sources",
           "国内和海外的岗位怎么找？",
@@ -167,12 +171,12 @@ const guides = {
         [
           "resume",
           "能在本机改简历并导出 PDF 或 Word 吗？",
-          "免安装版可从 PDF、Pages、DOCX 或 TXT 提取文字，按岗位另存修改版，打印为 PDF 或下载纯文本。安装版还支持 Word 导出。请到招聘原站自行投递。",
+          "免安装版可从 PDF、Pages、DOCX 或 TXT 提取文字，按岗位另存修改版，打印为 PDF 或下载纯文本。源码部署版还支持 Word 导出。请到招聘原站自行投递。",
         ],
         [
           "tracking",
           "收到面试邮件后，投递状态会自动更新吗？",
-          "免安装版需手动更新进度。安装版可以粘贴通知摘句，或授权 Gmail 后手动搜索邮件。本机规则会建议阶段，由你核对岗位并确认更改。没有回复不会被判成未通过。",
+          "免安装版需手动更新进度。源码部署版可以粘贴通知摘句，或授权 Gmail 后手动搜索邮件。本机规则会建议阶段，由你核对岗位并确认更改。没有回复不会被判成未通过。",
         ],
         [
           "practice",
@@ -182,7 +186,7 @@ const guides = {
         [
           "privacy",
           "什么情况下模型能看到我的简历？",
-          "免安装版无需 AI 即可使用。自带 DeepSeek、通义千问、OpenAI 或 Claude 密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。完整桌面工作台的模型请求可能包含整份简历。",
+          "免安装版无需 AI 即可使用。自带 DeepSeek、通义千问、OpenAI 或 Claude 密钥可分析匹配、起草英文摘要和点评面试回答。密钥仅本页使用，刷新或关闭即清除。发送前请检查预览文字，确认后直发模型服务商，可能产生费用。源码部署版的模型请求可能包含整份简历。",
         ],
       ],
     },

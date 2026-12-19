@@ -621,20 +621,7 @@
 .ws .ws-clip label, .ws .ws-secret label { flex: 1 1 180px; min-width: 0; }
 .ws .ws-clip-link { display: inline-block; cursor:grab; padding: 4px 10px; border: 1px dashed currentColor; border-radius: 6px; }
 
-.ws .ws-trail {
-  display:flex; align-items:center; flex-wrap:wrap; gap:5px;
-  background:var(--rail); padding:8px 0; margin:6px 0 12px;
-  font-size:14px; position:sticky; top:var(--am-nav-height, 0px); z-index:4;
-  border-bottom:1px solid var(--line);
-}
-.ws .ws-trail .plain {font-size:inherit; padding:3px 0; color:var(--tint); min-height:0; border:0}
-.ws .ws-trail .plain:hover {text-decoration:underline}
-.ws .ws-trail .ws-trail-job {display:block; max-width:min(32vw,340px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
-.ws .ws-trail svg {width:14px;height:14px;color:var(--muted)}
-@media print { .ws .ws-trail {display:none} }
-@media screen and (max-height: 480px) {
-  .ws .ws-trail, .ws [role="alert"] {position:static}
-}
+@media screen and (max-height:480px){.ws [role="alert"]{position:static}}
 .ws .ws-detail-title h1 {flex:1;min-width:min(100%,210px)}
 .ws-save-box {display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .ws-save-box small, .ws-practice-head small {color:var(--muted)}

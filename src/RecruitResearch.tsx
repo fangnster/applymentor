@@ -107,10 +107,31 @@ export function RecruitResearch({
   const active = useRef<AbortController | null>(null);
   const [pending, setPending] = useState<Source[]>([]);
   const [failed, setFailed] = useState<Source[]>([]);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!pending.length) {
+      setSlow(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, [!!pending.length]);
+  const [quota, setQuota] = useState("");
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    addEventListener("online", update);
+    addEventListener("offline", update);
+    update();
+    return () => {
+      removeEventListener("online", update);
+      removeEventListener("offline", update);
+    };
+  }, []);
   const [stopped, setStopped] = useState(false);
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
-    if (!visible || !reconnect.current) return;
+    if (!visible || offline || !reconnect.current) return;
     const timer = setTimeout(() => {
       if (!reconnect.current || !refreshEnabled.current || active.current)
         return;
@@ -120,7 +141,7 @@ export function RecruitResearch({
         void search(true);
     }, 250);
     return () => clearTimeout(timer);
-  }, [visible]);
+  }, [visible, offline]);
   function stop() {
     active.current?.abort();
     active.current = null;
@@ -170,7 +191,9 @@ export function RecruitResearch({
   }
   const known = (v: Work) =>
     baseline.has(account(v)) || localAccounts.has(account(v));
-  const countKnown = filtered?.filter(known).length || 0;
+  const uniqueAccounts = (rows?: Work[] | null) =>
+    new Set(rows?.map(account).filter(Boolean)).size;
+  const countKnown = uniqueAccounts(filtered?.filter(known));
   const focus = criteria(role, keywords);
   const filteredWorks =
     supportCount && hideSupport
@@ -274,6 +297,7 @@ export function RecruitResearch({
     if (active.current) stop();
     setStopped(false);
     setFailed([]);
+    setQuota("");
     setFilter("all");
     setHideSupport(false);
     hide(false);
@@ -287,9 +311,32 @@ export function RecruitResearch({
     X("");
     E("");
   }
-  async function search(refresh = false) {
+  async function search(refresh = false, retry = false) {
     if (active.current || busy || method === "linkedin") return;
-    if (!refresh) reset();
+    const same =
+      cache &&
+      cachedWorks(role.id)?.time === cache.time &&
+      cache.method === method &&
+      cache.query === query.trim() &&
+      cache.repo === (method === "pr" ? repo.trim() : "")
+        ? cache
+        : null;
+    if (!refresh && !retry) reset();
+    else {
+      setFailed([]);
+      setQuota("");
+      setStopped(false);
+      E("");
+    }
+    if (web && same && !retry) {
+      W(same.rows);
+      setCached(true);
+    }
+    if (web && !navigator.onLine) {
+      setOffline(true);
+      if (same && refreshEnabled.current) reconnect.current = true;
+      return;
+    }
     background.current = refresh;
     if (web) {
       let measured = refresh;
@@ -311,19 +358,25 @@ export function RecruitResearch({
           setCacheError(false);
         } else setCacheError(true);
       }
-      const fresh: Work[] = [];
+      const fresh: Work[] = retry
+        ? (works || []).filter((v) => !failed.includes(workSource(v)))
+        : [];
       let early: Work[] = [];
       const remaining = new Set<Source>();
       function merged() {
-        if (!refresh || !cache) return [...fresh];
-        const retained = cache.rows
+        if (!same) return [...fresh];
+        const retained = same.rows
           .filter((v) => remaining.has(workSource(v)))
-          .map((v) => ({ ...v, cachedAt: v.cachedAt ?? cache.time }));
+          .map((v) => ({ ...v, cachedAt: v.cachedAt ?? same.time }));
         return [...fresh, ...retained];
       }
       const controller = new AbortController();
       active.current = controller;
-      const sources: Source[] = method === "both" ? ["pr", "paper"] : [method];
+      const sources: Source[] = retry
+        ? failed
+        : method === "both"
+          ? ["pr", "paper"]
+          : [method];
       sources.forEach((source) => remaining.add(source));
       setPending(sources);
       await Promise.all(
@@ -334,7 +387,7 @@ export function RecruitResearch({
               query.trim(),
               method === "pr" ? repo.trim() : "",
               controller.signal,
-              refresh
+              same
                 ? undefined
                 : (rows) => {
                     if (controller.signal.aborted || fresh.length) return;
@@ -354,13 +407,16 @@ export function RecruitResearch({
             remaining.delete(source);
             W([...early, ...merged()]);
             if (canCache && !refresh && remaining.size && fresh.length)
-              storeResult([...fresh], true);
+              storeResult(merged(), true);
           } catch (err) {
             if (controller.signal.aborted) return;
 
             if (source === "pr" && early.length) {
+              // The first complete PRs remain useful even if the rest of the stream fails.
+              fresh.push(...early);
               early = [];
               W(merged());
+              if (canCache && !refresh) storeResult(merged(), true);
             }
             if (String(err) === "Error: repo")
               E(
@@ -376,7 +432,15 @@ export function RecruitResearch({
                   "GitHub 未接受检索条件。请检查仓库名、公开访问权限和检索语法。",
                 ),
               );
-            else setFailed((prev) => [...prev, source]);
+            else {
+              if (
+                source === "pr" &&
+                err instanceof Error &&
+                err.message.startsWith("quota:")
+              )
+                setQuota(err.message.slice(6));
+              setFailed((prev) => [...prev, source]);
+            }
           } finally {
             if (!controller.signal.aborted)
               setPending((prev) => prev.filter((item) => item !== source));
@@ -395,10 +459,12 @@ export function RecruitResearch({
           return;
         setCached(false);
       }
+      if (remaining.size === sources.length) return;
+      setCached(false);
       const rows = merged();
       if (canCache && rows.length) {
-        storeResult(rows, false);
-      } else if (refresh && !remaining.size) {
+        storeResult(rows, remaining.size > 0);
+      } else if (same && !remaining.size) {
         forgetWorks(role.id);
         setCache(null);
       }
@@ -728,6 +794,11 @@ export function RecruitResearch({
               <input
                 maxLength={160}
                 value={query}
+                placeholder={
+                  web
+                    ? t("e.g. KV cache routing", "例如 KV cache routing")
+                    : undefined
+                }
                 aria-label={t("Public search terms", "公开检索词")}
                 disabled={busy}
                 onChange={(e) => {
@@ -736,40 +807,6 @@ export function RecruitResearch({
                 }}
               />
             </label>
-            {keywords.length > 0 && (
-              <div className="actions">
-                {keywords.map((k) => (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    key={k}
-                    aria-pressed={
-                      web
-                        ? (" " + query + " ").includes(" " + k + " ")
-                        : undefined
-                    }
-                    onClick={() => {
-                      reset();
-                      if (!web) Q(k);
-                      else {
-                        const full = " " + query.trim() + " ",
-                          chip = " " + k + " ";
-                        Q(
-                          (full.includes(chip)
-                            ? full.replace(chip, " ")
-                            : full + k
-                          )
-                            .trim()
-                            .slice(0, 160),
-                        );
-                      }
-                    }}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-            )}
             {kind === "linkedin" ? (
               <a
                 href={peopleSearch(web ? query : contact?.name || query)}
@@ -834,9 +871,51 @@ export function RecruitResearch({
                 </button>
               </>
             )}
+            {keywords.length > 0 && (
+              <div className="actions research-terms">
+                {keywords.map((k) => (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    key={k}
+                    aria-pressed={
+                      web
+                        ? (" " + query + " ").includes(" " + k + " ")
+                        : undefined
+                    }
+                    onClick={() => {
+                      reset();
+                      if (!web) Q(k);
+                      else {
+                        const full = " " + query.trim() + " ",
+                          chip = " " + k + " ";
+                        Q(
+                          (full.includes(chip)
+                            ? full.replace(chip, " ")
+                            : full + k
+                          )
+                            .trim()
+                            .slice(0, 160),
+                        );
+                      }
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
         )}
-        {cache && (
+        {web && offline && (
+          <p role="status">
+            {t(
+              "Offline. You can review local results or add evidence manually.",
+              "当前离线，可核对本机结果或手动录入依据。",
+            )}
+          </p>
+        )}
+        {cache && method !== "linkedin" && (
           <div className="actions">
             <small role="status">
               {cached
@@ -844,6 +923,21 @@ export function RecruitResearch({
                   ? t("Local results · refreshing", "上次结果 · 正在后台更新")
                   : t("Local results", "上次结果 · 本机缓存")
                 : t("Last search saved locally", "本机已缓存上次搜索")}{" "}
+              {!cached && !work && !works?.length && !pending.length && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    K(cache.method);
+                    Q(cache.query);
+                    R(cache.repo);
+                    W(cache.rows);
+                    setCached(true);
+                  }}
+                >
+                  {t("Restore last results", "查看上次结果")}
+                </button>
+              )}
               {cache.partial && t(" · Partial results ", " · 部分结果 ")}·{" "}
               {new Date(cache.time).toLocaleString()}
             </small>
@@ -876,6 +970,16 @@ export function RecruitResearch({
             <span role="status">
               {t("Checking ", "正在查 ")}
               {pending.map(platform).join(" + ")}…
+              {slow &&
+                (works?.length
+                  ? t(
+                      " You can review the results below now.",
+                      " 可先核对下方结果。",
+                    )
+                  : t(
+                      " Slow connection. Try the source links below.",
+                      " 连接较慢，可先打开下方网站。",
+                    ))}
             </span>
             <button type="button" onClick={stop}>
               {t("Cancel search", "取消搜索")}
@@ -899,8 +1003,41 @@ export function RecruitResearch({
               "Search unavailable or rate limited. Try the original site or add a source manually.",
               "暂时无法查询或已达限额。请打开原站检索，或手动录入来源。",
             )}
+            {quota &&
+              t(" GitHub quota resets at ", " GitHub 限额恢复时间约为 ") +
+                quota}
+            {!work && !pending.length && !offline && (
+              <button type="button" onClick={() => void search(false, true)}>
+                {t("Retry failed sources", "仅重试失败来源")}
+              </button>
+            )}
           </p>
         )}
+        {web &&
+          !contact &&
+          (method === "linkedin" || slow || !!failed.length) && (
+            <p className="rec-banner">
+              {t(
+                "If a site redirects or times out, search manually on ",
+                "若领英跳转或连接超时，可自行前往 ",
+              )}
+              <a
+                href="https://www.liepin.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("Liepin", "猎聘")}
+              </a>
+              {" / "}
+              <a href="https://maimai.cn/" target="_blank" rel="noreferrer">
+                {t("Maimai", "脉脉")}
+              </a>
+              {t(
+                ". Sign-in may be required. Save verified links manually.",
+                " 检索，可能需要登录。核对后用「手动录入依据」保存链接。",
+              )}
+            </p>
+          )}
         {web && (
           <div className="actions">
             {query.trim() &&
@@ -930,6 +1067,24 @@ export function RecruitResearch({
                   ↗
                 </a>
               ))}
+            {!contact && query.trim() && method !== "linkedin" && (
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  "https://search.gitee.com/?q=" +
+                  encodeURIComponent(
+                    query
+                      .trim()
+                      .replace(/\b(?:in|is|repo|author):\S+/gi, "")
+                      .trim() || query.trim(),
+                  ) +
+                  "&type=repository"
+                }
+              >
+                {t("Find projects on Gitee", "去 Gitee 找项目")} ↗
+              </a>
+            )}
             {!contact && (
               <button
                 type="button"
@@ -954,6 +1109,16 @@ export function RecruitResearch({
             <p role="status">
               {t("Works found", "找到成果")} · {works.length}
             </p>
+            {web && !contact && !work && uniqueAccounts(filtered) > 0 && (
+              <small role="status">
+                {t("Distinct GitHub accounts", "GitHub 去重账号")} ·{" "}
+                {uniqueAccounts(filtered)}
+                {" · "}
+                {t("Known", "已知")} {countKnown}
+                {" · "}
+                {t("Visible", "当前显示")} {uniqueAccounts(visibleWorks)}
+              </small>
+            )}
             {method === "both" && !work && works.length > 0 && (
               <div className="actions">
                 {(["all", "pr", "paper"] as const).map((source) => {

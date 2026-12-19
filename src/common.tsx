@@ -413,7 +413,7 @@ export function Site({ t, zh, toggle, route }: any) {
           </main>
         ) : route === "install" ? (
           <main className="reading">
-            <h1>{t("Run it on your computer", "在本机运行")}</h1>
+            <h1>{t("Desktop & offline access", "桌面与离线使用")}</h1>
             {local && (
               <nav className="actions">
                 <a className="btn" href="#/recruit">
@@ -427,20 +427,6 @@ export function Site({ t, zh, toggle, route }: any) {
             <React.Suspense fallback={<p>{t("Loading…", "正在加载…")}</p>}>
               <InstallOptions t={t} repo={repo} />
             </React.Suspense>
-            <a
-              href={
-                "http://127.0.0.1:8765/?lang=" + (zh ? "zh" : "en") + "#/start"
-              }
-            >
-              {t("Open local workspace", "打开本地工作台")} ↗
-            </a>
-            <h2>{t("Choose your workspace", "选择工作台")}</h2>
-            <p>
-              {t(
-                "Choose “Find people for a role”, create a search role and record the client brief. Search papers or merged pull requests, check attribution and shortlist one person. Choose “Look for work” to search for jobs, tailor your résumé, track applications and practise interviews.",
-                "选择「为岗位找人」，新建寻访岗位并记录委托条件。检索论文或已合并的代码贡献，核对署名后把人选加入岗位名单。选择「找工作」，搜索岗位、修改简历、跟踪投递并练习面试。",
-              )}
-            </p>
           </main>
         ) : route === "capabilities" ? (
           <main className="reading" id="capabilities">

@@ -1,24 +1,20 @@
 import { test, expect } from "@playwright/test";
-import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
 const btn = (p, name) => p.getByRole("button", { name, exact: true });
 async function shot(p, id) {
   const dir = process.env.APPLYMENTOR_SCREEN_DIR;
   if (dir) await p.screenshot({ path: dir + "/pro-" + id + ".png" });
 }
-test("installation offers both portable files, full launchers and cancellable browser install", async ({
+test("one cancellable browser install and GitHub setup guide", async ({
   page: p,
 }) => {
   await p.goto("/?lang=zh#/install");
-  await expect(p.getByText(/ApplyMentor.cmd/)).toBeVisible();
-  await expect(p.getByRole("link", { name: "下载猎头版" })).toHaveAttribute(
-    "download",
-    "ApplyMentor-Recruiter.html",
-  );
-  await expect(p.getByRole("link", { name: "下载求职版" })).toHaveAttribute(
-    "download",
-    "ApplyMentor.html",
-  );
+  await expect(p.getByRole("button", { name: "一键安装到桌面" })).toBeVisible();
+  await expect(
+    p.locator(
+      'a[href*="ApplyMentor.html"],a[href*="ApplyMentor-Recruiter.html"],a[href$=".zip"]',
+    ),
+  ).toHaveCount(0);
+  await expect(p.locator('main a[href*="blob/main/README"]')).toBeVisible();
   await p.evaluate(() => {
     const e: any = new Event("beforeinstallprompt");
     e.prompt = () => Promise.resolve();
@@ -26,10 +22,10 @@ test("installation offers both portable files, full launchers and cancellable br
     window.dispatchEvent(e);
   });
   await btn(p, "一键安装到桌面").click();
-  await expect(p.getByText(/Chrome 地址栏/)).toBeVisible();
+  await expect(p.getByText(/Chrome.*地址栏/)).toBeVisible();
   await shot(p, "install");
 });
-for (const mode of ["web", "file"]) {
+for (const mode of ["web", "legacy bookmark"]) {
   test(
     "role baseline, exact account dedup, shortlist comparison, due dates and saved edits " +
       mode,
@@ -56,8 +52,7 @@ for (const mode of ["web", "file"]) {
       const url =
         mode === "web"
           ? "/?lang=zh#/web-recruit"
-          : pathToFileURL(resolve("dist/ApplyMentor-Recruiter.html")).href +
-            "?lang=zh";
+          : "/ApplyMentor-Recruiter.html?lang=zh";
       await p.goto(url);
       await p.getByRole("link", { name: "新建寻访岗位" }).click();
       await p.getByLabel("岗位名称").fill("推理优化工程师");

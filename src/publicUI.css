@@ -752,3 +752,28 @@
   .am-mainnav > * { height: 40px; }
   .am-surface .am-tabs > *, :lang(zh).am-surface .am-tabs > * { height: 44px; }
 }
+
+.am-surface .am-head .am-right .am-mode {padding-inline:5px;min-width:30px}
+.am-surface .am-head .am-right .am-mode svg {display:block;width:18px;height:18px}
+@media(max-width:410px){
+  .am-surface .brand-cn small,.am-head .brand > svg {display:none}
+  .am-head .am-right {gap:3px}
+}
+:is(.ws,.recruit) .ws-trail {
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px;
+  background:var(--rail); padding:8px 0; margin:6px 0 12px;
+  font-size:14px; position:sticky; top:var(--am-nav-height, 0px); z-index:4;
+  border-bottom:1px solid var(--line);
+}
+:is(.ws,.recruit) .ws-trail .plain {font-size:inherit; padding:3px 0; color:var(--tint); min-height:0; border:0}
+:is(.ws,.recruit) .ws-trail .plain:hover {text-decoration:underline}
+:is(.ws,.recruit) .ws-trail .ws-trail-job {display:block; max-width:min(32vw,340px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+:is(.ws,.recruit) .ws-trail svg {width:14px;height:14px;color:var(--muted)}
+@media print { :is(.ws,.recruit) .ws-trail {display:none} }
+@media screen and (max-height: 480px) {
+  :is(.ws,.recruit) .ws-trail {position:static}
+}
+@media (max-width: 420px) {
+  :lang(en).am-surface .am-head .am-tools > button span {display:none}
+  :lang(en).am-surface .am-head .am-tools > button svg {display:block;width:18px}
+}

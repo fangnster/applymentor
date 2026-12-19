@@ -737,10 +737,14 @@ test("combined search preserves a PR review while papers arrive, and can stop wi
     release = done;
   });
   await button(p, "检索真实成果").click();
+  await expect(p.locator(".rec-evidence").filter({hasText:"Speed up ROCm"})).toContainText("上次结果");
   await expect(p.getByText("ROCm scheduling")).toBeVisible();
   await button(p, "取消搜索").click();
   release();
-  await button(p, "查看署名和依据").click();
+  // A repeated search now retains the previous code result while GitHub is pending.
+  await expect(p.locator(".rec-evidence").filter({hasText:"Speed up ROCm"})).toContainText("上次结果");
+  await p.locator(".rec-evidence").filter({hasText:"ROCm scheduling"})
+    .getByRole("button",{name:"查看署名和依据"}).click();
   await expect(p.getByText(/论文署名可证明/)).toBeVisible();
   await button(p, "确认人选并加入本岗位").click();
   await expect(
@@ -825,4 +829,75 @@ test("assignment navigation stays visible when switching from a long sourcing pa
   await button(page, "岗位要求").click();
   await expect(page.getByLabel("岗位名称")).toBeInViewport();
   await expect(button(page, "岗位要求")).toHaveAttribute("aria-pressed","true");
+});
+
+test("themes persist across both workspaces and the assignment trail follows tabs", async ({page}) => {
+  for (const lang of ["zh","en"]) {
+    await page.goto("./?lang="+lang+"#/web-seeker");
+    for (const width of [320,390,1024,1180,1366]) {
+      await page.setViewportSize({width,height:820});
+      await expect(page.locator(".am-mode svg")).toBeVisible();
+      await capture(page, "search-"+lang+"-"+width);
+    }
+    await page.locator(".am-mode").click();
+    await page.goto("./?lang="+lang+"#/web-recruit");
+    await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+    for (const width of [320,390,1024,1180,1366]) {
+      await page.setViewportSize({width,height:820});
+      await capture(page, "recruit-"+lang+"-"+width);
+    }
+    await page.locator(".am-mode").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+  }
+  await page.goto(web);
+  await role(page);
+  await page.setViewportSize({width:350,height:720});
+  const nav=page.getByRole("navigation",{name:"当前位置"});
+  await expect(nav).toContainText("找人");
+  await button(page,"岗位要求").click();
+  await expect(nav).toContainText("岗位要求");
+  await nav.locator(".ws-trail-job").click();
+  await expect(nav).toContainText("岗位名单");
+  await nav.locator("a").click();
+  await expect(link(page,"新建寻访岗位")).toBeVisible();
+});
+
+test("retry only the unavailable source, count authors once and keep two roles offline", async ({page:p}) => {
+  let pr=0,papers=0;
+  await p.route("https://api.github.com/**",async route=>{
+    pr++;
+    await route.fulfill({json:{items:[1,2].map(number=>({
+      title:"Work "+number,body:"source",html_url:"https://github.com/sample/dev/pull/"+number,
+      user:{login:"sample-qa",type:"User"},pull_request:{merged_at:"2026-01-01T00:00:00Z"}
+    }))}});
+  });
+  await p.route("https://api.crossref.org/**",async route=>{
+    // A provider can return a gateway error page with HTTP 200.
+    if (++papers===1) return route.fulfill({contentType:"text/html",body:"Unavailable"});
+    await route.fulfill({json:{message:{items:[{DOI:"10.1234/ok",title:["Sample paper"],author:[{family:"QA"}]}]}}});
+  });
+  await p.goto(web);
+  await role(p);
+  const first=p.url();
+  await p.getByLabel("公开检索词").fill("VLLM");
+  await button(p,"检索真实成果").click();
+  await expect(p.getByText(/GitHub 去重账号 · 1/)).toBeVisible();
+  await button(p,"仅重试失败来源").click();
+  await expect(p.getByText("找到成果 · 3")).toBeVisible();
+  expect([pr,papers]).toEqual([1,2]);
+  await p.getByRole("checkbox",{name:/自动重查/}).uncheck();
+  await p.locator(".ws-trail a").click();
+  await role(p);
+  await p.getByLabel("公开检索词").fill("NCCL");
+  await button(p,"检索真实成果").click();
+  await expect(p.getByText("找到成果 · 3")).toBeVisible();
+  await p.goto(first);
+  await expect(p.getByLabel("公开检索词")).toHaveValue("VLLM");
+  await expect(p.getByText("找到成果 · 3")).toBeVisible();
+  await p.context().setOffline(true);
+  await button(p,"检索真实成果").click();
+  await expect(p.getByText(/当前离线/)).toBeVisible();
+  await expect(p.getByText("找到成果 · 3")).toBeVisible();
+  await p.context().setOffline(false);
+  expect([pr,papers]).toEqual([2,3]);
 });

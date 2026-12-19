@@ -9,7 +9,7 @@
 
 主站打不开时，可用[求职备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/?lang=zh#/web-recruit)。两个站点的本地记录不互通，建议固定使用一个，切换前先导出备份。
 
-[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [本机安装](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+[中文产品主页](https://fangnster.github.io/applymentor/?lang=zh) · [English](README.md) · [安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 
 以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
 
@@ -54,16 +54,16 @@
 
 </details>
 
-[简明使用说明](docs/seeker.zh-CN.md) · [免安装单文件版](https://fangnster.github.io/applymentor/ApplyMentor.html?lang=zh) · [中文简历样例](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [可编辑 Word 样例](https://fangnster.github.io/applymentor/examples/resume-zh.docx)
+[简明使用说明](docs/seeker.zh-CN.md) · [中文简历样例](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [可编辑 Word 样例](https://fangnster.github.io/applymentor/examples/resume-zh.docx)
 
 ## 哪些数据留在本机，什么时候需要 AI
 
 | 场景 | 使用与数据说明 |
 | --- | --- |
 | 网页版保存 | 求职记录保存在浏览器本地存储，猎头资料保存在 IndexedDB。不同浏览器、网页版与本机副本之间不会自动同步。清理数据、换设备前请导出备份，备份文件未加密。 |
-| 上次搜索 | 两个网页工作台各在当前浏览器的 localStorage 保留最近一次成功搜索，7 天后不再恢复。默认先显示上次结果，再向原来源重查公开检索条件。猎头版只在原岗位的「找人」页恢复，不缓存联系人补证查询。可取消勾选自动更新，或点「清除搜索缓存」。 |
+| 上次搜索 | 当前浏览器的 localStorage 保留求职版最近一次成功搜索，猎头版按岗位分开保留最近一次成功搜索（最多 5 个岗位），7 天后不再恢复。默认先显示上次结果，再向原来源重查公开检索条件。猎头版只在原岗位的「找人」页恢复，不缓存联系人补证查询。可取消勾选自动更新，或点「清除搜索缓存」。 |
 | 联网检索 | 企业直招在本机匹配。招聘平台搜索把职位词、地点和所选网站发给 Parallel。可选 Tavily 仅在手动搜索时调用，读取职位时会发送公开网址。猎头检索使用公开关键词和成果链接。请去掉客户机密，原站可能限流或要求登录。 |
-| 不配 AI 密钥 | 可以收藏职位、对照经历、准备联系话术、记录进度和练习面试。截图在浏览器本机识别，网页版首次识图需联网加载资源。单文件版可离线处理正文和截图，实时搜索需要网络。 |
+| 不配 AI 密钥 | 可以收藏职位、对照经历、准备联系话术、记录进度和练习面试。截图在浏览器本机识别，请先联网成功识图一次。实时搜索需要网络。 |
 | 求职网页版可选 AI | 在「AI 设置」填自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，可分析匹配、起草英文摘要、点评面试回答。预览并确认的文本直接发送到服务商，可能收费。刷新或关页后密钥清除。 |
 | 源码安装版 | 另有本机记录、可选 Google 连接和模型预算。邮件需单独授权，配置模型密钥不会开通邮箱读取权限。[本机配置](docs/setup.zh-CN.md) · [模型与预算](docs/ai.md#中文速览) |
 
@@ -83,11 +83,11 @@ GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资�
 
 ## 在自己电脑上使用
 
-运行 `npm run build` 也会生成可单独打开的 `dist/ApplyMentor.html`。
+**日常使用**　打开任一工作台，用右上角的[安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install)。浏览器支持时可直接安装。不安装也能离线使用，首次联网后请确认显示「两个工作台均已支持离线打开」。此后可断网重开、修改简历、练面试、管理岗位和跟进。联网后自动下载更新，保存工作并关闭所有千里策窗口后，下次启动生效。
 
-从 [GitHub 发布页](https://github.com/fangnster/applymentor/releases) 下载源码并解压。本版提供开源代码和免安装求职网页，不发布桌面安装包。请勿使用其他账号提供的安装程序。
+**保留资料**　固定使用同一站点、浏览器和用户。主站、备用站、旧本地 HTML 和源码服务不自动同步。旧网页书签自动跳转。已下载的文件请先从原路径打开、导出备份，在空白工作台恢复核对，猎头备份会替换目标资料。清理网站数据可能丢失记录，建议定期备份。
 
-打开[本机安装页](https://fangnster.github.io/applymentor/?lang=zh#/install)，可通过支持的浏览器安装到桌面，或下载猎头版、求职版的单文件 HTML 双击使用。联网搜索仍需网络。文件、站点和本机服务各自保存资料，切换前先备份。
+**开发者与私有部署**　下载 [GitHub 源码](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) 并解压。项目未公开发布 EXE 或 DMG，请勿使用其他账号的安装包。
 
 完整本机服务需要 Python 3.11+、Node.js 22.13+ 和 npm。解压官方源码后，Windows 双击 `ApplyMentor.cmd`，Mac 双击 `ApplyMentor.command`。macOS 和 Linux 也可运行 `bash start.sh`。首次启动需要联网下载依赖。升级前保存草稿、导出备份并停止旧服务。
 

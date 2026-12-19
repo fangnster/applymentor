@@ -114,8 +114,8 @@ export function PostingInput({
         say(
           ctrl.signal.aborted || reason === "resources"
             ? t(
-                "Recognition files could not load. Retry on a stable connection, paste text or use the downloaded single-file edition.",
-                "识别资源加载超时或失败。可重试、粘贴正文，或打开已下载的单文件版。",
+                "Recognition files could not load. Reconnect to finish loading recognition files or paste text.",
+                "识别资源加载超时或失败。请联网重试，或直接粘贴正文。",
               )
             : reason === "length"
               ? t(

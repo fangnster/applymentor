@@ -25,11 +25,12 @@ def test_readme_destinations_and_media(lang):
     assert links[3] == f"https://fangnster.github.io/applymentor/job-search-{lang}.html"
     standalone = f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
     web = links[2]
-    assert standalone in links
+    assert standalone not in links
+    assert f"https://fangnster.github.io/applymentor/?lang={lang}#/install" in links
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
     assert guide in links
     guide_text = (ROOT / guide).read_text()
-    assert f"]({web})" in guide_text and f"]({standalone})" in guide_text
+    assert f"]({web})" in guide_text and standalone not in guide_text
     assert ("粘贴职位" if zh else "Add a posting") in guide_text
     assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
@@ -150,8 +151,12 @@ def test_public_guide_discovery_and_visible_answers():
     assert home.select_one('link[rel="canonical"]')["href"] == base
     assert home.select_one('#startup [role="progressbar"]')
     assert not home.select('head link[rel="stylesheet"]')
-    standalone = (dist / "ApplyMentor.html").read_text()
-    assert standalone.index('role="progressbar"') < 10000
+    for file, role in [("ApplyMentor.html", "web-seeker"), ("ApplyMentor-Recruiter.html", "web-recruit")]:
+        bookmark = (dist / file).read_text()
+        assert "location.replace" in bookmark and "#/" + role in bookmark and len(bookmark)<1500
+    worker = (dist / "sw.js").read_text()
+    assert "WebSeeker-" in worker and "Recruiter-" in worker
+    assert "skipWaiting(" not in worker
     product = json.loads(home.select_one('script[type="application/ld+json"]').string)
     assert product["@id"] == base + "#software"
     sitemap = ET.parse(dist / "sitemap.xml")
