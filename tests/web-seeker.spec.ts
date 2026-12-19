@@ -1863,7 +1863,6 @@ test("Chinese chat link boots directly with tracking removed and old WebView sup
 
 test("chat entry offers same-window fallback on script failure without sharing parameters", async ({
   page: p,
-  baseURL,
 }) => {
   await p.addInitScript(() => {
     Object.defineProperty(navigator, "userAgent", {
@@ -1882,10 +1881,8 @@ test("chat entry offers same-window fallback on script failure without sharing p
         path.endsWith(".js")
       )
         return route.abort();
-      const response = await p.request.get(
-        baseURL + "/" + (path === "jobs" ? "jobs.html" : path),
-      );
-      return route.fulfill({ response });
+      if (!/^(?:assets\/)?[\w.-]+$/.test(path)) return route.abort();
+      return route.fulfill({ path: "dist/" + (path === "jobs" ? "jobs.html" : path) });
     });
   }
   await p.goto(site + "jobs?from=groupmessage&private=discarded");
@@ -1895,4 +1892,6 @@ test("chat entry offers same-window fallback on script failure without sharing p
   await link.click();
   await expect(button(p, "联网搜职位")).toBeVisible();
   await expect(p).toHaveURL(mirror + "jobs.html?lang=zh#/web-seeker");
+  // The install panel can request its lazy assets after the search button renders.
+  await p.unrouteAll({ behavior: "wait" });
 });
