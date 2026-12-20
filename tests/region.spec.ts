@@ -1,0 +1,323 @@
+import { expect, test, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+const main = "https://fangnster.github.io/applymentor/";
+const backup = "https://applymentor-web.pages.dev/";
+const links = ".am-role a.primary";
+test.use({ timezoneId: "Asia/Shanghai" });
+
+async function preview(page: Page, marker = "a".repeat(40)) {
+  const probes: string[] = [];
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const root = [main, backup].find((site) => req.url().startsWith(site));
+    if (!root) return route.abort();
+    let name = url.pathname.slice(new URL(root).pathname.length);
+    const headers = { "access-control-allow-origin": "*" };
+    if (name === "published-commit.txt") {
+      probes.push(req.url());
+      const h = await req.allHeaders();
+      expect(h.referer || h.cookie).toBeFalsy();
+      if (marker === "blocked") return route.abort();
+      if (marker === "slow") await new Promise((r) => setTimeout(r, 2850));
+      return route.fulfill({
+        body: marker === "slow" ? "a".repeat(40) : marker,
+        headers,
+      });
+    }
+    if (name === "blank")
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Fixture</title>",
+      });
+    if (!name) name = "index.html";
+    if (!name.includes(".")) name += ".html";
+    if (!existsSync("dist/" + name)) return route.abort();
+    return route.fulfill({ path: "dist/" + name, headers });
+  });
+  return probes;
+}
+
+test("mainland home offers both workspaces without moving the current page", async ({
+  page,
+}) => {
+  const probes = await preview(page);
+  const home = main + "?lang=zh&utm_source=class#/";
+  await page.goto(home);
+  await expect(page.locator(links).first()).toHaveAttribute(
+    "href",
+    backup + "recruit?utm_source=class",
+  );
+  await expect(page.locator(links).last()).toHaveAttribute(
+    "href",
+    backup + "jobs?utm_source=class",
+  );
+  await expect(
+    page.locator(".am-mainnav a[href^='https://applymentor-web.pages.dev/']"),
+  ).toHaveCount(2);
+  await expect(
+    page.locator(".am-choices a:not(.primary)").first(),
+  ).toHaveAttribute("href", backup + "recruiting-zh?utm_source=class");
+  expect(page.url()).toBe(home);
+  expect(probes).toEqual([backup + "published-commit.txt"]);
+  await page.getByRole("button", { name: "留在本站" }).click();
+  await expect(page.locator(links).first()).toHaveAttribute(
+    "href",
+    "#/web-recruit",
+  );
+  await expect(page.locator(links).last()).toHaveAttribute(
+    "href",
+    "#/web-seeker",
+  );
+  await page.locator(".am-choices a:not(.primary)").first().click();
+  await expect(page.locator("a.try")).toHaveAttribute(
+    "href",
+    "./?lang=zh#/web-recruit",
+  );
+  expect(probes).toHaveLength(1);
+});
+for (const [timezoneId, lang, dest] of [
+  ["Europe/London", "en", "recruit-en.html"],
+  ["Asia/Hong_Kong", "zh", "recruit.html"],
+]) {
+  test.describe(timezoneId, () => {
+    test.use({ timezoneId });
+    test("overseas visitors see the main site independent of UI language", async ({
+      page,
+    }) => {
+      await preview(page);
+      await page.goto(backup + "?lang=" + lang + "&utm_source=unknown");
+      await expect(page.locator(links).first()).toHaveAttribute(
+        "href",
+        main + dest,
+      );
+      await expect(page.locator(links).last()).toHaveAttribute(
+        "href",
+        main + "jobs.html" + (lang === "en" ? "?lang=en" : ""),
+      );
+      await page.locator(links).first().click();
+      await expect(page.locator("#qs-role")).toBeEditable();
+      expect(page.url()).toContain(main + dest + "?lang=" + lang);
+    });
+  });
+}
+test("preserve local, legacy, session and IndexedDB-only users", async ({
+  page,
+}) => {
+  const probes = await preview(page);
+  await page.goto(main + "blank");
+  for (const key of [
+    "applymentor.web.seeker.lastSearch.v1",
+    "applytrellis:legacy",
+    "applymentor.session",
+  ]) {
+    await page.evaluate(
+      (k) =>
+        (k.endsWith("session") ? sessionStorage : localStorage).setItem(
+          k,
+          "fixture",
+        ),
+      key,
+    );
+    await page.goto(main + "?lang=zh");
+    await expect(page.locator(links).first()).toHaveAttribute(
+      "href",
+      "#/web-recruit",
+    );
+    expect(
+      await page.evaluate((k) => {
+        const s = k.endsWith("session") ? sessionStorage : localStorage;
+        const v = s.getItem(k);
+        s.removeItem(k);
+        return v;
+      }, key),
+    ).toBe("fixture");
+  }
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const r = indexedDB.open("applymentor.web.recruiter.v1", 1);
+      r.onupgradeneeded = () =>
+        r.result.createObjectStore("test").put("existing", "key");
+      r.onsuccess = () => {
+        r.result.close();
+        resolve();
+      };
+      r.onerror = () => reject(r.error);
+    });
+  });
+  await page.goto(main + "recruiting-zh.html");
+  await page.waitForTimeout(200);
+  expect(probes).toEqual([]);
+  expect(
+    await page.evaluate(
+      async () =>
+        new Promise((resolve) => {
+          const r = indexedDB.open("applymentor.web.recruiter.v1");
+          r.onsuccess = () => {
+            const v = r.result
+              .transaction("test")
+              .objectStore("test")
+              .get("key");
+            v.onsuccess = () => resolve(v.result);
+          };
+        }),
+    ),
+  ).toBe("existing");
+});
+for (const marker of ["blocked", "<html>SPA fallback</html>", "slow"]) {
+  test(
+    "local workspace is usable while peer is " + marker,
+    async ({ page }) => {
+      const probes = await preview(page, marker);
+      await page.goto(main + "?lang=zh");
+      await expect(page.locator(links).first()).toHaveAttribute(
+        "href",
+        "#/web-recruit",
+      );
+      await expect.poll(() => probes.length).toBe(1);
+      await page.waitForTimeout(marker === "slow" ? 3050 : 120);
+      await expect(page.locator(links).first()).toHaveAttribute(
+        "href",
+        "#/web-recruit",
+      );
+    },
+  );
+}
+test("direct links, unknown parameters, installed apps and unavailable storage stay local", async ({
+  page,
+}) => {
+  const probes = await preview(page);
+  for (const url of [
+    "?lang=zh&other=secret",
+    "?lang=en#/web-seeker",
+    "recruit.html",
+    "?lang=zh#/web-recruit",
+  ]) {
+    await page.goto(main + url);
+    await page.waitForTimeout(120);
+    expect(page.url()).toContain(main);
+  }
+  await page.addInitScript(() =>
+    Object.defineProperty(indexedDB, "databases", { value: undefined }),
+  );
+  await page.goto(main + "?lang=zh");
+  await expect(page.locator(links).first()).toHaveAttribute(
+    "href",
+    "#/web-recruit",
+  );
+  expect(probes).toEqual([]);
+});
+test("standalone and existing guides keep their original site", async ({
+  page,
+}) => {
+  const probes = await preview(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "standalone", { value: true }),
+  );
+  await page.goto(main + "job-search-zh.html");
+  await expect(page.locator("a.try")).toHaveAttribute(
+    "href",
+    "./?lang=zh#/web-seeker",
+  );
+  expect(probes).toEqual([]);
+});
+test("guide recommendation preserves the local option and known sources only", async ({
+  page,
+}) => {
+  await preview(page);
+  for (const topic of ["job-search", "recruiting"])
+    for (const lang of ["zh", "en"]) {
+      await page.goto(main + topic + "-" + lang + ".html?utm_source=github");
+      await expect(page.locator("a.try")).toHaveAttribute(
+        "href",
+        /^https:\/\/applymentor-web\.pages\.dev\/.*utm_source=github/,
+      );
+      await expect(page.locator("a.alternate")).toHaveText(
+        lang === "zh" ? "留在本站" : "Stay on this site",
+      );
+      expect(
+        await page
+          .locator("a.alternate")
+          .evaluate((a: HTMLAnchorElement) => a.href),
+      ).toBe(
+        main +
+          "?lang=" +
+          lang +
+          "#/web-" +
+          (topic === "job-search" ? "seeker" : "recruit"),
+      );
+    }
+});
+
+test("a late recommendation cannot move a focused button", async ({ page }) => {
+  let release!: () => void;
+  const waiting = new Promise<void>((r) => {
+    release = r;
+  });
+  await preview(page);
+  await page.route("**/published-commit.txt", async (route) => {
+    await waiting;
+    await route.fallback();
+  });
+  await page.goto(main + "?lang=zh", { waitUntil: "domcontentloaded" });
+  await page.locator(links).first().focus();
+  release();
+  await page.waitForTimeout(220);
+  await expect(page.locator(links).first()).toHaveAttribute(
+    "href",
+    "#/web-recruit",
+  );
+});
+
+test("same region and offline or controlled clients never probe", async ({
+  page,
+}) => {
+  const probes = await preview(page);
+  await page.goto(backup + "?lang=zh");
+  await expect(page.locator(links).first()).toHaveAttribute(
+    "href",
+    "#/web-recruit",
+  );
+  await page.addInitScript(() => {
+    if (location.search.includes("offline"))
+      Object.defineProperty(navigator, "onLine", { value: false });
+    else
+      Object.defineProperty(navigator, "serviceWorker", {
+        value: { controller: {} },
+      });
+  });
+  for (const src of ["offline", "controlled"]) {
+    await page.goto(main + "job-search-zh.html?utm_source=" + src);
+    await page.waitForTimeout(100);
+    await expect(page.locator("a.try")).toHaveAttribute(
+      "href",
+      "./?lang=zh#/web-seeker",
+    );
+  }
+  expect(probes).toEqual([]);
+});
+test("an overseas guide links back to the English main workspace", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    serviceWorkers: "block",
+    timezoneId: "America/New_York",
+  });
+  try {
+    await preview(page);
+    await page.goto(backup + "job-search-en?utm_source=linkedin");
+    await expect(page.locator("a.try")).toHaveAttribute(
+      "href",
+      main + "?lang=en&utm_source=linkedin#/web-seeker",
+    );
+    await expect(page.locator("a.try")).toHaveText(/main site/);
+    await page.locator("a.try").click();
+    await expect(
+      page.locator(".ws-live input[type=search]").first(),
+    ).toBeEditable();
+    expect(page.url()).toContain(main + "?lang=en");
+  } finally {
+    await page.close();
+  }
+});

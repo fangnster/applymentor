@@ -115,6 +115,7 @@ scripts/board_jobs.py
 scripts/check-applications.mjs
 scripts/publish-checks.mjs
 scripts/directory.mjs
+scripts/entry-site.mjs
 scripts/first-jobs.mjs
 scripts/guides.jsx
 scripts/job-pages.mjs
@@ -257,6 +258,7 @@ tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
 tests/offline.spec.ts
+tests/region.spec.ts
 tests/startup.spec.ts
 tests/posting-import.spec.ts
 tests/pro-recruit.spec.ts

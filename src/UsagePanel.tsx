@@ -511,6 +511,8 @@ export default function UsagePanel({
   const scope = inForum ? notes : offerChannels ? channels : steps;
   const extend = state === "yes" && scope === null && !editing;
   function decide(allow: boolean) {
+    // Consent and refusal both stay on the origin where the choice was made.
+    if (area === "home") dispatchEvent(new Event("am-stay"));
     try {
       if (allow && blocked()) {
         set("blocked");

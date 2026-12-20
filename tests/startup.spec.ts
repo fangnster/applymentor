@@ -17,6 +17,7 @@ for (const [role, base, peer] of [
         role +
         (base === main ? ".html" : "") +
         "?lang=zh&utm_source=class";
+      const packFirst = base === main && role === "recruit";
       let slow = false;
       page.on("pageerror", (e) => errors.push(e.message));
       await context.addCookies([
@@ -52,9 +53,11 @@ for (const [role, base, peer] of [
         if (
           !remote &&
           slow &&
-          (role === "jobs"
-            ? asset.startsWith("assets/WebSeeker-")
-            : asset.startsWith("assets/Recruiter-"))
+          (packFirst
+            ? asset.startsWith("assets/start-")
+            : role === "jobs"
+              ? asset.startsWith("assets/WebSeeker-")
+              : asset.startsWith("assets/Recruiter-"))
         )
           return;
         return r.fulfill({
@@ -87,7 +90,7 @@ for (const [role, base, peer] of [
         await page.getByLabel("跟进记录").fill("PrivateJob");
       }
       expect(external).toHaveLength(0);
-      await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+      await expect(page.locator('head script[src^="blob:"]')).toHaveCount(packFirst ? 1 : 0);
       const files = await page.evaluate(() =>
         performance
           .getEntriesByType("resource")
@@ -96,7 +99,7 @@ for (const [role, base, peer] of [
             /\/assets\/(start-|WebSeeker-|Recruiter-|index-)/.test(name),
           ),
       );
-      expect(files.some((f) => f.includes("/start-"))).toBe(false);
+      expect(files.some((f) => f.includes("/start-"))).toBe(packFirst);
       expect(new Set(files).size).toBe(files.length);
       slow = true;
       await page.reload();
@@ -336,7 +339,7 @@ test("backup seeker campaign and legacy links warm only the job search files", a
   }
 });
 
-test("direct recruiter module stalls and peer failure recover through the local pack", async ({
+test("mirror recruiter module stalls and peer failure recover through the local pack", async ({
   page,
 }) => {
   const sources: string[] = [];
@@ -351,12 +354,12 @@ test("direct recruiter module stalls and peer failure recover through the local 
     if (req.isNavigationRequest())
       return r.fulfill({ path: "dist/recruit.html" });
     const url = req.url();
-    if (url.startsWith(backup)) {
+    if (url.startsWith(main)) {
       expect(url).toMatch(/\/assets\/start-[a-f0-9]{24}\.bin$/);
       sources.push("peer");
       return r.abort();
     }
-    const path = url.slice(main.length);
+    const path = url.slice(backup.length);
     if (!/^assets\/[\w.-]+$/.test(path)) return r.fulfill({ status: 204 });
     if (path.startsWith("assets/Recruiter-") && path.endsWith(".js"))
       await gate;
@@ -364,7 +367,7 @@ test("direct recruiter module stalls and peer failure recover through the local 
     return r.fulfill({ path: "dist/" + path });
   });
   try {
-    await page.goto(main + "recruit.html", { waitUntil: "commit" });
+    await page.goto(backup + "recruit", { waitUntil: "commit" });
     await page.locator("#recruit-draft").fill("上海推理优化");
     await expect(page.locator("#qs-role")).toHaveValue("上海推理优化");
     expect(sources).toEqual(["peer", "local"]);
@@ -378,7 +381,7 @@ test("direct recruiter module stalls and peer failure recover through the local 
   expect(errors).toEqual([]);
 });
 
-test("a late recruiter pack can still rescue a stalled preloaded module", async ({ page }) => {
+test("a late peer pack rescues the main recruiter when both local paths stall", async ({ page }) => {
   await page.route("**/*", async (r) => {
     const req = r.request();
     if (req.isNavigationRequest()) return r.fulfill({ path: "dist/recruit.html" });
@@ -393,7 +396,7 @@ test("a late recruiter pack can still rescue a stalled preloaded module", async 
       });
     }
     const file = url.slice(main.length);
-    if (/^assets\/Recruiter-.*\.js$/.test(file)) return;
+    if (file.startsWith("assets/start-") || /^assets\/Recruiter-.*\.js$/.test(file)) return;
     if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ path: "dist/" + file });
     return r.fulfill({ status: 204 });
   });
@@ -446,4 +449,49 @@ test("direct main job links use one verified pack and keep details out of search
   expect(requests.some(x => /\/(WebSeeker|SeekerJobs|seekerReview|index)-/.test(x))).toBe(false);
   await page.locator(".am-tabs button").nth(1).click();
   await expect(page.getByRole("heading", {name:"我的职位", exact:true})).toBeVisible();
+});
+
+for (const lang of ["zh", "en"]) {
+  test("main recruiter starts from one verified local pack · " + lang, async ({ page }) => {
+    const file = lang === "zh" ? "recruit.html" : "recruit-en.html";
+    const assets: string[] = [];
+    await page.route("**/*", (r) => {
+      const req = r.request();
+      if (req.isNavigationRequest()) return r.fulfill({ path: "dist/" + file });
+      const name = req.url().slice(main.length);
+      if (!/^assets\/[\w.-]+$/.test(name)) return r.fulfill({ status: 204 });
+      if (/^assets\/(start|index|Recruiter)-/.test(name)) assets.push(name);
+      if (name.startsWith("assets/start-")) {
+        expect(req.headers().referer).toBeUndefined();
+      }
+      return r.fulfill({ path: "dist/" + name });
+    });
+    await page.goto(main + file);
+    await page.getByRole("button", {
+      name: lang === "zh" ? "填入示例岗位" : "Try an example",
+    }).click();
+    await expect(page.locator(".qs-input button[type=submit]")).toBeEnabled();
+    expect(assets).toEqual([expect.stringMatching(/^assets\/start-[a-f0-9]{24}\.bin$/)]);
+  });
+}
+
+test("stalled recruiter packs use ordinary modules without resetting the draft", async ({page}) => {
+  const stalled: string[] = [];
+  await page.route("**/*", (r) => {
+    const req = r.request();
+    if (req.isNavigationRequest()) return r.fulfill({path: "dist/recruit.html"});
+    if (req.url().includes("/assets/start-")) {
+      stalled.push(new URL(req.url()).origin);
+      return;
+    }
+    const file = req.url().slice(main.length);
+    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({path: "dist/" + file});
+    return r.fulfill({status: 204});
+  });
+  await page.goto(main + "recruit.html", {waitUntil: "commit"});
+  await page.locator("#recruit-draft").fill("推理优化岗位");
+  await expect(page.locator("#qs-role")).toHaveValue("推理优化岗位");
+  expect(stalled).toEqual([main,backup].map(base => new URL(base).origin));
+  await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+  await expect(page.locator(".qs-form")).toHaveCount(1);
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.24
+
+- New visitors can open either workspace on the site suggested by their device time zone and a connectivity check. Choose “Stay on this site” to keep the current site. Direct workspace links and installed apps keep their original address.
+- The main site now tries a verified startup package first for recruiters and falls back to regular scripts if downloads stall.
+- 首次从首页或指南进入时，千里策根据设备时区和连通情况推荐站点。中国大陆优先备用站，海外优先主站。可以选择“留在本站”。工作台直链、桌面入口和已有本地记录继续沿用原站点。
+- 主站猎头工作台优先使用经过校验的压缩启动包，下载卡住时会尝试常规脚本。
+
 ## 0.3.0-preview.23
 
 - Job search now loads saved jobs, résumé review and interview practice on demand. The main site starts with a compressed package. The alternate site tries a verified fallback sooner when downloads stall.

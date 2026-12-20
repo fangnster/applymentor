@@ -28,10 +28,10 @@ def test_readme_destinations_and_media(lang):
         assert links[:6] == [
             alternate + "recruit?utm_source=github",
             main + "recruit.html?utm_source=github",
-            main + "recruiting-zh.html",
+            alternate + "recruiting-zh?utm_source=github",
             alternate + "jobs?utm_source=github",
             web,
-            main + "job-search-zh.html",
+            alternate + "job-search-zh?utm_source=github",
         ]
     else:
         web = home + "#/web-seeker"

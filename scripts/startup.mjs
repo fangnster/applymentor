@@ -1,5 +1,7 @@
 // Public, immutable launch packs only. The browser never passes a page URL to
 // the other host. Leave local installs, service workers and old WebViews alone.
+import { campaigns } from "../analytics/channels.js";
+import { recommendEntry } from "./entry-site.mjs";
 import { parseAst } from "rollup/parseAst";
 import { transform } from "esbuild";
 import { gzipSync } from "node:zlib";
@@ -101,6 +103,10 @@ export async function prepareStartup(dir) {
     writeFileSync(new URL(path, dir), bytes);
     packs[route] = [path, hash, js];
   }
+  const entryHint = (await transform(
+    "(" + recommendEntry.toString() + ")(" + JSON.stringify(campaigns) + ")",
+    { minify: true, target: "es2020", charset: "utf8" },
+  )).code;
   // Only the built guide knows the exact pack to warm. Never prefetch a
   // user-provided URL or send the current page parameters to either site.
   for (const [topic, route] of [
@@ -112,7 +118,7 @@ export async function prepareStartup(dir) {
       const args = JSON.stringify([lang, ...packs[route].slice(0, 2)]);
       const html = read(file).replace(
         "</body>",
-        () => `<script>(${warmGuide})(${args})</script></body>`,
+        () => `<script>(${warmGuide})(${args});${entryHint}</script></body>`,
       );
       writeFileSync(new URL(file, dir), html);
     }
@@ -163,13 +169,14 @@ export async function prepareStartup(dir) {
       () =>
         `<template id="standard-entry">${hints.join("")}${module}</template><script>${boot.replace("window.__launch", () => data)}</script>`,
     );
+    if (!role) html = html.replace("</body>", () => `<script>${entryHint}</script></body>`);
     writeFileSync(new URL(file + ".html", dir), html);
   }
 }
 
 function warmGuide([lang, path, hash]) {
-  // Both sites serve the same guide file. Keep the primary action local,
-  // including offline, and send only explicit alternate clicks to the peer.
+  // Default to local links even offline. Only a confirmed first visit
+  // can swap the two destinations.
   const alternate = document.querySelector("a.alternate");
   if (alternate && location.origin === "https://applymentor-web.pages.dev") {
     const file = alternate.pathname.slice(1);
@@ -190,7 +197,7 @@ function warmGuide([lang, path, hash]) {
   link.referrerPolicy = "no-referrer";
   link.href = "./?lang=" + lang;
   function warm() {
-    if (document.hidden || link.isConnected) return;
+    if (document.hidden || link.isConnected || entry.origin !== location.origin) return;
     const rect = entry.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= innerHeight) return;
     document.head.append(link);
@@ -299,12 +306,12 @@ function start([names, packs, role, seekerFiles]) {
   // Preload bytes only. Executing a module (even resolving it via
   // modulepreload) before choosing a winner can invalidate the import map.
   const hints = [...template.content.querySelectorAll("link")];
-  // A single compressed transfer works better for the larger seeker
-  // workspace on GitHub. The mirror delivers its individual scripts faster.
-  // Recruiter direct links can start preloads on either connection.
+  // On GitHub a single verified transfer avoids waiting for the slowest
+  // of the entry script, workspace script and stylesheet. The mirror can
+  // still reuse ordinary cached modules on its existing connection.
   const nativeFirst =
-    (role === "web-recruit" && hints.length > 0) ||
-    (base === backup && route === "web-seeker");
+    base === backup &&
+    ((role === "web-recruit" && hints.length > 0) || route === "web-seeker");
   if (nativeFirst && !role && seekerFiles) {
     for (const file of ["assets/" + modules[0], ...seekerFiles]) {
       const hint = document.createElement("link");
@@ -365,14 +372,16 @@ function start([names, packs, role, seekerFiles]) {
       const primary = saveData
         ? local.catch(peer)
         : hedge(local, late ? 0 : grace, peer);
-      // When neither pack has arrived, ordinary preloads can still rescue
-      // a direct job link. They cannot initialize another app instance.
-      const attempt = !nativeFirst && !saveData && hints.length
-        ? hedge(primary, Math.max(850, 2200 - performance.now()), preload)
-        : primary;
+      // If both pack transfers stall, let ordinary modules compete too.
+      // Give the recruiter form a little more time to render before 3 s.
+      const rescueAt = role === "web-recruit" ? 1800 : 2200;
+      const attempt =
+        !nativeFirst && !saveData && hints.length
+          ? hedge(primary, Math.max(850, rescueAt - performance.now()), preload)
+          : primary;
       // An early timeout would cancel the rescue pack even though the
       // ordinary modules were already downloading and could still win.
-      const budget = nativeFirst && !saveData
+      const budget = (nativeFirst || role === "web-recruit") && !saveData
         ? 5200
         : Math.max(2200, 3900 - performance.now());
       const deadline = new Promise((ok) =>

@@ -1,3 +1,4 @@
+import { campaign } from "../analytics/channels.js";
 import { ToolContent } from "./ToolEntry";
 import React, { useRef } from "react";
 import {
@@ -198,9 +199,11 @@ export function PublicHeader({
   zh,
   toggle,
   section,
+  entry,
   children,
 }: Props & {
   section: Section;
+  entry?: EntryLinks;
   children?: React.ReactNode;
 }) {
   const standalone = location.protocol === "file:";
@@ -278,9 +281,9 @@ export function PublicHeader({
               ) : (
                 <a
                   key={key}
-                  href={href(route)}
+                  href={key !== "home" && entry ? entry[key] : href(route)}
                   onClick={(e) => {
-                    if (section === "home" && key !== "home")
+                    if (section === "home" && key !== "home" && !entry)
                       homeLink(key, e.nativeEvent);
                   }}
                   target={target}
@@ -341,11 +344,43 @@ export function PublicHeader({
   );
 }
 
+type EntryLinks = { seeker: string; recruit: string };
+
+function useEntryLinks(zh: boolean) {
+  const current = () => document.documentElement.dataset.amEntry;
+  const [site, set] = React.useState(current);
+  React.useLayoutEffect(() => {
+    const sync = () => set(current());
+    window.addEventListener("am-entry", sync);
+    sync();
+    return () => window.removeEventListener("am-entry", sync);
+  }, []);
+  if (site !== "main" && site !== "backup") return;
+  const source = campaign(new URLSearchParams(location.search));
+  function destination(name: string) {
+    const url = new URL(
+      name + (site === "main" ? ".html" : ""),
+      site === "main" ? base : "https://applymentor-web.pages.dev/",
+    );
+    if (name === "jobs" && !zh) url.searchParams.set("lang", "en");
+    if (source) url.searchParams.set("utm_source", source);
+    return url.href;
+  }
+  return {
+    site,
+    seeker: destination("jobs"),
+    recruit: destination(zh ? "recruit" : "recruit-en"),
+    guide: (hiring: boolean) =>
+      destination((hiring ? "recruiting" : "job-search") + (zh ? "-zh" : "-en")),
+  };
+}
+
 export function RoleHome({ t, zh, toggle }: Props) {
+  const entry = useEntryLinks(zh);
   const [opened, reveal] = React.useState(false);
   return (
     <div className="am-surface am-landing">
-      <PublicHeader {...{ t, zh, toggle }} section="home" />
+      <PublicHeader {...{ t, zh, toggle }} section="home" entry={entry} />
       <main className="am-width">
         <div className="am-intro">
           <h1>
@@ -359,6 +394,18 @@ export function RoleHome({ t, zh, toggle }: Props) {
               "免费开源，资料留在本机。无需注册，AI 可选。",
             )}
           </p>
+          {entry && (
+            <div className="am-entry">
+              <span>
+                {entry.site === "backup"
+                  ? t("Open on the alternate site for mainland China", "首次使用推荐备用站（中国大陆）")
+                  : t("Open on the main site for other regions", "首次使用推荐主站（海外）")}
+              </span>
+              <button type="button" className="plain" onClick={() => dispatchEvent(new Event("am-stay"))}>
+                {t("Stay on this site", "留在本站")}
+              </button>
+            </div>
+          )}
         </div>
         <div className="am-roles">
           {[true, false].map((hiring) => {
@@ -396,15 +443,20 @@ export function RoleHome({ t, zh, toggle }: Props) {
                 <div className="am-choices">
                   <a
                     className="btn primary"
-                    href={hiring ? "#/web-recruit" : "#/web-seeker"}
-                    onClick={(e) =>
-                      homeLink(hiring ? "recruit" : "seeker", e.nativeEvent)
-                    }
+                    href={entry ? (hiring ? entry.recruit : entry.seeker) : hiring ? "#/web-recruit" : "#/web-seeker"}
+                    rel="noreferrer"
+                    onClick={(e) => {
+                      if (!entry) homeLink(hiring ? "recruit" : "seeker", e.nativeEvent);
+                    }}
                   >
                     {t("Try online", "在线体验")}
                     <ArrowRight />
                   </a>
-                  <a className="btn" href={guideURL(hiring, zh)}>
+                  <a
+                    className="btn"
+                    rel="noreferrer"
+                    href={entry ? entry.guide(hiring) : guideURL(hiring, zh)}
+                  >
                     <BookOpen />
                     {t("User guide", "使用指南")}
                   </a>

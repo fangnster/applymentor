@@ -7,6 +7,8 @@ Find technical candidates through papers and code, or find a job and prepare for
 | Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
 | Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
 
+On a first visit, the home page and guides can suggest a site based on your device time zone and a connectivity check. Choose “Stay on this site” to keep the current address. Direct workspace links always stay on their original site.
+
 The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
 
 For a first visit from mainland China, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en?utm_source=github) link. Returning users should open their original bookmark in the same browser. Each site has separate local storage. Export a backup before switching.

@@ -2,9 +2,16 @@
 
 ## Short copy for directories and social posts
 
-[Try the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
+[Try the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
 
-Share one link in the reader’s language. Both open the real workspace without installing anything. The GitHub Pages links below are alternatives with separate local records.
+For a new audience in mainland China, share the alternate site directly. For international audiences, share GitHub Pages. Language and location are independent. Leave existing bookmarks, installed apps and links to saved work on the original site.
+
+| Audience | Home | Job search | Recruiting |
+| --- | --- | --- | --- |
+| Mainland China | [同学群](https://applymentor-web.pages.dev/?lang=zh&utm_source=class) | [博士求职群](https://applymentor-web.pages.dev/jobs?utm_source=phd) | [猎头](https://applymentor-web.pages.dev/recruit) |
+| International | [Overview](https://fangnster.github.io/applymentor/?lang=en) | [Job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [Recruiting](https://fangnster.github.io/applymentor/recruit-en.html) |
+
+On first visits the home page and guides use the browser time zone to suggest a reachable site. A direct workspace link always stays on its original host. Each host keeps separate records. Prefer the direct link for a known audience because suggestions only work once the page opens.
 
 ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
@@ -12,7 +19,7 @@ ApplyMentor helps technical recruiters find people through papers and merged pul
 
 千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
 
-[打开猎头工作台](https://fangnster.github.io/applymentor/recruit-zh.html) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
+[打开猎头工作台](https://applymentor-web.pages.dev/recruit) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
 
 ## For engineering articles
 
@@ -76,3 +83,5 @@ ApplyMentor also has a free local workspace to find roles, tailor résumés, tra
 ### Measurement
 
 Save weekly aggregate GitHub visitors, referral sources, clones, release downloads, issues, contributors and voluntary usability feedback. Record the denominator for each rate. Do not infer installs, retention or interview outcomes from stars. Do not collect résumés or private application data in public feedback.
+
+The original [Chinese GitHub Pages recruiter link](https://fangnster.github.io/applymentor/recruit-zh.html) remains available for returning users.
