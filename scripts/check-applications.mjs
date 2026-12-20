@@ -7,49 +7,86 @@ const contact =
   "https://www.asia.ccb.com/hongkong/aboutus/career_opportunities/how_to_apply.html";
 const gateway =
   "https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx";
-const targets = new Set([
-  "citi.wd5.myworkdayjobs.com/2",
-  "smithweb.wd108.myworkdayjobs.com/SMITH2",
-  "spgi.wd5.myworkdayjobs.com/SPGI_Careers",
-  "dbs.wd3.myworkdayjobs.com/DBS_Careers",
-]);
+import { roleKey } from "../src/applicationSites.mjs";
 const day = 86400000;
+const china =
+  /^(?:上海|北京|深圳|广州|杭州|南京|成都|武汉|苏州|西安|Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Nanjing|Chengdu|Wuhan|Suzhou|Xi'an)$/;
+const focus =
+  /credit (?:portfolio |risk |research )?analyst|analyst, credit market research|credit risk manager \((?:large )?corporate credit\)|credit analysis|数据分析|data analyst/i;
 export function plan(jobs, now = Date.now()) {
   const groups = new Map();
   for (const j of jobs.slice(0, 2000)) {
     if (
-      j.city !== "Hong Kong" ||
-      typeof j.url !== "string" ||
-      j.url.length > 500 ||
-      !/credit (?:portfolio |risk |research )?analyst|analyst, credit market research|credit risk manager \((?:large )?corporate credit\)/i.test(
-        j.title,
-      ) ||
+      !j ||
+      typeof j.title !== "string" ||
+      !j.title.trim() ||
+      j.title.length > 250 ||
       !(Date.parse(j.checked) <= now && now - Date.parse(j.checked) < 7 * day)
     )
       continue;
-    const bo =
-      /^https:\/\/careers\.pageuppeople\.com\/798\/cw\/en\/job\/(\d{5,10})\/[a-z0-9-]+$/.exec(
-        j.url,
-      );
-    const wd =
-      /^https:\/\/([a-z0-9]+\.wd\d+\.myworkdayjobs\.com)\/en-US\/([\w-]+)\/job\/[\w,-]+\/[\w.,&()+-]+_([\w-]+)$/.exec(
-        j.url,
-      );
-    if (!bo && !(wd && targets.has(wd[1] + "/" + wd[2]))) continue;
-    const group = bo ? "pageup/798" : wd[1] + "/" + wd[2],
-      id = bo ? bo[1] : wd[3];
-    if (!/^[a-zA-Z0-9-]{1,40}$/.test(id)) continue;
-    if (!groups.has(group)) groups.set(group, new Map());
-    groups
-      .get(group)
-      .set(id, { url: j.url, key: group + "/" + id, id, bo: !!bo });
+    const key = roleKey(j.url, j.title);
+    if (!key) continue;
+    const board = key.split("/")[0],
+      wd = board.endsWith(".myworkdayjobs.com"),
+      bo = board === "pageup";
+    const hk = j.city === "Hong Kong",
+      broker = /^(htsc|htisec|mizuhogroup)\./.test(board);
+    const domestic =
+      !wd && !bo && !["bocom", "hsbc", "standard", "gh"].includes(board);
+    if (
+      domestic
+        ? !china.test(j.city)
+        : !hk &&
+          (!china.test(j.city) ||
+            !(board === "gh" || board === "hsbc" || board.startsWith("citi.")))
+    )
+      continue;
+    const priority =
+      focus.test(j.title) ||
+      (hk && ["standard", "hsbc"].includes(board) && /credit/i.test(j.title));
+    if (
+      !priority &&
+      !(
+        domestic ||
+        broker ||
+        (hk &&
+          (["hsbc", "standard"].includes(board) ||
+            /^(mufgub|manulife|dbs)\./.test(board))) ||
+        (/credit|信贷/i.test(j.title) && ["hsbc", "gh"].includes(board))
+      )
+    )
+      continue;
+    const site = new URL(j.url).hostname;
+    if (!groups.has(site)) groups.set(site, new Map());
+    groups.get(site).set(key, {
+      url: j.url,
+      key,
+      board,
+      wd,
+      bo,
+      domestic,
+      id: key.split("/").at(-1),
+      title: j.title,
+      city: j.city,
+      priority,
+    });
   }
-  // Rotate oversized lists, always serial within a site.
-  return [...groups.values()].map((group) => {
-    const rows = [...group.values()],
-      start = Math.floor(now / day) % rows.length;
-    return rows.slice(start).concat(rows.slice(0, start)).slice(0, 5);
+  // Interleave sites so one slow application system cannot monopolise the run.
+  const rotate = (rows) => {
+    const start = Math.floor(now / day) % (rows.length || 1);
+    return rows.slice(start).concat(rows.slice(0, start));
+  };
+  const queues = rotate([...groups.values()]).map((group) => {
+    const rows = [...group.values()];
+    return [
+      ...rotate(rows.filter((j) => j.priority)),
+      ...rotate(rows.filter((j) => !j.priority)),
+    ].slice(0, rows[0].board.startsWith("citi.") ? 5 : 2);
   });
+  let budget = 40;
+  for (let i = 0; i < 5; i++)
+    for (const q of queues) if (q[i] && budget-- <= 0) q.length = i;
+  return queues.filter((q) => q.length);
 }
 export function contactSeen(text) {
   return (
@@ -57,6 +94,190 @@ export function contactSeen(text) {
     /\brecruithk@asia\.ccb\.com\b/i.test(text)
   );
 }
+const assets = {
+  "jobs.bilibili.com": [
+    "s1.hdslb.com",
+    "passport.bilibili.com",
+    "api.bilibili.com",
+  ],
+  "careers.tencent.com": ["cdn.multilingualres.hr.tencent.com"],
+  "job.xiaohongshu.com": [
+    "fe-static.xhscdn.com",
+    "ep-efficiency-s1.xhscdn.com",
+  ],
+  "job-boards.greenhouse.io": ["job-boards.cdn.greenhouse.io"],
+};
+const ats = [
+  "lf-package-cn.feishucdn.com",
+  "lf3-cdn-tos.bytescm.com",
+  "lf3-atsx-tob.feishucdn.com",
+  "lf3-static.bytednsdoc.com",
+];
+const closed =
+  /no longer (?:available|accepting)|applications (?:have )?closed|position has been filled|job (?:has expired|not found)|access denied|security check|verify you are human|职位已(?:下线|关闭|过期)|停止招聘|已停止投递|安全验证|访问受限/i;
+const clean = (s) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+export function matchesDetail(text, job) {
+  const t = clean(text);
+  return (
+    !closed.test(text) &&
+    t.includes(clean(job.title)) &&
+    (t.includes(clean(job.city)) ||
+      (job.city === "Hong Kong" && /\bHK\b|香港/.test(text)))
+  );
+}
+async function inspectDetail(p, job, remaining, visit) {
+  const host = new URL(job.url).hostname;
+  if (job.board === "bocom") {
+    const anchor = new URL(job.url).hash;
+    const cell = p.locator("td.description" + anchor);
+    if (p.url() !== job.url || (await cell.count()) !== 1) return;
+    const text = await cell.innerText({ timeout: remaining() });
+    const first = await cell
+      .locator("p")
+      .first()
+      .innerText({ timeout: remaining() });
+    if (closed.test(text) || clean(first) !== clean(job.title)) return;
+    const links = await cell
+      .locator('a[href^="mailto:"]')
+      .evaluateAll((links) =>
+        links.some(
+          (a) =>
+            /^mailto:recruit_\d+@bankcomm\.com\.hk$/i.test(
+              a.getAttribute("href"),
+            ) &&
+            a.textContent.trim().toLowerCase() ===
+              a.href.slice(7).toLowerCase(),
+        ),
+      );
+    return links ? "email" : undefined;
+  }
+  const gh = job.board === "gh";
+  const btn = p
+    .locator(
+      gh
+        ? "form input#email:visible"
+        : job.domestic
+          ? "button:visible, a:visible"
+          : "a.apply:visible",
+    )
+    .filter(
+      gh
+        ? {}
+        : {
+            hasText: job.domestic
+              ? /^\s*(投递|申请岗位|投递简历)\s*$/
+              : /^\s*Apply now\s*»?\s*$/i,
+          },
+    )
+    .first();
+  await btn.waitFor({ timeout: remaining() });
+  // Some shells show Apply before the title and location have hydrated.
+  if (job.domestic)
+    await p.waitForFunction(
+      ({ title, city }) => {
+        const clean = (s) =>
+          s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+        const body = clean(document.body.innerText);
+        return body.includes(clean(title)) && body.includes(clean(city));
+      },
+      { title: job.title, city: job.city },
+      { timeout: remaining() },
+    );
+  if (
+    p.url() !== job.url ||
+    !matchesDetail(
+      await p.locator("body").innerText({ timeout: remaining() }),
+      job,
+    ) ||
+    !(await btn.isEnabled())
+  )
+    return;
+  if (gh) {
+    const form = p.locator("form:visible:has(input#email:visible)").first();
+    if (
+      (await form.locator("input#first_name:visible").count()) &&
+      (await form.locator("input#last_name:visible").count()) &&
+      (await form.locator("input[type=file]").count()) &&
+      (await form.getByText(/submit application/i).count())
+    )
+      return "form";
+    return;
+  }
+  if (job.domestic) {
+    if (job.board === "bytedance") {
+      const later = p.getByText("稍后再说", { exact: true }).first();
+      if (await later.isVisible())
+        await later.click({ timeout: Math.min(2000, remaining()) });
+    }
+    // Empty context, explicit sign-in offered, never click inside a form or a one-click control.
+    if (
+      !(await p
+        .getByText(/^登录$/)
+        .filter({ visible: true })
+        .count()) ||
+      (await btn.evaluate((e) => !!e.closest("form") || !!e.form))
+    )
+      return "entry";
+    if (
+      !(await btn.click({ timeout: Math.min(4500, remaining()) }).then(
+        () => true,
+        () => false,
+      ))
+    )
+      return p.url() === job.url && (await btn.isVisible())
+        ? "entry"
+        : undefined;
+    const login = p
+      .getByText(/获取验证码|短信登录|QQ账号登录|手机号登录/)
+      .first();
+    if (
+      !(await login.waitFor({ timeout: Math.min(6000, remaining()) }).then(
+        () => true,
+        () => false,
+      ))
+    )
+      return "entry";
+    const gateText = await p
+      .locator("body")
+      .innerText({ timeout: remaining() });
+    if (/系统异常|网络异常|network error|请稍后重试/i.test(gateText))
+      return "entry";
+    const dest = new URL(p.url());
+    const expected = job.board === "bilibili" ? "passport.bilibili.com" : host;
+    if (
+      dest.hostname === expected &&
+      /^\/(?:(?:experienced|index)\/)?login(?:\.html)?\/?$/.test(
+        dest.pathname,
+      ) &&
+      !closed.test(await p.locator("body").innerText({ timeout: remaining() }))
+    )
+      return "login";
+    return;
+  }
+  const ref = await btn.getAttribute("href", { timeout: remaining() });
+  const target = new URL(ref, job.url);
+  if (
+    target.origin !== new URL(job.url).origin ||
+    target.pathname !== "/talentcommunity/apply/" + job.id + "/"
+  )
+    return;
+  // Discard tracking parameters and never follow a generic home page.
+  if (
+    !(await visit(target.origin + target.pathname)) ||
+    new URL(p.url()).pathname !== target.pathname
+  )
+    return;
+  const text = await p.locator("body").innerText({ timeout: remaining() });
+  if (
+    !closed.test(text) &&
+    /sign in|log in|create account/i.test(text) &&
+    (await p
+      .locator("input[type=password]:visible,input[type=email]:visible")
+      .count())
+  )
+    return "login";
+}
+
 export function canRead(url, method, host, bo) {
   const u = new URL(url);
   if (
@@ -69,26 +290,44 @@ export function canRead(url, method, host, bo) {
     return false;
   return (
     u.hostname === host ||
+    assets[host]?.includes(u.hostname) ||
+    ([
+      "nio.jobs.feishu.cn",
+      "moonton.jobs.feishu.cn",
+      "careers.dewu.com",
+      "jobs.bytedance.com",
+    ].includes(host) &&
+      ats.includes(u.hostname)) ||
     (bo
       ? u.hostname === "secure.dc5.pageuppeople.com"
-      : /\.(?:myworkday\.com|myworkdaycdn\.com(?:\.cn)?)$/.test(u.hostname))
+      : host.endsWith(".myworkdayjobs.com") &&
+        /\.(?:myworkday\.com|myworkdaycdn\.com(?:\.cn)?)$/.test(u.hostname))
   );
 }
 
-async function verify(browser, job) {
+export async function verify(browser, job, deadline = Infinity) {
   const context = await browser.newContext({
-    locale: "en-US",
+    locale: job.domestic ? "zh-CN" : "en-US",
     serviceWorkers: "block",
   });
   const p = await context.newPage();
   const host = new URL(job.url).hostname;
   let blocked;
+  const sameApplication = () =>
+    new URL(p.url()).pathname.replace(/\/applyManually$/, "") ===
+    new URL(job.url).pathname + "/apply";
   const started = Date.now();
-  const remaining = () => Math.max(1, 29000 - (Date.now() - started));
+  const remaining = () =>
+    Math.max(
+      1,
+      Math.min(deadline, started + (job.wd || job.bo ? 24000 : 14000)) -
+        Date.now(),
+    );
   try {
     await context.route("**/*", (r) => {
       const req = r.request();
       if (
+        (job.board === "bocom" && req.resourceType() !== "document") ||
         !canRead(req.url(), req.method(), host, job.bo) ||
         ["font", "image", "media"].includes(req.resourceType())
       )
@@ -115,7 +354,22 @@ async function verify(browser, job) {
         res?.ok() && !blocked && new URL(p.url()).origin === new URL(url).origin
       );
     };
-    if (!(await visit(job.url))) return blocked;
+    if (job.board === "bocom") {
+      // The static vacancy list does not need slow third-party resources.
+      const result = await p.goto(job.url, {
+        waitUntil: "commit",
+        timeout: remaining(),
+      });
+      if (!result?.ok() || blocked) return blocked;
+      await p
+        .locator("td.description" + new URL(job.url).hash + " a[href^=mailto]")
+        .first()
+        .waitFor({ state: "attached", timeout: remaining() });
+    } else if (!(await visit(job.url))) return blocked;
+    if (!job.bo && !job.wd) {
+      const result = await inspectDetail(p, job, remaining, visit);
+      return blocked || result;
+    }
     if (job.bo) {
       if (
         (
@@ -137,10 +391,24 @@ async function verify(browser, job) {
         "&lJobSourceTypeID=796&sLanguage=en";
       if (link !== target || !(await visit(target))) return blocked;
     } else {
-      await p
-        .getByText(job.id, { exact: true })
-        .first()
-        .waitFor({ timeout: remaining() });
+      if (job.board.startsWith("htsc.")) {
+        await p
+          .getByText(/^Apply$/i)
+          .first()
+          .waitFor({ timeout: remaining() });
+        if (
+          p.url() !== job.url ||
+          !matchesDetail(
+            await p.locator("body").innerText({ timeout: remaining() }),
+            job,
+          )
+        )
+          return;
+      } else
+        await p
+          .getByText(job.id, { exact: true })
+          .first()
+          .waitFor({ timeout: remaining() });
       if (
         blocked ||
         !(await p
@@ -162,9 +430,7 @@ async function verify(browser, job) {
       // verified job's start screen, with non-GET requests disabled.
       if (await choice.isVisible()) {
         if (
-          !new URL(p.url()).pathname
-            .replace(/\/applyManually$/, "")
-            .endsWith("_" + job.id + "/apply") ||
+          !sameApplication() ||
           !(await p
             .getByText("Start Your Application", { exact: true })
             .first()
@@ -191,9 +457,7 @@ async function verify(browser, job) {
     if (
       !job.bo &&
       (new URL(p.url()).hostname !== host ||
-        !new URL(p.url()).pathname
-          .replace(/\/applyManually$/, "")
-          .endsWith("_" + job.id + "/apply") ||
+        !sameApplication() ||
         !/step 1 of|start your application|my information/i.test(text))
     )
       return;
@@ -237,18 +501,19 @@ export async function collect(browser, jobs, check = verify) {
       await ctx.close();
     }
   })();
-  await Promise.allSettled([
-    contactTask,
-    ...tasks.map(async (rows) => {
-      for (const job of rows) {
-        if (Date.now() > timeout) break;
-        const result = await check(browser, job);
-        if (result) add(job.key, result);
-        // Unknown, challenge or limit: never keep probing the same board.
-        if (result !== "login") break;
-      }
-    }),
-  ]);
+  const pending = tasks.map((q) => q.slice());
+  async function worker() {
+    while (pending.length && Date.now() + 1200 < timeout) {
+      const queue = pending.shift(),
+        job = queue.shift();
+      const result = await check(browser, job, timeout).catch(() => undefined);
+      if (result) add(job.key, result);
+      // A blocked, unrecognised or incomplete page stops this site for the day.
+      if (queue.length && ["email", "login", "form"].includes(result))
+        pending.push(queue);
+    }
+  }
+  await Promise.allSettled([contactTask, ...Array.from({ length: 5 }, worker)]);
   console.log(
     "Application checks:",
     tasks.reduce((n, g) => n + g.length, 0),

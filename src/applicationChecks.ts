@@ -1,3 +1,4 @@
+import { validObservation } from "./applicationSites.mjs";
 // Public, manual browser observations. Record only the board and public job ID,
 // never a session URL. A login screen is not a completed application.
 // Keep the original check time when rebuilding or refreshing the jobs index.
@@ -64,13 +65,13 @@ export const applicationChecks = [
 // session IDs or email addresses from either a website or yesterday's feed.
 export type Check = {
   key: string;
-  result: "email" | "login" | "blocked" | "limited";
+  result: "email" | "form" | "entry" | "login" | "blocked" | "limited";
   checked: string;
 };
 export const lifetime = (c: Check) =>
-  (c.result === "login" || c.result === "email" ? 7 : 1) * 86400000;
-const roleKey =
-  /^(?:pageup\/798\/\d{5,10}|(?:citi\.wd5\.myworkdayjobs\.com\/2|smithweb\.wd108\.myworkdayjobs\.com\/SMITH2|spgi\.wd5\.myworkdayjobs\.com\/SPGI_Careers|dbs\.wd3\.myworkdayjobs\.com\/DBS_Careers)\/[a-zA-Z0-9-]{1,40})$/;
+  (c.result === "form" || c.result === "login" || c.result === "email"
+    ? 7
+    : 1) * 86400000;
 export function validChecks(input: unknown, now: number): Check[] {
   if (!Array.isArray(input) || input.length > 64) return [];
   const clean: Check[] = [];
@@ -78,12 +79,7 @@ export function validChecks(input: unknown, now: number): Check[] {
     if (!row || typeof row.key !== "string" || typeof row.checked !== "string")
       continue;
     const { key, result, checked } = row;
-    if (
-      !(key === "ccb/contact"
-        ? result === "email"
-        : roleKey.test(key) && ["login", "limited", "blocked"].includes(result))
-    )
-      continue;
+    if (!validObservation(key, result)) continue;
     const time = Date.parse(checked);
     if (!(time <= now && now - time < lifetime(row))) continue;
     clean.push({ key, result, checked: new Date(time).toISOString() });

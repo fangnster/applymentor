@@ -433,9 +433,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   function keepOrder() {
     if (ranked) pinned.current = new Map(jobs.map((j,i) => [j.url, i]));
   }
-  function accessNote(access: Access, stamp?: string) {
+  function accessNote(access: Access, stamp?: string, jIsBankComm = false) {
     if (stamp) {
       const label = access==="login" ? t("Reached sign-in", "进入申请登录页")
+        : access==="form" ? t("Application form visible", "已看到申请表")
+        : access==="entry" ? t("Apply button only · next step unverified", "仅见投递按钮 · 下一步待核实")
+        : access==="email" && jIsBankComm ? t("Recruitment email in job description","职位原文内有招聘邮箱")
         : access==="email" ? t("Official recruitment email · How to apply","有官方招聘邮箱 · 见「投递渠道」")
         : access==="limited" ? t("Access limited (429)", "访问受限 429") : t("Access denied (403)", "访问受限 403");
       return label + t(" · Scheduled check ", " · 定时核验 ") + new Date(stamp).toLocaleDateString();
@@ -453,9 +456,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     if ((tab === 3 || tab === 2) && !jobs.length && filtered.length) bestTab(filtered);
   }, [tab, jobs.length, filtered.length]);
   const firstDirect = !only && !tab && (
-    jobs.find(j => j.directAt && ["login","email","opened"].includes(ranked?.access.get(j.url) ?? ""))
+    jobs.find(j => j.directAt && ["login","form","email","opened"].includes(ranked?.access.get(j.url) ?? ""))
     || jobs.find(j => j.directAt && !ranked?.access.has(j.url) && /^(?:Citi$|China Construction Bank|Hang Seng|HSBC|DBS|Standard Chartered)/.test(j.company))
-    || jobs.find(j => j.directAt && !ranked?.access.has(j.url))
+    || jobs.find(j => j.directAt && (!ranked?.access.has(j.url) || ranked?.access.get(j.url)==="entry"))
     || jobs.find(j => j.directAt)
   );
   const sameRole = (j: Hit) =>
@@ -1203,7 +1206,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
                     {ranked?.access.has(j.url) && <small className="ws-access">
-                      {accessNote(ranked.access.get(j.url), ranked.stamps.get(j.url))}
+                      {accessNote(ranked.access.get(j.url), ranked.stamps.get(j.url), j.url.startsWith("https://www.bankcomm.com.hk/"))}
                     </small>}
                     {j.applySeen && <small>
                       {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请按钮")}

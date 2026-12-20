@@ -134,3 +134,112 @@ test("newest exact ID wins, local answers override checks and expiring checks st
   reports.set(job.url, { result: "opened", at: at + day });
   assert.equal(applicationAccess(job, reports, at + day), "opened");
 });
+
+import { roleKey, validObservation } from "../src/applicationSites.mjs";
+import { matchesDetail } from "../scripts/check-applications.mjs";
+const shanghai = { city: "上海", title: "数据分析师", checked };
+const boards = [
+  "jobs.bytedance.com/experienced/position/1234567890123456789/detail",
+  "nio.jobs.feishu.cn/index/position/1234567890123456789/detail",
+  "careers.dewu.com/index/position/1234567890123456789/detail",
+  "moonton.jobs.feishu.cn/index/position/1234567890123456789/detail",
+  "careers.tencent.com/jobdesc.html?postId=1234567890123456789",
+  "jobs.bilibili.com/social/positions/31751",
+  "job.xiaohongshu.com/social/position/21777",
+].map((s) => ({ ...shanghai, url: "https://" + s }));
+test("mainland details use exact, distinct canonical IDs; a closed job, wrong city or unrelated heading cannot confirm access", () => {
+  assert.equal(plan(boards, at).length, 7);
+  assert.equal(new Set(boards.map((j) => roleKey(j.url))).size, 7);
+  for (const j of boards) {
+    assert.ok(validObservation(roleKey(j.url), "login"));
+    for (const url of [
+      j.url + "?auth=token",
+      j.url + "#go",
+      j.url.replace(".com/", ".com.other/").replace(".cn/", ".cn.other/"),
+      j.url.replace("https", "http"),
+    ])
+      assert.equal(roleKey(url), "");
+  }
+  assert.ok(matchesDetail("数据分析师 上海市 投递", shanghai));
+  for (const text of [
+    "数据分析师 上海 职位已下线",
+    "运营 上海",
+    "数据分析师 北京",
+    "数据分析师 上海 Security check",
+  ])
+    assert.ok(!matchesDetail(text, shanghai));
+  assert.equal(
+    canRead(
+      "https://passport.bilibili.com/login",
+      "POST",
+      "jobs.bilibili.com",
+      false,
+    ),
+    false,
+  );
+  assert.equal(
+    canRead(
+      "https://passport.bilibili.com/login",
+      "GET",
+      "jobs.bilibili.com",
+      false,
+    ),
+    true,
+  );
+});
+test("broker slugs, shared bank anchors and sites cannot exchange evidence", () => {
+  const base =
+    "https://htsc.wd102.myworkdayjobs.com/en-US/huatai_careers/job/Hong-Kong/";
+  const hk = ["A_", "B_", "A_-1", "B_-1"].map((slug) => roleKey(base + slug));
+  assert.equal(new Set(hk).size, 4);
+  assert.ok(hk.every((k) => validObservation(k, "login")));
+  for (const path of [
+    "htisec.wd3.myworkdayjobs.com/en-US/hti_careers/job/Hong-Kong/Research_R123",
+    "mizuhogroup.wd102.myworkdayjobs.com/en-US/External/job/Hong-Kong/Credit_JR22",
+    "jobs.standardchartered.com/job/Credit/123456/",
+    "apply.careers.hsbc.com/job/Credit/123456/",
+  ]) {
+    const url = "https://" + path;
+    assert.equal(plan([{ ...job, url }], at)[0][0].key, roleKey(url));
+    assert.ok(validObservation(roleKey(url), "login"));
+  }
+  const url =
+    "https://www.bankcomm.com.hk/hk/shtml/bhk/en/2012886/2012940/2500146/2500163/list.shtml?channelId=2012886#J001";
+  const k = roleKey(url, "Senior Analyst, Credit Analysis");
+  assert.ok(validObservation(k, "email"));
+  assert.notEqual(k, roleKey(url, "Officer, Credit Analysis"));
+  assert.notEqual(
+    k,
+    roleKey(url.replace("001", "003"), "Senior Analyst, Credit Analysis"),
+  );
+  assert.equal(validObservation(k, "login"), false);
+});
+test("only real forms get priority; a button is neutral and expires after 24 hours", () => {
+  const gh = { url: "https://job-boards.greenhouse.io/flexport/jobs/8433187" };
+  const button = boards[0],
+    unknown = boards[1];
+  const form = { key: roleKey(gh.url), result: "form", checked };
+  const entry = { key: roleKey(button.url), result: "entry", checked };
+  updateChecks([form, entry], at);
+  const m = new Map();
+  assert.deepEqual(rankApplications([unknown, button, gh], m, at).jobs, [
+    gh,
+    unknown,
+    button,
+  ]);
+  assert.equal(applicationAccess(button, m, at), "entry");
+  assert.equal(applicationAccess(button, m, at + day), undefined);
+  assert.equal(applicationAccess(gh, m, at + day), "form");
+  assert.equal(applicationAccess({ ...gh, related: true }, m, at), undefined);
+  assert.equal(applicationAccess(gh, m, at + 7 * day), undefined);
+  assert.equal(
+    validChecks(
+      [
+        { ...entry, result: "form" },
+        { ...form, result: "email" },
+      ],
+      at,
+    ).length,
+    0,
+  );
+});

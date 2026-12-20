@@ -19,6 +19,9 @@ BOARDS = [
     ('dbs', 3, 'DBS_Careers', 'locationCountry', HK, 'Credit Analyst', 'Hong Kong'),
     ('manulife', 3, 'MFCJH_Jobs', 'Location_Country', HK, 'Credit', 'Hong Kong'),
     ('mufgub', 3, 'MUFG-Careers', 'Country', HK, 'Credit Analyst', 'Hong Kong'),
+    ('htisec', 3, 'hti_careers', None, None, '', 'Hong Kong'),
+    ('htsc', 102, 'huatai_careers', None, None, 'credit', 'Hong Kong'),
+    ('mizuhogroup', 102, 'External', None, None, 'credit', 'Hong Kong'),
     ('smithweb', 108, 'SMITH2', None, None, 'credit', 'Hong Kong'),
     ('spgi', 5, 'SPGI_Careers', 'Location_Country', HK, 'Credit Analyst', 'Hong Kong'),
     ('kone', 3, 'Careers', 'locations', 'c44b225df5b901ec7306122ec6148225', 'Data Analyst', 'Shanghai'),
@@ -46,6 +49,9 @@ def workday(board):
         hk_office = tenant == 'dbs' and city == 'Hong Kong' and location in {
             'One Island East', 'The Center', 'Millennium City 6', 'DBS Bank Tower'}
         if not hk_office and not re.search(r'\b' + city + r'\b', location, re.I):
+            continue
+        if tenant in ('htisec', 'htsc', 'mizuhogroup') and not re.fullmatch(
+                r'/job/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?/[\w.,&()+-]+_[\w-]*', path):
             continue
         if re.fullmatch(r'/job/[a-zA-Z0-9_.,%&()/+-]+', path) and '..' not in path:
             yield dict(title=item['title'], city=city, url=f'{root}/en-US/{site}{path}')

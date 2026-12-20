@@ -689,6 +689,7 @@
 .ws .ws-apply button { font-size: 13px; padding: 7px 10px; }
 .ws .ws-apply label { margin-block: 6px; }
 
+.ws .ws-job[data-access="entry"] .ws-access { color: inherit; }
 .ws .ws-job .ws-access { color: #146343; font-weight: 600; }
 .ws .ws-job:is([data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #904b0e; }
 .ws .ws-application-feedback { padding: 10px; border: 1px solid var(--line); border-radius: 8px; }

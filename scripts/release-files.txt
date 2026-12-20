@@ -185,6 +185,7 @@ src/workspaceFiles.ts
 src/Workspace.tsx
 src/application.ts
 src/applicationChecks.ts
+src/applicationSites.mjs
 src/applicationRank.ts
 src/backupJobs.ts
 src/boardIndex.ts
@@ -224,6 +225,7 @@ src/roleFit.ts
 src/roleFocus.ts
 src/roleTools.ts
 src/seekerModels.ts
+src/seekerSettings.ts
 src/signals.ts
 src/sourcingPlan.ts
 src/style.css

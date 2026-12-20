@@ -11,7 +11,7 @@ import {
   explain,
   providerLabel,
   type ModelSettings,
-  type RequestPreview,
+  prepare,
 } from "./seekerModels";
 import type { T } from "./webJobs";
 
@@ -19,17 +19,18 @@ export function SeekerAI({
   t,
   settings,
   update,
-  request,
+  request: input,
   close,
   append,
 }: {
   t: T;
   settings: ModelSettings;
   update: (s: ModelSettings) => void;
-  request: RequestPreview | null;
+  request: Parameters<typeof prepare> | null;
   close: () => void;
   append: (text: string) => boolean;
 }) {
+  const [request] = useState(() => input && prepare(...input));
   const dialog = useRef<HTMLDialogElement>(null);
   const [cfg, change] = useState(settings),
     [editing, configure] = useState(!request || !usable(settings));

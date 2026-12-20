@@ -7,7 +7,7 @@ import { JobClip, isClip } from "./JobClip";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { boardName, jobKey as jobId } from "./domesticJobs";
 import { publicPosting } from "./jobSearch";
-import { defaults, usable, prepare, type RequestPreview } from "./seekerModels";
+import { defaults, usable } from "./seekerSettings";
 import { cacheKey } from "./SeekerNetwork";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -164,7 +164,7 @@ export default function WebSeeker({
 }) {
   const t: T = (a, b) => (zh ? b : a);
   const [model, configure] = useState(defaults);
-  const [ai, setAI] = useState<RequestPreview | null | undefined>(undefined);
+  const [ai, setAI] = useState<Parameters<typeof import("./seekerModels").prepare> | null | undefined>(undefined);
   const desktop =
     ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const [initial] = useState(load),
@@ -449,8 +449,7 @@ export default function WebSeeker({
       0,
       3,
     );
-    setAI(
-      prepare(
+    setAI([
         tab,
         t,
         current.title + " · " + current.company,
@@ -458,8 +457,7 @@ export default function WebSeeker({
         snippets.join("\n"),
         qa[practice][0],
         current.answers[practice],
-      ),
-    );
+    ]);
   }
   const panels = [
     t("Application", "投递跟踪"),

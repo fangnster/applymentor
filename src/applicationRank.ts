@@ -1,3 +1,4 @@
+import { roleKey } from "./applicationSites.mjs";
 import type { Hit } from "./jobSearch";
 import {
   applicationChecks,
@@ -26,7 +27,7 @@ function checkFor(job: Hit, now: number) {
     mailbox.test(job.url) &&
     job.url.split("posno=")[1].replaceAll("%2F", "/").length <= 60
       ? "ccb/contact"
-      : requisition(job.url);
+      : roleKey(job.url, job.title);
   const manual = observations.get(key),
     auto = scheduled.get(key);
   const check =
@@ -44,21 +45,6 @@ function checkFor(job: Hit, now: number) {
 // recruitment contact for this board, not a promise to accept a résumé.
 const mailbox =
   /^https:\/\/online\.asia\.ccb\.com\/PersonalHKWeb\/careeropportunity\/actGetCareerJobList\.do\?lang=english&posno=[A-Z0-9-]+(?:%2F[A-Z0-9-]+)*$/;
-
-// Employers may edit a title slug. Keep the hiring site and tenant in
-// the key so identical job numbers at different employers never collide.
-function requisition(url: string) {
-  const page =
-    /^https:\/\/careers\.pageuppeople\.com\/798\/cw\/en\/job\/(\d{5,10})\/[a-z0-9-]+$/.exec(
-      url,
-    );
-  if (page) return "pageup/798/" + page[1];
-  const wd =
-    /^https:\/\/([a-z0-9-]+\.wd\d+\.myworkdayjobs\.com)\/(?:en-US\/)?([\w-]+)\/job\/[\w,.-]+\/[\w.,&()%-]+_([a-zA-Z0-9-]+)$/.exec(
-      url,
-    );
-  return wd ? wd[1] + "/" + wd[2] + "/" + wd[3] : "";
-}
 
 export function applicationAccess(
   job: Hit,
@@ -104,9 +90,14 @@ export function rankApplications(
         if (entry) expires = Math.min(expires, entry.expires);
       }
     }
-    if (route === "email" || route === "login" || route === "opened")
+    if (
+      route === "email" ||
+      route === "login" ||
+      route === "opened" ||
+      route === "form"
+    )
       priority.push(job);
-    else if (route) restricted.push(job);
+    else if (route && route !== "entry") restricted.push(job);
     else normal.push(job);
   }
   const jobs = [...priority, ...normal, ...restricted];

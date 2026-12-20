@@ -4,7 +4,7 @@ import { mainlandLinks } from "./jobMarkets";
 import { ExternalLink } from "lucide-react";
 import { type T, searchTerm } from "./webJobs";
 import { safeQuery, inHK, indexUrl } from "./jobSearch";
-import { defaults, endpoint } from "./seekerModels";
+import { defaults, endpoint } from "./seekerSettings";
 
 type Props = { t: T; term: string; city: string };
 type Diagnostic = "ok" | "limit" | "unknown" | "failed";
