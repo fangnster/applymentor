@@ -3,6 +3,11 @@ import { test, expect, type Page } from "@playwright/test";
 const web = "./?lang=zh#/web-seeker";
 const press = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
+// The saved job panel can announce its loading state alongside the save confirmation.
+const expectSavedLocally = (page: Page) =>
+  expect(page.locator('.ws-flash[role="status"]')).toHaveText(
+    "已存入本浏览器，未投递。",
+  );
 const detail = "https://hk.jobsdb.com/job/12345678";
 const service = "https://mcp.parallel.ai/mcp";
 
@@ -108,7 +113,7 @@ test("blocked and non-job links fall back without submitting a URL as the job", 
     "底稿中暂未找到 · Python",
   );
   await press(page, "收藏并准备");
-  await expect(page.getByRole("status")).toContainText("未投递");
+  await expectSavedLocally(page);
   expect(sent).toHaveLength(1);
   expect(sent[0]).not.toContain("secret");
 });
@@ -213,7 +218,7 @@ test("slow OCR resources load together only after choosing an image and allow te
     );
     await expect(body).toHaveValue(/SQL/);
     await press(page, "收藏并准备");
-    await expect(page.getByRole("status")).toContainText("未投递");
+    await expectSavedLocally(page);
   } finally {
     release();
   }
