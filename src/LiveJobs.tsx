@@ -78,7 +78,11 @@ export function takeDraft(input: HTMLInputElement) {
     entryDraft = { text: input.value, focus, cursor: input.selectionStart ?? input.value.length };
 }
 export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
-  useEffect(() => { void refreshBoardIndex(); }, []);
+  useEffect(() => {
+    let mounted=true;
+    void refreshBoardIndex()?.then(()=>{ if(mounted) tick(n=>n+1); });
+    return ()=>{mounted=false;};
+  }, []);
   const [draft] = useState(() => initialVisit ? entryDraft : undefined);
   const presetCity = draft && roleWords(draft.text).place;
   const [cache, setCache] = useState(recent);
@@ -406,12 +410,6 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const checkedCount = availableHits.filter(j => j.boardCheckedAt).length;
   const hasDates = availableHits.some(j => inSource(j) && (j.posted || j.ageMinutes !== null));
   const [, tick] = useState(0);
-  const expires = Math.min(...availableHits.map(j => j.boardUntil || Infinity));
-  useEffect(() => {
-    if (!Number.isFinite(expires)) return;
-    const timer = setTimeout(() => tick(n => n + 1), Math.max(1, expires - Date.now() + 1));
-    return () => clearTimeout(timer);
-  }, [expires]);
   function recentEnough(j: Hit, limit: number) {
     if (!limit) return true;
     const posted = j.posted ? Date.parse(j.posted + "T00:00:00+08:00")
@@ -425,11 +423,23 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const ranked = !tab && !cached
     ? rankApplications(groups[0], reports.current, now, pinned.current)
     : undefined;
+  const expires = Math.min(ranked?.expires ?? Infinity, ...availableHits.map(j => j.boardUntil || Infinity));
+  useEffect(() => {
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(() => tick(n => n + 1), Math.max(1, expires - Date.now() + 1));
+    return () => clearTimeout(timer);
+  }, [expires]);
   const jobs = ranked?.jobs ?? groups[tab];
   function keepOrder() {
     if (ranked) pinned.current = new Map(jobs.map((j,i) => [j.url, i]));
   }
-  function accessNote(access: Access) {
+  function accessNote(access: Access, stamp?: string) {
+    if (stamp) {
+      const label = access==="login" ? t("Reached sign-in", "进入申请登录页")
+        : access==="email" ? t("Official recruitment email · How to apply","有官方招聘邮箱 · 见「投递渠道」")
+        : access==="limited" ? t("Access limited (429)", "访问受限 429") : t("Access denied (403)", "访问受限 403");
+      return label + t(" · Scheduled check ", " · 定时核验 ") + new Date(stamp).toLocaleDateString();
+    }
     switch (access) {
       case "login": return t("Recently reached application sign-in", "近期实测可进入申请流程 · 需登录");
       case "email": return t("Official recruitment email in How to apply", "有官方招聘邮箱 · 见「投递渠道」");
@@ -1165,7 +1175,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               <div className="ws-grid" onPointerDownCapture={keepOrder} onFocusCapture={keepOrder}>
                 {jobs.map((j, i) => (
                   <article key={jobKey(j)} className="ws-card ws-job" data-board-checked={j.boardCheckedAt}
-                    data-access={ranked?.access.get(j.url)}
+                    data-access={ranked?.access.get(j.url)} data-application-checked={ranked?.stamps.get(j.url)}
                     onClickCapture={event => {
                       if (ranked && j.url && !j.cachedAt && !j.snippet &&
                           (event.target as Element).closest("a.ws-out, .ws-apply a[data-application]"))
@@ -1193,7 +1203,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
                     {ranked?.access.has(j.url) && <small className="ws-access">
-                      {accessNote(ranked.access.get(j.url))}
+                      {accessNote(ranked.access.get(j.url), ranked.stamps.get(j.url))}
                     </small>}
                     {j.applySeen && <small>
                       {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请按钮")}

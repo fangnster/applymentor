@@ -1,3 +1,4 @@
+import { updateChecks } from "./applicationRank";
 import { hosted } from "./usage";
 import { hkCity, mainland, titleMatch } from "./jobMarkets";
 import { detectTopic } from "./webJobs";
@@ -12,11 +13,12 @@ type BoardJob = {
   city: string;
   url: string;
 };
-export type Feed = { checked: string; jobs: BoardJob[] };
+export type Feed = { checked: string; jobs: BoardJob[]; applicationChecks?: unknown };
 declare const __PUBLIC_BOARD_JOBS__: Feed | null;
 const hour = 3600000;
 let latest =
   typeof __PUBLIC_BOARD_JOBS__ === "undefined" ? null : __PUBLIC_BOARD_JOBS__;
+updateChecks(latest?.applicationChecks);
 // A slow or failed employer chunk must not remove a listing the user just saw.
 // An older shell can load newer JS. Never mix verification generations.
 const early = (globalThis as typeof globalThis & { __amFirstBoard?: Feed }).__amFirstBoard;
@@ -147,6 +149,7 @@ export function refreshBoardIndex() {
           (time && time > checked)
         )
           continue;
+        updateChecks(feed.applicationChecks);
         latest = feed;
         retry = Date.now() + 30 * 60000;
         return;

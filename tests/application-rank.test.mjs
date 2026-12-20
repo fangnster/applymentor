@@ -4,6 +4,7 @@ import { applicationAccess, rankApplications } from "../src/applicationRank.ts";
 import { applicationChecks } from "../src/applicationChecks.ts";
 
 function posting(c) {
+  if(c.result==="email")return {...c,url:mail};
   const [host, board, id] = c.key.split("/");
   return {
     ...c,
@@ -19,7 +20,7 @@ function posting(c) {
 }
 const login = posting(applicationChecks.find((x) => x.result === "login"));
 const blocked = posting(applicationChecks.find((x) => x.result === "blocked"));
-const now = Date.parse(login.checked) + 1000;
+const now = Math.max(...applicationChecks.map(c=>Date.parse(c.checked))) + 1000;
 const mail =
   "https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FABC";
 const reports = new Map();
@@ -81,7 +82,7 @@ test("failed checks expire within a day, login in a week, future evidence is ign
       applicationAccess(
         c,
         reports,
-        t + 86400000 * (c.result === "login" ? 7 : 1),
+        t + 86400000 * (["login","email"].includes(c.result) ? 7 : 1),
       ),
       undefined,
     );

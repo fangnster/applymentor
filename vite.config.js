@@ -91,6 +91,7 @@ export default {
   define: {
     __PUBLIC_BOARD_JOBS__: JSON.stringify(boardJobs && {
       checked: boardJobs.checked,
+      applicationChecks: boardJobs.applicationChecks,
       jobs: [
         ...boardJobs.jobs.filter(j => j.city === "香港" && /credit/i.test(j.title)).slice(0, 4),
         ...boardJobs.jobs.filter(j => j.city === "上海" && /数据分析|data analyst/i.test(j.title)).slice(0, 4),

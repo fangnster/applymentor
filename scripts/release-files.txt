@@ -112,6 +112,8 @@ public/tours/zh-7.png
 public/tours/zh.html
 requirements.txt
 scripts/board_jobs.py
+scripts/check-applications.mjs
+scripts/publish-checks.mjs
 scripts/directory.mjs
 scripts/first-jobs.mjs
 scripts/guides.jsx
@@ -232,6 +234,7 @@ src/webJobs.ts
 src/webRecruit.ts
 src/webSeeker.css
 start.sh
+tests/application-checks.test.mjs
 tests/application-rank.test.mjs
 tests/application.test.mjs
 tests/board-index.test.mjs

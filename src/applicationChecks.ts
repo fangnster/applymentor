@@ -2,6 +2,7 @@
 // never a session URL. A login screen is not a completed application.
 // Keep the original check time when rebuilding or refreshing the jobs index.
 export const applicationChecks = [
+  { key: "ccb/contact", result: "email", checked: "2026-12-20T12:34:00+08:00" },
   {
     checked: "2026-12-20T10:41:00+08:00",
     result: "blocked",
@@ -58,3 +59,47 @@ export const applicationChecks = [
     key: "spgi.wd5.myworkdayjobs.com/SPGI_Careers/331536-1",
   },
 ] as const;
+
+// Keep only structured, bounded evidence. Never reuse arbitrary text, links,
+// session IDs or email addresses from either a website or yesterday's feed.
+export type Check = {
+  key: string;
+  result: "email" | "login" | "blocked" | "limited";
+  checked: string;
+};
+export const lifetime = (c: Check) =>
+  (c.result === "login" || c.result === "email" ? 7 : 1) * 86400000;
+const roleKey =
+  /^(?:pageup\/798\/\d{5,10}|(?:citi\.wd5\.myworkdayjobs\.com\/2|smithweb\.wd108\.myworkdayjobs\.com\/SMITH2|spgi\.wd5\.myworkdayjobs\.com\/SPGI_Careers|dbs\.wd3\.myworkdayjobs\.com\/DBS_Careers)\/[a-zA-Z0-9-]{1,40})$/;
+export function validChecks(input: unknown, now: number): Check[] {
+  if (!Array.isArray(input) || input.length > 64) return [];
+  const clean: Check[] = [];
+  for (const row of input) {
+    if (!row || typeof row.key !== "string" || typeof row.checked !== "string")
+      continue;
+    const { key, result, checked } = row;
+    if (
+      !(key === "ccb/contact"
+        ? result === "email"
+        : roleKey.test(key) && ["login", "limited", "blocked"].includes(result))
+    )
+      continue;
+    const time = Date.parse(checked);
+    if (!(time <= now && now - time < lifetime(row))) continue;
+    clean.push({ key, result, checked: new Date(time).toISOString() });
+  }
+  return clean;
+}
+export function mergeChecks(previous: unknown, fresh: unknown, now: number) {
+  const keep = new Map<string, Check>();
+  for (const check of [
+    ...validChecks(previous, now),
+    ...validChecks(fresh, now),
+  ]) {
+    const old = keep.get(check.key);
+    if (!old || check.checked > old.checked) keep.set(check.key, check);
+  }
+  return [...keep.values()]
+    .sort((a, b) => b.checked.localeCompare(a.checked))
+    .slice(0, 64);
+}

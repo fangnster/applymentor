@@ -19,6 +19,7 @@ BOARDS = [
     ('dbs', 3, 'DBS_Careers', 'locationCountry', HK, 'Credit Analyst', 'Hong Kong'),
     ('manulife', 3, 'MFCJH_Jobs', 'Location_Country', HK, 'Credit', 'Hong Kong'),
     ('mufgub', 3, 'MUFG-Careers', 'Country', HK, 'Credit Analyst', 'Hong Kong'),
+    ('smithweb', 108, 'SMITH2', None, None, 'credit', 'Hong Kong'),
     ('spgi', 5, 'SPGI_Careers', 'Location_Country', HK, 'Credit Analyst', 'Hong Kong'),
     ('kone', 3, 'Careers', 'locations', 'c44b225df5b901ec7306122ec6148225', 'Data Analyst', 'Shanghai'),
     ('springernature', 3, 'SpringerNatureCareers', 'locations', '0806a7ddaace1000693b2cbdde3f0000', 'Data Analyst', 'Shanghai'),
@@ -37,7 +38,7 @@ def workday(board):
     tenant, n, site, facet, code, term, city = board
     root = f'https://{tenant}.wd{n}.myworkdayjobs.com'
     data = request(f'{root}/wday/cxs/{tenant}/{site}/jobs', {
-        'appliedFacets': {facet: [code]}, 'limit': 20, 'offset': 0, 'searchText': term})
+        'appliedFacets': {facet: [code]} if facet else {}, 'limit': 20, 'offset': 0, 'searchText': term})
     for item in data['jobPostings']:
         path = item['externalPath']
         location = ' '.join(item['locationsText'].split())

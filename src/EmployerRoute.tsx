@@ -280,8 +280,8 @@ function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:str
             "职位与申请页都可能受 Workday 限流。遇到白屏或 429 请稍后再试。目录中即使职位同名，也要核对编号。")}</small>
         </> : <>
           <a {...external} href={other}>{t("CCB Asia application instructions","建行亚洲官方申请说明")} <ExternalLink /></a>
-          <small>{t("Use the email on the bank’s official page to confirm the role is open before sending a résumé.",
-            "官方说明页列有招聘团队邮箱。建议先用编号询问是否仍在招，再决定是否发送简历。")}</small>
+          <small>{t("Check the official page for a recruitment email and confirm the vacancy before sending a résumé.",
+            "请在官方说明页核对招聘邮箱，先用编号询问是否仍在招，再决定是否发送简历。")}</small>
           <button type="button" className="plain" onClick={()=>copy("Hello, is the position with reference "+id+" still open in Hong Kong? Could you please confirm how to apply? Thank you.")}>{t("Copy enquiry","复制英文询问话术")}</button>
         </>}
         <div className="ws-row">

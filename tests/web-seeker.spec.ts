@@ -2604,13 +2604,15 @@ test("official HK application options keep distinct requisitions and never mark 
 });
 
 test("direct matches prefer the official contact and keep local application checks separate from submissions",async({page:p})=>{
+  const checked="2026-12-20T12:45:00+08:00";
+  await p.clock.setFixedTime(new Date(checked));
   const base="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon--Hong-Kong/Credit-Analyst_";
   const ccb="https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2F";
   const jobs=[base+"10000001",base+"10000002",ccb+"TEST",ccb+"RELATED",ccb+"OTHER"].map((url,i)=>({
     url,city:"Hong Kong",title:i===3?"Credit Manager":i===4?"Sales":"Credit Analyst",
   }));
   await p.setViewportSize({width:375,height:840});
-  await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked:time,jobs}}));
+  await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked,jobs}}));
   await p.context().route("https://citi.wd5.myworkdayjobs.com/**",r=>r.fulfill({body:"Apply"}));
   await p.goto(web);
   await p.getByLabel("职位来源",{exact:true}).selectOption("Employer");
@@ -2640,3 +2642,46 @@ test("direct matches prefer the official contact and keep local application chec
   await p.reload();
   await expect(p.locator('[data-access="opened"]')).toHaveCount(0);
 });
+
+for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github.io/applymentor"]){
+  test("scheduled evidence arrives after search without blocking results or requesting application pages "+site,async({page:p,baseURL})=>{
+    const mirror=site.endsWith(".dev");
+    const origin=new URL(site).origin;
+    const citi="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon/Credit_";
+    const jobs=["70000001","70000002"].map(id=>({title:"Credit Analyst",city:"Hong Kong",url:citi+id}));
+    let release:()=>void;
+    const gate=new Promise<void>(resolve=>{release=resolve});
+    let reads=0;
+    const outside:string[]=[];
+    await p.route("**/*",async r=>{
+      const u=new URL(r.request().url());
+      if(u.origin!==origin){outside.push(u.hostname);return r.fulfill({status:503});}
+      if(u.pathname===(mirror?"/v1/board-jobs":"/applymentor/board-jobs.json")){
+        reads++;
+        await gate;
+        const checked=new Date().toISOString();
+        return r.fulfill({json:{checked,jobs:[],applicationChecks:[
+          {checked,key:"citi.wd5.myworkdayjobs.com/2/70000002",result:"login"},
+          {checked,key:"citi.wd5.myworkdayjobs.com/2/70000001",result:"limited"},
+        ]}});
+      }
+      if(u.pathname.endsWith("/employer-jobs.json"))return r.fulfill({json:{checked:time,jobs}});
+      return r.fulfill({response:await p.request.get(baseURL+u.pathname.replace(/^\/applymentor/,""))});
+    });
+    try{
+      await p.goto(site+"/?lang=zh#/web-seeker");
+      await p.getByLabel("职位来源",{exact:true}).selectOption("Employer");
+      await button(p,"联网搜职位").click();
+      const cards=p.locator(".ws-job:visible");
+      await expect(cards).toHaveCount(2);
+      await expect(cards.first().locator(".ws-out")).toHaveAttribute("href",citi+"70000001");
+      release();
+      await expect(cards.first()).toHaveAttribute("data-access","login");
+      await expect(cards.first().locator(".ws-access")).toContainText("定时核验");
+      await expect(cards.first().locator(".ws-out")).toHaveAttribute("href",citi+"70000002");
+      await expect(cards.last()).toHaveAttribute("data-access","limited");
+      expect(reads).toBe(1);
+      expect(outside.filter(h=>h.includes("myworkdayjobs.com"))).toEqual([]);
+    }finally{release();await p.unrouteAll({behavior:"wait"});}
+  });
+}
