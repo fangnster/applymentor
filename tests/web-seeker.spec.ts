@@ -2602,3 +2602,41 @@ test("official HK application options keep distinct requisitions and never mark 
   await tab.close();
   expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)!).jobs[0].stage,key)).toBe(before);
 });
+
+test("direct matches prefer the official contact and keep local application checks separate from submissions",async({page:p})=>{
+  const base="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon--Hong-Kong/Credit-Analyst_";
+  const ccb="https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2F";
+  const jobs=[base+"10000001",base+"10000002",ccb+"TEST",ccb+"RELATED",ccb+"OTHER"].map((url,i)=>({
+    url,city:"Hong Kong",title:i===3?"Credit Manager":i===4?"Sales":"Credit Analyst",
+  }));
+  await p.setViewportSize({width:375,height:840});
+  await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked:time,jobs}}));
+  await p.context().route("https://citi.wd5.myworkdayjobs.com/**",r=>r.fulfill({body:"Apply"}));
+  await p.goto(web);
+  await p.getByLabel("职位来源",{exact:true}).selectOption("Employer");
+  const search=async()=>{
+    await p.locator('.ws-live button[type=submit]').click();
+    await expect(p.locator('.ws-live button[type=submit]')).toBeEnabled();
+  };
+  await search();
+  const cards=p.locator(".ws-job:visible");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first()).toHaveAttribute("data-access","email");
+  const target=cards.nth(2);
+  const popup=p.waitForEvent("popup");
+  await target.locator(".ws-out").click();
+  await (await popup).close();
+  await expect(target).not.toHaveAttribute("data-access","opened");
+  await target.getByRole("button",{name:"能进入",exact:true}).click();
+  await expect(target).toHaveAttribute("data-access","opened");
+  await expect(cards.first()).toHaveAttribute("data-access","email");
+  await search();
+  await expect(cards.first()).toHaveAttribute("data-access","opened");
+  await expect(cards.first().locator(".ws-out")).toHaveAttribute("href",base+"10000002");
+  await expect(cards.nth(1)).toHaveAttribute("data-access","email");
+  await expect(cards.nth(2)).not.toHaveAttribute("data-access","opened");
+  expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)??"{}").jobs?.length??0,key)).toBe(0);
+  expect(await p.evaluate(()=>document.body.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await p.reload();
+  await expect(p.locator('[data-access="opened"]')).toHaveCount(0);
+});

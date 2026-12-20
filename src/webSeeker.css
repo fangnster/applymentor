@@ -688,3 +688,10 @@
 .ws .ws-apply .ws-row { justify-content: flex-start; gap: 6px; margin-block: 6px; }
 .ws .ws-apply button { font-size: 13px; padding: 7px 10px; }
 .ws .ws-apply label { margin-block: 6px; }
+
+.ws .ws-job .ws-access { color: #146343; font-weight: 600; }
+.ws .ws-job:is([data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #904b0e; }
+.ws .ws-application-feedback { padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ws .ws-application-feedback .ws-tools { margin-top: 6px; flex-wrap: wrap; }
+:root[data-theme="dark"] .ws .ws-job .ws-access { color: #82e2bb; }
+:root[data-theme="dark"] .ws .ws-job:is([data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #ffc081; }

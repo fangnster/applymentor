@@ -266,7 +266,7 @@ function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:str
       <summary>{t("How to apply","投递渠道")} · {id}</summary>
       {open && <>
         {kind==="bo" ? <>
-          {gateway && <a {...external} href={"https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID="+id+"&lJobSourceTypeID=796&sLanguage=en"}>
+          {gateway && <a {...external} data-application="" href={"https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID="+id+"&lJobSourceTypeID=796&sLanguage=en"}>
             {t("Try the bank’s application link","尝试进入中银香港申请页")} <ExternalLink />
           </a>}
           <a {...external} href={other}>{t("Mobile posting · select Apply now","手机版职位页 · 点 Apply now")} <ExternalLink /></a>
@@ -274,7 +274,7 @@ function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:str
           <small>{t("Both views use PageUp. If you see 403, keep the job number and try later in a browser. Check the number before applying.",
             "电脑和手机共用 PageUp 申请系统。遇到 403，请保存编号，稍后用系统浏览器打开原文。申请前核对编号。")}</small>
         </> : kind==="citi" ? <>
-          <a {...external} href={other}>{t("Try Workday application","尝试打开 Workday 申请页")} <ExternalLink /></a>
+          <a {...external} data-application="" href={other}>{t("Try Workday application","尝试打开 Workday 申请页")} <ExternalLink /></a>
           <a {...external} href="https://jobs.citi.com/location/hong-kong-jobs/287/1819730/2/2">{t("Citi Hong Kong vacancies","花旗香港招聘目录")} <ExternalLink /></a>
           <small>{t("Workday may block both links to the posting and application. For a blank page or 429, try later. Check the requisition number even for identical titles.",
             "职位与申请页都可能受 Workday 限流。遇到白屏或 429 请稍后再试。目录中即使职位同名，也要核对编号。")}</small>

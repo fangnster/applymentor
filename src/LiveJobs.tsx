@@ -1,4 +1,5 @@
 import { rememberFocus, detectTopic } from "./roleFocus";
+import { rankApplications, type Report, type Access } from "./applicationRank";
 import { bankFeed } from "./liveEmployers";
 import { hosted, startSearch, fromSearch } from "./usage";
 import { refreshBoardIndex } from "./boardIndex";
@@ -172,6 +173,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     input?.focus({ preventScroll: true });
     input?.setSelectionRange(draft.cursor, draft.cursor);
   }, []);
+  // Explicit answers stay in the open workspace. Opening a URL alone
+  // cannot tell us whether a cross-origin application loaded.
+  const reports = useRef(new Map<string, Report>());
+  const [checking, setChecking] = useState("");
+  const pinned = useRef<Map<string, number> | undefined>(undefined);
+  function reportAccess(url: string, result: Report["result"]) {
+    reports.current.set(url, { result, at: Date.now() });
+    setChecking("");
+  }
   const firstResults = useRef<HTMLDivElement>(null);
   const reveal = useRef(false);
   // Only move once, on a manual search. Later results, restoring a session
@@ -210,6 +220,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   function reset() {
     cancel();
     choseView.current = false;
+    pinned.current = undefined;
+    setChecking("");
     setStopped(false);
     setResult(null);
     warnCache(false);
@@ -383,8 +395,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       }
     }
   }
-  // Never move a reader's existing cards to surface a late board. Allow
-  // switching straight to board results without scrolling past the directory.
+  // Apply source and date filters before ordering direct title matches.
   const inSource = (job: Hit, source = only) =>
     source === "direct" ? !!job.directAt :
     source === "boards" ? boardName(job) !== employer : !source || boardName(job) === source;
@@ -411,12 +422,30 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const groups = [0, 1, 2, 3].map((n) => filtered.filter((j) => bucket(j) === n));
   // A pending lead can disappear when a detail is closed or a stronger
   // source supplies the same URL. Keep the active filter, leave no dead tab.
-  const jobs = groups[tab];
+  const ranked = !tab && !cached
+    ? rankApplications(groups[0], reports.current, now, pinned.current)
+    : undefined;
+  const jobs = ranked?.jobs ?? groups[tab];
+  function keepOrder() {
+    if (ranked) pinned.current = new Map(jobs.map((j,i) => [j.url, i]));
+  }
+  function accessNote(access: Access) {
+    switch (access) {
+      case "login": return t("Recently reached application sign-in", "近期实测可进入申请流程 · 需登录");
+      case "email": return t("Official recruitment email in How to apply", "有官方招聘邮箱 · 见「投递渠道」");
+      case "opened": return t("You reached the application", "你已确认能进入申请流程");
+      case "failed": return t("You reported a problem opening the application", "你反馈申请页暂时打不开");
+      case "blocked": return t("Recent access check returned 403", "近期实测申请页受限 · 403");
+      case "limited": return t("Recent access check returned 429", "近期实测访问受限 · 429");
+    }
+  }
   useLayoutEffect(() => {
     if ((tab === 3 || tab === 2) && !jobs.length && filtered.length) bestTab(filtered);
   }, [tab, jobs.length, filtered.length]);
   const firstDirect = !only && !tab && (
-    jobs.find(j => j.directAt && /^(?:Citi$|China Construction Bank|Hang Seng|HSBC|DBS|Standard Chartered)/.test(j.company))
+    jobs.find(j => j.directAt && ["login","email","opened"].includes(ranked?.access.get(j.url) ?? ""))
+    || jobs.find(j => j.directAt && !ranked?.access.has(j.url) && /^(?:Citi$|China Construction Bank|Hang Seng|HSBC|DBS|Standard Chartered)/.test(j.company))
+    || jobs.find(j => j.directAt && !ranked?.access.has(j.url))
     || jobs.find(j => j.directAt)
   );
   const sameRole = (j: Hit) =>
@@ -819,6 +848,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 try {
                   rememberFocus("seeker", null);
                   localStorage.removeItem(cacheKey);
+                  reports.current.clear();
+                  setChecking("");
                   setCache(null);
                   if (cached || busy) reset();
                 } catch {
@@ -1131,9 +1162,15 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   </p>
                 </div>
               )}
-              <div className="ws-grid">
+              <div className="ws-grid" onPointerDownCapture={keepOrder} onFocusCapture={keepOrder}>
                 {jobs.map((j, i) => (
                   <article key={jobKey(j)} className="ws-card ws-job" data-board-checked={j.boardCheckedAt}
+                    data-access={ranked?.access.get(j.url)}
+                    onClickCapture={event => {
+                      if (ranked && j.url && !j.cachedAt && !j.snippet &&
+                          (event.target as Element).closest("a.ws-out, .ws-apply a[data-application]"))
+                        setChecking(j.url);
+                    }}
                     data-direct-at={!cached && !j.cachedAt ? j.directAt : undefined}
                     data-acquired-at={!cached && !j.cachedAt && !j.related && !j.snippet && j.url ? j.acquiredAt : undefined}>
                     {j.cachedAt && (
@@ -1155,6 +1192,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     <div className="ws-org">
                       {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
+                    {ranked?.access.has(j.url) && <small className="ws-access">
+                      {accessNote(ranked.access.get(j.url))}
+                    </small>}
                     {j.applySeen && <small>
                       {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请按钮")}
                     </small>}
@@ -1204,6 +1244,17 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}
                     </small>
                     <EmployerRoute job={j} t={t} />
+                    {ranked && checking && checking === j.url && (
+                      <div className="ws-application-feedback">
+                        <small>{t("Did the application open? Only affects later searches here.",
+                          "能进入申请流程吗？仅影响本页后续搜索。")}</small>
+                        <div className="ws-tools">
+                          <button type="button" onClick={()=>reportAccess(j.url,"opened")}>{t("Yes", "能进入")}</button>
+                          <button type="button" onClick={()=>reportAccess(j.url,"failed")}>{t("Blocked", "打不开")}</button>
+                          <button type="button" className="plain" onClick={()=>setChecking("")}>{t("Skip", "跳过")}</button>
+                        </div>
+                      </div>
+                    )}
                     <div className="ws-row">
                       <a
                         className="ws-out"
