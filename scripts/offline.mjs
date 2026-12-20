@@ -1,5 +1,6 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
 import { splitDirectory } from "./directory.mjs";
+import { prepareStartup } from "./startup.mjs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -44,6 +45,7 @@ for (const file of readdirSync(new URL("assets/", dir)).sort()) {
   if (/\.(js|css|traineddata-[\w-]+\.gz)$/.test(file))
     paths.push("assets/" + file);
 }
+await prepareStartup(dir);
 const bytes = (path) =>
   readFileSync(new URL(path === "./" ? "index.html" : path, dir));
 const files = Object.fromEntries(

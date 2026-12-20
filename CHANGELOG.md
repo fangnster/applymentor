@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.20
+
+- Both workspaces can load a verified startup package from the faster site while keeping the original URL and browser storage. Offline and manual retry paths remain available.
+- Recruiters can type a role while the workspace loads. Detailed research, verification and outreach tools load when needed. Job seekers can check more application routes for Hong Kong roles.
+- 求职和猎头工作台可从两站择快加载校验通过的启动资源。网址和本地数据位置保持不变，仍可离线使用和手动重试。
+- 猎头可在加载时输入岗位，深入研究、核验和联系工具按需加载。求职端补充香港岗位投递路径检查。
+
 ## 0.3.0-preview.19
 
 - Job seekers can reach search sooner on mobile, distinguish local previews from full searches and correct invalid entries in place. Recruiters can fill a sample role and review public keywords before searching.

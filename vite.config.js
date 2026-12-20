@@ -63,16 +63,27 @@ function workspacePreloads(bundle) {
         history.replaceState(history.state, "", entry.href);
       }
       const routes = ${JSON.stringify(paths)};
-      const route = location.hash.split("/")[1];
-      if (!Array.isArray(routes[route])) return;
-      for (const file of routes[route]) {
-        const link = document.createElement("link");
-        link.rel = file.endsWith(".css") ? "preload" : "modulepreload";
-        if (link.rel === "preload") link.as = "style";
-        link.crossOrigin = "";
-        link.href = "./" + file;
-        document.head.append(link);
+      const warmed = new Set();
+      function preload(route) {
+        if (!Array.isArray(routes[route]) || warmed.has(route)) return;
+        warmed.add(route);
+        for (const file of routes[route]) {
+          const link = document.createElement("link");
+          link.rel = file.endsWith(".css") ? "preload" : "modulepreload";
+          if (link.rel === "preload") link.as = "style";
+          link.crossOrigin = "";
+          link.href = "./" + file;
+          document.head.append(link);
+        }
       }
+      if (!document.documentElement.dataset.launch) preload(location.hash.split("/")[1]);
+      // A homepage visit alone must not fetch either workspace or record entry.
+      function intent(e) {
+        const link = e.target.closest?.('a[href="#/web-recruit"],a[href="#/web-seeker"]');
+        if (link && !navigator.connection?.saveData) preload(link.hash.slice(2));
+      }
+      document.addEventListener("pointerover", intent);
+      document.addEventListener("focusin", intent);
     })();
   </script>`;
 }

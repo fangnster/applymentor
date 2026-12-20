@@ -45,7 +45,7 @@
           color: var(--ink, #142444);
         }
         .am-boot strong {font-size: 1.45rem; letter-spacing: -.03em}
-        .am-boot input {display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;
+        .am-boot input, .am-boot textarea {display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;
           margin:.5rem 0;padding:.8rem;border-radius:.75rem;border:1px solid #a6b6cf;color:#112541;background:white}
         .am-boot p {margin: .75rem 0; color: var(--muted, #4e607a)}
         .am-boot a:not([hidden]) {display:block; margin-top:.5rem; color: var(--blue, #294ced); text-decoration: underline}
@@ -110,20 +110,29 @@
           bar.setAttribute("aria-label", status.textContent);
           box.hidden = false;
           // A local draft only. Never submit, persist or pass it in a URL.
-          if (!single && location.hash === "#/web-seeker") {
-            const draft = document.createElement("input");
-            draft.type = "search";
-            draft.id = "job-draft";
-            draft.maxLength = 90;
+          if (!single && ["#/web-seeker", "#/web-recruit"].includes(location.hash)) {
+            const draft = document.createElement(recruiting ? "textarea" : "input");
+            if (recruiting) {
+              draft.rows = 2;
+              draft.id = "recruit-draft";
+              draft.maxLength = 12000;
+              draft.placeholder = zh ? "例如 上海大模型推理优化工程师" : "e.g. LLM inference engineer, Shanghai";
+              draft.setAttribute("aria-label", zh ? "提前输入岗位名称或职位描述" : "Enter a role or job description while loading");
+              status.textContent = zh ? "可以先输入岗位，加载后核对检索词再找人。" : "Enter the role now. Review search terms before searching.";
+            } else {
+              draft.type = "search";
+              draft.id = "job-draft";
+              draft.maxLength = 90;
+              draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Hong Kong credit analyst";
+              draft.setAttribute("aria-label", zh ? "提前输入城市和职位" : "Enter a city and role while loading");
+              status.textContent = zh ? "可以先输入城市和职位，加载后点搜索。" : "Type a city and role now. Search when the page is ready.";
+            }
             draft.autocomplete = "off";
-            draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Hong Kong credit analyst";
-            draft.setAttribute("aria-label", zh ? "提前输入城市和职位" : "Enter a city and role while loading");
             draft.addEventListener("compositionstart", () => draft.dataset.composing = "1");
             const finish = () => delete draft.dataset.composing;
             draft.addEventListener("compositionend", finish);
             draft.addEventListener("blur", finish);
             box.insertBefore(draft, bar);
-            status.textContent = zh ? "可以先输入城市和职位，加载后点搜索。" : "Type a city and role now. Search when the page is ready.";
           }
           function retryLink() {
             const target = new URL(location.href);
@@ -157,13 +166,14 @@
             (location.protocol === "https:" || location.pathname.startsWith("/applymentor/"))) {
             const blocked = () => box.isConnected || document.querySelector("[data-boot-failed]");
             sw.addEventListener("controllerchange", () => {
-              const draft = document.getElementById("job-draft");
-              if (sw.controller && blocked() && !(draft && draft.value)) location.reload();
+              const draft = box.querySelector("#job-draft, #recruit-draft");
+              if (sw.controller && blocked() && !(draft && (draft.value || draft.dataset.composing || draft === document.activeElement))) location.reload();
             }, {once:true});
             setTimeout(() => {
               if (blocked() && !sw.controller)
                 sw.register("./sw.js", {scope:"./",updateViaCache:"none"}).catch(() => {});
-            }, 1600);
+            // Avoid competing with the first workspace for bandwidth.
+            }, document.documentElement.dataset.launch ? 4600 : 1600);
           }
           const timer = setTimeout(() => {
             if (!box.isConnected) return;
@@ -171,12 +181,15 @@
             retryLink();
           }, share ? 3500 : 8000);
           function failed(event) {
-            if (!box.isConnected || !(event.target instanceof HTMLScriptElement)) return;
+            if (!box.isConnected || (event.type === "error" && !(event.target instanceof HTMLScriptElement))) return;
             clearTimeout(timer);
             bar.hidden = true;
             status.textContent = wechat ? "加载失败。请重试，或点微信右上角「…」，选择「在浏览器打开」。" : zh ? "页面加载失败，请检查网络后重试。" : "Could not load the page. Check your connection and retry.";
+            if (box.querySelector("input, textarea")?.value)
+              status.textContent += zh ? " 重试前请先复制输入内容。" : " Copy your draft before reloading.";
             retryLink();
           }
+          box.addEventListener("workspace-failed", failed, {once:true});
           window.addEventListener("error", failed, true);
           document.addEventListener("DOMContentLoaded", () => window.removeEventListener("error", failed, true), {once:true});
         })();

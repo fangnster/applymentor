@@ -1469,6 +1469,7 @@ test("bookmark hands off a single clean job and needs explicit confirmation", as
   page: p,
 }) => {
   await p.goto(web);
+  await p.locator(".ws-clip summary").click();
   const href = await p.locator(".ws-clip-link").getAttribute("href");
   expect(href).toMatch(/^javascript:/);
   await p.route("https://hk.jobsdb.com/**", (r) =>
@@ -1927,6 +1928,9 @@ test("chat entry offers same-window fallback on script failure without sharing p
   for (const base of [site, mirror]) {
     await p.route(base + "**", async (route) => {
       const path = route.request().url().slice(base.length).split("?")[0];
+      // Fail both launch packs as well as the original script. A healthy
+      // pack would recover automatically, without showing a retry link.
+      if (path.startsWith("assets/start-")) return route.abort();
       if (
         base === site &&
         path.startsWith("assets/index-") &&

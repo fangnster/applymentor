@@ -984,3 +984,19 @@ export function routeForShanghai(profile?: ProfessionalProfile) {
     return "review";
   return local ? "ask" : "move";
 }
+
+// Append dated evidence, retaining previous notes and avoiding exact duplicates.
+export function withProfile(
+  contact: Contact,
+  value: ProfessionalProfile,
+  t: Translate,
+) {
+  const extra = professionalEvidence(value, t).filter(
+    (v) =>
+      !contact.evidence.some(
+        (e) =>
+          e.source === v.source && e.date === v.date && e.excerpt === v.excerpt,
+      ),
+  );
+  return { ...contact, evidence: [...contact.evidence, ...extra] };
+}

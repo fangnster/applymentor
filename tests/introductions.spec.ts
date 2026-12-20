@@ -773,3 +773,73 @@ test("toolkit follows distinct search assignments and saved roles across workspa
   await expect(recruiter.locator("h1")).toContainText("PRIVATE");
   expect(leaks).toEqual([]);
 });
+
+test("recruiter early input survives composition without sending or replaying the draft", async ({ page }) => {
+  let resume!: () => void;
+  const gate = new Promise<void>(resolve => { resume = resolve; });
+  const requests: string[] = [];
+  page.on("request", request => requests.push(request.url()));
+  await page.route("**/assets/Recruiter-*.js", async route => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("./recruit.html", { waitUntil: "commit" });
+  const draft = page.locator("#recruit-draft");
+  const text = "上海大模型推理优化工程师\nPRIVATE-TEST";
+  try {
+    await draft.fill("上海大模型");
+    await draft.dispatchEvent("compositionstart");
+    const loaded = page.waitForResponse(/assets\/Recruiter-[\w-]+\.js$/);
+    resume();
+    await loaded;
+    await draft.fill(text);
+    await draft.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(2, 5));
+    await draft.dispatchEvent("compositionend");
+    const input = page.locator("#qs-role");
+    await expect(input).toHaveValue(text);
+    await expect(input).toBeFocused();
+    expect(await input.evaluate((f: HTMLTextAreaElement) => [f.selectionStart, f.selectionEnd])).toEqual([2, 5]);
+    await expect(page.locator(".qs-input button[type=submit]")).toBeEnabled();
+    expect(requests.join(" ")).not.toMatch(/PRIVATE-TEST|api.github.com|api.crossref.org|ProfileCheck-|RecruitResearch-|RecruitVerification-|RecruitChannels-/);
+    await page.getByRole("link", { name: "新建寻访岗位", exact: true }).first().click();
+    await expect(page.getByLabel("岗位名称")).toHaveValue("");
+    await page.goBack();
+    await expect(input).toHaveValue("");
+  } finally {
+    resume();
+  }
+});
+
+test("failed recruiter download keeps the typed draft available to copy", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/assets/Recruiter-*.js", async route => { await gate; await route.abort(); });
+  await page.goto("./recruit-en.html", { waitUntil: "commit" });
+  try {
+    await page.locator("#recruit-draft").fill("PRIVATE-POSTING");
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("status")).toContainText("Copy your draft");
+  await expect(page.locator("#recruit-draft")).toHaveValue("PRIVATE-POSTING");
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  expect(page.url()).not.toContain("PRIVATE-POSTING");
+});
+
+test("homepage warms only the chosen workspace before a click", async ({ page }) => {
+  const chunks: string[] = [];
+  page.on("request", r => {
+    if (/\/(Recruiter|WebSeeker)-.*\.js$/.test(r.url())) chunks.push(r.url());
+  });
+  await page.goto("./?lang=zh#/");
+  const link = page.locator('.am-role a[href="#/web-recruit"]');
+  await expect(link).toBeVisible();
+  expect(chunks).toHaveLength(0);
+  await link.hover();
+  await expect.poll(() => chunks.length).toBe(1);
+  expect(chunks[0]).toContain("/Recruiter-");
+  await expect(page.locator("#qs-role")).toHaveCount(0);
+  await link.click();
+  await expect(page.locator("#qs-role")).toBeVisible();
+  expect(chunks).toHaveLength(1);
+});

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import React, { Fragment } from "react";
 import { ChevronRight } from "lucide-react";
 
 export type TrailStep = { label: string; title?: string } & (
@@ -103,5 +103,19 @@ export function BackupInput({
         }}
       />
     </label>
+  );
+}
+
+// A slow optional panel must not suspend the entire workspace.
+export function deferredPanel<P extends { t: (en: string, zh: string) => string }>(load: () => Promise<React.ComponentType<P>>) {
+  const Panel = React.lazy(() => load().then(component => ({ default: component })).catch(() => ({
+    default: ({ t }: P) => (
+      <p role="alert">{t("Could not load this panel. Reload when online.", "面板加载失败，请联网后刷新重试。")}</p>
+    ),
+  })));
+  return (props: P) => (
+    <React.Suspense fallback={<p role="status">{props.t("Loading…", "正在加载…")}</p>}>
+      <Panel {...props} />
+    </React.Suspense>
   );
 }

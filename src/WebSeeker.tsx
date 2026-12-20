@@ -1,4 +1,4 @@
-import { BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
+import { deferredPanel, BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
 import { today, download, readBackup } from "./workspaceFiles";
 import { rememberFocus } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
@@ -138,18 +138,6 @@ function savedKey(j: Listing) {
     : JSON.stringify([key, j.summary]);
 }
 // Keep the editor, OCR and evidence controls out of the initial search.
-function deferredPanel<P extends { t: T }>(load: () => Promise<React.ComponentType<P>>) {
-  const Panel = React.lazy(() => load().then(component => ({ default: component })).catch(() => ({
-    default: ({ t }: P) => (
-      <p role="alert">{t("Could not load this panel. Reload when online.", "面板加载失败，请联网后刷新重试。")}</p>
-    ),
-  })));
-  return (props: P) => (
-    <React.Suspense fallback={<p role="status">{props.t("Loading…", "正在加载…")}</p>}>
-      <Panel {...props} />
-    </React.Suspense>
-  );
-}
 const JobRequirements = deferredPanel(() => import("./JobRequirements").then(m => m.JobRequirements));
 const PostingInput = deferredPanel(() => import("./PostingInput").then(m => m.PostingInput));
 const PostingFit = deferredPanel(() => import("./PostingFit").then(m => m.PostingFit));

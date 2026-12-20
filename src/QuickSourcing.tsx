@@ -1,10 +1,11 @@
-import { ProfileCheck, withProfile } from "./ProfileCheck";
+import { deferredPanel } from "./WorkspaceUI";
 import {
+  withProfile,
   sameAccountSites,
   routeForShanghai,
   type ProfessionalProfile,
 } from "./verification";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Search, Plus, ArrowUpRight } from "lucide-react";
 import {
   identities,
@@ -40,6 +41,8 @@ type Props = {
   role?: Role;
   onList?: () => void;
 };
+const ProfileCheck = deferredPanel(() => import("./ProfileCheck").then(m => m.ProfileCheck));
+
 type Source = "pr" | "paper" | Area;
 type Result = { items: PublicWork[]; state: "loading" | "done" | "error" };
 type Batch = Partial<Record<Source, Result>>;
@@ -57,10 +60,32 @@ function matches(c: Contact, person: Prospect, name: string) {
   );
 }
 
+// A one-shot handoff. Never restore the draft in an assignment or after navigation.
+let pendingDraft: { text: string; focus: boolean; start: number; end: number } | undefined;
+function clearDraft() {
+  pendingDraft = undefined;
+  window.removeEventListener("hashchange", clearDraft);
+}
+export function takeRecruitDraft(field: HTMLTextAreaElement) {
+  const focus = field === document.activeElement;
+  if (!field.value && !focus) return;
+  pendingDraft = { text: field.value, focus, start: field.selectionStart, end: field.selectionEnd };
+  window.addEventListener("hashchange", clearDraft);
+}
+
 export function QuickSourcing({ s, save, t, role, onList }: Props) {
+  const input = useRef<HTMLTextAreaElement>(null);
   const [brief, setBrief] = useState(
-    role ? [role.title, role.intake || role.task].join("\n") : "",
+    role ? [role.title, role.intake || role.task].join("\n") : pendingDraft?.text ?? "",
   );
+  useLayoutEffect(() => {
+    const draft = pendingDraft;
+    clearDraft();
+    if (input.current && draft?.focus) {
+      input.current.focus({ preventScroll: true });
+      input.current.setSelectionRange(draft.start, draft.end);
+    }
+  }, []);
   const [custom, setCustom] = useState("");
   const [index, select] = useState(0);
   const [batch, setBatch] = useState<Batch>();
@@ -343,6 +368,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
           {!role && (
             <textarea
               id="qs-role"
+              ref={input}
               rows={2}
               maxLength={12000}
               value={brief}

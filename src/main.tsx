@@ -11,11 +11,12 @@ const loadSeeker = () =>
   }));
 const LazySeeker = React.lazy<typeof import("./WebSeeker").default>(loadSeeker);
 let WebSeeker: typeof LazySeeker | typeof import("./WebSeeker").default = LazySeeker;
-const Recruiter = React.lazy<typeof import("./Recruiter").default>(() =>
+const loadRecruiter = () =>
   import("./Recruiter").catch(() => ({
     default: ({ zh }: { zh: boolean }) => <Opening zh={zh} hiring failed />,
-  })),
-);
+  }));
+const LazyRecruiter = React.lazy<typeof import("./Recruiter").default>(loadRecruiter);
+let Recruiter: typeof LazyRecruiter | typeof import("./Recruiter").default = LazyRecruiter;
 const StartWorkspace = React.lazy<typeof import("./Recruiter").StartWorkspace>(
   () =>
     import("./Recruiter")
@@ -260,28 +261,55 @@ if (
 }
 
 async function mount() {
-  const draft = document.querySelector<HTMLInputElement>("#startup #job-draft");
-  if (draft && location.hash === "#/web-seeker") {
+  const draft = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    "#startup #job-draft, #startup #recruit-draft",
+  );
+  const route = draft instanceof HTMLTextAreaElement ? "#/web-recruit" : "#/web-seeker";
+  if (draft && location.hash === route) {
     // Keep the native field usable while the workspace downloads. Avoid
     // replacing the focused input halfway through a Chinese IME composition.
     const progress = document.querySelector("#startup [role=progressbar]");
     progress?.setAttribute("aria-label", document.documentElement.lang.startsWith("zh")
       ? "正在准备工作台…" : "Opening your workspace…");
-    const loaded = await loadSeeker();
-    if (draft.dataset.composing) {
-      await new Promise<void>((resolve) => {
-        const done = () => {
-          draft.removeEventListener("blur", done);
-          draft.removeEventListener("compositionend", done);
-          resolve();
-        };
-        draft.addEventListener("blur", done);
-        draft.addEventListener("compositionend", done);
-      });
+    function keepDraft() {
+      draft.dispatchEvent(new Event("workspace-failed", { bubbles: true }));
+      window.addEventListener("hashchange", () => {
+        createRoot(document.getElementById("root")!).render(<Root />);
+      }, { once: true });
     }
-    if (location.hash === "#/web-seeker" && "takeDraft" in loaded) {
-      loaded.takeDraft(draft);
-      WebSeeker = loaded.default;
+    async function finishComposition(field: HTMLTextAreaElement | HTMLInputElement) {
+      if (field.dataset.composing) {
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            field.removeEventListener("blur", done);
+            field.removeEventListener("compositionend", done);
+            resolve();
+          };
+          field.addEventListener("blur", done);
+          field.addEventListener("compositionend", done);
+        });
+      }
+    }
+    if (draft instanceof HTMLTextAreaElement) {
+      const loaded = await loadRecruiter();
+      await finishComposition(draft);
+      if (location.hash === route && draft.value && !("takeRecruitDraft" in loaded)) {
+        return keepDraft();
+      }
+      if (location.hash === route && "takeRecruitDraft" in loaded) {
+        loaded.takeRecruitDraft(draft);
+        Recruiter = loaded.default;
+      }
+    } else {
+      const loaded = await loadSeeker();
+      await finishComposition(draft);
+      if (location.hash === route && draft.value && !("takeDraft" in loaded)) {
+        return keepDraft();
+      }
+      if (location.hash === route && "takeDraft" in loaded) {
+        loaded.takeDraft(draft);
+        WebSeeker = loaded.default;
+      }
     }
   }
   createRoot(document.getElementById("root")!).render(<Root />);

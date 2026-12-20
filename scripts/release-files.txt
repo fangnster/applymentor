@@ -124,6 +124,7 @@ scripts/offline.mjs
 scripts/release-files.txt
 scripts/release.py
 scripts/share-jobs.mjs
+scripts/startup.mjs
 scripts/support-pages.mjs
 server/ai.py
 server/backup.py
@@ -152,6 +153,7 @@ src/FieldNotes.tsx
 src/Funding.tsx
 src/InstallOptions.tsx
 src/Interviews.tsx
+src/JobBookmark.tsx
 src/JobClip.tsx
 src/JobRequirements.tsx
 src/LiveJobs.tsx
@@ -248,6 +250,7 @@ tests/feedback.test.mjs
 tests/introductions.spec.ts
 tests/model.spec.ts
 tests/offline.spec.ts
+tests/startup.spec.ts
 tests/posting-import.spec.ts
 tests/pro-recruit.spec.ts
 tests/profile.spec.ts

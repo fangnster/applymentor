@@ -51,6 +51,7 @@ export function sharePage(html, page, preview = null) {
   });
   // Paint the search field and cards before parsing the shell stylesheet.
   const early = !hiring && preview;
+  const deferStyles = hiring || early;
   const payload = early ? JSON.stringify(preview).replace(/</g, "\\u003c") : "";
   const critical = (style) => style.includes('id="boot-style"');
   return `<!doctype html>
@@ -115,7 +116,7 @@ ${prompt[0]}
   }
 })();
 </script>
-${(early ? styles.filter(critical) : styles).join("\n")}
+${(deferStyles ? styles.filter(critical) : styles).join("\n")}
 <style>
 [${attr}] .am-boot { max-width:26rem; margin:clamp(2rem,16vh,9rem) auto 0; padding:1.5rem; }
 [${attr}] .am-boot strong::before {content:"${en ? "ApplyMentor" : "千里策"}";display:block;font-size:1rem;color:var(--blue,#294ced);margin-bottom:.4rem;letter-spacing:.08em}
@@ -148,7 +149,7 @@ ${boot[0]}
 ${early ? `<script>(${startPreview})(${payload})</script>` : ""}
 <noscript>${en ? "Enable JavaScript or open in your browser." : "请开启 JavaScript，或在系统浏览器中打开。"} <a href="./${hiring ? "recruiting" : "job-search"}-${en ? "en" : "zh"}.html">${en ? "Recruiting guide" : hiring ? "查看猎头指南" : "查看求职指南"}</a></noscript>
 </div>
-${early ? styles.filter((s) => !critical(s)).join("\n") : ""}
+${deferStyles ? styles.filter((s) => !critical(s)).join("\n") : ""}
 ${script[0]}
 </body></html>`;
 }

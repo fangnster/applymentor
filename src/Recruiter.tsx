@@ -1,4 +1,4 @@
-import { BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
+import { deferredPanel, BackupInput, WorkspaceNotice, WorkspaceTrail, type TrailStep } from "./WorkspaceUI";
 import { readBackup } from "./workspaceFiles";
 import { suggested as roleDirection, rememberFocus, topicNames } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
@@ -7,7 +7,6 @@ import { Calibration, calibrated, Shortlist } from "./Shortlist";
 import { lastWorkspace } from "./lastWorkspace";
 import { Opening } from "./Opening";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
-import { RecruitVerification } from "./RecruitVerification";
 import {
   webBase,
   warmPublicSearch,
@@ -53,10 +52,15 @@ import {
   due,
 } from "./recruiting";
 import "./recruiter.css";
-import { LeadProfile } from "./ProfileCheck";
+export { takeRecruitDraft } from "./QuickSourcing";
 import { QuickSourcing } from "./QuickSourcing";
-import { RecruitResearch } from "./RecruitResearch";
-import { RemoteSearch, Channels, ChannelOutreach } from "./RecruitChannels";
+
+const LeadProfile = deferredPanel(() => import("./ProfileCheck").then(m => m.LeadProfile));
+const RecruitVerification = deferredPanel(() => import("./RecruitVerification").then(m => m.RecruitVerification));
+const RecruitResearch = deferredPanel(() => import("./RecruitResearch").then(m => m.RecruitResearch));
+const RemoteSearch = deferredPanel(() => import("./RecruitChannels").then(m => m.RemoteSearch));
+const Channels = deferredPanel(() => import("./RecruitChannels").then(m => m.Channels));
+const ChannelOutreach = deferredPanel(() => import("./RecruitChannels").then(m => m.ChannelOutreach));
 
 const RecruitDemoFeedback = React.lazy(() =>
   import("./Feedback")

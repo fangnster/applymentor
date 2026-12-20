@@ -220,7 +220,7 @@ def test_built_channels_on_entry_and_failover(page):
     assert "/* public-campaigns */" not in html
     # The inline loader must work even when the application cannot load.
     allowed = json.dumps(list(labels), separators=(",", ":"))
-    assert allowed + ".includes(tags[0].toLowerCase())" in html
+    assert re.search(re.escape(allowed) + r"\.includes\([\w$]+\[0\]\.toLowerCase\(\)\)", html)
     if page != "index":
         assert allowed + ".includes(source)" in html
 
@@ -236,8 +236,9 @@ def test_job_chat_metadata_and_preloads():
     image = page.select_one('meta[property="og:image"]')["content"]
     assert image.endswith("/jobs-zh.png")
     assert (dist / "jobs-zh.png").read_bytes()[:4] == b"\x89PNG"
-    preloads = [e['href'] for e in page.select('link[rel="modulepreload"]')]
-    assert page.select_one('script[type="module"]')["src"] in preloads
+    fallback = page.select_one("template#standard-entry")
+    preloads = [e['href'] for e in fallback.select('link[rel="modulepreload"]')]
+    assert fallback.select_one('script[type="module"]')["src"] in preloads
     assert any('/WebSeeker-' in p for p in preloads)
     assert all((dist / path).is_file() and 'Recruiter-' not in path for path in preloads)
     assert "jobs.html" in (dist / "sw.js").read_text()
@@ -255,8 +256,9 @@ def test_recruiting_share_entry(lang, slug):
     assert page.select_one('meta[property="og:image"]')["content"] == "https://applymentor-web.pages.dev/" + card
     assert (dist / card).read_bytes()[16:24] == bytes.fromhex("000004b000000276")
     assert page.select_one('meta[name="twitter:card"]')["content"] == "summary_large_image"
-    preloads = [e["href"] for e in page.select('link[rel="modulepreload"]')]
-    assert page.select_one('script[type="module"]')["src"] in preloads
+    fallback = page.select_one("template#standard-entry")
+    preloads = [e["href"] for e in fallback.select('link[rel="modulepreload"]')]
+    assert fallback.select_one('script[type="module"]')["src"] in preloads
     assert any('/Recruiter-' in p for p in preloads)
     assert all((dist / p).is_file() and 'WebSeeker-' not in p for p in preloads)
     assert slug + ".html" in (dist / "sw.js").read_text()
