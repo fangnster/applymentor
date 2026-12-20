@@ -4,10 +4,11 @@ const main = "https://fangnster.github.io/applymentor/";
 const backup = "https://applymentor-web.pages.dev/";
 for (const [role, base, peer] of [
   ["recruit", main, backup],
+  ["recruit", backup, main],
   ["jobs", backup, main],
 ]) {
   test(
-    "same origin and private records survive a faster peer: " + role,
+    "same origin and private records survive a faster peer: " + base + role,
     async ({ page, context }) => {
       const external: string[] = [],
         errors: string[] = [];
@@ -53,7 +54,7 @@ for (const [role, base, peer] of [
           slow &&
           (role === "jobs"
             ? asset.startsWith("assets/WebSeeker-")
-            : asset.startsWith("assets/start-"))
+            : asset.startsWith("assets/Recruiter-"))
         )
           return;
         return r.fulfill({
@@ -86,19 +87,17 @@ for (const [role, base, peer] of [
         await page.getByLabel("跟进记录").fill("PrivateJob");
       }
       expect(external).toHaveLength(0);
-      if (role === "jobs") {
-        await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
-        const files = await page.evaluate(() =>
-          performance
-            .getEntriesByType("resource")
-            .map((e) => e.name)
-            .filter((name) =>
-              /\/assets\/(start-|WebSeeker-|index-)/.test(name),
-            ),
-        );
-        expect(files.some((f) => f.includes("/start-"))).toBe(false);
-        expect(new Set(files).size).toBe(files.length);
-      }
+      await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+      const files = await page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .map((e) => e.name)
+          .filter((name) =>
+            /\/assets\/(start-|WebSeeker-|Recruiter-|index-)/.test(name),
+          ),
+      );
+      expect(files.some((f) => f.includes("/start-"))).toBe(false);
+      expect(new Set(files).size).toBe(files.length);
       slow = true;
       await page.reload();
       await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
@@ -228,8 +227,7 @@ test("slow packs give the original modules a chance without racing a second moun
   });
   await page.route("**/*", async (r) => {
     const req = r.request();
-    if (req.isNavigationRequest())
-      return r.fulfill({ path: "dist/recruit.html" });
+    if (req.isNavigationRequest()) return r.fulfill({ path: "dist/jobs.html" });
     const file = new URL(req.url()).pathname.replace(/^\/(applymentor\/)?/, "");
     if (!/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ status: 204 });
     if (file.startsWith("assets/start-")) {
@@ -241,16 +239,21 @@ test("slow packs give the original modules a chance without racing a second moun
       headers: { "access-control-allow-origin": "*" },
     });
   });
-  await page.goto(main + "recruit.html", { waitUntil: "commit" });
-  await page.locator("#recruit-draft").fill("上海推理优化");
-  await expect(page.locator("#qs-role")).toHaveValue("上海推理优化", {
-    timeout: 3600,
-  });
+  await page.goto(main + "jobs.html", { waitUntil: "commit" });
+  await page.locator("#job-draft").fill("上海推理优化");
+  await expect(page.locator(".ws-query input").first()).toHaveValue(
+    "上海推理优化",
+    {
+      timeout: 3600,
+    },
+  );
   expect(requests).toHaveLength(2);
-  await page.locator("#qs-role").fill("编辑中的岗位");
+  await page.locator(".ws-query input").first().fill("编辑中的岗位");
   release();
   await page.waitForLoadState("load");
-  await expect(page.locator("#qs-role")).toHaveValue("编辑中的岗位");
+  await expect(page.locator(".ws-query input").first()).toHaveValue(
+    "编辑中的岗位",
+  );
   await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -331,4 +334,71 @@ test("backup seeker campaign and legacy links warm only the job search files", a
     expect(requests.filter((f) => /WebSeeker-.*\.js/.test(f))).toHaveLength(1);
     expect(requests.some((f) => /Recruiter-|start-/.test(f))).toBe(false);
   }
+});
+
+test("direct recruiter module stalls and peer failure recover through the local pack", async ({
+  page,
+}) => {
+  const sources: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", async (r) => {
+    const req = r.request();
+    if (req.isNavigationRequest())
+      return r.fulfill({ path: "dist/recruit.html" });
+    const url = req.url();
+    if (url.startsWith(backup)) {
+      expect(url).toMatch(/\/assets\/start-[a-f0-9]{24}\.bin$/);
+      sources.push("peer");
+      return r.abort();
+    }
+    const path = url.slice(main.length);
+    if (!/^assets\/[\w.-]+$/.test(path)) return r.fulfill({ status: 204 });
+    if (path.startsWith("assets/Recruiter-") && path.endsWith(".js"))
+      await gate;
+    if (path.startsWith("assets/start-")) sources.push("local");
+    return r.fulfill({ path: "dist/" + path });
+  });
+  try {
+    await page.goto(main + "recruit.html", { waitUntil: "commit" });
+    await page.locator("#recruit-draft").fill("上海推理优化");
+    await expect(page.locator("#qs-role")).toHaveValue("上海推理优化");
+    expect(sources).toEqual(["peer", "local"]);
+    await page.locator("#qs-role").fill("编辑中的岗位");
+  } finally {
+    release();
+  }
+  await page.waitForLoadState("load");
+  await expect(page.locator("#qs-role")).toHaveValue("编辑中的岗位");
+  await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("a late recruiter pack can still rescue a stalled preloaded module", async ({ page }) => {
+  await page.route("**/*", async (r) => {
+    const req = r.request();
+    if (req.isNavigationRequest()) return r.fulfill({ path: "dist/recruit.html" });
+    const url = req.url();
+    if (url.startsWith(backup)) {
+      const file = url.slice(backup.length);
+      expect(file).toMatch(/^assets\/start-[a-f0-9]{24}\.bin$/);
+      await new Promise((done) => setTimeout(done, 3850));
+      return r.fulfill({
+        path: "dist/" + file,
+        headers: { "access-control-allow-origin": "*" },
+      });
+    }
+    const file = url.slice(main.length);
+    if (/^assets\/Recruiter-.*\.js$/.test(file)) return;
+    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ path: "dist/" + file });
+    return r.fulfill({ status: 204 });
+  });
+  await page.goto(main + "recruit.html", { waitUntil: "commit" });
+  await page.locator("#recruit-draft").fill("上海大模型");
+  await expect(page.locator("#qs-role")).toHaveValue("上海大模型", { timeout: 6500 });
+  await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
 });

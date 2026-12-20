@@ -585,15 +585,16 @@ for (const [route, chunk] of [
     } finally {
       release();
     }
-    if (route === "web-seeker") {
-      await page.getByLabel("职位关键词").fill("Credit Analyst");
-    } else {
-      await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
-      await page.getByLabel("岗位名称").fill("Inference engineer");
-    }
+    if (route === "web-seeker") await page.getByLabel("职位关键词").fill("Credit Analyst");
+    else await page.locator("#qs-role").fill("Inference engineer");
     const workspace = files.filter(name => !name.startsWith("InstallOptions-"));
     expect(workspace.filter(name => name.endsWith(".js")).map(name => name.split("-")[0]).sort()).toEqual([chunk, "index"]);
     expect(workspace.filter(name => name.endsWith(".css"))).toHaveLength(1);
+    if (route === "web-recruit") {
+      await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
+      await page.getByLabel("岗位名称").fill("Inference engineer");
+      expect(files.filter(name => name.startsWith("RecruitDetails-"))).toHaveLength(1);
+    }
   });
 }
 

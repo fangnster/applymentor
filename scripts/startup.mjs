@@ -291,7 +291,12 @@ function start([names, packs, role, seekerFiles]) {
   // Preload bytes only. Executing a module (even resolving it via
   // modulepreload) before choosing a winner can invalidate the import map.
   const hints = [...template.content.querySelectorAll("link")];
-  const nativeFirst = base === backup && route === "web-seeker";
+  // Direct recruiter links carry all three preload hints in the first
+  // packets. Start those transfers on the existing connection. The guide
+  // enters via index.html and can still reuse its prefetched launch pack.
+  const directRecruit = role === "web-recruit" && hints.length > 0;
+  const nativeFirst =
+    directRecruit || (base === backup && route === "web-seeker");
   if (nativeFirst && !role && seekerFiles) {
     for (const file of ["assets/" + modules[0], ...seekerFiles]) {
       const hint = document.createElement("link");
@@ -335,11 +340,24 @@ function start([names, packs, role, seekerFiles]) {
   }
   async function race() {
     try {
-      // The backup's compressed JS and CSS often arrive sooner than its
-      // binary pack. Skip the local pack entirely on this direct entry.
+      // A stalled module must not block startup when a verified pack is
+      // available. If the other host fails, try the same-site pack too.
       const local = nativeFirst ? preload() : read(base);
-      const peer = () => read(other);
-      const grace = nativeFirst ? 700 : base === main ? 280 : 420;
+      const peer = () => {
+        const remote = read(other);
+        if (!directRecruit) return remote;
+        return remote.catch((error) => {
+          if (abort.signal.aborted) throw error;
+          return read(base);
+        });
+      };
+      const grace = directRecruit
+        ? 400
+        : nativeFirst
+          ? 700
+          : base === main
+            ? 280
+            : 420;
       const packRace = saveData
         ? local.catch(peer)
         : hedge(local, late ? 0 : grace, peer);
@@ -349,9 +367,15 @@ function start([names, packs, role, seekerFiles]) {
       const attempt = canWarm
         ? hedge(packRace, Math.max(850, 2200 - performance.now()), preload)
         : packRace;
+      // Recruiter modules are already downloading. A deadline cannot make
+      // them arrive faster, but it can cancel a nearly complete rescue pack.
+      // Keep both eligible a little longer, without delaying either winner.
+      const budget = directRecruit && !saveData
+        ? 5200
+        : Math.max(2200, 3900 - performance.now());
       const deadline = new Promise((ok) =>
         timers.push(
-          setTimeout(() => ok(null), Math.max(2200, 3900 - performance.now())),
+          setTimeout(() => ok(null), budget),
         ),
       );
       return await Promise.race([attempt, deadline]);

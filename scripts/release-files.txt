@@ -166,6 +166,8 @@ src/ProfileCheck.tsx
 src/PublicUI.tsx
 src/QuickSourcing.tsx
 src/RecruitChannels.tsx
+src/RecruitDetails.tsx
+src/RecruitNavigation.tsx
 src/RecruitResearch.tsx
 src/RecruitVerification.tsx
 src/Recruiter.tsx

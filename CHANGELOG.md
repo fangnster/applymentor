@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.22
+
+- Recruiters can start sourcing before loading contacts, role details and outreach history. Direct recruiter links start with the current site's scripts and can recover from a stalled download using a verified startup package.
+- Job seekers and recruiters keep their existing bookmarks and browser data. This release also includes additional Hong Kong job link checks.
+- 猎头可以先搜人，打开联系人、岗位详情和联系记录时再加载相应功能。直接进入猎头工作台时优先使用本站脚本，下载卡住时可改用经过校验的启动包。
+- 求职和猎头工作台继续沿用原有书签和浏览器数据。本版还扩充了香港职位投递链接的核验范围。
+
 ## 0.3.0-preview.21
 
 - The alternate job search page now starts with its own compressed scripts. Both workspaces can recover sooner when startup downloads stall. Existing bookmarks and local records keep their original site.
