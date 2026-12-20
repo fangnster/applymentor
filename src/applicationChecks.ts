@@ -65,7 +65,15 @@ export const applicationChecks = [
 // session IDs or email addresses from either a website or yesterday's feed.
 export type Check = {
   key: string;
-  result: "email" | "form" | "entry" | "login" | "blocked" | "limited";
+  result:
+    | "email"
+    | "form"
+    | "accepting"
+    | "inactive"
+    | "entry"
+    | "login"
+    | "blocked"
+    | "limited";
   checked: string;
 };
 export const lifetime = (c: Check) =>

@@ -27,7 +27,11 @@ async function read(url, signal, init = {}) {
   if (r.status !== 200 || Number(r.headers.get("content-length")) > 524288 ||
       Number(r.headers.get("age")) > 0 || /^(?:HIT|STALE|UPDATING)$/i.test(r.headers.get("cf-cache-status"))) {
     await r.body?.cancel().catch(() => {});
-    if (r.status === 429) throw Error("limit");
+    if (r.status === 429 || (r.status===503 && r.headers.has("retry-after"))) {
+      const raw=r.headers.get("retry-after") || "";
+      const delay=/^\d+$/.test(raw) ? Number(raw)*1000 : Date.parse(raw)-Date.now();
+      throw Object.assign(Error(r.status===429?"limit":"unavailable"), { delay: Math.min(86400000, Math.max(30000, delay || 60000)) });
+    }
     if ([408,502,503,504].includes(r.status) && !r.headers.has("retry-after")) throw Error("network");
     throw Error(r.status === 200 ? "stale" : "unavailable");
   }
@@ -165,9 +169,13 @@ async function careers(signal) {
   return rows;
 }
 
-async function check([source, get], parent) {
+// An isolate remembers only a pause deadline per fixed source, never a
+// listing, response body or visitor. Other employers continue immediately.
+async function check([source, get], parent, pauses) {
+  const key=source==="bochk" ? "boc-list" : source;
+  if (pauses.get(key)>Date.now()) return {source,rows:[],status:"limit",readAt:Date.now()};
   const started = Date.now();
-  const signal = AbortSignal.any([parent, AbortSignal.timeout(source === "citi" ? 7500 : source.startsWith("boc") ? 4600 : 3100)]);
+  const signal = AbortSignal.any([parent, AbortSignal.timeout(source === "citi" ? 7500 : source==="boc-list" ? 5800 : source==="bochk" ? 4600 : 3100)]);
   let rows = [], status;
   for (let attempt=0; !signal.aborted; attempt++) {
     try {
@@ -175,6 +183,7 @@ async function check([source, get], parent) {
       status = rows.length ? "ok" : "empty";
       break;
     } catch (err) {
+      if(err.delay)pauses.set(key,Math.max(pauses.get(key)||0,Date.now()+err.delay));
       // A single retry for an early transport/gateway failure only. Never
       // retry throttles, access denials, stale responses or malformed JSON.
       if (source === "citi" && !attempt && err.message === "network" && Date.now()-started < 3500) continue;
@@ -186,7 +195,9 @@ async function check([source, get], parent) {
   return { source, rows, status, readAt: Date.now() };
 }
 
-export async function onRequest({request}) {
+const pausesByBoard = new Map();
+export const onRequest = context => serveOpenings(context, pausesByBoard);
+export async function serveOpenings({request}, pauses) {
   const url = new URL(request.url);
   const origin = request.headers.get("origin");
   const headers = { "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
@@ -211,10 +222,16 @@ export async function onRequest({request}) {
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
+      let activeDetails=0;
       // Keep one connection in reserve. Stream each completed board immediately.
       await Promise.allSettled(Array.from({length:5}, async () => {
         while (queue.length && !signal.aborted) {
-          const result = await check(queue.shift(), signal);
+          const index=queue.findIndex(([key])=>key!=="bochk" || activeDetails<2);
+          if(index<0)break;
+          const [task]=queue.splice(index,1);
+          if(task[0]==="bochk")activeDetails++;
+          const result=await check(task,signal,pauses);
+          if(task[0]==="bochk")activeDetails--;
           if (result.source === "boc-list") {
             queue.unshift(...result.rows.map(job => ["bochk",s=>bocDetail(job,s)]));
             result.rows = []; // No unverified index rows on the wire.

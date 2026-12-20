@@ -97,7 +97,8 @@ export function rankApplications(
       route === "form"
     )
       priority.push(job);
-    else if (route && route !== "entry") restricted.push(job);
+    else if (route && route !== "entry" && route !== "accepting")
+      restricted.push(job);
     else normal.push(job);
   }
   const jobs = [...priority, ...normal, ...restricted];

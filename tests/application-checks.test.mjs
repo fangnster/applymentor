@@ -243,3 +243,133 @@ test("only real forms get priority; a button is neutral and expires after 24 hou
     0,
   );
 });
+
+import {
+  workdayDetail,
+  workdayEvidence,
+} from "../scripts/check-applications.mjs";
+test("Workday needs the exact active vacancy, tenant, title and country; open is not sign-in", () => {
+  const [row] = plan([job], at)[0];
+  const detail = {
+    jobPostingSiteId: "2",
+    jobPostingId: "Analyst_999001",
+    jobReqId: "999001",
+    title: job.title,
+    posted: true,
+    canApply: true,
+    country: { descriptor: "Hong Kong" },
+    externalUrl: job.url.replace("en-US/", ""),
+  };
+  assert.equal(
+    workdayDetail(row),
+    "https://" + board + "/wday/cxs/citi/2/job/Kowloon/Analyst_999001",
+  );
+  assert.equal(
+    workdayEvidence(row, { jobPostingInfo: detail }, at),
+    "accepting",
+  );
+  for (const diff of [
+    { canApply: false },
+    { posted: false },
+    { endDate: "2029-12-10" },
+  ]) {
+    assert.equal(
+      workdayEvidence(row, { jobPostingInfo: { ...detail, ...diff } }, at),
+      "inactive",
+    );
+  }
+  for (const diff of [
+    { canApply: "true" },
+
+    { country: { descriptor: "Singapore" } },
+    { externalUrl: detail.externalUrl + "?session=123" },
+    { title: "Credit Sales" },
+    { jobPostingId: "Other_999001" },
+    { jobReqId: "999" },
+    { jobPostingSiteId: "Other" },
+  ])
+    assert.equal(
+      workdayEvidence(row, { jobPostingInfo: { ...detail, ...diff } }, at),
+      undefined,
+    );
+  assert.equal(validObservation("pageup/798/499856", "accepting"), false);
+  const alt = { ...job, url: job.url + "7" };
+  updateChecks([{ key: roleKey(alt.url), checked, result: "accepting" }], at);
+  const neutral = { url: job.url + "8" };
+  assert.deepEqual(rankApplications([neutral, alt], new Map(), at).jobs, [
+    neutral,
+    alt,
+  ]);
+  assert.equal(applicationAccess(alt, new Map(), at + day), undefined);
+});
+test("DBS office paths and Huatai slugs keep each posting separate", () => {
+  const j = {
+    ...job,
+    url: "https://dbs.wd3.myworkdayjobs.com/en-US/DBS_Careers/job/The-Center/Analyst_WD42-3",
+  };
+  const [d] = plan([j], at)[0];
+  const info = {
+    title: j.title,
+    externalUrl: j.url.replace("en-US/", ""),
+    posted: true,
+    canApply: true,
+    country: { descriptor: "Hong Kong" },
+    jobPostingSiteId: "DBS_Careers",
+    jobPostingId: "Analyst_WD42-3",
+    jobReqId: "WD42",
+  };
+  assert.equal(workdayEvidence(d, { jobPostingInfo: info }), "accepting");
+  assert.equal(
+    workdayEvidence(d, {
+      jobPostingInfo: {
+        ...info,
+        externalUrl: info.externalUrl.replace("The-Center", "Kowloon"),
+      },
+    }),
+    undefined,
+  );
+  const h = {
+    ...job,
+    url: "https://htsc.wd102.myworkdayjobs.com/en-US/huatai_careers/job/Hong-Kong/Analyst_",
+  };
+  const [huatai] = plan([h], at)[0];
+  assert.equal(
+    workdayEvidence(huatai, {
+      jobPostingInfo: {
+        ...info,
+        jobPostingId: "Analyst_",
+        jobReqId: "",
+        jobPostingSiteId: "Huatai_Careers",
+        externalUrl: h.url.replace("en-US/huatai_careers", "Huatai_Careers"),
+      },
+    }),
+    "accepting",
+  );
+});
+test("the daily budget prefers uncovered roles and stops only the failed BOCHK gateway", async () => {
+  const roles = Array.from({ length: 8 }, (_, i) => ({
+    ...job,
+    url: job.url + i,
+  }));
+  const [group] = plan(roles, at);
+  const prior = group.map((j) => ({ ...login, key: j.key }));
+  const [next] = plan(roles, at, prior);
+  assert.ok(next.slice(0, 3).every((j) => !prior.some((v) => v.key === j.key)));
+  const bo = roles.map((j, i) => ({
+    ...j,
+    checked: new Date().toISOString(),
+    url: "https://careers.pageuppeople.com/798/cw/en/job/12345" + i + "/credit",
+  }));
+  let calls = 0;
+  const checks = await collect({}, bo, async (browser, j, t, run) => {
+    if (run.gatewayPaused) return "entry";
+    calls++;
+    run.gatewayPaused = run.justPaused = true;
+    return "blocked";
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(
+    checks.map((j) => j.result),
+    ["blocked", "entry", "entry", "entry", "entry"],
+  );
+});

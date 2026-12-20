@@ -13,7 +13,12 @@ const china =
   /^(?:上海|北京|深圳|广州|杭州|南京|成都|武汉|苏州|西安|Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Nanjing|Chengdu|Wuhan|Suzhou|Xi'an)$/;
 const focus =
   /credit (?:portfolio |risk |research )?analyst|analyst, credit market research|credit risk manager \((?:large )?corporate credit\)|credit analysis|数据分析|data analyst/i;
-export function plan(jobs, now = Date.now()) {
+export function plan(jobs, now = Date.now(), previous = []) {
+  const last = new Map(
+    previous
+      .filter((c) => ["form", "login", "email"].includes(c.result))
+      .map((c) => [c.key, Date.parse(c.checked)]),
+  );
   const groups = new Map();
   for (const j of jobs.slice(0, 2000)) {
     if (
@@ -78,12 +83,28 @@ export function plan(jobs, now = Date.now()) {
   };
   const queues = rotate([...groups.values()]).map((group) => {
     const rows = [...group.values()];
+    const quota =
+      rows[0].bo || rows[0].board.startsWith("citi.")
+        ? 5
+        : rows[0].wd && rows[0].city === "Hong Kong"
+          ? 4
+          : 2;
+    // Rotate within each priority class, checking previously unseen roles first.
+    const oldestFirst = (jobs) =>
+      rotate(jobs).sort(
+        (a, b) => (last.get(a.key) || 0) - (last.get(b.key) || 0),
+      );
     return [
-      ...rotate(rows.filter((j) => j.priority)),
-      ...rotate(rows.filter((j) => !j.priority)),
-    ].slice(0, rows[0].board.startsWith("citi.") ? 5 : 2);
+      ...oldestFirst(rows.filter((j) => j.priority)),
+      ...oldestFirst(rows.filter((j) => !j.priority)),
+    ].slice(0, quota);
   });
-  let budget = 40;
+  // Cover each site before taking extra jobs. Keep the existing 85 s wall budget.
+  queues.sort(
+    (a, b) =>
+      Number(b[0].city === "Hong Kong") - Number(a[0].city === "Hong Kong"),
+  );
+  let budget = 48;
   for (let i = 0; i < 5; i++)
     for (const q of queues) if (q[i] && budget-- <= 0) q.length = i;
   return queues.filter((q) => q.length);
@@ -305,14 +326,67 @@ export function canRead(url, method, host, bo) {
   );
 }
 
-export async function verify(browser, job, deadline = Infinity) {
+// Read a first-party, anonymous job detail, never a search hit's own API URL.
+// Workday appends "-N" to some public slugs but may omit it on the requisition.
+export function workdayDetail(job) {
+  if (
+    !job.wd ||
+    job.city !== "Hong Kong" ||
+    roleKey(job.url, job.title) !== job.key
+  )
+    return;
+  const u = new URL(job.url);
+  const path = u.pathname.replace(/^\/en-US\//, "/");
+  return u.origin + "/wday/cxs/" + u.hostname.split(".")[0] + path;
+}
+export function workdayEvidence(job, data, now = Date.now()) {
+  if (!workdayDetail(job) || !data || data.userAuthenticated === true) return;
+  const j = data.jobPostingInfo;
+  if (
+    !j ||
+    typeof j.title !== "string" ||
+    clean(j.title) !== clean(job.title) ||
+    typeof j.externalUrl !== "string" ||
+    j.country?.descriptor !== "Hong Kong"
+  )
+    return;
+  const page = new URL(job.url),
+    parts = page.pathname.replace(/^\/en-US\//, "/").split("/");
+  const canonical = j.externalUrl.replace(
+    page.origin + "/en-US/",
+    page.origin + "/",
+  );
+  if (
+    typeof j.jobPostingSiteId !== "string" ||
+    j.jobPostingSiteId.toLowerCase() !== parts[1].toLowerCase() ||
+    j.jobPostingId !== parts.at(-1) ||
+    canonical !==
+      page.origin + "/" + j.jobPostingSiteId + "/" + parts.slice(2).join("/")
+  )
+    return;
+  if (
+    !job.board.startsWith("htsc.") &&
+    !(
+      j.jobReqId === job.id ||
+      (/-\d+$/.test(job.id) && j.jobReqId === job.id.replace(/-\d+$/, ""))
+    )
+  )
+    return;
+  // Explicitly revoked access must replace any earlier login observation.
+  if (j.posted === false || j.canApply === false || Date.parse(j.endDate) < now)
+    return "inactive";
+  if (j.endDate && !Number.isFinite(Date.parse(j.endDate))) return;
+  if (j.posted === true && j.canApply === true) return "accepting";
+}
+
+export async function verify(browser, job, deadline = Infinity, run = {}) {
   const context = await browser.newContext({
     locale: job.domestic ? "zh-CN" : "en-US",
     serviceWorkers: "block",
   });
   const p = await context.newPage();
   const host = new URL(job.url).hostname;
-  let blocked;
+  let blocked, partial;
   const sameApplication = () =>
     new URL(p.url()).pathname.replace(/\/applyManually$/, "") ===
     new URL(job.url).pathname + "/apply";
@@ -327,7 +401,9 @@ export async function verify(browser, job, deadline = Infinity) {
     await context.route("**/*", (r) => {
       const req = r.request();
       if (
-        (job.board === "bocom" && req.resourceType() !== "document") ||
+        ((job.board === "bocom" ||
+          (job.bo && new URL(req.url()).hostname === host)) &&
+          req.resourceType() !== "document") ||
         !canRead(req.url(), req.method(), host, job.bo) ||
         ["font", "image", "media"].includes(req.resourceType())
       )
@@ -354,7 +430,27 @@ export async function verify(browser, job, deadline = Infinity) {
         res?.ok() && !blocked && new URL(p.url()).origin === new URL(url).origin
       );
     };
-    if (job.board === "bocom") {
+    const detail = workdayDetail(job);
+    if (detail) {
+      // One small read replaces loading the full job site twice. Do not
+      // proceed to the browser login route after a refusal or a mismatch.
+      const res = await p.goto(detail, {
+        waitUntil: "commit",
+        timeout: Math.min(8500, remaining()),
+      });
+      if (
+        !res?.ok() ||
+        blocked ||
+        res.url() !== detail ||
+        !res.headers()["content-type"]?.includes("application/json") ||
+        Number(res.headers()["content-length"]) > 524288
+      )
+        return blocked;
+      const body = await res.body();
+      if (body.length > 524288) return;
+      partial = workdayEvidence(job, JSON.parse(body.toString("utf8")));
+      if (!partial || partial === "inactive") return partial;
+    } else if (job.board === "bocom") {
       // The static vacancy list does not need slow third-party resources.
       const result = await p.goto(job.url, {
         waitUntil: "commit",
@@ -374,14 +470,26 @@ export async function verify(browser, job, deadline = Infinity) {
       if (
         (
           await p
-            .locator(".job-externalJobNo")
+            .locator("#job-content .job-externalJobNo")
             .first()
             .textContent({ timeout: remaining() })
         )?.trim() !== job.id
       )
         return;
+      if (
+        p.url() !== job.url ||
+        !(await p
+          .locator("#job-content > h2")
+          .first()
+          .evaluate(
+            (e, title) => e.innerText.trim().replace(/\s+/g, " ") === title,
+            job.title,
+          )) ||
+        closed.test(await p.locator("body").innerText({ timeout: remaining() }))
+      )
+        return;
       const link = await p
-        .locator("a.apply-link")
+        .locator("#job-content a.apply-link")
         .first()
         .getAttribute("href", { timeout: remaining() });
       const target =
@@ -389,36 +497,31 @@ export async function verify(browser, job, deadline = Infinity) {
         "?c=apply&lJobID=" +
         job.id +
         "&lJobSourceTypeID=796&sLanguage=en";
-      if (link !== target || !(await visit(target))) return blocked;
+      if (link !== target) return;
+      partial = "entry";
+      // Public detail and gateway are different origins. After a gateway
+      // failure, stop all gateway requests but still inspect public buttons.
+      if (run.gatewayPaused) return partial;
+      run.gatewayPaused = true;
+      run.justPaused = true;
+      if (!(await visit(target))) return blocked || partial;
     } else {
-      if (job.board.startsWith("htsc.")) {
-        await p
-          .getByText(/^Apply$/i)
-          .first()
-          .waitFor({ timeout: remaining() });
-        if (
-          p.url() !== job.url ||
-          !matchesDetail(
-            await p.locator("body").innerText({ timeout: remaining() }),
-            job,
-          )
-        )
-          return;
-      } else
+      if (!detail) {
         await p
           .getByText(job.id, { exact: true })
           .first()
           .waitFor({ timeout: remaining() });
-      if (
-        blocked ||
-        !(await p
-          .getByText(/^Apply$/i)
-          .first()
-          .isVisible())
-      )
-        return blocked;
+        if (
+          blocked ||
+          !(await p
+            .getByText(/^Apply$/i)
+            .first()
+            .isVisible())
+        )
+          return blocked;
+      }
       // Read the public application route only. No documents, account or form submission.
-      if (!(await visit(job.url + "/apply"))) return blocked;
+      if (!(await visit(job.url + "/apply"))) return blocked || partial;
       const choice = p.getByText("Apply Manually", { exact: true }).first();
       const fields = p
         .locator(
@@ -463,21 +566,25 @@ export async function verify(browser, job, deadline = Infinity) {
       return;
     if (job.bo && new URL(p.url()).hostname !== "secure.dc5.pageuppeople.com")
       return;
-    if (/sign in|log in|create account|e-?mail address/i.test(text))
+    if (/sign in|log in|create account|e-?mail address/i.test(text)) {
+      if (job.bo) run.gatewayPaused = false;
       return "login";
+    }
+    return partial;
   } catch {
-    return blocked;
+    return blocked || partial;
   } finally {
     await context.close().catch(() => {});
   }
 }
 
-export async function collect(browser, jobs, check = verify) {
+export async function collect(browser, jobs, check = verify, previous = []) {
+  const run = {};
   const out = [];
   const add = (key, result) =>
     out.push({ key, result, checked: new Date().toISOString() });
   const timeout = Date.now() + 85000;
-  const tasks = plan(jobs);
+  const tasks = plan(jobs, Date.now(), previous);
   const contactTask = (async () => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
     try {
@@ -501,15 +608,26 @@ export async function collect(browser, jobs, check = verify) {
       await ctx.close();
     }
   })();
+  let attempted = 0;
   const pending = tasks.map((q) => q.slice());
   async function worker() {
     while (pending.length && Date.now() + 1200 < timeout) {
       const queue = pending.shift(),
         job = queue.shift();
-      const result = await check(browser, job, timeout).catch(() => undefined);
+      attempted++;
+      if (job.bo) run.justPaused = false;
+      const result = await check(browser, job, timeout, run).catch(
+        () => undefined,
+      );
       if (result) add(job.key, result);
       // A blocked, unrecognised or incomplete page stops this site for the day.
-      if (queue.length && ["email", "login", "form"].includes(result))
+      if (
+        queue.length &&
+        (["email", "login", "form", "accepting", "inactive"].includes(result) ||
+          (job.bo &&
+            run.gatewayPaused &&
+            (run.justPaused || result === "entry")))
+      )
         pending.push(queue);
     }
   }
@@ -518,6 +636,8 @@ export async function collect(browser, jobs, check = verify) {
     "Application checks:",
     tasks.reduce((n, g) => n + g.length, 0),
     "candidates,",
+    attempted,
+    "attempts + one contact,",
     out.length,
     "observations",
     out.map((x) => x.result).join(","),
@@ -531,9 +651,27 @@ if (
 ) {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
+    let previous = [];
+    try {
+      const feed = JSON.parse(readFileSync(process.argv[3], "utf8"));
+      if (
+        Array.isArray(feed.applicationChecks) &&
+        feed.applicationChecks.length <= 64
+      )
+        previous = feed.applicationChecks.filter(
+          (c) =>
+            typeof c?.key === "string" &&
+            Date.parse(c.checked) <= Date.now() &&
+            Date.now() - Date.parse(c.checked) < 7 * day,
+        );
+    } catch {
+      /* First run or unavailable old feed. */
+    }
     const rows = await collect(
       browser,
       JSON.parse(readFileSync("public/employer-jobs.json", "utf8")).jobs,
+      verify,
+      previous,
     );
     const dest = process.argv[2];
     writeFileSync(dest + ".tmp", JSON.stringify(rows));

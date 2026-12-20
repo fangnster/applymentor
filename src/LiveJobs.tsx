@@ -437,6 +437,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     if (stamp) {
       const label = access==="login" ? t("Reached sign-in", "进入申请登录页")
         : access==="form" ? t("Application form visible", "已看到申请表")
+        : access==="inactive" ? t("Applications unavailable at last check","核验时未开放申请")
+        : access==="accepting" ? t("Employer lists applications as open · sign-in unverified","招聘系统显示开放申请 · 登录待核实")
         : access==="entry" ? t("Apply button only · next step unverified", "仅见投递按钮 · 下一步待核实")
         : access==="email" && jIsBankComm ? t("Recruitment email in job description","职位原文内有招聘邮箱")
         : access==="email" ? t("Official recruitment email · How to apply","有官方招聘邮箱 · 见「投递渠道」")
@@ -458,7 +460,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const firstDirect = !only && !tab && (
     jobs.find(j => j.directAt && ["login","form","email","opened"].includes(ranked?.access.get(j.url) ?? ""))
     || jobs.find(j => j.directAt && !ranked?.access.has(j.url) && /^(?:Citi$|China Construction Bank|Hang Seng|HSBC|DBS|Standard Chartered)/.test(j.company))
-    || jobs.find(j => j.directAt && (!ranked?.access.has(j.url) || ranked?.access.get(j.url)==="entry"))
+    || jobs.find(j => j.directAt && (!ranked?.access.has(j.url) || ["entry","accepting"].includes(ranked?.access.get(j.url) ?? "")))
     || jobs.find(j => j.directAt)
   );
   const sameRole = (j: Hit) =>

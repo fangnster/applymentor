@@ -47,7 +47,7 @@ def workday(board):
         location = ' '.join(item['locationsText'].split())
         # DBS displays office names instead of cities, even with the country filter.
         hk_office = tenant == 'dbs' and city == 'Hong Kong' and location in {
-            'One Island East', 'The Center', 'Millennium City 6', 'DBS Bank Tower'}
+            'One Island East', 'The Center', 'Millennium City 6', 'DBS Bank Tower', 'Two Harbour Square', 'Mira Place Tower A'}
         if not hk_office and not re.search(r'\b' + city + r'\b', location, re.I):
             continue
         if tenant in ('htisec', 'htsc', 'mizuhogroup') and not re.fullmatch(
@@ -326,10 +326,10 @@ def build(file):
     jobs = {}
     boards = [*BOARDS, *EXTRA]
     # Keep concurrent traffic to the same careers host at one request.
-    locks = {key: threading.Lock() for key in ('tencent', 'hsbc', 'bosch')}
+    locks = {key: threading.Lock() for key in ('tencent', 'hsbc', 'bosch', 'citi')}
 
     def refresh(board):
-        lock = locks.get(board.split('-')[0]) if isinstance(board, str) else None
+        lock = locks.get(board.split('-')[0] if isinstance(board, str) else board[0])
         if lock:
             with lock:
                 return collect(board)

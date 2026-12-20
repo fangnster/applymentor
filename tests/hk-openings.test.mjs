@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { onRequest } from "../analytics/functions/v1/hk-openings.js";
+import { serveOpenings } from "../analytics/functions/v1/hk-openings.js";
 const page="https://applymentor-web.pages.dev/v1/hk-openings";
 const origin="https://fangnster.github.io";
-const request = (headers={origin},path="",method="GET")=>onRequest({
+const request = (headers={origin},path="",method="GET",pauses=new Map())=>serveOpenings({
   request:new Request(page+path,{headers,method}),
-});
+},pauses);
 
 test("fixed HK lists never accept arbitrary destinations, queries or visitor credentials",async t=>{
   let unlock;
@@ -171,4 +171,27 @@ test("only signal the exact public gateway found on the current BOCHK detail",as
   const rows=raw.trim().split("\n").flatMap(s=>JSON.parse(s).rows);
   assert.equal(rows.length,4);
   assert.deepEqual(rows.filter(j=>j.gateway).map(j=>j.id.split("/")[5]).sort(),["10001","10004"]);
+});
+
+test("one edge instance respects Citi and DBS cooldowns while other live sources remain fresh", async t=>{
+  const calls=new Map(), pauses=new Map();
+  t.mock.method(globalThis,"fetch",async url=>{
+    const host=new URL(url).hostname;
+    calls.set(host,(calls.get(host)||0)+1);
+    if(/^(citi|dbs)\.wd/.test(host))return new Response(null,{status:429,headers:{"Retry-After":"180"}});
+    return new Response(null,{status:403});
+  });
+  const run=async()=>JSON.parse("["+ (await (await request({origin},"","GET",pauses)).text()).trim().split("\n").join(",")+"]");
+  await run();
+  const second=await run();
+  for(const key of ["citi","dbs"]){
+    assert.equal(second.find(e=>e.source===key).status,"limit");
+    assert.ok(pauses.get(key)>Date.now()+170000);
+  }
+  assert.equal(calls.get("dbs.wd3.myworkdayjobs.com"),1);
+  assert.equal(calls.get("citi.wd5.myworkdayjobs.com"),1);
+  assert.equal(calls.get("jobs.citi.com"),2);
+  assert.equal(calls.get("online.asia.ccb.com"),2);
+  pauses.set("dbs",0);await run();
+  assert.equal(calls.get("dbs.wd3.myworkdayjobs.com"),2);
 });

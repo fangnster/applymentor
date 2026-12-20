@@ -689,10 +689,10 @@
 .ws .ws-apply button { font-size: 13px; padding: 7px 10px; }
 .ws .ws-apply label { margin-block: 6px; }
 
-.ws .ws-job[data-access="entry"] .ws-access { color: inherit; }
+.ws .ws-job:is([data-access="entry"],[data-access="accepting"]) .ws-access { color: inherit; }
 .ws .ws-job .ws-access { color: #146343; font-weight: 600; }
-.ws .ws-job:is([data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #904b0e; }
+.ws .ws-job:is([data-access="inactive"], [data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #904b0e; }
 .ws .ws-application-feedback { padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
 .ws .ws-application-feedback .ws-tools { margin-top: 6px; flex-wrap: wrap; }
 :root[data-theme="dark"] .ws .ws-job .ws-access { color: #82e2bb; }
-:root[data-theme="dark"] .ws .ws-job:is([data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #ffc081; }
+:root[data-theme="dark"] .ws .ws-job:is([data-access="inactive"], [data-access="failed"], [data-access="blocked"], [data-access="limited"]) .ws-access { color: #ffc081; }

@@ -41,7 +41,8 @@ jobs:
         timeout-minutes: 9
         continue-on-error: true
         run: |
-          timeout 110s node scripts/check-applications.mjs "$RUNNER_TEMP/checked.json" &
+          curl -fsS --max-time 10 --max-filesize 131072 https://fangnster.github.io/applymentor/board-jobs.json -o "$RUNNER_TEMP/previous.json" || true
+          timeout 110s node scripts/check-applications.mjs "$RUNNER_TEMP/checked.json" "$RUNNER_TEMP/previous.json" &
           verifier=$!
           python -m pip install 'beautifulsoup4>=4.13,<5'
           python scripts/board_jobs.py
@@ -51,7 +52,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 1
         run: |
-          curl -fsS --max-time 10 --max-filesize 131072 https://fangnster.github.io/applymentor/board-jobs.json -o "$RUNNER_TEMP/previous.json" || true
           node --experimental-strip-types scripts/publish-checks.mjs "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/checked.json"
       - run: npm run build
         env:

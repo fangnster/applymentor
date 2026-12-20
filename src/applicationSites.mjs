@@ -97,7 +97,12 @@ export function validObservation(key, result) {
       /^\d{4,12}$/.test(id) &&
       ["form", "limited", "blocked"].includes(result)
     );
-  if (!["login", "limited", "blocked", "entry"].includes(result)) return false;
+  if (
+    result === "accepting" || result === "inactive"
+      ? !workday.has(host + "/" + site)
+      : !["login", "limited", "blocked", "entry"].includes(result)
+  )
+    return false;
   if (workday.has(host + "/" + site))
     return host.startsWith("htsc.")
       ? /^[\w,.-]+\/[\w.,&()+-]+_[a-zA-Z0-9-]*$/.test(
