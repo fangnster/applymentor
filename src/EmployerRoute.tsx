@@ -240,6 +240,8 @@ function hkChannel(url: string) {
     const post = u.pathname.match(/^\/(?:en-US\/)?(2\/job\/(?:Kowloon|Hong-Kong|Central-HK)[\w,-]*\/[\w.,&()+-]+_(\d{7,10})(?:-\d+)?)$/);
     if (post) return { kind:"citi", id:post[2], other:u.origin+"/"+post[1]+"/apply" } as const;
   }
+  if (u.hostname === "www.chiyubank.com")
+    return { kind:"chiyu", id:"", other:u.origin+"/cyben/index/fxwl/gzjh/index.shtml" } as const;
   if (u.hostname === "online.asia.ccb.com") {
     const id = u.searchParams.get("posno");
     if (id && /^[A-Z0-9/-]{1,60}$/.test(id))
@@ -263,9 +265,13 @@ function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:str
   const external = {target:"_blank",rel:"noopener noreferrer"};
   return (
     <details className="ws-employer ws-apply" onToggle={e=>setOpen(e.currentTarget.open)}>
-      <summary>{t("How to apply","投递渠道")} · {id}</summary>
+      <summary>{t("How to apply","投递渠道")} · {id || t("Chiyu Bank","集友银行")}</summary>
       {open && <>
-        {kind==="bo" ? <>
+        {kind==="chiyu" ? <>
+          <a {...external} href={other}>{t("Chiyu recruitment instructions","集友银行官方招聘说明")} <ExternalLink /></a>
+          <small>{t("Check Credit Approval for the title. Confirm the email, expected salary and availability requirements on the careers page.",
+            "先在 Credit Approval 栏核对职位，再查看招聘页的邮箱、期望薪资和可到岗日期要求。")}</small>
+        </> : kind==="bo" ? <>
           {gateway && <a {...external} data-application="" href={"https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID="+id+"&lJobSourceTypeID=796&sLanguage=en"}>
             {t("Try the bank’s application link","尝试进入中银香港申请页")} <ExternalLink />
           </a>}
@@ -285,7 +291,7 @@ function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:str
           <button type="button" className="plain" onClick={()=>copy("Hello, is the position with reference "+id+" still open in Hong Kong? Could you please confirm how to apply? Thank you.")}>{t("Copy enquiry","复制英文询问话术")}</button>
         </>}
         <div className="ws-row">
-          <button type="button" className="plain" onClick={()=>copy(id)}>{t("Copy job ID","复制职位编号")}</button>
+          {id && <button type="button" className="plain" onClick={()=>copy(id)}>{t("Copy job ID","复制职位编号")}</button>}
           <button type="button" className="plain" onClick={()=>copy(url)}>{t("Copy posting link","复制原文链接")}</button>
         </div>
         {copied && <small role="status">{t("Copied","已复制")} · {copied}</small>}

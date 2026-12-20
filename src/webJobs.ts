@@ -146,6 +146,11 @@ export const hosts: Record<string,string> = {
   "mizuhogroup.wd102.myworkdayjobs.com": "Mizuho 瑞穗",
   "troweprice.wd5.myworkdayjobs.com": "T. Rowe Price 普信",
   "smithweb.wd108.myworkdayjobs.com": "Smith",
+  "www.chiyubank.com": "Chiyu Bank 集友银行",
+  "www.cmbi.com.hk": "CMB International 招银国际",
+  "hk.taikangasset.cn": "Taikang Asset (HK) 泰康资管香港",
+  "lhratingsglobal.com": "Lianhe Global 联合国际",
+  "fubonbank.wd102.myworkdayjobs.com": "Fubon Bank 富邦银行",
   "careers.moodys.com": "Moody’s 穆迪",
   "mufgub.wd3.myworkdayjobs.com": "MUFG",
   "spgi.wd5.myworkdayjobs.com": "S&P Global",
@@ -165,6 +170,7 @@ export const hosts: Record<string,string> = {
 const hkSites: Record<string, string> = {
   citi:"wd5.myworkdayjobs.com/en-US/2",
   htisec:"wd3.myworkdayjobs.com/en-US/hti_careers",
+  fubonbank:"wd102.myworkdayjobs.com/en-US/Fubon_HK_CAREER",
   htsc:"wd102.myworkdayjobs.com/en-US/huatai_careers",
   mizuhogroup:"wd102.myworkdayjobs.com/en-US/External",
   troweprice:"wd5.myworkdayjobs.com/en-US/TRowePriceInternational",
@@ -189,6 +195,8 @@ export function hkOpening(source: string, id: string) {
 }
 const employerPaths: Record<string, RegExp> = {
   "jobs.citi.com": citiJob,
+  "www.chiyubank.com": /^\/cyben\/index\/fxwl\/gzjh\/credit_approval\/\d{19}\/index\.shtml$/,
+  "lhratingsglobal.com": /^\/[a-z0-9-]*analyst[a-z0-9-]*\/$/,
   "careers.moodys.com": moodysJob,
   "jobs.smartrecruiters.com": /^\/BoschGroup\/\d{15}$/,
   "nio.jobs.feishu.cn": /^\/index\/position\/\d{15,22}\/detail$/,
@@ -219,6 +227,11 @@ export function employerName(url: string) {
   if (u.hostname === "jobs.mihoyo.com")
     return !u.search && u.pathname === "/" && /^#\/position\/\d+$/.test(u.hash) ? hosts[u.hostname] : "";
   if (u.hash) return "";
+  if (u.hostname === "www.cmbi.com.hk")
+    return u.pathname === "/zh-HK/jobdetails" && /^\?id=\d{1,9}$/.test(u.search) ? hosts[u.hostname] : "";
+  if (u.hostname === "hk.taikangasset.cn")
+    return u.pathname === "/en/job_detail/job_detail.html" &&
+      /^\?jobAdId=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(u.search) ? hosts[u.hostname] : "";
   if (employerPaths[u.hostname])
     return !u.search && employerPaths[u.hostname].test(u.pathname) ? hosts[u.hostname] : "";
   if (u.hostname === "boards.greenhouse.io") {

@@ -13,6 +13,19 @@ const china =
   /^(?:上海|北京|深圳|广州|杭州|南京|成都|武汉|苏州|西安|Shanghai|Beijing|Shenzhen|Guangzhou|Hangzhou|Nanjing|Chengdu|Wuhan|Suzhou|Xi'an)$/;
 const focus =
   /credit (?:portfolio |risk |research )?analyst|analyst, credit market research|credit risk manager \((?:large )?corporate credit\)|credit analysis|数据分析|data analyst/i;
+// jobs.py checks the directory, matching detail and recruitment mailbox in
+// one pass. Never renew a previous posting on an outage or retain an address.
+export function directoryChecks(directory, now = Date.now()) {
+  const at = Date.parse(directory.checked);
+  if (!(at <= now && now - at < day)) return [];
+  return directory.jobs.flatMap(j => {
+    if (j.source !== "chiyu" || j.checked !== directory.checked ||
+        j.city !== "Hong Kong" || !/credit/i.test(j.title)) return [];
+    const key = roleKey(j.url);
+    return key.startsWith("chiyu/")
+      ? [{key, checked: new Date(at).toISOString(), result:"email"}] : [];
+  }).slice(0, 12);
+}
 export function plan(jobs, now = Date.now(), previous = []) {
   const last = new Map(
     previous
@@ -30,7 +43,7 @@ export function plan(jobs, now = Date.now(), previous = []) {
     )
       continue;
     const key = roleKey(j.url, j.title);
-    if (!key) continue;
+    if (!key || key.startsWith("chiyu/")) continue;
     const board = key.split("/")[0],
       wd = board.endsWith(".myworkdayjobs.com"),
       bo = board === "pageup";
@@ -667,12 +680,11 @@ if (
     } catch {
       /* First run or unavailable old feed. */
     }
-    const rows = await collect(
-      browser,
-      JSON.parse(readFileSync("public/employer-jobs.json", "utf8")).jobs,
-      verify,
-      previous,
-    );
+    const directory = JSON.parse(readFileSync("public/employer-jobs.json", "utf8"));
+    const rows = [
+      ...directoryChecks(directory),
+      ...await collect(browser, directory.jobs, verify, previous),
+    ].slice(0, 64);
     const dest = process.argv[2];
     writeFileSync(dest + ".tmp", JSON.stringify(rows));
     renameSync(dest + ".tmp", dest);

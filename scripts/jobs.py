@@ -20,6 +20,7 @@ BOARDS = [
     ('manulife', 3, 'MFCJH_Jobs', 'Location_Country', HK, 'Credit', 'Hong Kong'),
     ('mufgub', 3, 'MUFG-Careers', 'Country', HK, 'Credit Analyst', 'Hong Kong'),
     ('htisec', 3, 'hti_careers', None, None, '', 'Hong Kong'),
+    ('fubonbank', 102, 'Fubon_HK_CAREER', None, None, 'credit', 'Hong Kong'),
     ('htsc', 102, 'huatai_careers', None, None, 'credit', 'Hong Kong'),
     ('mizuhogroup', 102, 'External', None, None, 'credit', 'Hong Kong'),
     ('smithweb', 108, 'SMITH2', None, None, 'credit', 'Hong Kong'),
@@ -50,7 +51,9 @@ def workday(board):
             'One Island East', 'The Center', 'Millennium City 6', 'DBS Bank Tower', 'Two Harbour Square', 'Mira Place Tower A'}
         if not hk_office and not re.search(r'\b' + city + r'\b', location, re.I):
             continue
-        if tenant in ('htisec', 'htsc', 'mizuhogroup') and not re.fullmatch(
+        if tenant == 'fubonbank' and not hk_credit(item['title']):
+            continue
+        if tenant in ('htisec', 'htsc', 'mizuhogroup', 'fubonbank') and not re.fullmatch(
                 r'/job/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?/[\w.,&()+-]+_[\w-]*', path):
             continue
         if re.fullmatch(r'/job/[a-zA-Z0-9_.,%&()/+-]+', path) and '..' not in path:
@@ -207,6 +210,110 @@ def public_page(url):
                                     url], timeout=20).decode()
 
 
+# Hong Kong finance catalogues are refreshed off the search path. Only
+# follow bounded, employer-specific links found in a current directory.
+def plain(text):
+    return ' '.join(unescape(re.sub('<[^>]+>', ' ', text)).split())
+
+
+def hk_credit(title):
+    return (re.search(r'credit (?:analys|research|ratings?|risk)|(?:analyst|research).{0,12}credit|'
+                      r'fixed income (?:research|analyst)|信用分析|信[貸贷]分析|信用研究', title, re.I)
+            and not re.search(r'\bsales\b|\baudit\b|business development|credit card', title, re.I))
+
+
+def chiyu():
+    domain = 'chiyubank.com'
+    root = 'https://www.' + domain
+    base = '/cyben/index/fxwl/gzjh/'
+    home = public_page(root + base + 'index.shtml')
+    section = base + 'credit_approval/'
+    # This directory is also the official application instructions page.
+    if (f'href="{section}index.shtml"' not in home or 'Hong Kong' not in home
+            or 'Please send your full resume' not in home
+            or f'href="mailto:recruitment@{domain}"' not in home.lower()):
+        raise ValueError('Missing Chiyu application instructions')
+    listing = public_page(root + section + 'index.shtml')
+    links = re.findall(r'<a href="(' + section + r'\d{19}/index\.shtml)"[^>]*>([^<]+)</a>', listing)
+    if not links and 'Credit Approval' not in listing:
+        raise ValueError('Invalid Chiyu directory')
+    for path, name in links[:12]:
+        title = plain(name)
+        if not hk_credit(title):
+            continue
+        page = public_page(root + path)
+        actual = re.search(r'id="eprotalCurrentArticleTitle"\s+value="([^"]+)"', page)
+        if (actual and plain(actual[1]) == title
+                and re.search(r'credit proposals|credit applications|credit assessment', plain(page), re.I)
+                and not re.search(r'no longer accepting|position (?:is )?closed', plain(page), re.I)):
+            yield dict(title=title, city='Hong Kong', url=root + path)
+
+
+def cmbi():
+    root = 'https://www.cmbi.com.hk'
+    data = request(root + '/api/job/search?lang=tc&job_type=society')['data']
+    for row in data['list'][:20]:
+        title = plain(row['job_name_en'] or row['job_name_tc'])
+        if (row['job_location'] == 'HK' and str(row['status']) == '1' and row['job_type'] == 'society'
+                and re.fullmatch(r'\d{1,9}', str(row['id'])) and hk_credit(title)
+                and row['job_responsibilities_en'] and row['job_requirements_en']):
+            yield dict(title=title, city='Hong Kong', url=root + '/zh-HK/jobdetails?id=' + str(row['id']))
+
+
+def taikang():
+    root = 'https://hk.taikangasset.cn'
+    api = root + '/api/JoinUs2/'
+    # The public careers page uses an empty POST for its vacancy list.
+    feed = json.loads(subprocess.check_output([
+        'curl', '-fsS', '--max-time', '12', '--max-filesize', '1500000', '-X', 'POST',
+        api + 'JobList'], timeout=16))
+    if feed['code'] != 0 or not isinstance(feed['data'], list):
+        raise ValueError('Invalid Taikang directory')
+    now = datetime.now(timezone.utc)
+    for item in feed['data'][:30]:
+        ref = item['jobAdId']
+        if not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', ref) or not hk_credit(item['jobTitle']):
+            continue
+        row = request(api + 'queryJobDetail?jobAdId=' + ref)['data']
+        if (row['jobAdId'] == ref and row['locId'] == '8101' and row['jobTitle'] == item['jobTitle']
+                and datetime.fromisoformat(row['postDate']) <= now < datetime.fromisoformat(row['endTime'])):
+            english = (row.get('customProperties') or {}).get('extzhiweimingchengyingwen_110033_584457899')
+            title = english if english and hk_credit(english) else row['jobTitle']
+            yield dict(title=title, city='Hong Kong', url=root + '/en/job_detail/job_detail.html?jobAdId=' + ref)
+
+
+def lianhe():
+    root = 'https://lhratingsglobal.com/'
+    listing = public_page(root + 'careers-3/')
+    if 'Careers' not in listing:
+        raise ValueError('Invalid Lianhe directory')
+    paths = re.findall(r'href="https://lhratingsglobal\.com/([a-z0-9-]*analyst[a-z0-9-]*)/?"', listing)
+    for slug in list(dict.fromkeys(paths))[:4]:
+        page = public_page(root + slug + '/')
+        title = slug.replace('-', ' ').title()
+        text = plain(page)
+        if (title.lower() in text.lower() and 'Hong Kong' in text
+                and re.search(r'credit (?:analysis|ratings?|research)', text, re.I)
+                and re.search(r'financial (?:analysis|statements|strength)|rating reports', text, re.I)):
+            yield dict(title=title, city='Hong Kong', url=root + slug + '/')
+
+
+def moodys_hk():
+    root = 'https://careers.moodys.com'
+    listing = public_page(root + '/en/employment/hong-kong-sar-ratings-credit-and-esg-research-jobs/49841/9436800/1819730/2')
+    links = re.findall(r'href="(/en/job/hong-kong-sar/[a-z0-9-]+/49841/\d+)" data-job-id="\d+"[^>]*>([^<]+)</a>', listing)
+    if not links and 'search-results' not in listing:
+        raise ValueError('Invalid ratings list')
+    for path, name in links[:15]:
+        title = plain(name)
+        if not (hk_credit(title) or re.fullmatch(r'(Senior )?Credit Associate', title, re.I)):
+            continue
+        page = public_page(root + path)
+        if title in plain(page) and re.search(
+                r'name="search-job-apply-url" content="https://career8\.successfactors\.com/sfcareer/jobreqcareer\?jobId=\d+&amp;company=MoodysProd"', page):
+            yield dict(title=title, city='Hong Kong', url=root + path)
+
+
 def ccb():
     root = 'https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/'
     page = public_page(root + 'webForm/actShowList.do')
@@ -283,6 +390,7 @@ EXTRA = {
     **{tenant: (lambda name=tenant: greenhouse(name)) for tenant in GREENHOUSE},
     'standard': lambda: rss_jobs('https://jobs.standardchartered.com', HK_CREDIT),
     'standard-title': lambda: rss_jobs('https://jobs.standardchartered.com', '(title:credit)%20AND%20locationSearch:(Hong%20Kong)'),
+    'chiyu': chiyu, 'cmbi': cmbi, 'taikang': taikang, 'lianhe': lianhe, 'moodys-hk': moodys_hk,
     'bochk': bochk, 'ccb': ccb, 'kering': kering, 'bocom': bocom,
     **{source: (lambda name=source: rendered(name)) for source in PORTALS},
     'hsbc': lambda: rss_jobs('https://apply.careers.hsbc.com', HK_CREDIT),

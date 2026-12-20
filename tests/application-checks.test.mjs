@@ -4,6 +4,7 @@ import {
   plan,
   canRead,
   contactSeen,
+  directoryChecks,
   collect,
 } from "../scripts/check-applications.mjs";
 import { validChecks, mergeChecks } from "../src/applicationChecks.ts";
@@ -372,4 +373,20 @@ test("the daily budget prefers uncovered roles and stops only the failed BOCHK g
     checks.map((j) => j.result),
     ["blocked", "entry", "entry", "entry", "entry"],
   );
+});
+
+test("Chiyu mailbox checks are tied to a current credit listing and expire", () => {
+  const url = "https://www.chiyubank.com/cyben/index/fxwl/gzjh/credit_approval/1234567890123456789/index.shtml";
+  const current = { ...job, url, source: "chiyu" };
+  const fresh = directoryChecks({checked, jobs: [
+    current, {...current, source:"other"}, {...current, url:url+"?ticket=3"},
+    {...current, city:"London"}, {...current, checked:new Date(at-day).toISOString()},
+  ]}, at);
+  assert.deepEqual(fresh, [{...email, key:"chiyu/1234567890123456789"}]);
+  assert.deepEqual(directoryChecks({checked, jobs:[current]}, at+day), []);
+  assert.deepEqual(validChecks([{...fresh[0],result:"login"}],at), []);
+  updateChecks(fresh,at);
+  assert.equal(applicationAccess(current,new Map(),at),"email");
+  assert.equal(applicationAccess(current,new Map(),at+7*day),undefined);
+  assert.equal(applicationAccess({...current,related:true},new Map(),at),undefined);
 });

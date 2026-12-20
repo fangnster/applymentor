@@ -8,6 +8,7 @@ const workday = new Set([
   "mufgub.wd3.myworkdayjobs.com/MUFG-Careers",
   "manulife.wd3.myworkdayjobs.com/MFCJH_Jobs",
   "htisec.wd3.myworkdayjobs.com/hti_careers",
+  "fubonbank.wd102.myworkdayjobs.com/Fubon_HK_CAREER",
   "htsc.wd102.myworkdayjobs.com/huatai_careers",
   "mizuhogroup.wd102.myworkdayjobs.com/External",
 ]);
@@ -53,6 +54,8 @@ export function roleKey(url, title = "") {
     const m = pattern.exec(path);
     if (m) return board + "/" + m[1];
   }
+  const chiyu = /^www\.chiyubank\.com\/cyben\/index\/fxwl\/gzjh\/credit_approval\/(\d{19})\/index\.shtml$/.exec(path);
+  if (chiyu) return "chiyu/" + chiyu[1];
   const gh = /^job-boards\.greenhouse\.io\/([a-z]+)\/jobs\/(\d{4,12})$/.exec(
     path,
   );
@@ -84,7 +87,7 @@ export function roleKey(url, title = "") {
   return /^[a-zA-Z0-9-]{1,40}$/.test(wd[4]) ? board + "/" + wd[4] : "";
 }
 export function validObservation(key, result) {
-  if (key === "ccb/contact") return result === "email";
+  if (key === "ccb/contact" || /^chiyu\/\d{19}$/.test(key)) return result === "email";
   if (key.length > 220 || key.includes("..")) return false;
   if (/^bocom\/J\d{1,7}\/[a-z0-9-]{4,100}$/.test(key))
     return ["email", "limited", "blocked"].includes(result);

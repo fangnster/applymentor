@@ -88,6 +88,14 @@ function NetworkChecks({t, term, city}: Props) {
       "https://careers.pageuppeople.com/798/cw/en/search/?search-keyword=" +
         encodeURIComponent(q),
     ],
+    [t("Chiyu Bank", "集友银行"), "https://www.chiyubank.com/cyben/index/fxwl/gzjh/index.shtml"],
+    [t("Fubon Bank", "富邦银行"), "https://fubonbank.wd102.myworkdayjobs.com/en-US/Fubon_HK_CAREER"],
+    [t("CMB International", "招银国际"), "https://www.cmbi.com.hk/zh-HK/society"],
+    [t("CCB International", "建银国际"), "https://www.ccbintl.com.hk/Big5/join.html"],
+    [t("Taikang Asset", "泰康资管香港"), "https://hk.taikangasset.cn/en/join/joinUs.html#join_3"],
+    [t("Bosera International", "博时国际"), "https://www.bosera.com.hk/en-US/careers"],
+    [t("Lianhe Global", "联合国际"), "https://lhratingsglobal.com/careers-3/"],
+    [t("Moody’s", "穆迪"), "https://careers.moodys.com/en/employment/hong-kong-sar-ratings-credit-and-esg-research-jobs/49841/9436800/1819730/2"],
     [t("HSBC", "汇丰银行"), "https://portal.careers.hsbc.com/careers"],
     [
       t("AIA Hong Kong", "友邦香港"),

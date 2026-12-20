@@ -150,3 +150,57 @@ def test_tencent_source_rechecks_title_and_status(monkeypatch):
              dict(row, LocationName='东京')]
     monkeypatch.setattr(jobs, 'request', lambda url: dict(Data=dict(Posts=posts)))
     assert [j['title'] for j in jobs.tencent('java')] == ['Java后端开发工程师']
+
+
+def test_chiyu_requires_current_directory_matching_title_duties_and_contact(monkeypatch):
+    root = "https://www.chiyubank.com"
+    base = "/cyben/index/fxwl/gzjh/"
+    cat = base + "credit_approval/"
+    path = cat + "1111111111111111111/index.shtml"
+    home = root + base + "index.shtml"
+    pages = {
+        home: f'<a href="{cat}index.shtml">Credit Approval</a> Please send your full resume Hong Kong '
+              f'<a href="mailto:Recruitment@{root.split("www.")[1]}">Email</a>',
+        root + cat + "index.shtml": f'<a href="{path}">Senior Credit Analyst</a>',
+        root + path: '<input id="eprotalCurrentArticleTitle" value="Senior Credit Analyst"> Credit applications',
+    }
+    monkeypatch.setattr(jobs, "public_page", pages.__getitem__)
+    assert list(jobs.chiyu()) == [dict(city="Hong Kong", title="Senior Credit Analyst", url=root + path)]
+    pages[root + path] = pages[root + path].replace("Senior", "Junior")
+    assert list(jobs.chiyu()) == []
+    pages[root + cat + "index.shtml"] = "Credit Approval"
+    assert list(jobs.chiyu()) == []
+    pages[home] = pages[home].replace("chiyubank.com", "example.com")
+    assert jobs.collect("chiyu") is None
+
+
+def test_finance_boards_only_publish_current_hk_credit_roles(monkeypatch):
+    role = dict(id=10, job_name_en="Credit Analyst", job_location="HK", status=1, job_type="society",
+                job_responsibilities_en="Credit analysis", job_requirements_en="Experience")
+    rows = [role, dict(role, job_location="SG"), dict(role, status=0), dict(role, id="../1"),
+            dict(role, job_name_en="Internal Audit Manager, Corporate Credit Risk")]
+    monkeypatch.setattr(jobs, "request", lambda url: {"data": {"list": rows}})
+    assert [j['url'] for j in jobs.cmbi()] == ["https://www.cmbi.com.hk/zh-HK/jobdetails?id=10"]
+    now = datetime.now(timezone.utc)
+    item = dict(jobAdId="12345678-aaaa-bbbb-cccc-123456789abc", jobTitle="固定收益信用分析员",
+                locId="8101", postDate=(now - timedelta(days=5)).isoformat(), endTime=now.isoformat())
+    monkeypatch.setattr(jobs.subprocess, "check_output", lambda *a, **kw: json.dumps(dict(code=0, data=[item])))
+    monkeypatch.setattr(jobs, "request", lambda url: {"data": item})
+    assert list(jobs.taikang()) == []
+    item["endTime"] = (now + timedelta(days=2)).isoformat()
+    assert len(list(jobs.taikang())) == 1
+    item["locId"] = "0000"
+    assert list(jobs.taikang()) == []
+
+
+def test_ratings_no_revival_of_unlisted_pages(monkeypatch):
+    monkeypatch.setattr(jobs, "public_page", lambda url: "Careers Business Development")
+    assert list(jobs.lianhe()) == []
+    path = "/en/job/hong-kong-sar/senior-credit-associate/49841/111"
+    listing = f'<a href="{path}" data-job-id="111">Senior Credit Associate</a>'
+    detail = ('Senior Credit Associate <meta name="search-job-apply-url" content="https://career8.successfactors.com/'
+              'sfcareer/jobreqcareer?jobId=123&amp;company=MoodysProd">')
+    monkeypatch.setattr(jobs, "public_page", lambda url: detail if url.endswith(path) else listing)
+    assert [j['title'] for j in jobs.moodys_hk()] == ["Senior Credit Associate"]
+    detail = "Senior Credit Associate"
+    assert list(jobs.moodys_hk()) == []

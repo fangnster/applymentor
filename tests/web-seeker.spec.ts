@@ -2569,7 +2569,8 @@ test("official HK application options keep distinct requisitions and never mark 
   const bank="https://careers.pageuppeople.com/798/cw/en/job/123456/credit-analyst";
   const base="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon--Hong-Kong/Officer--Credit-Analyst_";
   const ccb="https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FTEST";
-  const jobs=[bank,base+"10000001",base+"10000002",ccb].map(url=>({url,city:"Hong Kong",title:"Credit Analyst"}));
+  const chiyu="https://www.chiyubank.com/cyben/index/fxwl/gzjh/credit_approval/1234567890123456789/index.shtml";
+  const jobs=[bank,base+"10000001",base+"10000002",ccb,chiyu,chiyu+"?redirect=other"].map(url=>({url,city:"Hong Kong",title:"Credit Analyst"}));
   await p.setViewportSize({width:375,height:840});
   await p.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("denied")}}}));
   await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked:time,jobs}}));
@@ -2577,7 +2578,11 @@ test("official HK application options keep distinct requisitions and never mark 
   await p.getByLabel("职位来源",{exact:true}).selectOption("Employer");
   await button(p,"联网搜职位").click();
   const card=(url:string)=>p.locator(".ws-job").filter({has:p.locator('a.ws-out[href="'+url+'"]')});
-  await expect(p.locator(".ws-apply")).toHaveCount(4);
+  await expect(p.locator(".ws-apply")).toHaveCount(5);
+  await card(chiyu).locator(".ws-apply summary").click();
+  await expect(card(chiyu).locator(".ws-apply a")).toHaveAttribute("href","https://www.chiyubank.com/cyben/index/fxwl/gzjh/index.shtml");
+  await expect(card(chiyu).getByRole("button",{name:"复制职位编号"})).toHaveCount(0);
+  await expect(card(chiyu+"?redirect=other")).toHaveCount(0);
   for(const id of ["10000001","10000002"]){
     const c=card(base+id);
     await c.locator("summary").filter({hasText:id}).click();
