@@ -168,6 +168,14 @@ export async function prepareStartup(dir) {
 }
 
 function warmGuide([lang, path, hash]) {
+  // Both sites serve the same guide file. Keep the primary action local,
+  // including offline, and send only explicit alternate clicks to the peer.
+  const alternate = document.querySelector("a.alternate");
+  if (alternate && location.origin === "https://applymentor-web.pages.dev") {
+    const file = alternate.pathname.slice(1);
+    alternate.href = "https://fangnster.github.io/applymentor/" +
+      (file ? file + ".html" : "?lang=en#/web-seeker");
+  }
   if (
     location.protocol !== "https:" ||
     navigator.connection?.saveData ||
@@ -291,12 +299,12 @@ function start([names, packs, role, seekerFiles]) {
   // Preload bytes only. Executing a module (even resolving it via
   // modulepreload) before choosing a winner can invalidate the import map.
   const hints = [...template.content.querySelectorAll("link")];
-  // Direct recruiter links carry all three preload hints in the first
-  // packets. Start those transfers on the existing connection. The guide
-  // enters via index.html and can still reuse its prefetched launch pack.
-  const directRecruit = role === "web-recruit" && hints.length > 0;
+  // A single compressed transfer works better for the larger seeker
+  // workspace on GitHub. The mirror delivers its individual scripts faster.
+  // Recruiter direct links can start preloads on either connection.
   const nativeFirst =
-    directRecruit || (base === backup && route === "web-seeker");
+    (role === "web-recruit" && hints.length > 0) ||
+    (base === backup && route === "web-seeker");
   if (nativeFirst && !role && seekerFiles) {
     for (const file of ["assets/" + modules[0], ...seekerFiles]) {
       const hint = document.createElement("link");
@@ -345,32 +353,26 @@ function start([names, packs, role, seekerFiles]) {
       const local = nativeFirst ? preload() : read(base);
       const peer = () => {
         const remote = read(other);
-        if (!directRecruit) return remote;
+        if (!nativeFirst) return remote;
         return remote.catch((error) => {
           if (abort.signal.aborted) throw error;
           return read(base);
         });
       };
-      const grace = directRecruit
-        ? 400
-        : nativeFirst
-          ? 700
-          : base === main
-            ? 280
-            : 420;
-      const packRace = saveData
+      // Keep the fast path single-site. A late HTML response has already
+      // spent much of the startup budget, so start the fallback immediately.
+      const grace = nativeFirst ? 400 : base === main ? 280 : 420;
+      const primary = saveData
         ? local.catch(peer)
         : hedge(local, late ? 0 : grace, peer);
-      // If the HTML was late or packs are slow, warm the ordinary modules
-      // before giving up. A pack in flight can still win. Never do this twice.
-      const canWarm = !nativeFirst && !saveData && hints.length;
-      const attempt = canWarm
-        ? hedge(packRace, Math.max(850, 2200 - performance.now()), preload)
-        : packRace;
-      // Recruiter modules are already downloading. A deadline cannot make
-      // them arrive faster, but it can cancel a nearly complete rescue pack.
-      // Keep both eligible a little longer, without delaying either winner.
-      const budget = directRecruit && !saveData
+      // When neither pack has arrived, ordinary preloads can still rescue
+      // a direct job link. They cannot initialize another app instance.
+      const attempt = !nativeFirst && !saveData && hints.length
+        ? hedge(primary, Math.max(850, 2200 - performance.now()), preload)
+        : primary;
+      // An early timeout would cancel the rescue pack even though the
+      // ordinary modules were already downloading and could still win.
+      const budget = nativeFirst && !saveData
         ? 5200
         : Math.max(2200, 3900 - performance.now());
       const deadline = new Promise((ok) =>

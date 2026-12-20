@@ -9,7 +9,7 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
 
-If the first page won't load on a new device, use the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en?utm_source=github) link. Switching sites manually opens separate storage. Export a backup before moving.
+For a first visit from mainland China, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en?utm_source=github) link. Returning users should open their original bookmark in the same browser. Each site has separate local storage. Export a backup before switching.
 
 [Product home](https://fangnster.github.io/applymentor/?lang=en&utm_source=github) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
 

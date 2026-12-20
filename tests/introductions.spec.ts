@@ -594,6 +594,10 @@ for (const [route, chunk] of [
       await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
       await page.getByLabel("岗位名称").fill("Inference engineer");
       expect(files.filter(name => name.startsWith("RecruitDetails-"))).toHaveLength(1);
+    } else {
+      await page.locator(".am-tabs button").nth(1).click();
+      await expect(page.getByRole("heading", { name: "我的职位", exact: true })).toBeVisible();
+      expect(files.filter(name => name.startsWith("SeekerJobs-"))).toHaveLength(1);
     }
   });
 }
@@ -843,4 +847,31 @@ test("homepage warms only the chosen workspace before a click", async ({ page })
   await link.click();
   await expect(page.locator("#qs-role")).toBeVisible();
   expect(chunks).toHaveLength(1);
+});
+
+test("an unavailable saved-jobs panel does not erase search input or existing notes", async ({page}) => {
+  await page.goto("./jobs.html");
+  await page.getByRole("button", { name: "粘贴职位" }).click();
+  await page.getByLabel("岗位描述").fill("香港信用分析师\n信用风险");
+  await page.getByRole("button", { name: "收藏并准备" }).click();
+  await page.getByLabel("跟进记录").fill("PrivateFollowUp");
+  const key = "applymentor.web.jobseeker.v1";
+  const read = () => page.evaluate(k => localStorage.getItem(k), key);
+  await expect.poll(read).toContain("PrivateFollowUp");
+  const original = await read();
+  await page.route("**/assets/SeekerJobs-*.js", route => route.abort());
+  await page.reload();
+  const input = page.getByLabel("职位关键词");
+  await input.fill("数据分析师");
+  const saved = page.locator(".am-tabs button").nth(1);
+  await saved.click();
+  await expect(page.getByText(/面板加载失败/)).toBeVisible();
+  await page.getByRole("button", { name: "找工作", exact: true }).click();
+  await expect(input).toHaveValue("数据分析师");
+  expect(await read()).toEqual(original);
+  await page.unroute("**/assets/SeekerJobs-*.js");
+  await page.reload();
+  await saved.click();
+  await page.locator(".ws-saved").first().click();
+  await expect(page.getByLabel("跟进记录")).toHaveValue("PrivateFollowUp");
 });

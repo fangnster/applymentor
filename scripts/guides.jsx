@@ -254,6 +254,9 @@ function Guide({ topic, lang }) {
         "Fictional résumé layout exported from ApplyMentor",
         "千里策导出的虚构简历版式",
       );
+  const alternatePath = hiring
+    ? zh ? "recruit" : "recruit-en"
+    : zh ? "jobs" : "?lang=en#/web-seeker";
   const suffix = zh ? ".zh-CN.md" : ".md";
   const schema = {
     "@context": "https://schema.org",
@@ -345,7 +348,7 @@ function Guide({ topic, lang }) {
                 <a className="try" href={home+(hiring?"#/web-recruit":"#/web-seeker")}>{t("Try online","在线体验")} →</a>
               </div>
               <small>{t("No login or AI key required. Records stay in this browser.","无需登录或 AI 密钥。资料保存在当前浏览器。")}</small>
-              <small><a href={"https://applymentor-web.pages.dev/?lang="+lang+(hiring?"#/web-recruit":"#/web-seeker")}>{t("Alternate site","备用入口")}</a> · {t("Separate local records. Export before switching.","网站之间不共享本地记录，切换前请导出备份。")}</small>
+              <small><a className="alternate" rel="noreferrer" href={"https://applymentor-web.pages.dev/" + alternatePath}>{t("Alternate site","备用入口")}</a> · {t("Separate local records. Export before switching.","网站之间不共享本地记录，切换前请导出备份。")}</small>
             </div>
             <aside>
               <span className="label">{t("Worked example", "实例拆解")}</span>

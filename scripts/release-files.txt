@@ -175,6 +175,7 @@ src/Review.tsx
 src/Search.tsx
 src/SeekerAI.tsx
 src/SearchExtras.tsx
+src/SeekerJobs.tsx
 src/SeekerNetwork.tsx
 src/Shortlist.tsx
 src/Stories.tsx
@@ -183,6 +184,8 @@ src/Toolkit.tsx
 src/UsagePanel.tsx
 src/WebSeeker.tsx
 src/WorkspaceUI.tsx
+src/seekerArchive.ts
+src/seekerReview.ts
 src/workspaceFiles.ts
 src/Workspace.tsx
 src/application.ts

@@ -19,13 +19,27 @@ def test_readme_destinations_and_media(lang):
     suffix = "-zh" if zh else ""
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
-    assert links[0] == f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github#/web-recruit"
-    assert links[1] == f"https://fangnster.github.io/applymentor/recruiting-{lang}.html"
-    assert links[2] == f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github#/web-seeker"
-    assert f"https://fangnster.github.io/applymentor/?lang={lang}&utm_source=github" in links
-    assert links[3] == f"https://fangnster.github.io/applymentor/job-search-{lang}.html"
-    standalone = f"https://fangnster.github.io/applymentor/ApplyMentor.html?lang={lang}"
-    web = links[2]
+    main = "https://fangnster.github.io/applymentor/"
+    alternate = "https://applymentor-web.pages.dev/"
+    home = main + f"?lang={lang}&utm_source=github"
+    assert home in links
+    if zh:
+        web = main + "jobs.html?utm_source=github"
+        assert links[:6] == [
+            alternate + "recruit?utm_source=github",
+            main + "recruit.html?utm_source=github",
+            main + "recruiting-zh.html",
+            alternate + "jobs?utm_source=github",
+            web,
+            main + "job-search-zh.html",
+        ]
+    else:
+        web = home + "#/web-seeker"
+        assert links[:4] == [
+            home + "#/web-recruit", main + "recruiting-en.html",
+            web, main + "job-search-en.html",
+        ]
+    standalone = main + f"ApplyMentor.html?lang={lang}"
     assert standalone not in links
     assert f"https://fangnster.github.io/applymentor/?lang={lang}#/install" in links
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
@@ -63,6 +77,9 @@ def test_readme_destinations_and_media(lang):
             path = url.path.removeprefix("/applymentor/")
             if path == "ApplyMentor.html":
                 assert url.query == "lang=" + lang
+                assert (ROOT / "dist" / path).stat().st_size
+            elif path in ("jobs.html", "recruit.html"):
+                assert zh and url.query == "utm_source=github"
                 assert (ROOT / "dist" / path).stat().st_size
             elif path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
                 assert (ROOT / "dist" / path).stat().st_size

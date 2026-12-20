@@ -2,14 +2,14 @@
 
 猎头可以从论文和代码贡献找到人，核实分工，再写联系话术。求职者可以搜职位、对照简历、跟踪投递、练面试。两个工作台都免费开源，打开浏览器就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
-| 选择工作台 | 直接使用 | 操作说明 |
-| --- | --- | --- |
-| 猎头工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-recruit) | [使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
-| 求职工作台 | [在线体验](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-seeker) | [使用指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
+**大陆首次使用**可以从备用站直接打开工作台。**已经有记录**请继续使用原来的网址和浏览器，避免新站点显示空白列表。
 
-主站和备用站会自动选用先通过校验的离线资源。网址不变，记录留在当前站点。离线就绪后，原站暂时打不开也可从原书签或桌面图标重开。请勿清除网站数据。
+| 工作台 | 备用站（大陆可先试） | GitHub 主站 | 使用指南 |
+| --- | --- | --- | --- |
+| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头工作台](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) | [猎头指南](https://fangnster.github.io/applymentor/recruiting-zh.html) |
+| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职工作台](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) | [求职指南](https://fangnster.github.io/applymentor/job-search-zh.html) |
 
-首次使用若连页面都打不开，可直接打开[求职备用入口](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-seeker)或[猎头备用入口](https://applymentor-web.pages.dev/recruit?utm_source=github)。手动换站不会同步记录，换站前请先备份。
+加载慢时，工作台可以从另一站取回经过校验的公开资源，网址和本地记录保持不变。离线就绪后，可从原书签或桌面图标重开。两个站点不会自动同步资料，手动换站前请导出备份。
 
 [中文产品主页](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github) · [English](README.md) · [安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
 

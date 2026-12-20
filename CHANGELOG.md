@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.23
+
+- Job search now loads saved jobs, résumé review and interview practice on demand. The main site starts with a compressed package. The alternate site tries a verified fallback sooner when downloads stall.
+- The English and Chinese guides now link to the other site from either host. Your bookmarks and local records stay on their original site. This release also includes more checks for Hong Kong finance job links.
+- 求职版按需加载收藏、简历分析和面试练习。主站优先下载压缩启动包，备用站下载卡住时更早尝试另一站经过校验的资源。
+- 两站的中英文指南都能切换到另一站。原有书签和浏览器记录保留在原站点。本版还增加了香港金融职位投递链接核验。
+
 ## 0.3.0-preview.22
 
 - Recruiters can start sourcing before loading contacts, role details and outreach history. Direct recruiter links start with the current site's scripts and can recover from a stalled download using a verified startup package.

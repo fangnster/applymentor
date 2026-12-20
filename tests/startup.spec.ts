@@ -402,3 +402,48 @@ test("a late recruiter pack can still rescue a stalled preloaded module", async 
   await expect(page.locator("#qs-role")).toHaveValue("上海大模型", { timeout: 6500 });
   await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
 });
+
+test("guides keep the chosen origin and offer the other site, including with Data Saver", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", {
+    value: { saveData: true },
+  }));
+  await page.route("**/*", r => {
+    const name = new URL(r.request().url()).pathname.split("/").pop();
+    if (/^(job-search|recruiting)-(en|zh)\.html$/.test(name!))
+      return r.fulfill({ path: "dist/" + name });
+    return r.fulfill({ status: 204 });
+  });
+  for (const host of [main, backup]) {
+    for (const [file, target] of [
+      ["recruiting-zh", "recruit"],
+      ["recruiting-en", "recruit-en"],
+      ["job-search-zh", "jobs"],
+      ["job-search-en", "?lang=en#/web-seeker"],
+    ]) {
+      await page.goto(host + file + ".html?private=discard#secret");
+      const other = host === main ? backup : main;
+      const suffix = other === main && !target.startsWith("?") ? ".html" : "";
+      await expect(page.locator("a.alternate")).toHaveJSProperty("href", other + target + suffix);
+      await expect(page.locator("a.alternate")).toHaveAttribute("rel", "noreferrer");
+      const primary = await page.locator("a.try").evaluate((a: HTMLAnchorElement) => a.href);
+      expect(primary.startsWith(host)).toBe(true);
+    }
+  }
+});
+
+test("direct main job links use one verified pack and keep details out of search", async ({page}) => {
+  const requests: string[] = [];
+  await page.route("**/*", r => {
+    if (r.request().isNavigationRequest()) return r.fulfill({ path: "dist/jobs.html" });
+    const path = r.request().url().slice(main.length);
+    if (!/^assets\/[\w.-]+$/.test(path)) return r.fulfill({status:204});
+    requests.push(path);
+    return r.fulfill({path:"dist/"+path});
+  });
+  await page.goto(main + "jobs.html");
+  await expect(page.locator(".ws-query input").first()).toBeVisible();
+  expect(requests.filter(x => x.includes("start-"))).toHaveLength(1);
+  expect(requests.some(x => /\/(WebSeeker|SeekerJobs|seekerReview|index)-/.test(x))).toBe(false);
+  await page.locator(".am-tabs button").nth(1).click();
+  await expect(page.getByRole("heading", {name:"我的职位", exact:true})).toBeVisible();
+});
