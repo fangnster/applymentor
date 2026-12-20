@@ -7,7 +7,7 @@ import {
   type SearchResult,
   type Hit,
 } from "./jobSearch";
-import { employer, custom, postingLink } from "./extraJobs";
+import { employer, custom, postingLink, validSearchKey } from "./extraJobs";
 import {
   isHkJobList,
   employerName,
@@ -643,7 +643,7 @@ export async function tavily(
   key: string,
   signal: AbortSignal,
 ): Promise<SearchResult> {
-  if (!key.trim() || key.length > 256 || /\s/.test(key.trim()))
+  if (!validSearchKey(key))
     throw Error("key");
   const role = roleWords(term),
     m = mainland(city);

@@ -303,6 +303,8 @@ function startPreview({ names, roles, cards, built, boardStamp }) {
           : zh
             ? "本机匹配"
             : "Local matches";
+      if (this.closest(".ws-live"))
+        header.textContent = zh ? "本机预览 · 联网搜职位后可收藏" : "Preview · Search to save jobs";
       const note = document.createElement("span");
       note.textContent = zh ? "打开原文核对在招状态 ↗" : "Check availability ↗";
       header.append(note);

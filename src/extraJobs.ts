@@ -14,6 +14,9 @@ import { jobKey } from "./domesticJobs";
 
 export const employer = "Employer";
 export const custom = "Tavily";
+export function validSearchKey(key: string) {
+  return !!key.trim() && key.length <= 256 && !/\s/.test(key.trim());
+}
 export function postingLink(value: string) {
   if (!safeLink(value)) return "";
   if (employerName(value)) return value;

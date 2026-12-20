@@ -448,12 +448,14 @@
 }
 
 @media (max-width: 760px) {
-  .ws-live .ws-query select {
-    grid-column: 1/-1;
+  .ws-live .ws-query select { grid-column: 1/-1; }
+  @media (min-width: 360px) {
+    .ws-live .ws-query { grid-template-columns: 1.5fr 1fr; }
+    .ws-live .ws-query label { grid-column: auto; }
+    .ws-live .ws-query input { font-size: 16px; padding-right: 6px; }
   }
-  .ws-live .ws-query input[aria-label="Location"],
-  .ws-live .ws-query input[aria-label="工作地点"] {
-    grid-column: 1/-1;
+  @media (max-width: 359px) {
+    .ws-live .ws-query input { grid-column: 1/-1; }
   }
   .ws-live .ws-links {
     gap: 8px;
@@ -630,6 +632,9 @@
   min-height: 0;
 }
 .ws .ws-clip { margin: 8px 0; }
+.ws .ws-clip:not([open]) { background: transparent; border: 0; padding: 2px 0; }
+.ws .ws-clip:not([open]) summary { color: var(--tint); }
+.ws-prompt { display: block; font-size: 14px; margin-bottom: 10px; }
 .ws .ws-clip form, .ws .ws-secret {
   display: flex;
   flex-wrap: wrap;

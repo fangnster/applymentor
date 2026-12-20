@@ -3,6 +3,14 @@ import { increments, receipt } from "../analytics/events.js";
 import { useState, useLayoutEffect } from "react";
 import {
   listen,
+  qa,
+  key,
+  stepsKey,
+  blocked,
+  beijingDay,
+  enabledDay,
+  choice,
+  stepChoice,
   consumeHomeLink,
   forgetFlow,
   connectNotes,
@@ -12,11 +20,7 @@ import {
 } from "./usage";
 import "./usage.css";
 
-// Only a test query can select QA. No campaign value, URL or browser ID is sent.
-const qa = new URLSearchParams(location.search).get("am_test") === "1";
-const key = "applymentor.usage.v1" + (qa ? ".qa" : "");
 const notesKey = key + ".notes";
-const stepsKey = key + ".steps";
 const channelKey = key + ".channels";
 function channelChoice() {
   try {
@@ -26,18 +30,6 @@ function channelChoice() {
   }
 }
 const progressKey = key + ".progress";
-function stepChoice() {
-  try {
-    return localStorage.getItem(stepsKey);
-  } catch {
-    return "no";
-  }
-}
-function enabledDay() {
-  return choice() === "yes" && stepChoice() === "yes"
-    ? beijingDay()
-    : undefined;
-}
 function noteChoice() {
   try {
     return localStorage.getItem(notesKey);
@@ -46,19 +38,6 @@ function noteChoice() {
   }
 }
 const dateKey = key + ".dates";
-const blocked = () =>
-  navigator.doNotTrack === "1" ||
-  (navigator as Navigator & { globalPrivacyControl?: boolean })
-    .globalPrivacyControl === true;
-function choice() {
-  try {
-    if (blocked()) return "blocked";
-    const v = localStorage.getItem(key);
-    return v === "yes" || v === "no" ? v : "ask";
-  } catch {
-    return "blocked";
-  }
-}
 // Never copy arbitrary campaign values, referrer paths or local storage strings
 // into a request. Prefer an explicit public channel over browser hints.
 const labels = new Set(sources);
@@ -166,7 +145,6 @@ function stop() {
   until = 0;
   busyDay = -1;
 }
-const beijingDay = () => Math.floor((Date.now() + 28800000) / 86400000);
 type Progress = { day: number; home?: boolean; source?: string } & Partial<
   Record<
     "recruit" | "seeker",
@@ -504,6 +482,7 @@ export default function UsagePanel({
       if (stepChoice() !== "yes") forgetFlow();
       if (choice() !== "yes") stop();
     }
+    if (area !== "community" && stepChoice() !== null) opened(area);
     const remove = listen((action, scope, linked) => {
       if (action === "settings") {
         update();
@@ -512,8 +491,7 @@ export default function UsagePanel({
       }
       if (area !== "community" && (!scope || area === scope))
         post(area, action, [], linked);
-    }, enabledDay);
-    if (area !== "community" && stepChoice() !== null) opened(area);
+    });
     window.addEventListener("storage", update);
     return () => {
       remove();
@@ -575,7 +553,7 @@ export default function UsagePanel({
       <div>
         <strong>
           {qa ? t("Test counts · ", "测试计数 · ") : ""}
-          {t("Optional usage counts", "自愿参与使用统计")}
+          {t("Optional counts", "自愿统计")}
         </strong>
         <span>
           {state === "blocked"
@@ -594,16 +572,16 @@ export default function UsagePanel({
                     "是否增加按首次来源渠道汇总的每日转化统计？本机判断进入、搜索、看到结果和保存的顺序，只发固定类别、日期和一次性批次号。可保留原设置。",
                   )
                 : t(
-                    "Count visits, workspace actions, daily steps checked on this device by first channel and community reading, sharing and feedback by perspective and public note number. No search terms, résumés or feedback text.",
-                    "统计访问、工作台操作及按首次渠道汇总的每日转化步骤，按求职或猎头视角、公开卡号统计经验阅读与分享。反馈仅计提交成功次数，不传搜索词、简历或反馈内容。",
+                    "Count visits, steps by channel and community actions. No queries, résumés or feedback text.",
+                    "按渠道汇总访问、操作和转化，统计广场互动。不传搜索词、简历或反馈内容。",
                   )}
         </span>
         <details>
           <summary>{t("Privacy details", "隐私说明")}</summary>
           <p>
             {t(
-              "For daily steps this site stores only the latest counted day, first channel, entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. Unconfirmed counts are kept locally for retry through the next Beijing day. Each batch sends fixed categories, a day and a random receipt number. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. On active days we remove receipts older than yesterday and daily totals older than 90 days. Turn off under Community → Usage privacy. Past totals cannot be separated.",
-              "每日转化在本站本机仅记最近一个统计日、首次来源类别及两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。未确认的统计会在本机暂存，最迟补发至北京时间次日。每批仅发固定类别、统计日和随机回执号。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。后台在有数据的日期清理前天及更早的回执和超过 90 天的每日合计。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
+              "Community counts are grouped by perspective and public note number. Feedback counts successful submissions only. For daily steps this site stores only the latest counted day, first channel, entry category and furthest step per workspace locally. Only a new save from live results completes a path. A read means four visible seconds. Copies and GitHub draft clicks are separate. No selected role, outcome or withdrawal code is sent to analytics. This site remembers your choice and the first and last counted dates locally, plus a temporary pause deadline if counters are overloaded. The recruiter workspace flags the first search and first shortlist addition per browser each day. Unconfirmed counts are kept locally for retry through the next Beijing day. Each batch sends fixed categories, a day and a random receipt number. No account, cookies, full URLs or tracking IDs. Cloudflare processes connection metadata including IP, possibly abroad. On active days we remove receipts older than yesterday and daily totals older than 90 days. Turn off under Community → Usage privacy. Past totals cannot be separated.",
+              "广场按求职或猎头视角和公开卡号统计，反馈只计提交成功次数。每日转化在本站本机仅记最近一个统计日、首次来源类别及两个工作台的入口类别和最远一步，只有从新搜索结果中成功新增收藏或入选才算完成。卡片前台可见 4 秒计阅读，复制与打开 GitHub 草稿分开计。统计不收岗位选择、反馈选项或撤回码。本站在本机记住选择、首次和上次计数日期。遇到限流或故障时还会记住暂停统计的截止时间。猎头端会在本机按天标记首次搜索和首次加入候选名单。未确认的统计会在本机暂存，最迟补发至北京时间次日。每批仅发固定类别、统计日和随机回执号。统计不带账号、Cookie、完整网址或跟踪编号。Cloudflare 处理 IP 等连接信息，可能跨境。后台在有数据的日期清理前天及更早的回执和超过 90 天的每日合计。可在「互动 → 使用统计隐私」关闭。已合并的计数无法单独撤回。",
             )}
           </p>
         </details>

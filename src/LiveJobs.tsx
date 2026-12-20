@@ -32,6 +32,7 @@ import {
 } from "./jobSearch";
 import {
   checkWorkLocation,
+  validSearchKey,
   discover,
   employer,
   custom,
@@ -135,6 +136,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   function preset(title: string, place: string) {
     reset();
+    form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus({ preventScroll: true });
     setTerm(title);
     setCity(place);
     if (site !== custom && site !== employer) setSite("");
@@ -220,10 +222,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   async function submit(e?: React.FormEvent, more = false, refresh = false) {
     e?.preventDefault();
     if (busy) return;
+    if (!safeQuery(term, city)) return setProblem("fields");
+    if (site === custom && !validSearchKey(searchKey)) return setProblem("key");
     const mark = more || refresh ? undefined : startSearch("seeker");
-    if (mark) {
-      if (safeQuery(term, city)) rememberFocus("seeker", detectTopic(term));
-    }
+    if (mark) rememberFocus("seeker", detectTopic(term));
     function found(rows: Hit[]) {
       mark?.(rows.filter((r) => !r.cachedAt && !r.snippet && !r.via));
     }
@@ -501,6 +503,11 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
         onFocus={warmIndex}
         onKeyUp={warmIndex}
       >
+        {!result && (
+          <b className="ws-prompt">
+            {t("Edit the role and location, then search", "可直接搜索，也可以改成你的职位和城市")}
+          </b>
+        )}
         <div className="ws-query">
           <label>
             <Search />
@@ -584,18 +591,21 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             )}
           </button>
         </div>
-        {!result && !site && term && city &&
-          React.createElement("am-openings", { query: term, city })}
+        {(problem === "fields" || problem === "key") && (
+          <div role="alert">{issues[problem]}</div>
+        )}
         <div className="ws-row ws-chips">
-          <small>{t("Try", "试试")}</small>
+          <small>{t("Fill in", "填入示例")}</small>
           <button
             type="button"
+            aria-pressed={term === "Data Analyst" && city === "Shanghai"}
             onClick={() => preset("Data Analyst", "Shanghai")}
           >
             {t("Shanghai · Data analyst", "上海 · 数据分析师")}
           </button>
           <button
             type="button"
+            aria-pressed={term === "Credit Analyst" && city === "Hong Kong"}
             onClick={() => preset("Credit Analyst", "Hong Kong")}
           >
             {t("Hong Kong · Credit analyst", "香港 · 信用分析师")}
@@ -630,6 +640,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             </small>
           </div>
         )}
+        {!result && !site && term && city &&
+          React.createElement("am-openings", { query: term, city })}
         {site === custom ? (
           <div className="ws-secret">
             <label>
@@ -639,7 +651,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                 autoComplete="off"
                 maxLength={256}
                 value={searchKey}
-                onChange={(e) => setSearchKey(e.target.value.trim())}
+                onChange={(e) => {
+                  if (problem === "key") setProblem("");
+                  setSearchKey(e.target.value.trim());
+                }}
               />
             </label>
             <button type="button" onClick={() => setSearchKey("")}>
@@ -867,7 +882,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           )}
         </small>
       )}
-      {problem && (
+      {problem && problem !== "fields" && problem !== "key" && (
         <div role="alert">
           {issues[problem] ||
             t(

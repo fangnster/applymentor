@@ -170,6 +170,18 @@ def render(rows, now):
                    and r["day"] in dates and (not area or area == r["area"])
                    and (not site or site == r["site"]))
 
+    def starts():
+        data = []
+        for area, name in AREAS.items():
+            opened, searched = [
+                sum(n(f"flow_{via}_{step}", area) for via in ("home", "other"))
+                for step in ("open", "search")]
+            gap = opened - searched
+            hint = ("待核对" if gap < 0 else "样本不足" if opened < 5 else
+                    f"{searched / opened:.1%}")
+            data.append([name, n("open", area), opened, searched, gap if gap >= 0 else "—", hint])
+        return table("工作台 打开次数 进入浏览器日 主动搜索浏览器日 未记录搜索的浏览器日 搜索率", data)
+
     def breakdown(mode):
         return table("站点 工作台 打开 搜索 有结果 保存 加星点击 赞助点击", [
             [s, a] + [n(m, area, site, mode=mode) for m in
@@ -209,6 +221,9 @@ def render(rows, now):
 <p>正式统计　{days[6]} 至 {days[0]}（含今天）　·　仅含主动同意的访问</p>
 <section>{''.join(f'<article>{label}<b>{v:,}</b></article>' for label, v in cards)}</section>{empty}
 <p>今日正式计数预算 {spent:,} / 20,000（{spent/20000:.1%}） · {pressure}。达到 70% 或 85% 后客户端分级减少统计，数据可能不完整。此预算不代表平台账户总额度。</p>
+<h2>打开工作台后有多少浏览器日发生主动搜索</h2>{starts()}
+<p>打开次数包含刷新和重复进入。后四列仅看同意转化统计的样本，每个站点、浏览器和北京时间日期计一次。少于 5 个浏览器日不解读比例。</p>
+<p>未记录搜索不等于退出。填入示例、查看本机预览或缓存、打开外站、手动录入以及同意前的操作都不计入主动搜索。网络故障也可能漏报。</p>
 <h2>从访问到收藏职位或加入候选名单</h2>{funnel(n)}
 <p>每格显示浏览器人次和相对上一步的比例。首页进入以共享首页为起点，须从该页点击进入。直达等和全部入口以工作台为起点。两侧可能重叠，不能相加推算人数。</p>
 <p>仅含同意新增统计后、同站同浏览器在北京时间同一天按顺序完成的步骤。每侧按首次入口归类，每步最多一次。手动添加、旧缓存和后台刷新不算搜索转化。旧数据不回填。分母为零显示 —，倒挂标待核对。小样本、跨天和漏报可能影响判断。</p>

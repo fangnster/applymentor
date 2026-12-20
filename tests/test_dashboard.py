@@ -81,3 +81,16 @@ def test_channel_rates_use_their_own_denominator_and_suppress_small_samples():
     assert recruit[0][-4:] == ["10.0%", "0.0%", "0.0%", "0.0%"]
     assert len(seeker) == len(recruit) == 2
     assert seeker[1][2] == "待核对" and recruit[1][2:] == ["样本不足"] + ["—"] * 7
+
+
+def test_search_gap_uses_ordered_steps_and_marks_tiny_samples():
+    def row(area, metric, n, mode="live"):
+        return dict(day="2026-12-10", metric=metric, n=n, area=area, mode=mode, site="backup")
+    rows = [row("seeker", "open", 35), row("seeker", "flow_other_open", 6),
+            row("seeker", "flow_home_open", 2), row("seeker", "flow_home_search", 2),
+            row("seeker", "search", 12), row("seeker", "flow_other_search", 8, "qa"),
+            row("recruit", "open", 17), row("recruit", "flow_other_open", 1)]
+    doc = BeautifulSoup(dashboard.render(rows, datetime(2026, 12, 10)), "html.parser")
+    table = doc.find("h2", string=lambda t: t and "主动搜索" in t).find_next("table")
+    assert [[c.text for c in tr.select("td")] for tr in table.select("tbody tr")] == [
+        ["求职", "35", "8", "2", "6", "25.0%"], ["猎头", "17", "1", "0", "1", "样本不足"]]

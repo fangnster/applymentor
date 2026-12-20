@@ -829,3 +829,132 @@ test("closing with the usage lock busy still leaves one recoverable delivery", a
     .toBe(1);
   expect(events.filter((row) => row[2] === "search")).toHaveLength(1);
 });
+
+for (const area of ["seeker", "recruit"] as const) {
+  test(
+    area + " retains opted-in first actions while the counter chunk is delayed",
+    async ({ page: p, baseURL }) => {
+      const { events, errors } = await simulate(p, baseURL!, backup);
+      await p.addInitScript(() => {
+        for (const suffix of ["", ".steps", ".channels"])
+          localStorage.setItem("applymentor.usage.v1" + suffix, "yes");
+      });
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await p.route("**/UsagePanel-*.js", async (r) => {
+        await gate;
+        await r.fallback();
+      });
+      const fallback = setTimeout(release, 9000);
+      try {
+        await p.goto(backup + "?lang=zh&utm_source=class#/web-" + area, {
+          waitUntil: "domcontentloaded",
+        });
+        if (area === "seeker") await searchAndSave(p, area);
+        else {
+          await p.route("https://api.github.com/**", (r) =>
+            r.fulfill({
+              json: {
+                items: [
+                  {
+                    title: "Improve KV cache",
+                    html_url: "https://github.com/vllm-project/vllm/pull/9",
+                    user: { type: "User", login: "private-qa" },
+                    pull_request: { merged_at: "2026-01-04T16:00:00Z" },
+                  },
+                ],
+              },
+            }),
+          );
+          await p.locator("#qs-role").fill("上海大模型推理优化工程师");
+          await b(p, "不限地点 · 代码与论文").click();
+          await p.locator(".qs-input button").click();
+          await b(p, "加入名单").first().click();
+        }
+        expect(events).toEqual([]);
+      } finally {
+        clearTimeout(fallback);
+        release();
+      }
+      await expect
+        .poll(() => events.map((e) => e[2]))
+        .toEqual(["open", "search", "result", "save"]);
+      expect(events.every((e) => e.at(-1) === "flow_other:class")).toBe(true);
+      expect(errors).toEqual([]);
+    },
+  );
+}
+
+test("a mobile visitor can try both examples without consenting or starting a search", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!, backup);
+  await p.setViewportSize({ width: 375, height: 667 });
+  await p.goto(backup + "?lang=zh#/web-seeker");
+  await b(p, "同意统计").waitFor();
+  await expect(b(p, "联网搜职位")).toBeInViewport({ ratio: 1 });
+  await b(p, "上海 · 数据分析师").click();
+  await expect(p.getByLabel("工作地点", { exact: true })).toHaveValue(
+    "Shanghai",
+  );
+  await expect(b(p, "联网搜职位")).toBeFocused();
+  await p.goto(backup + "?lang=zh#/web-recruit");
+  await b(p, "不用了").waitFor();
+  await expect(b(p, "填入示例岗位")).toBeInViewport({ ratio: 1 });
+  await b(p, "填入示例岗位").click();
+  await expect(b(p, "上海优先找人")).toBeEnabled();
+  await expect(p.locator(".qs-public")).toContainText("GitHub");
+  await p.locator("#qs-role").fill("Unrecognised private role");
+  await expect(p.getByText(/请在上方补充/)).toBeVisible();
+  await p.getByLabel("自定义公开检索词").fill("Rust");
+  await expect(b(p, "搜索人选")).toBeEnabled();
+  await b(p, "同意统计").click();
+  await expect.poll(() => events.map((e) => e[2])).toEqual(["open"]);
+  expect(events[0][1]).toBe("recruit");
+});
+
+test("invalid fields, missing private key and preset changes do not count as searches", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!, main);
+  await p.goto(main + "?lang=zh#/web-seeker");
+  await b(p, "同意统计").click();
+  await p.getByLabel("职位关键词", { exact: true }).fill("test@example.org");
+  await b(p, "联网搜职位").click();
+  await expect(p.locator(".ws-live [role=alert]")).toContainText(
+    "请填写职位词",
+  );
+  await b(p, "香港 · 信用分析师").click();
+  await p.getByLabel("职位来源", { exact: true }).selectOption("Tavily");
+  await b(p, "联网搜职位").click();
+  await expect(p.locator(".ws-live [role=alert]")).toContainText("Tavily");
+  await searchAndSave(p, "seeker");
+  await expect
+    .poll(() => events.map((e) => e[2]))
+    .toEqual(["open", "search", "result", "save"]);
+});
+
+test("opting in after a completed search never replays it", async ({
+  page: p,
+  baseURL,
+}) => {
+  const { events } = await simulate(p, baseURL!, backup);
+  await p.goto(backup + "?lang=zh#/web-seeker");
+  await searchAndSave(p, "seeker");
+  await expect(b(p, "已收藏 · 打开")).toBeVisible();
+  expect(events).toEqual([]);
+  await b(p, "同意统计").click();
+  await expect
+    .poll(() => events)
+    .toEqual([
+      ["live", "seeker", "open", "direct", "first", "flow_other:direct"],
+    ]);
+  await b(p, "重新搜索").click();
+  await expect
+    .poll(() => events.map((e) => e[2]))
+    .toEqual(["open", "search", "result"]);
+});

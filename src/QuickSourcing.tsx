@@ -336,15 +336,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
               >
                 {t("New search", "换个岗位")}
               </button>
-            ) : (
-              <button
-                type="button"
-                className="plain"
-                onClick={() => edit(example)}
-              >
-                {t("Try an example", "试试示例")}
-              </button>
-            )}
+            ) : null}
           </div>
         )}
         <div className="qs-input">
@@ -387,19 +379,39 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
               }}
             />
           )}
-          <button
-            type="submit"
-            className="primary"
-            disabled={!text || !plan.query || running}
-          >
-            <Search />
-            {running
-              ? t("Searching…", "搜索中…")
-              : regional
-                ? t("Find near Shanghai", "上海优先找人")
-                : t("Find people", "搜索人选")}
-          </button>
+          {!text && !role ? (
+            <button
+              key="example"
+              type="button"
+              className="primary"
+              onClick={() => edit(example)}
+            >
+              {t("Try an example", "填入示例岗位")}
+            </button>
+          ) : (
+            <button
+              key="search"
+              type="submit"
+              className="primary"
+              disabled={!text || !plan.query || running}
+            >
+              <Search />
+              {running
+                ? t("Searching…", "搜索中…")
+                : regional
+                  ? t("Find near Shanghai", "上海优先找人")
+                  : t("Find people", "搜索人选")}
+            </button>
+          )}
         </div>
+        {text && manual && !plan.query && (
+          <small role="status">
+            {t(
+              "Add a public skill above to search. Your brief stays here.",
+              "请在上方补充一个可公开的技术词，再点搜索。岗位原文留在本机。",
+            )}
+          </small>
+        )}
         {canLocate && (
           <div className="qs-options qs-area">
             {t("Search scope", "寻访范围")}
@@ -475,12 +487,14 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
             <span>Crossref · {plan.paper}</span>
           </small>
         ) : (
-          <small>
-            {t(
-              "Search GitHub and Crossref without an AI key. Your brief stays in this browser.",
-              "查 GitHub 代码贡献和论文，无需 AI 密钥。岗位原文留在本机。",
-            )}
-          </small>
+          !text && (
+            <small>
+              {t(
+                "Type a role or fill the example, then review the public terms before searching. No AI key needed.",
+                "输入岗位或填入示例，核对检索词后再搜。无需 AI 密钥，岗位原文留在本机。",
+              )}
+            </small>
+          )
         )}
         {!role && (
           <div className="qs-foot">

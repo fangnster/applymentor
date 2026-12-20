@@ -659,6 +659,10 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
 :is(.ws,.recruit) .ws-trail .plain:hover {text-decoration:underline}
 :is(.ws,.recruit) .ws-trail .ws-trail-job {display:block; max-width:min(32vw,340px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
 :is(.ws,.recruit) .ws-trail svg {width:14px;height:14px;color:var(--muted)}
+@media (max-width: 760px) {
+  :is(.ws,.recruit).am-surface .am-help {margin-bottom: 6px}
+  :is(.ws,.recruit) .ws-trail {padding: 4px 0; margin: 3px 0 6px}
+}
 @media print { :is(.ws,.recruit) .ws-trail {display:none} }
 @media screen and (max-height: 480px) {
   :is(.ws,.recruit) .ws-trail {position:static}

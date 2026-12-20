@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.19
+
+- Job seekers can reach search sooner on mobile, distinguish local previews from full searches and correct invalid entries in place. Recruiters can fill a sample role and review public keywords before searching.
+- Fixed missed first searches and saves when optional counters load slowly. The private report separates repeated opens from daily steps. Actions before consent stay excluded.
+- 手机求职页将搜索按钮上移，区分本机预览和主动搜索，输入有误时就地提示。猎头可先填入示例岗位，核对公开检索词后再搜索。
+- 修复已同意统计时因模块加载较慢导致的首次搜索和保存漏记。私人看板分开显示重复打开次数和每日转化步骤。同意前的操作不补报。
+
 ## 0.3.0-preview.18
 
 - Job seekers and recruiters share navigation and backup controls. Existing records and backups keep their formats. Each workspace rejects backups from the other before asking to replace data.
