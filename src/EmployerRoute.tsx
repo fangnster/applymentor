@@ -226,11 +226,84 @@ export function findEmployer(job: Listing) {
   return { employer, city, same, related };
 }
 
+// Only use canonical public requisition paths. Never put a saved job's
+// editable fields, tracking parameters or application session in a link.
+function hkChannel(url: string) {
+  if (!employerName(url)) return;
+  const u = new URL(url);
+  if (u.href !== url) return;
+  if (u.hostname === "careers.pageuppeople.com") {
+    const id = u.pathname.match(/^\/798\/cw\/en\/job\/(\d{5,10})\/[a-z0-9-]+$/)?.[1];
+    if (id) return { kind:"bo", id, other:u.origin+"/mob"+u.pathname } as const;
+  }
+  if (u.hostname === "citi.wd5.myworkdayjobs.com") {
+    const post = u.pathname.match(/^\/(?:en-US\/)?(2\/job\/(?:Kowloon|Hong-Kong|Central-HK)[\w,-]*\/[\w.,&()+-]+_(\d{7,10})(?:-\d+)?)$/);
+    if (post) return { kind:"citi", id:post[2], other:u.origin+"/"+post[1]+"/apply" } as const;
+  }
+  if (u.hostname === "online.asia.ccb.com") {
+    const id = u.searchParams.get("posno");
+    if (id && /^[A-Z0-9/-]{1,60}$/.test(id))
+      return { kind:"ccb", id, other:"https://www.asia.ccb.com/hongkong/aboutus/career_opportunities/how_to_apply.html" } as const;
+  }
+}
+
+type Channel = NonNullable<ReturnType<typeof hkChannel>>;
+function ApplicationOptions({ route, url, t, gateway }: { route:Channel; url:string; t:T; gateway:boolean }) {
+  const {kind,id,other} = route;
+  const [open,setOpen]=React.useState(false);
+  const [copied,setCopied]=React.useState("");
+  const [manual,setManual]=React.useState("");
+  async function copy(text:string) {
+    setCopied(""); setManual("");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+    } catch { setManual(text); }
+  }
+  const external = {target:"_blank",rel:"noopener noreferrer"};
+  return (
+    <details className="ws-employer ws-apply" onToggle={e=>setOpen(e.currentTarget.open)}>
+      <summary>{t("How to apply","投递渠道")} · {id}</summary>
+      {open && <>
+        {kind==="bo" ? <>
+          {gateway && <a {...external} href={"https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID="+id+"&lJobSourceTypeID=796&sLanguage=en"}>
+            {t("Try the bank’s application link","尝试进入中银香港申请页")} <ExternalLink />
+          </a>}
+          <a {...external} href={other}>{t("Mobile posting · select Apply now","手机版职位页 · 点 Apply now")} <ExternalLink /></a>
+          <a {...external} href="https://careers.pageuppeople.com/798/cw/en/listing/">{t("BOCHK vacancies","中银香港招聘目录")} <ExternalLink /></a>
+          <small>{t("Both views use PageUp. If you see 403, keep the job number and try later in a browser. Check the number before applying.",
+            "电脑和手机共用 PageUp 申请系统。遇到 403，请保存编号，稍后用系统浏览器打开原文。申请前核对编号。")}</small>
+        </> : kind==="citi" ? <>
+          <a {...external} href={other}>{t("Try Workday application","尝试打开 Workday 申请页")} <ExternalLink /></a>
+          <a {...external} href="https://jobs.citi.com/location/hong-kong-jobs/287/1819730/2/2">{t("Citi Hong Kong vacancies","花旗香港招聘目录")} <ExternalLink /></a>
+          <small>{t("Workday may block both links to the posting and application. For a blank page or 429, try later. Check the requisition number even for identical titles.",
+            "职位与申请页都可能受 Workday 限流。遇到白屏或 429 请稍后再试。目录中即使职位同名，也要核对编号。")}</small>
+        </> : <>
+          <a {...external} href={other}>{t("CCB Asia application instructions","建行亚洲官方申请说明")} <ExternalLink /></a>
+          <small>{t("Use the email on the bank’s official page to confirm the role is open before sending a résumé.",
+            "官方说明页列有招聘团队邮箱。建议先用编号询问是否仍在招，再决定是否发送简历。")}</small>
+          <button type="button" className="plain" onClick={()=>copy("Hello, is the position with reference "+id+" still open in Hong Kong? Could you please confirm how to apply? Thank you.")}>{t("Copy enquiry","复制英文询问话术")}</button>
+        </>}
+        <div className="ws-row">
+          <button type="button" className="plain" onClick={()=>copy(id)}>{t("Copy job ID","复制职位编号")}</button>
+          <button type="button" className="plain" onClick={()=>copy(url)}>{t("Copy posting link","复制原文链接")}</button>
+        </div>
+        {copied && <small role="status">{t("Copied","已复制")} · {copied}</small>}
+        {manual && <label>{t("Select and copy","请选中复制")}<input readOnly onFocus={e=>e.currentTarget.select()} value={manual}/></label>}
+        <small>{t("Opening a link does not submit or change your status.","打开链接不会代投或更改投递状态。")}</small>
+      </>}
+    </details>
+  );
+}
+
 export function EmployerRoute({ job, t }: { job: Listing; t: T }) {
   const found = React.useMemo(
     () => findEmployer(job),
     [job.title, job.company, job.city, job.url, officialRolesVersion()],
   );
+  const route = hkChannel(job.url);
+  if (route) return <ApplicationOptions key={job.url} route={route} url={job.url} t={t}
+    gateway={"officialGateway" in job && job.officialGateway===true} />;
   if (!found) return null;
   const { employer, city, same, related } = found;
   const external = { target: "_blank", rel: "noopener noreferrer" };

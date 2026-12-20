@@ -2488,7 +2488,7 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
       const batch=(id:string,title:string,source:string,age=0)=>JSON.stringify({source,readAt:Date.now()-age,rows:[{id,title}]})+"\n";
       return r.fulfill({headers:{"cache-control":"no-store"},body:
         JSON.stringify({source:"bochk",readAt:Date.now(),rows:[
-          {id:"/798/cw/en/job/100001/credit",title:"Credit Risk Manager (Corporate Credit)",apply:true},
+          {id:"/798/cw/en/job/100001/credit",title:"Credit Risk Manager (Corporate Credit)",apply:true,gateway:true},
           {id:"/798/cw/en/job/100002/credit",title:"Credit Analyst"},
         ]})+"\n"+
         JSON.stringify({source:"hsbc",readAt:Date.now(),rows:[
@@ -2519,6 +2519,8 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
   await button(p,"联网搜职位").click();
   await expect(p.locator("[data-direct-at]")).toHaveCount(10);
   await expect(p.getByText(/职责匹配 · 已核对授信/)).toBeVisible();
+  await p.locator(".ws-apply summary").filter({hasText:"100001"}).click();
+  await expect(p.getByRole("link",{name:"尝试进入中银香港申请页"})).toHaveAttribute("href","https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID=100001&lJobSourceTypeID=796&sLanguage=en");
   await expect(p.locator("[data-direct-at] .ws-org").filter({hasText:"恒生银行"})).toHaveCount(1);
   await expect(button(p,"重新搜索")).toBeEnabled();
   await p.locator("[data-direct-at]").first().getByRole("button",{name:"收藏职位"}).click();
@@ -2557,4 +2559,46 @@ test("Citi limit is visible without blocking other real-time employer results",a
   // Give late module fetches a chance to finish before the request context closes.
   await expect(button(p,"重新搜索")).toBeEnabled();
   await p.unrouteAll({behavior:"wait"});
+});
+
+test("official HK application options keep distinct requisitions and never mark a job as applied",async({page:p})=>{
+  const bank="https://careers.pageuppeople.com/798/cw/en/job/123456/credit-analyst";
+  const base="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon--Hong-Kong/Officer--Credit-Analyst_";
+  const ccb="https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno=CR%2FTEST";
+  const jobs=[bank,base+"10000001",base+"10000002",ccb].map(url=>({url,city:"Hong Kong",title:"Credit Analyst"}));
+  await p.setViewportSize({width:375,height:840});
+  await p.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("denied")}}}));
+  await p.route("**/employer-jobs.json",r=>r.fulfill({json:{checked:time,jobs}}));
+  await p.goto(web);
+  await p.getByLabel("职位来源",{exact:true}).selectOption("Employer");
+  await button(p,"联网搜职位").click();
+  const card=(url:string)=>p.locator(".ws-job").filter({has:p.locator('a.ws-out[href="'+url+'"]')});
+  await expect(p.locator(".ws-apply")).toHaveCount(4);
+  for(const id of ["10000001","10000002"]){
+    const c=card(base+id);
+    await c.locator("summary").filter({hasText:id}).click();
+    await expect(c.locator('.ws-apply a').first()).toHaveAttribute("href",base.replace("/en-US/","/")+id+"/apply");
+    await c.getByRole("button",{name:"复制职位编号"}).click();
+    await expect(c.locator(".ws-apply input")).toHaveValue(id);
+  }
+  await card(ccb).locator(".ws-apply summary").click();
+  await expect(card(ccb).locator(".ws-apply a")).toHaveAttribute("href",/^https:\/\/www\.asia\.ccb\.com\/hongkong\/.*how_to_apply\.html$/);
+  await card(ccb).getByRole("button",{name:"复制英文询问话术"}).click();
+  await expect(card(ccb).locator(".ws-apply input")).toHaveValue(/reference CR\/TEST still open/);
+  await card(bank).locator(".ws-apply summary").click();
+  await expect(card(bank).locator(".ws-apply a").first()).toHaveAttribute("href",bank.replace(".com/798/",".com/mob/798/"));
+  await expect(card(bank).locator('.ws-apply a[href*="secure.dc5"]')).toHaveCount(0);
+  expect(await p.evaluate(()=>document.body.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await card(bank).getByRole("button",{name:"收藏职位",exact:true}).click();
+  await card(bank).getByRole("button",{name:"已收藏 · 打开",exact:true}).click();
+  await p.locator(".ws-apply:visible summary").click();
+  const before=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)!).jobs[0].stage,key);
+  expect(before).toBe(0);
+  await p.context().route("https://careers.pageuppeople.com/**",r=>r.fulfill({status:403,body:"test block"}));
+  const popup=p.waitForEvent("popup");
+  await p.locator(".ws-apply:visible a").first().click();
+  const tab=await popup;
+  await expect(tab).toHaveURL(bank.replace(".com/798/",".com/mob/798/"));
+  await tab.close();
+  expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)!).jobs[0].stage,key)).toBe(before);
 });

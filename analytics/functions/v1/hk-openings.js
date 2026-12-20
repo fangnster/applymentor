@@ -116,7 +116,11 @@ async function bocDetail({id,num,title},signal) {
   const duties = decode(section.replace(/<[^>]+>/g," ")).split(/Requirements?:/i)[0];
   if (!/credit proposals?/i.test(duties) || !/risk assessments?/i.test(duties) ||
       !/credit recommendations|recommendations for corporate credit|approve the credit proposals/i.test(duties)) return [];
-  return [{id,title,apply:true}];
+  // Expose only the exact public, session-free English route we recognize.
+  // Never relay an arbitrary redirect, tracking value or session parameter.
+  const gateway = apply[0].replaceAll("&amp;", "&").includes(
+    'href="https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?c=apply&lJobID='+num+'&lJobSourceTypeID=796&sLanguage=en"');
+  return [{id,title,apply:true,...(gateway ? {gateway:true} : {})}];
 }
 
 async function workday([tenant, dc, site, searchText, facet], signal) {

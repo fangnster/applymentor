@@ -678,3 +678,8 @@
 .ws .ws-employer a:hover { text-decoration: underline; }
 .ws .ws-employer svg { vertical-align: middle; width: 14px; height: 14px; }
 .ws .ws-employer small { color: var(--muted); }
+.ws .ws-apply[open] summary { margin-bottom: 6px; }
+.ws .ws-apply a { padding-block: 6px; }
+.ws .ws-apply .ws-row { justify-content: flex-start; gap: 6px; margin-block: 6px; }
+.ws .ws-apply button { font-size: 13px; padding: 7px 10px; }
+.ws .ws-apply label { margin-block: 6px; }

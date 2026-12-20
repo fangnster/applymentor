@@ -151,3 +151,24 @@ test("BOCHK limits unique detail reads and requires duties, same ID and a curren
   assert.deepEqual(reads.sort(),[10001,10002,10003,10004,10005]);
   assert.deepEqual(rows,[{id:path(10001),title,apply:true}]);
 });
+
+test("only signal the exact public gateway found on the current BOCHK detail",async t=>{
+  const title="Credit Analyst";
+  const jobs=[10001,10002,10003,10004];
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(!url.startsWith("https://careers.pageuppeople.com/798/cw/en/"))return new Response(null,{status:403});
+    if(url.includes("filter/"))return new Response("Bank of China (Hong Kong) search-keyword"+
+      jobs.map(n=>'<a class="job-link" href="/798/cw/en/job/'+n+'/credit">'+title+'</a>').join(""));
+    const n=Number(url.split("/")[7]);
+    const query="c=apply&lJobID="+n+"&lJobSourceTypeID="+(n===10002?111:796)+"&sLanguage=en"+(n===10003?"&session=PRIVATE":"");
+    return new Response('<h2>'+title+'</h2><span class="job-externalJobNo">'+n+'</span><div id="job-details">'+
+      'Risk assessment on credit proposals and make credit recommendations'+
+      '<a class="apply-link button" href="https://secure.dc5.pageuppeople.com/apply/798/gateway/default.aspx?'+
+      (n===10004?query.replaceAll("&","&amp;"):query)+'">Apply Now</a>');
+  });
+  const raw=await (await request()).text();
+  assert.ok(!/PRIVATE|secure\.dc5/.test(raw));
+  const rows=raw.trim().split("\n").flatMap(s=>JSON.parse(s).rows);
+  assert.equal(rows.length,4);
+  assert.deepEqual(rows.filter(j=>j.gateway).map(j=>j.id.split("/")[5]).sort(),["10001","10004"]);
+});

@@ -1141,7 +1141,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                       {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
                     {j.applySeen && <small>
-                      {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请入口")}
+                      {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请按钮")}
                     </small>}
                     <p>
                       {(j.boardCheckedAt && t(
@@ -1188,7 +1188,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         ? t("Scheduled check · ", "定时核验 · ") + new Date(j.boardCheckedAt).toLocaleString()
                         : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}
                     </small>
-                    {boardName(j) !== employer && <EmployerRoute job={j} t={t} />}
+                    <EmployerRoute job={j} t={t} />
                     <div className="ws-row">
                       <a
                         className="ws-out"

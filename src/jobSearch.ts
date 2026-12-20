@@ -38,6 +38,7 @@ export type Hit = Listing & {
   directAt?: number;
   older?: boolean;
   applySeen?: boolean;
+  officialGateway?: boolean;
   acquiredAt?: number;
   boardCheckedAt?: number;
   boardUntil?: number;

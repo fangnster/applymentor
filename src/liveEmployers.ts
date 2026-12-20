@@ -48,7 +48,7 @@ export async function readEmployers(
       if (source === "hsbc" && row.brand === "hangseng") company = "Hang Seng Bank 恒生银行";
       if (source === "standard" && row.brand === "mox") company = "Mox Bank";
       seen.add(url);
-      hits.push({title, company, url, applySeen, older: row.older === true, city: hk ? "Hong Kong" : market!.cn, directAt,
+      hits.push({title, company, url, applySeen, officialGateway: applySeen && row.gateway===true, older: row.older === true, city: hk ? "Hong Kong" : market!.cn, directAt,
         indexed: new Date(directAt).toISOString().slice(0,10), related:false,
         ageMinutes:null, topic:detectTopic(title), summary:"", english:""});
     }
