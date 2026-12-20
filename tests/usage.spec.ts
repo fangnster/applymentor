@@ -958,3 +958,36 @@ test("opting in after a completed search never replays it", async ({
     .poll(() => events.map((e) => e[2]))
     .toEqual(["open", "search", "result"]);
 });
+
+for (const [slug, area, source] of [
+  ["job-search", "seeker", "phd"],
+  ["recruiting", "recruit", "class"],
+]) {
+  test(
+    "Chinese guide on the alternate site attributes the first " +
+      area +
+      " open after consent",
+    async ({ page: p, baseURL }) => {
+      const { events, errors } = await simulate(p, baseURL!, backup);
+      await p.route(backup + slug + "-zh?*", (r) =>
+        r.fulfill({ path: "dist/" + slug + "-zh.html" }),
+      );
+      await p.goto(
+        backup + slug + "-zh?utm_source=" + source + "&private=discard",
+      );
+      await p.locator("a.try").click();
+      await expect(p).toHaveURL(
+        backup + "?lang=zh&utm_source=" + source + "#/web-" + area,
+      );
+      await expect(b(p, "同意统计")).toBeVisible();
+      expect(events).toEqual([]);
+      await b(p, "同意统计").click();
+      await expect
+        .poll(() => events)
+        .toEqual([
+          ["live", area, "open", source, "first", "flow_other:" + source],
+        ]);
+      expect(errors).toEqual([]);
+    },
+  );
+}

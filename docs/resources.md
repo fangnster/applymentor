@@ -6,7 +6,7 @@ From [Experiences & feedback](https://fangnster.github.io/applymentor/?lang=en#/
 
 ## Reference catalog
 
-Edition 0.2, 2026-12-18. Start with the [job seeker guide](https://fangnster.github.io/applymentor/job-search-en.html) or the [recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html). Search either language and open a row for its source or copyable text. Replace the placeholders with facts you can verify.
+Edition 0.2, 2026-12-18. Start with the [job seeker guide](https://fangnster.github.io/applymentor/job-search-en.html?utm_source=github) or the [recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html?utm_source=github). Search either language and open a row for its source or copyable text. Replace the placeholders with facts you can verify.
 
 [Library data](../public/library.json) contains 39 bilingual entries. The 17 external destinations cover job boards, research openings and public evidence. The remaining entries provide outreach templates, checklists and interview exercises. Each external destination returned a relevant public page in both an HTTP check and a clean Chrome session on the review date. Listings and access requirements can change. Confirm the employer and vacancy on the original site.
 

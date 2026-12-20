@@ -1,3 +1,4 @@
+import { localLink } from "../analytics/channels.js";
 import React, { useRef, useState } from "react";
 
 import { groups, topicNames, type Topic as Focus } from "./roleFocus";
@@ -121,7 +122,7 @@ export function ExperienceLink({ side, t }: { side: Side; t: Text }) {
   return (
     <a
       className="am-experience-link"
-      href={"./?lang=" + t("en", "zh") + "#/community/" + side}
+      href={localLink("./?lang=" + t("en", "zh") + "#/community/" + side)}
       target="_blank"
       rel="noopener noreferrer"
     >

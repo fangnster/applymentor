@@ -4,8 +4,8 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 | Workspace | Open in your browser | Instructions |
 | --- | --- | --- |
-| Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html) |
-| Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html) |
+| Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html?utm_source=github) |
+| Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html?utm_source=github) |
 
 On a first visit, the home page and guides can suggest a site based on your device time zone and a connectivity check. Choose “Stay on this site” to keep the current address. Direct workspace links always stay on their original site.
 
@@ -24,7 +24,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask people outside Shanghai whether they would consider the location.
 4. Click **Shortlist** to create the local assignment on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
 
-**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html#profiles)
+**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html?utm_source=github#profiles)
 
 **Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
 

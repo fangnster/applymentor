@@ -1,5 +1,6 @@
 // Run after Vite. Only the known public app files below can enter Cache Storage.
 import { splitDirectory } from "./directory.mjs";
+import { sourceExpression } from "./entry-site.mjs";
 import { prepareStartup } from "./startup.mjs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -35,6 +36,8 @@ for (const [file, route] of [
 const lang = new URLSearchParams(location.search).get("lang");
 const target = new URL("./", location.href);
 if (lang === "zh" || lang === "en") target.searchParams.set("lang", lang);
+const source = ${sourceExpression};
+if (source) target.searchParams.set("utm_source", source);
 target.hash = /^#\\/${route}(?:\\/|$)/.test(location.hash) ? location.hash : "#/${route}";
 location.replace(target.href);
 </script>`,

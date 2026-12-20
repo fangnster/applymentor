@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.25
+
+- Both workspaces keep recognized referral sources when you open a guide, switch languages or change sites. Usage reporting still requires consent.
+- On slow connections the browser can try a verified copy of the startup files sooner. The alternate site keeps parallel downloads for job search. Saved records stay in the original browser on the original site.
+- 从中英文指南进入求职或猎头工作台、切换语言或切换站点时，保留已识别的推广来源。使用统计仍需用户同意。
+- 连接较慢时，浏览器会更早尝试另一站经过校验的启动文件。备用站求职版继续并行加载。原有记录仍保存在原浏览器、原站点。
+
 ## 0.3.0-preview.24
 
 - New visitors can open either workspace on the site suggested by their device time zone and a connectivity check. Choose “Stay on this site” to keep the current site. Direct workspace links and installed apps keep their original address.

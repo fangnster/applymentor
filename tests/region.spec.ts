@@ -73,7 +73,7 @@ test("mainland home offers both workspaces without moving the current page", asy
   await page.locator(".am-choices a:not(.primary)").first().click();
   await expect(page.locator("a.try")).toHaveAttribute(
     "href",
-    "./?lang=zh#/web-recruit",
+    main + "?lang=zh&utm_source=class#/web-recruit",
   );
   expect(probes).toHaveLength(1);
 });
@@ -244,7 +244,7 @@ test("guide recommendation preserves the local option and known sources only", a
         main +
           "?lang=" +
           lang +
-          "#/web-" +
+          "&utm_source=github#/web-" +
           (topic === "job-search" ? "seeker" : "recruit"),
       );
     }
@@ -320,4 +320,114 @@ test("an overseas guide links back to the English main workspace", async ({
   } finally {
     await page.close();
   }
+});
+
+for (const site of [backup, main]) {
+  test(
+    "first-party guide links keep the source across language, role, and workspace: " +
+      site,
+    async ({ page }) => {
+      await preview(page);
+      await page.addInitScript(() =>
+        sessionStorage.setItem("applymentor.entry.stay", "1"),
+      );
+      await page.goto(site + "?lang=zh&utm_source=PhD&secret=discard");
+      const choices = page.locator(".am-choices a:not(.primary)");
+      await choices.last().click();
+      await expect(page.locator("a.try")).toHaveJSProperty(
+        "href",
+        site + "?lang=zh&utm_source=phd#/web-seeker",
+      );
+      expect(page.url()).not.toContain("secret");
+      await page.locator("a.try").focus();
+      await expect(page.locator('link[rel="prefetch"]')).toHaveJSProperty(
+        "href",
+        site + "?lang=zh&utm_source=phd",
+      );
+      await page.locator("header nav a[hreflang]").click();
+      await page.locator("header nav a").first().click();
+      await expect(page.locator("a.try")).toHaveJSProperty(
+        "href",
+        site + "?lang=en&utm_source=phd#/web-recruit",
+      );
+      for (const a of await page
+        .locator('a.brand, a.alternate, footer a[href*="#/"]')
+        .all()) {
+        const url = new URL(await a.evaluate((a: HTMLAnchorElement) => a.href));
+        expect(url.searchParams.getAll("utm_source")).toEqual(["phd"]);
+      }
+      await expect(
+        page.locator(
+          'a[href^="https://github.com/"][href*="utm_source"],a[href*=".png?utm_source"]',
+        ),
+      ).toHaveCount(0);
+      await page.locator("a.try").click();
+      await expect(page.locator("#qs-role")).toBeEditable();
+      await page
+        .getByRole("button", { name: "User guide", exact: true })
+        .click();
+      await expect(page.locator("#ws-how a")).toHaveJSProperty(
+        "href",
+        site + "recruiting-en.html?utm_source=phd",
+      );
+    },
+  );
+}
+test("alternate links carry one public label and no private query on failed probe", async ({
+  page,
+}) => {
+  await preview(page, "blocked");
+  for (const query of [
+    "utm_source=PhD&private=discard",
+    "utm_source=class&utm_source=phd",
+    "utm_source=untrusted",
+  ]) {
+    await page.goto(main + "recruiting-zh.html?" + query + "#profiles");
+    const allowed = query.startsWith("utm_source=PhD") ? ["phd"] : [];
+    for (const a of await page
+      .locator("a.try,a.alternate,header nav a")
+      .all()) {
+      const url = new URL(await a.evaluate((a: HTMLAnchorElement) => a.href));
+      expect(url.searchParams.getAll("utm_source")).toEqual(allowed);
+      expect(url.href).not.toContain("discard");
+    }
+  }
+  await page.goto(main + "job-search-zh.html?utm_source=github");
+  await page.locator("a.alternate").click();
+  await expect(
+    page.locator(".ws-live input[type=search]").first(),
+  ).toBeEditable();
+  expect(page.url()).toBe(
+    backup + "jobs?lang=zh&utm_source=github#/web-seeker",
+  );
+});
+
+test("old bookmarks and tour links preserve the campaign without forwarding private fields", async ({
+  page,
+}) => {
+  await preview(page);
+  for (const file of [
+    "ApplyMentor.html",
+    "ApplyMentor-Recruiter.html",
+    "recruit-zh.html",
+  ]) {
+    await page.goto(
+      main + file + "?lang=zh&utm_source=linkedin&private=discard",
+    );
+    await expect(page).toHaveURL(
+      main +
+        "?lang=zh&utm_source=linkedin#/web-" +
+        (file === "ApplyMentor.html" ? "seeker" : "recruit"),
+    );
+  }
+  await page.goto(main + "tours/zh.html?utm_source=github");
+  await expect(page.locator("nav a").last()).toHaveJSProperty(
+    "href",
+    main + "tours/en.html?utm_source=github",
+  );
+  await expect(page.locator("nav a").first()).toHaveJSProperty(
+    "href",
+    main + "?lang=zh&utm_source=github",
+  );
+  await expect(page.locator("a[download][href*='utm_source']")).toHaveCount(0);
 });

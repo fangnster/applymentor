@@ -1,4 +1,4 @@
-import { campaign } from "../analytics/channels.js";
+import { campaign, localLink } from "../analytics/channels.js";
 import { ToolContent } from "./ToolEntry";
 import React, { useRef } from "react";
 import {
@@ -27,8 +27,10 @@ const base = "https://fangnster.github.io/applymentor/";
 export const publicPath = (page: string) =>
   (location.protocol === "file:" ? base : "./") + page;
 export const guideURL = (hiring: boolean, zh: boolean) =>
-  publicPath(
-    (hiring ? "recruiting" : "job-search") + (zh ? "-zh.html" : "-en.html"),
+  localLink(
+    publicPath(
+      (hiring ? "recruiting" : "job-search") + (zh ? "-zh.html" : "-en.html"),
+    ),
   );
 
 const Install = React.lazy(() => import("./InstallOptions").catch(() => ({ default: () => null })));

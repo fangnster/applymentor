@@ -1,7 +1,6 @@
 // Public, immutable launch packs only. The browser never passes a page URL to
 // the other host. Leave local installs, service workers and old WebViews alone.
-import { campaigns } from "../analytics/channels.js";
-import { recommendEntry } from "./entry-site.mjs";
+import { recommendEntry, sourceExpression, tagNavigation } from "./entry-site.mjs";
 import { parseAst } from "rollup/parseAst";
 import { transform } from "esbuild";
 import { gzipSync } from "node:zlib";
@@ -104,11 +103,23 @@ export async function prepareStartup(dir) {
     packs[route] = [path, hash, js];
   }
   const entryHint = (await transform(
-    "(" + recommendEntry.toString() + ")(" + JSON.stringify(campaigns) + ")",
+    `(${recommendEntry})()`,
     { minify: true, target: "es2020", charset: "utf8" },
   )).code;
-  // Only the built guide knows the exact pack to warm. Never prefetch a
-  // user-provided URL or send the current page parameters to either site.
+  const tagLinks = (await transform(`(${tagNavigation})(${sourceExpression})`, {
+    minify: true, target: "es2020",
+  })).code;
+  for (const file of [
+    "recruit-zh.html",
+    "tours/en.html", "tours/zh.html",
+  ]) {
+    // The legacy recruiter redirect runs immediately after the link.
+    const marker = file === "recruit-zh.html" ? "<script>location.replace(" : "</body>";
+    const html = read(file);
+    if (!html.includes(marker)) throw Error("Missing navigation marker in " + file);
+    writeFileSync(new URL(file, dir), html.replace(marker, () => `<script>${tagLinks}</script>${marker}`));
+  }
+  // Warm only built guide destinations. Never copy arbitrary query data.
   for (const [topic, route] of [
     ["job-search", "web-seeker"],
     ["recruiting", "web-recruit"],
@@ -118,7 +129,7 @@ export async function prepareStartup(dir) {
       const args = JSON.stringify([lang, ...packs[route].slice(0, 2)]);
       const html = read(file).replace(
         "</body>",
-        () => `<script>(${warmGuide})(${args});${entryHint}</script></body>`,
+        () => `<script>(${warmGuide})(${args});${tagLinks}${entryHint}</script></body>`,
       );
       writeFileSync(new URL(file, dir), html);
     }
@@ -195,11 +206,16 @@ function warmGuide([lang, path, hash]) {
   link.rel = "prefetch";
   link.as = "document";
   link.referrerPolicy = "no-referrer";
-  link.href = "./?lang=" + lang;
   function warm() {
     if (document.hidden || link.isConnected || entry.origin !== location.origin) return;
     const rect = entry.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+    // Use the sanitized same-site destination. A bare ?lang prefetch
+    // would miss the cache when the user clicks a tagged guide link.
+    const target = new URL("./?lang=" + lang, location.href);
+    const source = new URL(entry.href).searchParams.get("utm_source");
+    if (source) target.searchParams.set("utm_source", source);
+    link.href = target.href;
     document.head.append(link);
     // Warm only the matching GitHub Pages pack. On the alternate site the
     // seeker may use ordinary JS instead. A prefetch never executes app code.
@@ -289,7 +305,8 @@ function start([names, packs, role, seekerFiles]) {
   const [path, hash, modules] = pack;
   const abort = new AbortController();
   const saveData = navigator.connection?.saveData;
-  const late = performance.now() > 1200;
+  const elapsed = performance.now();
+  const late = elapsed > 1200;
   const read = async (origin) => {
     const res = await fetch(origin + path, {
       credentials: "omit",
@@ -309,9 +326,12 @@ function start([names, packs, role, seekerFiles]) {
   // On GitHub a single verified transfer avoids waiting for the slowest
   // of the entry script, workspace script and stylesheet. The mirror can
   // still reuse ordinary cached modules on its existing connection.
+  // The larger seeker bundle benefits from parallel downloads even on
+  // a late response. Only a late recruiter entry switches to pack-first.
   const nativeFirst =
     base === backup &&
-    ((role === "web-recruit" && hints.length > 0) || route === "web-seeker");
+    (route === "web-seeker" ||
+      (role === "web-recruit" && hints.length > 0 && (!late || saveData)));
   if (nativeFirst && !role && seekerFiles) {
     for (const file of ["assets/" + modules[0], ...seekerFiles]) {
       const hint = document.createElement("link");
@@ -368,16 +388,17 @@ function start([names, packs, role, seekerFiles]) {
       };
       // Keep the fast path single-site. A late HTML response has already
       // spent much of the startup budget, so start the fallback immediately.
-      const grace = nativeFirst ? 400 : base === main ? 280 : 420;
+      const grace = Math.min(nativeFirst ? 400 : 280, Math.max(0, 1200 - elapsed));
       const primary = saveData
         ? local.catch(peer)
-        : hedge(local, late ? 0 : grace, peer);
+        : hedge(local, grace, peer);
       // If both pack transfers stall, let ordinary modules compete too.
-      // Give the recruiter form a little more time to render before 3 s.
-      const rescueAt = role === "web-recruit" ? 1800 : 2200;
+      // Keep a short head start for the pack even on a late navigation.
+      // An ordinary module transfer still needs time before the 3 s target.
+      const rescueAfter = Math.max(380, 1650 - elapsed);
       const attempt =
         !nativeFirst && !saveData && hints.length
-          ? hedge(primary, Math.max(850, rescueAt - performance.now()), preload)
+          ? hedge(primary, rescueAfter, preload)
           : primary;
       // An early timeout would cancel the rescue pack even though the
       // ordinary modules were already downloading and could still win.

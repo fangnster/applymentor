@@ -495,3 +495,42 @@ test("stalled recruiter packs use ordinary modules without resetting the draft",
   await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
   await expect(page.locator(".qs-form")).toHaveCount(1);
 });
+
+for (const role of ["jobs", "recruit"]) {
+  test(
+    "late mirror keeps the parallel seeker path and uses a single recruiter pack: " +
+      role,
+    async ({ page }) => {
+      const local: string[] = [];
+      await page.route("**/*", async (route) => {
+        const req = route.request();
+        if (req.isNavigationRequest()) {
+          await new Promise((resolve) => setTimeout(resolve, 1300));
+          return route.fulfill({ path: "dist/" + role + ".html" });
+        }
+        // Keep the peer pending. An immediate failure intentionally starts
+        // the local rescue pack, even on a native-first seeker navigation.
+        if (req.url().startsWith(main + "assets/start-")) return;
+        if (!req.url().startsWith(backup)) return route.abort();
+        const file = req.url().slice(backup.length);
+        if (!/^assets\/[\w.-]+$/.test(file))
+          return route.fulfill({ status: 204 });
+        local.push(file);
+        return route.fulfill({ path: "dist/" + file });
+      });
+      await page.goto(backup + role);
+      const field = page
+        .locator(role === "jobs" ? ".ws-live input[type=search]" : "#qs-role")
+        .first();
+      await expect(field).toBeEditable();
+      const packs = local.filter((s) => s.startsWith("assets/start-"));
+      if (role === "jobs") {
+        expect(packs).toHaveLength(0);
+        expect(local.some((s) => /WebSeeker-.*\.js/.test(s))).toBe(true);
+      } else {
+        expect(packs).toHaveLength(1);
+        expect(local.some((s) => /Recruiter-.*\.js/.test(s))).toBe(false);
+      }
+    },
+  );
+}

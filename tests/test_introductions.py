@@ -36,8 +36,8 @@ def test_readme_destinations_and_media(lang):
     else:
         web = home + "#/web-seeker"
         assert links[:4] == [
-            home + "#/web-recruit", main + "recruiting-en.html",
-            web, main + "job-search-en.html",
+            home + "#/web-recruit", main + "recruiting-en.html?utm_source=github",
+            web, main + "job-search-en.html?utm_source=github",
         ]
     standalone = main + f"ApplyMentor.html?lang={lang}"
     assert standalone not in links
@@ -82,6 +82,7 @@ def test_readme_destinations_and_media(lang):
                 assert zh and url.query == "utm_source=github"
                 assert (ROOT / "dist" / path).stat().st_size
             elif path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
+                assert url.query == "utm_source=github"
                 assert (ROOT / "dist" / path).stat().st_size
             elif path:
                 assert (ROOT / "public" / path).stat().st_size

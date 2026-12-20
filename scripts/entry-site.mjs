@@ -1,6 +1,37 @@
+import { campaign, campaigns } from "../analytics/channels.js";
+
+// Run the same allowlist check in standalone HTML as in the application.
+// Do not depend on storage, a consent choice or the regional probe.
+export const sourceExpression = `(() => {
+  const campaigns = ${JSON.stringify(campaigns)};
+  return (${campaign})(new URLSearchParams(location.search));
+})()`;
+
+// Only decorate fixed navigation links, never assets, outbound links,
+// fragment-only table of contents links or the reader's query string.
+export function tagNavigation(source) {
+  if (!source) return;
+  for (const a of document.querySelectorAll("a[href]")) {
+    const raw = a.getAttribute("href");
+    const internal =
+      /^(?:\.\.?\/\?lang=|\.\/(?:job-search|recruiting)-(?:zh|en)\.html$|(?:zh|en)\.html$)/.test(
+        raw,
+      );
+    const peer =
+      a.matches("a.alternate") &&
+      (raw.startsWith("https://applymentor-web.pages.dev/") ||
+        raw.startsWith("https://fangnster.github.io/applymentor/"));
+    if (!internal && !peer) continue;
+    const url = new URL(a.href);
+    url.searchParams.set("utm_source", source);
+    a.href = url.href;
+    a.rel = "noreferrer";
+  }
+}
+
 // Inlined in the public home and guides only. Change links, never the open
 // page, a bookmark, a workspace's storage origin or an installed application.
-export function recommendEntry(campaigns) {
+export function recommendEntry() {
   const primary = "https://fangnster.github.io/applymentor/";
   const mirror = "https://applymentor-web.pages.dev/";
   const base = new URL("./", location.href).href;
@@ -109,11 +140,7 @@ export function recommendEntry(campaigns) {
         const label = alternate.textContent;
         const original = guide.textContent;
         const zh = root.lang.startsWith("zh");
-        const tags = params.getAll("utm_source");
-        const dest = new URL(remote);
-        if (tags.length === 1 && campaigns.includes(tags[0].toLowerCase()))
-          dest.searchParams.set("utm_source", tags[0].toLowerCase());
-        guide.href = dest.href;
+        guide.href = remote;
         guide.rel = "noreferrer";
         guide.textContent = mainland
           ? zh
