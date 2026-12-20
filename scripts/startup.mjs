@@ -101,6 +101,22 @@ export async function prepareStartup(dir) {
     writeFileSync(new URL(path, dir), bytes);
     packs[route] = [path, hash, js];
   }
+  // Only the built guide knows the exact pack to warm. Never prefetch a
+  // user-provided URL or send the current page parameters to either site.
+  for (const [topic, route] of [
+    ["job-search", "web-seeker"],
+    ["recruiting", "web-recruit"],
+  ]) {
+    for (const lang of ["en", "zh"]) {
+      const file = topic + "-" + lang + ".html";
+      const args = JSON.stringify([lang, ...packs[route].slice(0, 2)]);
+      const html = read(file).replace(
+        "</body>",
+        () => `<script>(${warmGuide})(${args})</script></body>`,
+      );
+      writeFileSync(new URL(file, dir), html);
+    }
+  }
   const boot = (
     await transform("(" + start.toString() + ")(window.__launch)", {
       minify: true,
@@ -117,6 +133,8 @@ export async function prepareStartup(dir) {
       names,
       role ? { [role]: packs[role] } : packs,
       role,
+      // Hash links to the workspace use index.html, which has no route hints.
+      ...(!role ? [routes["web-seeker"]] : []),
     ]);
     let original = read(file + ".html");
     // A shorter inline loader keeps the first field in the first few packets.
@@ -149,7 +167,52 @@ export async function prepareStartup(dir) {
   }
 }
 
-function start([names, packs, role]) {
+function warmGuide([lang, path, hash]) {
+  if (
+    location.protocol !== "https:" ||
+    navigator.connection?.saveData ||
+    navigator.serviceWorker?.controller
+  )
+    return;
+  const entry = document.querySelector("a.try");
+  if (!entry) return;
+  const link = document.createElement("link");
+  link.rel = "prefetch";
+  link.as = "document";
+  link.referrerPolicy = "no-referrer";
+  link.href = "./?lang=" + lang;
+  function warm() {
+    if (document.hidden || link.isConnected) return;
+    const rect = entry.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+    document.head.append(link);
+    // Warm only the matching GitHub Pages pack. On the alternate site the
+    // seeker may use ordinary JS instead. A prefetch never executes app code.
+    if (
+      location.origin !== "https://fangnster.github.io" ||
+      !location.pathname.startsWith("/applymentor/") ||
+      !window.DecompressionStream ||
+      !HTMLScriptElement.supports?.("importmap") ||
+      !window.Request ||
+      !("integrity" in Request.prototype)
+    )
+      return;
+    fetch("./" + path, {
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      integrity: "sha256-" + hash,
+      priority: "low",
+    })
+      .then((r) => r.arrayBuffer())
+      .catch(() => {});
+  }
+  entry.addEventListener("pointerenter", warm, { once: true });
+  entry.addEventListener("focus", warm, { once: true });
+  window.addEventListener("load", () => setTimeout(warm, 1200), { once: true });
+}
+
+function start([names, packs, role, seekerFiles]) {
   const base = new URL("./", location.href).href;
   const main = "https://fangnster.github.io/applymentor/";
   const backup = "https://applymentor-web.pages.dev/";
@@ -207,18 +270,11 @@ function start([names, packs, role]) {
     standard();
     return;
   }
-  // Race only after the current origin has had a head start. Include the
-  // whole body in the race, cancel the loser and fall back to Vite on failure.
   document.documentElement.dataset.launch = route || "home";
   const [path, hash, modules] = pack;
   const abort = new AbortController();
-  // If the HTML was already slow, do not spend more of the cold-start
-  // budget waiting for a second response from that host.
-  const grace = performance.now() > 1200 ? 0 : base === main ? 280 : 420;
-  const timeout = setTimeout(
-    () => abort.abort(),
-    Math.max(2500, 4500 - performance.now()),
-  );
+  const saveData = navigator.connection?.saveData;
+  const late = performance.now() > 1200;
   const read = async (origin) => {
     const res = await fetch(origin + path, {
       credentials: "omit",
@@ -226,39 +282,87 @@ function start([names, packs, role]) {
       referrerPolicy: "no-referrer",
       integrity: "sha256-" + hash,
       signal: abort.signal,
+      priority: "high",
     });
     if (res.status !== 200) throw Error();
     return res.arrayBuffer();
   };
-  async function race() {
-    let delay;
+
+  // Preload bytes only. Executing a module (even resolving it via
+  // modulepreload) before choosing a winner can invalidate the import map.
+  const hints = [...template.content.querySelectorAll("link")];
+  const nativeFirst = base === backup && route === "web-seeker";
+  if (nativeFirst && !role && seekerFiles) {
+    for (const file of ["assets/" + modules[0], ...seekerFiles]) {
+      const hint = document.createElement("link");
+      hint.href = "./" + file;
+      hint.rel = "preload";
+      hint.as = file.endsWith(".css") ? "style" : "script";
+      hint.crossOrigin = "";
+      hint.fetchPriority = "high";
+      hints.push(hint);
+    }
+  }
+  const preload = () =>
+    Promise.all(
+      hints.map(
+        (hint) =>
+          new Promise((ok, fail) => {
+            const link = hint.cloneNode();
+            if (link.rel === "modulepreload") {
+              link.rel = "preload";
+              link.as = "script";
+            }
+            link.onload = ok;
+            link.onerror = fail;
+            document.head.append(link);
+          }),
+      ),
+    ).then(() => null);
+
+  // Give the primary path a head start. On error skip the delay, but on
+  // slow responses keep both paths eligible until one finishes.
+  const timers = [];
+  async function hedge(first, ms, second) {
+    const delay = new Promise((ok) => timers.push(setTimeout(ok, ms)));
     try {
-      const local = read(base);
-      if (navigator.connection?.saveData) {
-        try {
-          return await local;
-        } catch {
-          return await read(other);
-        }
-      }
-      const wait = new Promise((resolve) => {
-        delay = setTimeout(resolve, grace);
-      });
-      try {
-        const result = await Promise.race([local, wait]);
-        if (result) return result;
-      } catch {
-        return await read(other);
-      }
-      return await Promise.any([local, read(other)]);
+      const value = await Promise.race([first, delay]);
+      if (value !== undefined) return value;
+    } catch {
+      return second();
+    }
+    return Promise.any([first, second()]);
+  }
+  async function race() {
+    try {
+      // The backup's compressed JS and CSS often arrive sooner than its
+      // binary pack. Skip the local pack entirely on this direct entry.
+      const local = nativeFirst ? preload() : read(base);
+      const peer = () => read(other);
+      const grace = nativeFirst ? 700 : base === main ? 280 : 420;
+      const packRace = saveData
+        ? local.catch(peer)
+        : hedge(local, late ? 0 : grace, peer);
+      // If the HTML was late or packs are slow, warm the ordinary modules
+      // before giving up. A pack in flight can still win. Never do this twice.
+      const canWarm = !nativeFirst && !saveData && hints.length;
+      const attempt = canWarm
+        ? hedge(packRace, Math.max(850, 2200 - performance.now()), preload)
+        : packRace;
+      const deadline = new Promise((ok) =>
+        timers.push(
+          setTimeout(() => ok(null), Math.max(2200, 3900 - performance.now())),
+        ),
+      );
+      return await Promise.race([attempt, deadline]);
     } finally {
-      clearTimeout(delay);
-      clearTimeout(timeout);
+      timers.forEach(clearTimeout);
       abort.abort();
     }
   }
   async function launch() {
     const bytes = await race();
+    if (!bytes) return standard();
     const text = await new Response(
       new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
     ).text();

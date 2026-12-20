@@ -48,7 +48,14 @@ for (const [role, base, peer] of [
         if (req.isNavigationRequest())
           return r.fulfill({ path: "dist/" + role + ".html" });
         if (!/^assets\/[\w.-]+$/.test(asset)) return r.fulfill({ status: 204 });
-        if (asset.startsWith("assets/start-") && !remote && slow) return;
+        if (
+          !remote &&
+          slow &&
+          (role === "jobs"
+            ? asset.startsWith("assets/WebSeeker-")
+            : asset.startsWith("assets/start-"))
+        )
+          return;
         return r.fulfill({
           path: "dist/" + asset,
           headers: { "access-control-allow-origin": "*" },
@@ -79,6 +86,19 @@ for (const [role, base, peer] of [
         await page.getByLabel("跟进记录").fill("PrivateJob");
       }
       expect(external).toHaveLength(0);
+      if (role === "jobs") {
+        await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+        const files = await page.evaluate(() =>
+          performance
+            .getEntriesByType("resource")
+            .map((e) => e.name)
+            .filter((name) =>
+              /\/assets\/(start-|WebSeeker-|index-)/.test(name),
+            ),
+        );
+        expect(files.some((f) => f.includes("/start-"))).toBe(false);
+        expect(new Set(files).size).toBe(files.length);
+      }
       slow = true;
       await page.reload();
       await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
@@ -194,4 +214,121 @@ test("data saver waits for the local response and never races it", async ({
   expect(requests).toHaveLength(1);
   expect(requests[0].startsWith(main)).toBe(true);
   await expect(page.locator('head script[src^="blob:"]')).toHaveCount(1);
+});
+
+test("slow packs give the original modules a chance without racing a second mount", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let release!: () => void;
+  const wait = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/*", async (r) => {
+    const req = r.request();
+    if (req.isNavigationRequest())
+      return r.fulfill({ path: "dist/recruit.html" });
+    const file = new URL(req.url()).pathname.replace(/^\/(applymentor\/)?/, "");
+    if (!/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ status: 204 });
+    if (file.startsWith("assets/start-")) {
+      requests.push(req.url());
+      await wait;
+    }
+    await r.fulfill({
+      path: "dist/" + file,
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.goto(main + "recruit.html", { waitUntil: "commit" });
+  await page.locator("#recruit-draft").fill("上海推理优化");
+  await expect(page.locator("#qs-role")).toHaveValue("上海推理优化", {
+    timeout: 3600,
+  });
+  expect(requests).toHaveLength(2);
+  await page.locator("#qs-role").fill("编辑中的岗位");
+  release();
+  await page.waitForLoadState("load");
+  await expect(page.locator("#qs-role")).toHaveValue("编辑中的岗位");
+  await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const guide of ["job-search-zh", "recruiting-en"]) {
+  test(
+    "guide warms only its public document and matching pack: " + guide,
+    async ({ page }) => {
+      const zh = guide.endsWith("zh");
+      const requests: string[] = [];
+      await page
+        .context()
+        .addCookies([{ url: main, name: "private", value: "keep" }]);
+      await page.route("**/*", async (r) => {
+        const req = r.request();
+        if (req.isNavigationRequest())
+          return r.fulfill({ path: "dist/" + guide + ".html" });
+        if (req.url().includes("assets/start-")) {
+          const headers = await req.allHeaders();
+          expect(headers.cookie).toBeUndefined();
+          expect(headers.referer).toBeUndefined();
+          expect(req.url().startsWith(main)).toBe(true);
+          const path = req.url().slice(main.length);
+          expect(path).toMatch(/^assets\/start-[a-f0-9]{24}\.bin$/);
+          requests.push(path);
+          return r.fulfill({ path: "dist/" + path });
+        }
+        return r.fulfill({ status: 204 });
+      });
+      await page.goto(main + guide + ".html?private=discard#secret");
+      await page.locator("a.try").focus();
+      const warm = page.locator('link[rel="prefetch"]');
+      await expect(warm).toHaveCount(1);
+      await expect(warm).toHaveJSProperty(
+        "href",
+        main + "?lang=" + (zh ? "zh" : "en"),
+      );
+      await expect(warm).toHaveAttribute("referrerpolicy", "no-referrer");
+      await expect.poll(() => requests.length).toBe(1);
+      const { readFileSync } = await import("node:fs");
+      expect(
+        readFileSync("dist/" + (zh ? "jobs" : "recruit-en") + ".html", "utf8"),
+      ).toContain(requests[0]);
+      await expect(page.locator("#startup")).toHaveCount(0);
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, "connection", {
+          value: { saveData: true },
+        }),
+      );
+      await page.reload();
+      await page.locator("a.try").focus();
+      await expect(warm).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+    },
+  );
+}
+
+test("backup seeker campaign and legacy links warm only the job search files", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("**/*", (r) => {
+    const url = r.request().url();
+    if (r.request().isNavigationRequest())
+      return r.fulfill({ path: "dist/index.html" });
+    const path = url.slice(backup.length);
+    if (url.startsWith(backup) && /^assets\/[\w.-]+$/.test(path)) {
+      requests.push(path);
+      return r.fulfill({ path: "dist/" + path });
+    }
+    return r.fulfill({ status: 204 });
+  });
+  for (const entry of ["?lang=zh&utm_source=class#/web-seeker", "?jobs=zh"]) {
+    requests.length = 0;
+    await page.goto(backup + entry);
+    await expect(page.locator(".ws-query input").first()).toBeVisible();
+    expect(requests.some((f) => /WebSeeker-.*\.css/.test(f))).toBe(true);
+    expect(requests.filter((f) => /WebSeeker-.*\.js/.test(f))).toHaveLength(1);
+    expect(requests.some((f) => /Recruiter-|start-/.test(f))).toBe(false);
+  }
 });

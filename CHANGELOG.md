@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.21
+
+- The alternate job search page now starts with its own compressed scripts. Both workspaces can recover sooner when startup downloads stall. Existing bookmarks and local records keep their original site.
+- Guides can prepare the matching workspace when the Try online link is visible. Data Saver skips this step. Scheduled job link checks cover more employers in mainland China and Hong Kong.
+- 备用站求职页优先加载本站脚本。启动资源迟迟没有返回时，两个工作台都能更早尝试其他加载方式。原有书签和本地记录继续在原站点使用。
+- 使用指南中的「在线体验」入口可见时，可提前准备对应工作台。省流量模式会跳过预加载。职位投递链接的定期核验覆盖更多内地和香港雇主。
+
 ## 0.3.0-preview.20
 
 - Both workspaces can load a verified startup package from the faster site while keeping the original URL and browser storage. Offline and manual retry paths remain available.
