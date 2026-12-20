@@ -2487,6 +2487,18 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
       expect(r.request().headers().referer).toBeUndefined();
       const batch=(id:string,title:string,source:string,age=0)=>JSON.stringify({source,readAt:Date.now()-age,rows:[{id,title}]})+"\n";
       return r.fulfill({headers:{"cache-control":"no-store"},body:
+        JSON.stringify({source:"bochk",readAt:Date.now(),rows:[
+          {id:"/798/cw/en/job/100001/credit",title:"Credit Risk Manager (Corporate Credit)",apply:true},
+          {id:"/798/cw/en/job/100002/credit",title:"Credit Analyst"},
+        ]})+"\n"+
+        JSON.stringify({source:"hsbc",readAt:Date.now(),rows:[
+          {id:"/job/Central-Analyst/33/",title:"Credit Analyst",brand:"hangseng"},
+          {id:"/job/Central-Analyst/32/",title:"Senior Credit Analyst"},
+        ]})+"\n"+
+        batch("/job/One-Island-East/Credit_WD123","Credit Analyst","dbs")+
+        batch("/job/Mumbai/Credit_WD888","Credit Analyst","dbs")+
+        batch("/job/Central-Analyst/34/","Credit Analyst","standard")+
+        batch("/job/Hong-Kong/Analyst_R123","Credit Analyst","htisec")+
         batch("CR/AAA","Corporate Credit Analyst","ccb")+
         batch("CR/ABC","Credit Analyst","ccb",3600000)+batch("CR/ABA","Sales","ccb")+
         batch("/job/HK/Analyst_999","Officer, Credit Analyst","citi")+
@@ -2505,7 +2517,9 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
   await p.goto(mirror+"/?lang=zh#/web-seeker");
   await p.getByLabel("职位关键词").fill("香港信用分析师");
   await button(p,"联网搜职位").click();
-  await expect(p.locator("[data-direct-at]")).toHaveCount(4);
+  await expect(p.locator("[data-direct-at]")).toHaveCount(10);
+  await expect(p.getByText(/职责匹配 · 已核对授信/)).toBeVisible();
+  await expect(p.locator("[data-direct-at] .ws-org").filter({hasText:"恒生银行"})).toHaveCount(1);
   await expect(button(p,"重新搜索")).toBeEnabled();
   await p.locator("[data-direct-at]").first().getByRole("button",{name:"收藏职位"}).click();
   await expect(button(p,"已收藏 · 打开")).toBeVisible();
@@ -2514,6 +2528,7 @@ test("Hong Kong manual search streams bank roles, rejects stale feeds and never 
   await expect(p.locator(".ws-live button[type=submit]")).toBeEnabled();
   await expect(p.locator("[data-direct-at]")).toHaveCount(0);
   expect(reads).toBe(1);
+  await p.unrouteAll({behavior:"wait"});
 });
 
 test("Citi limit is visible without blocking other real-time employer results",async({page:p,baseURL})=>{

@@ -37,6 +37,7 @@ export type Hit = Listing & {
   // supplied by an intermediary, which may predate this search.
   directAt?: number;
   older?: boolean;
+  applySeen?: boolean;
   acquiredAt?: number;
   boardCheckedAt?: number;
   boardUntil?: number;

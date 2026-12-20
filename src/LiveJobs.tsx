@@ -2,7 +2,6 @@ import { rememberFocus, detectTopic } from "./roleFocus";
 import { bankFeed } from "./liveEmployers";
 import { hosted, startSearch, fromSearch } from "./usage";
 import { refreshBoardIndex } from "./boardIndex";
-import { EmployerRoute } from "./EmployerRoute";
 import { boardName, jobKey } from "./domesticJobs";
 import { mainland, roleWords, mainlandLinks } from "./jobMarkets";
 import {
@@ -39,6 +38,11 @@ import {
   supportsDirectory,
 } from "./extraJobs";
 import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
+// Resolve external board alternatives only after a listing needs one.
+const Portal = React.lazy(() => import("./EmployerRoute").then(m => ({default:m.EmployerRoute})).catch(()=>({default:()=>null})));
+export function EmployerRoute(props: { job: Listing; t: T }) {
+  return <React.Suspense fallback={null}><Portal {...props} /></React.Suspense>;
+}
 type Props = {
   initialVisit: boolean;
   t: T;
@@ -117,7 +121,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   function warmIndex() {
     if (site === custom || site === employer || !navigator.onLine) return;
     const urls = [indexUrl];
-    if (!site && hosted && backups && inHK(city)) urls.push(bankFeed);
+    if (!site && hosted && backups && (!city || inHK(city))) urls.push(bankFeed);
     for (const url of urls) {
       const host = new URL(url).origin;
       if (document.querySelector('link[data-job-index="'+host+'"]')) continue;
@@ -409,7 +413,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   useLayoutEffect(() => {
     if ((tab === 3 || tab === 2) && !jobs.length && filtered.length) bestTab(filtered);
   }, [tab, jobs.length, filtered.length]);
-  const firstDirect = !only && !tab && jobs.find(j => j.directAt);
+  const firstDirect = !only && !tab && (
+    jobs.find(j => j.directAt && /^(?:Citi$|China Construction Bank|Hang Seng|HSBC|DBS|Standard Chartered)/.test(j.company))
+    || jobs.find(j => j.directAt)
+  );
   const sameRole = (j: Hit) =>
     j.title.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, "");
   const duplicate = (j: Hit, i: number) =>
@@ -1133,6 +1140,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     <div className="ws-org">
                       {j.company}{j.boardCheckedAt && j.city === "香港" ? t(" (agency)", "（招聘顾问）") : ""} · {j.city}
                     </div>
+                    {j.applySeen && <small>
+                      {t("Credit assessment duties · Apply link seen", "职责匹配 · 已核对授信评估职责和申请入口")}
+                    </small>}
                     <p>
                       {(j.boardCheckedAt && t(
                         "Application or contact option seen on the listing. Confirm availability before applying.",
@@ -1178,7 +1188,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                         ? t("Scheduled check · ", "定时核验 · ") + new Date(j.boardCheckedAt).toLocaleString()
                         : (j.snippet || j.via ? t("Searched ", "搜索日期 ") : t("Indexed ", "索引日期 ")) + j.indexed}
                     </small>
-                    <EmployerRoute job={j} t={t} />
+                    {boardName(j) !== employer && <EmployerRoute job={j} t={t} />}
                     <div className="ws-row">
                       <a
                         className="ws-out"

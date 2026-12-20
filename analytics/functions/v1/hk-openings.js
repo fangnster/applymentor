@@ -6,8 +6,10 @@ const moodys = "https://careers.moodys.com/en/employment/hong-kong-sar-ratings-c
 // Only add tenants with a verified public HK job path.
 const boards = [
   ["citi", 5, "2", "Credit Analyst", "Country_and_Jurisdiction"],
-  ["spgi", 5, "SPGI_Careers", "credit", "Location_Country"],
+  ["dbs", 3, "DBS_Careers", "Credit Analyst", "locationCountry"],
   ["smithweb", 108, "SMITH2", "credit"],
+  ["spgi", 5, "SPGI_Careers", "credit", "Location_Country"],
+  ["htisec", 3, "hti_careers", ""],
   ["htsc", 102, "huatai_careers", "credit"],
   ["troweprice", 5, "TRowePriceInternational", "Hong Kong"],
   ["mizuhogroup", 102, "External", "credit"],
@@ -57,6 +59,66 @@ async function ratings(signal) {
   return rows;
 }
 
+const offices = new Set(["One Island East","The Center","Millennium City 6","DBS Bank Tower","Two Harbour Square","Mira Place Tower A"]);
+const bo = "https://careers.pageuppeople.com";
+const decode = s => s.replaceAll("&amp;", "&").replaceAll("&#39;", "'").replaceAll("&nbsp;", " ").replace(/\s+/g," ").trim();
+
+// Both banks use SuccessFactors. Hang Seng also publishes under the shared
+// HSBC domain. Use the posting's own recruiting language, not its host alone.
+async function feed(host, signal) {
+  const root = "https://"+host;
+  const xml = await read(root+"/services/rss/job/?locale=en_GB&keywords=(title:credit)%20AND%20locationSearch:(Hong%20Kong)", signal);
+  if (!xml.includes("<channel>") || /<!DOCTYPE/i.test(xml)) throw Error("format");
+  const rows = [];
+  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const name = item.match(/<title><!\[CDATA\[(.*?) \((?:[^()]*, )?HK\)\]\]><\/title>/i);
+    const link = item.match(/<link>([^?<]+)[^<]*<\/link>/);
+    if (!name || !link || !link[1].startsWith(root+"/job/")) continue;
+    const id = decode(link[1].slice(root.length));
+    const title = decode(name[1]);
+    if (!/^\/job\/[\w.,%&()'+-]+\/\d+\/$/.test(id) || /%(?![0-9A-F]{2})|%2f|%5c/i.test(id) ||
+        !title || title.length>250 || /no longer accepting applications/i.test(item)) continue;
+    const brand = host==="apply.careers.hsbc.com" && (/Hang Seng Bank/i.test(title) ||
+      /(?:join|careers? at|working at) Hang Seng\b/i.test(item)) ? "hangseng" :
+      host==="jobs.standardchartered.com" && /About Mox\b/i.test(item) ? "mox" : undefined;
+    rows.push({id,title,brand});
+    if (rows.length===20) break;
+  }
+  return rows;
+}
+
+// The Hong Kong board includes Macau and has no per-row location column.
+// Retain the location warning. Only queue detail reads derived from this
+// request, with fixed paths, unique numerical IDs and a strict five-read cap.
+async function bocList(signal) {
+  const page = await read(bo+"/798/cw/en/filter/?search-keyword=credit%20analyst&page-items=50",signal);
+  if (!page.includes("Bank of China (Hong Kong)") || !page.includes("search-keyword")) throw Error("format");
+  const jobs = new Map();
+  for (const [,id,num,raw] of page.matchAll(/class="job-link" href="(\/798\/cw\/en\/job\/(\d{5,10})\/[a-z0-9-]+)">([^<]{1,250})<\/a>/g)) {
+    const title = decode(raw);
+    if (!/\bcredit analyst\b|credit risk manager \((?:large )?corporate credit\)/i.test(title) ||
+        /Maca[ou]|Mainland|Taiwan|Singapore|branch|execution|credit card|overseas|collections?|sales/i.test(title)) continue;
+    jobs.set(num,{id,num,title});
+  }
+  const score = j => /credit analyst/i.test(j.title) ? 0 : /contract/i.test(j.title) ? 2 : 1;
+  return [...jobs.values()].sort((a,b)=>score(a)-score(b)).slice(0,5);
+}
+
+async function bocDetail({id,num,title},signal) {
+  const html = await read(bo+id,signal);
+  const name = html.match(/<h2>([^<]{1,250})<\/h2>/);
+  const apply = html.match(/class="apply-link button" href="https:\/\/secure\.dc5\.pageuppeople\.com\/apply\/798\/gateway\/default\.aspx\?c=apply&(?:amp;)?lJobID=(\d+)&[^"]*">Apply Now<\/a>/i);
+  if (!name || decode(name[1])!==title || apply?.[1]!==num ||
+      !html.includes('class="job-externalJobNo">'+num+'</span>') ||
+      /no longer (?:available|accepting)|applications (?:have )?closed|position has been filled/i.test(html)) return [];
+  const section = html.split('id="job-details">')[1]?.split('class="back-link')[0];
+  if (!section) return [];
+  const duties = decode(section.replace(/<[^>]+>/g," ")).split(/Requirements?:/i)[0];
+  if (!/credit proposals?/i.test(duties) || !/risk assessments?/i.test(duties) ||
+      !/credit recommendations|recommendations for corporate credit|approve the credit proposals/i.test(duties)) return [];
+  return [{id,title,apply:true}];
+}
+
 async function workday([tenant, dc, site, searchText, facet], signal) {
   const endpoint = "https://"+tenant+".wd"+dc+".myworkdayjobs.com/wday/cxs/"+tenant+"/"+site+"/jobs";
   const appliedFacets = facet ? { [facet]: ["d4afdeb461d446e4babd204bd102dba8"] } : {};
@@ -68,8 +130,13 @@ async function workday([tenant, dc, site, searchText, facet], signal) {
   for (const job of data.jobPostings.slice(0,20)) {
     const { locationsText: city, externalPath: id, title } = job;
     if (typeof city !== "string" || typeof id !== "string" || id.length > 360 ||
-        !/^\/job\/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?\/[\w.,&()+-]+_[\w-]*$/i.test(id) ||
         typeof title !== "string" || !title.trim() || title.length > 250) continue;
+    if (tenant==="dbs" && offices.has(city)) {
+      if (id.startsWith("/job/"+city.replaceAll(" ","-")+"/") && /^\/job\/[\w-]+\/[\w.,&()+-]+_[\w-]+$/.test(id))
+        rows.push({id,title});
+      continue;
+    }
+    if (!/^\/job\/(?:Hong-Kong|Kowloon|Central-HK|HK)(?:-[\w,-]*)?\/[\w.,&()+-]+_[\w-]*$/i.test(id)) continue;
     // Never infer an office from the job title or the employer's headquarters.
     if (!/\bHong\s+Kong\b|,\s*HK$/i.test(city) && !(facet && /^\d+ Locations$/i.test(city))) continue;
     if (tenant === "citi" && !/_\d+(?:-\d+)?$/.test(id)) continue;
@@ -96,7 +163,7 @@ async function careers(signal) {
 
 async function check([source, get], parent) {
   const started = Date.now();
-  const signal = AbortSignal.any([parent, AbortSignal.timeout(source === "citi" ? 7500 : 3100)]);
+  const signal = AbortSignal.any([parent, AbortSignal.timeout(source === "citi" ? 7500 : source.startsWith("boc") ? 4600 : 3100)]);
   let rows = [], status;
   for (let attempt=0; !signal.aborted; attempt++) {
     try {
@@ -128,7 +195,15 @@ export async function onRequest({request}) {
   if (origin === mirror) headers["Access-Control-Allow-Origin"] = mirror;
   const cancel = new AbortController();
   const signal = AbortSignal.any([cancel.signal, request.signal, AbortSignal.timeout(9000)]);
-  const queue = [["ccb", asia], ...boards.map(board => [board[0], s => workday(board,s)]), ["moodys", ratings]];
+  const priority = ["citi","dbs","smithweb"];
+  const tasks = new Map(boards.map(board => [board[0], s => workday(board,s)]));
+  const queue = [
+    ["ccb",asia], ["boc-list",bocList],
+    ...priority.map(key => [key,tasks.get(key)]),
+    ["hsbc",s=>feed("apply.careers.hsbc.com",s)],
+    ["standard",s=>feed("jobs.standardchartered.com",s)],
+    ...[...tasks].filter(([key]) => !priority.includes(key)), ["moodys",ratings],
+  ];
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
@@ -136,6 +211,10 @@ export async function onRequest({request}) {
       await Promise.allSettled(Array.from({length:5}, async () => {
         while (queue.length && !signal.aborted) {
           const result = await check(queue.shift(), signal);
+          if (result.source === "boc-list") {
+            queue.unshift(...result.rows.map(job => ["bochk",s=>bocDetail(job,s)]));
+            result.rows = []; // No unverified index rows on the wire.
+          }
           if (result.source === "citi" && result.status !== "ok" && result.status !== "empty")
             queue.unshift(["citijobs", careers]);
           if (!cancel.signal.aborted && !request.signal.aborted)

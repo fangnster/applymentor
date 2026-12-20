@@ -23,6 +23,8 @@ test("fixed HK lists never accept arbitrary destinations, queries or visitor cre
       ]});
     }
     if(url.includes("myworkdayjobs.com"))return Response.json({jobPostings:[]});
+    if(url.includes("/services/rss/"))return new Response("<channel></channel>");
+    if(url.includes("pageuppeople.com"))return new Response("Bank of China (Hong Kong) search-keyword");
     if(url.includes("careers.moodys.com"))return new Response("");
     assert.equal(url,"https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/webForm/actShowList.do");
     return new Response(["Hong Kong","Macau"].map((place,i)=>
@@ -38,14 +40,14 @@ test("fixed HK lists never accept arbitrary destinations, queries or visitor cre
   assert.equal(r.headers.get("access-control-allow-origin"),origin);
   const reader=r.body.getReader(),decoder=new TextDecoder();
   const line=async()=>JSON.parse(decoder.decode((await reader.read()).value));
-  const rest=Array.from({length:7});
+  const rest=Array.from({length:12});
   const early=await Promise.all(rest.map(line));
   assert.deepEqual(early.find(v=>v.source==="ccb").rows,[{id:"CR/ABC0",title:"Credit Analyst"}]);
   unlock();
   assert.deepEqual((await line()).rows,[{id:"/job/Kowloon/Officer_123456",title:"Credit Analyst"}]);
   assert.ok((await reader.read()).done);
   await (await request({"sec-fetch-site":"same-origin"})).text();
-  assert.equal(fetch.mock.callCount(),16);
+  assert.equal(fetch.mock.callCount(),26);
 });
 
 test("a stale response or redirect supplies no current vacancy",async t=>{
@@ -76,9 +78,9 @@ test("fixed employer routes require a Hong Kong office, not a keyword or oversea
     ]});
   });
   const events=await batches();
-  assert.deepEqual(Object.keys(events).sort(),["ccb","citi","htsc","mizuhogroup","moodys","smithweb","spgi","troweprice"]);
+  assert.deepEqual(Object.keys(events).sort(),["boc-list","ccb","citi","dbs","hsbc","htisec","htsc","mizuhogroup","moodys","smithweb","spgi","standard","troweprice"]);
   for(const [source,value] of Object.entries(events)){
-    assert.equal(value.rows.length,["spgi","citi"].includes(source)?2:source==="ccb"?0:1,source);
+    assert.equal(value.rows.length,["spgi","citi","dbs"].includes(source)?2:["ccb","hsbc","standard","boc-list"].includes(source)?0:1,source);
   }
 });
 
@@ -105,4 +107,47 @@ test("Citi Careers independently checks Hong Kong cards if Workday is unavailabl
   const events=await batches();
   assert.equal(events.citi.status,"limit");
   assert.deepEqual(events.citijobs.rows,[{id:"/job/kowloon/credit-analyst/287/0",title:"Officer, Credit Analyst"}]);
+});
+
+test("HK bank feeds require a local posting and identify group brands and DBS offices",async t=>{
+  const item=(title,url,body="")=>'<item><title><![CDATA['+title+']]></title><description>'+body+'</description><link>'+url+'</link></item>';
+  t.mock.method(globalThis,"fetch",async(url,opts)=>{
+    if(url.includes("dbs.wd3.")){
+      const country=JSON.parse(opts.body).appliedFacets.locationCountry;
+      if(country[0]!=="d4afdeb461d446e4babd204bd102dba8")throw Error("wrong market");
+      const job=(locationsText,externalPath)=>({title:"Credit Analyst",locationsText,externalPath});
+      return Response.json({jobPostings:[job("The Center","/job/The-Center/Credit_WD901"),
+        job("One Island East","/job/Mumbai/Credit_WD902"),job("Mumbai","/job/The-Center/Credit_WD903")]});
+    }
+    if(!url.includes("/services/rss/"))return new Response("",{status:403});
+    const root=new URL(url).origin;
+    return new Response("<channel>"+item("Credit Analyst (Central, Hong Kong Island, HK)",root+"/job/Central-Analyst/42/?a=1",root.includes("hsbc")?"Join Hang Seng":"About Mox")+
+      item("Hong Kong Credit Analyst (London, UK)",root+"/job/London/2/")+
+      item("Analyst (Central, HK)","https://bad.invalid/job/External/9/")+
+      item("Analyst (Central, HK)",root+"/job/%2fexample/9/")+"</channel>");
+  });
+  const d=await batches();
+  assert.deepEqual(d.dbs.rows.map(j=>j.id),["/job/The-Center/Credit_WD901"]);
+  assert.deepEqual(d.hsbc.rows,[{id:"/job/Central-Analyst/42/",title:"Credit Analyst",brand:"hangseng"}]);
+  assert.equal(d.standard.rows[0].brand,"mox");
+});
+
+test("BOCHK limits unique detail reads and requires duties, same ID and a current Apply button",async t=>{
+  const reads=[];
+  const title="Credit Risk Manager (Corporate Credit)";
+  const path=n=>"/798/cw/en/job/"+n+"/credit";
+  const card=(n,label=title)=>'<a class="job-link" href="'+path(n)+'">'+label+'</a>';
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(!url.startsWith("https://careers.pageuppeople.com/798/cw/en/"))return new Response("",{status:403});
+    if(url.includes("filter/"))return new Response("Bank of China (Hong Kong) search-keyword"+
+      card(10000,"Credit Analyst (Macau)")+card(10001)+card(10001)+card(10002)+card(10003)+card(10004)+card(10005)+card(10006));
+    const n=Number(url.split("/")[7]);reads.push(n);
+    return new Response('<h2>'+title+'</h2><span class="job-externalJobNo">'+n+'</span><div id="job-details">'+
+      (n===10002?"Process credit applications": "Perform risk assessment on credit proposals and make credit recommendations")+
+      (n===10003?" Applications closed":"")+
+      '<a class="apply-link button" href="https://'+(n===10004?"bad.invalid":"secure.dc5.pageuppeople.com")+'/apply/798/gateway/default.aspx?c=apply&lJobID='+(n===10005?9:n)+'&ref=a">Apply Now</a>');
+  });
+  const rows=(await (await request()).text()).trim().split("\n").flatMap(s=>JSON.parse(s).rows);
+  assert.deepEqual(reads.sort(),[10001,10002,10003,10004,10005]);
+  assert.deepEqual(rows,[{id:path(10001),title,apply:true}]);
 });

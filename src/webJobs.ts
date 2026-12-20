@@ -141,6 +141,7 @@ export const hosts: Record<string,string> = {
   "jobs.mihoyo.com": "miHoYo 米哈游",
   "citi.wd5.myworkdayjobs.com": "Citi",
   "jobs.citi.com": "Citi",
+  "htisec.wd3.myworkdayjobs.com": "Haitong International 海通国际",
   "htsc.wd102.myworkdayjobs.com": "Huatai 华泰",
   "mizuhogroup.wd102.myworkdayjobs.com": "Mizuho 瑞穗",
   "troweprice.wd5.myworkdayjobs.com": "T. Rowe Price 普信",
@@ -163,6 +164,7 @@ export const hosts: Record<string,string> = {
 };
 const hkSites: Record<string, string> = {
   citi:"wd5.myworkdayjobs.com/en-US/2",
+  htisec:"wd3.myworkdayjobs.com/en-US/hti_careers",
   htsc:"wd102.myworkdayjobs.com/en-US/huatai_careers",
   mizuhogroup:"wd102.myworkdayjobs.com/en-US/External",
   troweprice:"wd5.myworkdayjobs.com/en-US/TRowePriceInternational",
@@ -172,6 +174,12 @@ const hkSites: Record<string, string> = {
 const citiJob = /^\/job\/(?:hong-kong|kowloon)\/[a-z0-9-]+\/287\/\d+$/;
 const moodysJob = /^\/en\/job\/hong-kong-sar\/[a-z0-9-]+\/49841\/\d+$/;
 export function hkOpening(source: string, id: string) {
+  if (source === "bochk" && /^\/798\/cw\/en\/job\/\d{5,10}\/[a-z0-9-]+$/.test(id))
+    return "https://careers.pageuppeople.com"+id;
+  if (source === "dbs" && /^\/job\/(?:One-Island-East|The-Center|DBS-Bank-Tower|Millennium-City-6|Two-Harbour-Square|Mira-Place-Tower-A|Central-HK|Kowloon[\w-]*|Hong-Kong[\w-]*)\/[\w.,&()+-]+_[\w-]+$/.test(id))
+    return "https://dbs.wd3.myworkdayjobs.com/en-US/DBS_Careers"+id;
+  if ((source === "hsbc" || source === "standard") && /^\/job\/[\w.,%&()'+-]+\/\d+\/$/.test(id) && !/%(?![0-9a-f]{2})|%2f|%5c/i.test(id))
+    return (source === "hsbc" ? "https://apply.careers.hsbc.com" : "https://jobs.standardchartered.com")+id;
   if (source === "citijobs" && citiJob.test(id)) return "https://jobs.citi.com"+id;
   if (source === "moodys" && moodysJob.test(id)) return "https://careers.moodys.com"+id;
   if (typeof source !== "string" || !Object.hasOwn(hkSites,source) || id.length > 360 ||

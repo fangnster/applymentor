@@ -29,7 +29,7 @@ export async function readEmployers(
     return r;
   }
 
-  function match(rows: unknown, parse: (row: any) => [string, string] | undefined) {
+  function match(rows: unknown, parse: (row: any) => [string, string] | undefined, source = "") {
     if (signal.aborted || !Array.isArray(rows)) return;
     const hits: Hit[] = [], directAt = Date.now();
     for (const row of rows.slice(0,3000)) {
@@ -37,13 +37,18 @@ export async function readEmployers(
       const item = parse(row);
       if (!item) continue;
       const [title, url] = item;
+      const applySeen = source === "bochk" && row.apply === true;
+      if (source === "bochk" && !applySeen) continue;
       if (typeof title !== "string" || !title.trim() || title.length > 250 ||
           /已停招|已下架|expired|position closed/i.test(title) || seen.has(url) ||
-          titleMatch(term,title) !== 2) continue;
-      const company = employerName(url);
+          (titleMatch(term,title) !== 2 && !(applySeen && topic === "credit analyst" &&
+            /credit risk manager \((?:large )?corporate credit\)/i.test(title)))) continue;
+      let company = employerName(url);
       if (!company) continue;
+      if (source === "hsbc" && row.brand === "hangseng") company = "Hang Seng Bank 恒生银行";
+      if (source === "standard" && row.brand === "mox") company = "Mox Bank";
       seen.add(url);
-      hits.push({title, company, url, older: row.older === true, city: hk ? "Hong Kong" : market!.cn, directAt,
+      hits.push({title, company, url, applySeen, older: row.older === true, city: hk ? "Hong Kong" : market!.cn, directAt,
         indexed: new Date(directAt).toISOString().slice(0,10), related:false,
         ageMinutes:null, topic:detectTopic(title), summary:"", english:""});
     }
@@ -118,7 +123,7 @@ export async function readEmployers(
                 return [title,"https://online.asia.ccb.com/PersonalHKWeb/careeropportunity/actGetCareerJobList.do?lang=english&posno="+encodeURIComponent(id)];
               const url = hkOpening(batch.source,id);
               if (url) return [title,url];
-            });
+            },batch.source);
           }
         }
       } finally { void reader.cancel().catch(()=>{}); }
@@ -126,7 +131,7 @@ export async function readEmployers(
   }
 
   if (hk) {
-    if (hosted && /credit|risk|bank|analyst|finance|investment|securities|rating|信貸|信贷|信用|银行|銀行|金融|证券|證券|资管|投資|投资|评级/i.test(topic)) tasks.push(banks());
+    if (hosted && /credit|risk|bank|analyst|finance|investment|securities|rating|wealth|trader|equity|institutional|trading|信貸|信贷|信用|银行|銀行|金融|证券|證券|资管|投資|投资|评级/i.test(topic)) tasks.push(banks());
     tasks.push(greenhouse("okx"), greenhouse("schonfeld"));
   } else if (market) {
     if (market.cn === "上海") {

@@ -3,7 +3,6 @@ import { today, download, readBackup } from "./workspaceFiles";
 import { rememberFocus } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
-import { EmployerRoute } from "./EmployerRoute";
 import { JobClip, isClip } from "./JobClip";
 import { PublicHeader, WorkspaceHelp } from "./PublicUI";
 import { boardName, jobKey as jobId } from "./domesticJobs";
@@ -29,7 +28,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { LiveJobs } from "./LiveJobs";
+import { LiveJobs, EmployerRoute } from "./LiveJobs";
 export { takeDraft } from "./LiveJobs";
 import {
   groups,
