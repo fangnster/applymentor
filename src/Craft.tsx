@@ -196,7 +196,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       : fresh();
   const update = (patch) => edit(j, { practice: { ...p, ...patch } });
   const challenge =
-    "https://fangnster.github.io/applymentor/?lang=" +
+    "https://applymentor-web.pages.dev/?lang=" +
     (zh ? "zh&case=developer" : "en&case=tech") +
     "&exercise=retry#/demo/job/demo0";
   const askText = (en: string, cn: string) =>

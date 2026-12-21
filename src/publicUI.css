@@ -721,3 +721,11 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
 .am-share-brief summary {color:var(--tint);font-size:14px;}
 .am-secondary .am-reading {scroll-margin-top:calc(var(--am-nav-height,70px) + 12px)}
 .am-copy-note {margin-block:10px;color:var(--tint);font-size:14px;}
+
+.am-previous {
+  margin: 1rem auto;
+  text-align: center;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.am-previous a { color: inherit; text-decoration: underline; white-space: nowrap; }

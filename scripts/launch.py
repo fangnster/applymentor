@@ -107,5 +107,5 @@ if __name__ == "__main__":
         sys.exit(0)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as err:
         print(err, file=sys.stderr)
-        print("Browser version / 可改用网页版 https://fangnster.github.io/applymentor/", file=sys.stderr)
+        print("Browser version / 可改用网页版 https://applymentor-web.pages.dev/", file=sys.stderr)
         sys.exit(1)

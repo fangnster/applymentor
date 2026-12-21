@@ -6,7 +6,7 @@ title: "[Experience] "
 
 This is public. Your GitHub account will be visible. Leave out names, employers, links to private material, contact details and identifying timelines. Never attach a résumé, private message or credential.
 
-Prefer to contribute without a public post? Use [no-login feedback](https://fangnster.github.io/applymentor/?lang=en#/community) instead. Network metadata may still identify you.
+Prefer to contribute without a public post? Use [no-login feedback](https://applymentor-web.pages.dev/?lang=en#/community) instead. Network metadata may still identify you.
 
 Keep the [Experience] prefix so readers can find the post. Answer any one question. Unsuccessful attempts are welcome.
 

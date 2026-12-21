@@ -19,35 +19,25 @@ def test_readme_destinations_and_media(lang):
     suffix = "-zh" if zh else ""
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
-    main = "https://fangnster.github.io/applymentor/"
-    alternate = "https://applymentor-web.pages.dev/"
+    main = "https://applymentor-web.pages.dev/"
+    alternate = "https://fangnster.github.io/applymentor/"
     home = main + f"?lang={lang}&utm_source=github"
     assert home in links
-    if zh:
-        web = main + "jobs.html?utm_source=github"
-        assert links[:6] == [
-            alternate + "recruit?utm_source=github",
-            main + "recruit.html?utm_source=github",
-            alternate + "recruiting-zh?utm_source=github",
-            alternate + "jobs?utm_source=github",
-            web,
-            alternate + "job-search-zh?utm_source=github",
-        ]
-    else:
-        web = home + "#/web-seeker"
-        assert links[:4] == [
-            home + "#/web-recruit", main + "recruiting-en.html?utm_source=github",
-            web, main + "job-search-en.html?utm_source=github",
-        ]
+    web = main + "jobs?utm_source=github" if zh else home + "#/web-seeker"
+    for side, topic in [('recruit', 'recruiting'), ('seeker', 'job-search')]:
+        assert main + f"{topic}-{lang}?utm_source=github" in links
+        route = "recruit" if side == "recruit" else "jobs"
+        assert (main + route + "?utm_source=github" if zh else home + "#/web-" + side) in links
+        assert (alternate + route + ".html?utm_source=github" if zh else alternate + "?lang=en&utm_source=github#/web-" + side) in links
     standalone = main + f"ApplyMentor.html?lang={lang}"
     assert standalone not in links
-    assert f"https://fangnster.github.io/applymentor/?lang={lang}#/install" in links
+    assert f"https://applymentor-web.pages.dev/?lang={lang}#/install" in links
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
     assert guide in links
     notes = "docs/field-notes.zh-CN.md" if zh else "docs/field-notes.md"
     assert notes in links
     for side in ("seeker", "recruiter"):
-        destination = f"https://fangnster.github.io/applymentor/?lang={lang}#/community/{side}"
+        destination = f"https://applymentor-web.pages.dev/?lang={lang}#/community/{side}"
         assert destination in links
         assert f"]({destination})" in (ROOT / notes).read_text()
     guide_text = (ROOT / guide).read_text()
@@ -71,10 +61,12 @@ def test_readme_destinations_and_media(lang):
                 assert url.fragment in {heading.lower().replace(" ", "-") for heading in re.findall(r"^## (.+)$", text, re.M)}
         elif (
             url.hostname
-            == urlsplit("https://fangnster.github.io/applymentor/").hostname
+            == urlsplit("https://applymentor-web.pages.dev/").hostname
         ):
-            assert url.path.startswith("/applymentor/")
-            path = url.path.removeprefix("/applymentor/")
+            assert url.path.startswith("/")
+            path = url.path.lstrip("/")
+            if path and "." not in path:
+                path += ".html"
             if path == "ApplyMentor.html":
                 assert url.query == "lang=" + lang
                 assert (ROOT / "dist" / path).stat().st_size
@@ -145,7 +137,7 @@ def test_sponsorship_preview_is_local_and_bilingual(lang):
     gift = "感谢礼" if zh else "thank-you"
     assert gift in preview.get_text().lower()
     assert not page.select('a[href$=".pdf"], object, embed')
-    url = f"https://fangnster.github.io/applymentor/support-{lang}.html"
+    url = f"https://applymentor-web.pages.dev/support-{lang}"
     assert url in (ROOT / ".github/FUNDING.yml").read_text()
     readme = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     assert gift in readme.lower() and url + "#preview" in readme
@@ -154,24 +146,24 @@ def test_sponsorship_preview_is_local_and_bilingual(lang):
 
 @pytest.mark.parametrize("lang", ["en", "zh"])
 def test_share_card_matches_recruiter_entry(lang):
-    url = "https://fangnster.github.io/applymentor/"
+    url = "https://applymentor-web.pages.dev/"
     name = f"recruit-{lang}.html"
     page = BeautifulSoup((ROOT / "public" / name).read_text(), "html.parser")
     assert page.html["lang"].split("-")[0] == lang
     assert page.select_one('meta[property="og:locale"]')["content"].startswith(lang)
-    assert page.select_one('meta[property="og:url"]')["content"] == url + name
-    assert page.select_one('link[rel="canonical"]')["href"] == url + name
+    assert page.select_one('meta[property="og:url"]')["content"] == url + name[:-5]
+    assert page.select_one('link[rel="canonical"]')["href"] == url + name[:-5]
     for attr, value in (("title", page.title.text), ("description", page.select_one('meta[name="description"]')["content"]), ("image", url + f"recruiter-{lang}.png")):
         assert page.select_one(f'meta[property="og:{attr}"]')["content"] == value
         assert page.select_one(f'meta[name="twitter:{attr}"]')["content"] == value
     assert bool(re.search("[一-鿿]", page.title.text)) == (lang == "zh")
     assert page.a["href"] == f"./?lang={lang}#/web-recruit"
-    assert url + name in (ROOT / "docs/launch.md").read_text()
+    assert url + name[:-5] in (ROOT / "docs/launch.md").read_text()
 
 
 def test_public_guide_discovery_and_visible_answers():
     dist = ROOT / "dist"
-    base = "https://fangnster.github.io/applymentor/"
+    base = "https://applymentor-web.pages.dev/"
     home = BeautifulSoup((dist / "index.html").read_text(), "html.parser")
     assert home.select_one('link[rel="canonical"]')["href"] == base
     assert home.select_one('#startup [role="progressbar"]')
@@ -191,7 +183,7 @@ def test_public_guide_discovery_and_visible_answers():
     for role in ("recruiting", "job-search"):
         for lang, tag in (("zh", "zh-CN"), ("en", "en")):
             name = f"{role}-{lang}.html"
-            url = base + name
+            url = base + name[:-5]
             expected.add(url)
             assert url in index and home.find("a", href="./" + name)
             page = BeautifulSoup((dist / name).read_text(), "html.parser")
@@ -199,9 +191,9 @@ def test_public_guide_discovery_and_visible_answers():
             assert page.select_one('link[rel="canonical"]')["href"] == url
             assert page.select_one('meta[property="og:url"]')["content"] == url
             assert {a["hreflang"]: a["href"] for a in page.select('link[rel="alternate"]')} == {
-                "zh-CN": base + role + "-zh.html",
-                "en": base + role + "-en.html",
-                "x-default": base + role + "-en.html",
+                "zh-CN": base + role + "-zh",
+                "en": base + role + "-en",
+                "x-default": base + role + "-en",
             }
             for element in page.select('[href^="./"], img'):
                 path = urlsplit(element.get("src") or element["href"]).path

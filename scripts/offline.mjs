@@ -144,9 +144,9 @@ function worker(files, packs, version) {
   }
   const core = packs.flatMap((pack) => pack.entries);
   const ocr = paths.filter((path) => !core.includes(path));
-  const primary = "https://fangnster.github.io/applymentor/";
-  const backup = "https://applymentor-web.pages.dev/";
-  const peer = scope === primary ? backup : scope === backup ? primary : null;
+  const github = "https://fangnster.github.io/applymentor/";
+  const cloudflare = "https://applymentor-web.pages.dev/";
+  const peer = scope === github ? cloudflare : scope === cloudflare ? github : null;
   const types = {
     js: "application/javascript",
     css: "text/css",
@@ -185,7 +185,7 @@ function worker(files, packs, version) {
       // Give a healthy origin a head start. On error start the peer immediately.
       // A stalled body or integrity check must not block the fallback.
       const delay = new Promise((resolve) => {
-        grace = setTimeout(resolve, scope === primary ? 400 : 800);
+        grace = setTimeout(resolve, scope === github ? 400 : 800);
       });
       try {
         const ready = await Promise.race([local, delay]);
@@ -245,9 +245,9 @@ function worker(files, packs, version) {
     // Only our official GitHub deployment shares the public OCR mirror.
     // No page URLs, search terms, screenshots or credentials are forwarded.
     const large = ocr.includes(path);
-    if (large && scope === primary) {
+    if (large && scope === github) {
       try {
-        const mirror = new URL(path, backup);
+        const mirror = new URL(path, cloudflare);
         const response = await checked(path, mirror.href, 60000);
         // Return a same-site resource even for module imports.
         return new Response(response.body, {

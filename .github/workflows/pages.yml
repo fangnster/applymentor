@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     # A feed refresh must never publish unreviewed changes to main.
-    if: github.event_name != 'schedule' || github.repository == 'fangnster/applymentor'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || github.repository == 'fangnster/applymentor')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -28,12 +28,31 @@ jobs:
         run: |
           live=$(curl -fsS --max-time 20 https://fangnster.github.io/applymentor/published-commit.txt)
           test "$live" = "$GITHUB_SHA"
+          curl -fsS --max-time 20 https://fangnster.github.io/applymentor/sw.js -o "$RUNNER_TEMP/active-sw"
+          echo "SHELL_KEY=$(sha256sum "$RUNNER_TEMP/active-sw" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Restore the published application for data-only refreshes
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: pages-v1-${{ github.sha }}-${{ env.SHELL_KEY }}
+          fail-on-cache-miss: true
+      - name: Verify cached release before changing the feed
+        if: github.event_name == 'schedule'
+        run: |
+          cmp "$RUNNER_TEMP/active-sw" dist/sw.js
+          test "$(cat dist/published-commit.txt)" = "$GITHUB_SHA"
       - run: python scripts/release.py
       - run: npm ci
       - name: Refresh public employer directory
         run: |
           if [ "$GITHUB_REPOSITORY" = 'fangnster/applymentor' ]; then
-            curl -fsS --max-time 12 --max-filesize 1000000 https://fangnster.github.io/applymentor/employer-jobs.json -o /tmp/last-jobs.json && cp /tmp/last-jobs.json public/employer-jobs.json || true
+            for path in live/employer-jobs.json employer-jobs.json; do
+              if curl -fsS --max-time 12 --max-filesize 1000000 "https://fangnster.github.io/applymentor/$path" -o /tmp/last-jobs.json; then
+                cp /tmp/last-jobs.json public/employer-jobs.json
+                break
+              fi
+            done
           fi
           python scripts/jobs.py
       - name: Check public board listings for popular searches
@@ -41,7 +60,9 @@ jobs:
         timeout-minutes: 9
         continue-on-error: true
         run: |
-          curl -fsS --max-time 10 --max-filesize 131072 https://fangnster.github.io/applymentor/board-jobs.json -o "$RUNNER_TEMP/previous.json" || true
+          for path in live/board-jobs.json board-jobs.json; do
+            curl -fsS --max-time 10 --max-filesize 131072 "https://fangnster.github.io/applymentor/$path" -o "$RUNNER_TEMP/previous.json" && break
+          done
           timeout 110s node scripts/check-applications.mjs "$RUNNER_TEMP/checked.json" "$RUNNER_TEMP/previous.json" &
           verifier=$!
           python -m pip install 'beautifulsoup4>=4.13,<5'
@@ -54,16 +75,32 @@ jobs:
         run: |
           node --experimental-strip-types scripts/publish-checks.mjs "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/checked.json"
       - run: npm run build
+        if: github.event_name != 'schedule'
         env:
           APPLYMENTOR_BUNDLE_PUBLIC_JOBS: ${{ github.repository == 'fangnster/applymentor' && '1' || '0' }}
           APPLYMENTOR_APPROVED_STRIPE_TIP_URL: ${{ vars.APPLYMENTOR_APPROVED_STRIPE_TIP_URL }}
           APPLYMENTOR_APPROVED_PATREON_PRODUCT: ${{ vars.APPLYMENTOR_APPROVED_PATREON_PRODUCT }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
-      - run: echo "$GITHUB_SHA" > dist/published-commit.txt
+      - name: Identify the approved release
+        if: github.event_name != 'schedule'
+        run: |
+          echo "$GITHUB_SHA" > dist/published-commit.txt
+          echo "SHELL_KEY=$(sha256sum dist/sw.js | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Save the exact application before attaching daily data
+        if: github.event_name != 'schedule' && github.repository == 'fangnster/applymentor'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: pages-v1-${{ github.sha }}-${{ env.SHELL_KEY }}
+      - name: Refresh the shared public data only
+        if: github.repository == 'fangnster/applymentor'
+        run: node --input-type=module -e "import { refresh } from './scripts/daily-feeds.mjs'; await refresh('public','dist/live')"
+
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+          retention-days: 7
   deploy:
     needs: build
     runs-on: ubuntu-latest

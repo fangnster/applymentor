@@ -1,6 +1,6 @@
 # 免登录反馈与岗位核实
 
-[中文主页](https://fangnster.github.io/applymentor/?lang=zh) · [试问远程签约](https://fangnster.github.io/applymentor/?lang=zh&check=remote#/community) · [English](feedback.md)
+[中文主页](https://applymentor-web.pages.dev/?lang=zh) · [试问远程签约](https://applymentor-web.pages.dev/?lang=zh&check=remote#/community) · [English](feedback.md)
 
 ## 按岗位看经验
 
@@ -18,7 +18,7 @@
 
 ## 猎头演示反馈
 
-在[示例岗位](https://fangnster.github.io/applymentor/recruit-zh.html)展开「找人顺利吗？」，可选「找到了值得联系的人」「依据还不够」或「没走通」。打开、选择、跳过或复制示例链接都不会发送反馈。复制的链接始终指向公开示例，不带当前人选或记录。
+在[示例岗位](https://applymentor-web.pages.dev/recruit-zh)展开「找人顺利吗？」，可选「找到了值得联系的人」「依据还不够」或「没走通」。打开、选择、跳过或复制示例链接都不会发送反馈。复制的链接始终指向公开示例，不带当前人选或记录。
 
 只有点击「同意并发送反馈」才会向预览中的服务发送选项、固定演示标记、授权版本和随机撤回码。不会发送人选资料、核对笔记或话术。服务商可以看到 IP 等网络信息。官方服务按下文期限保存撤回码摘要、分类和 UTC 周次。反馈仅用于内部评估和改进演示，不进入公开求职汇总，不用于训练或出售。
 

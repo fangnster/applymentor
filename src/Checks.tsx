@@ -149,7 +149,7 @@ export function Checks({
     i = lang === "zh" ? 1 : 0;
   // Never derive the shared URL from location.href or any workspace field.
   const link =
-    "https://fangnster.github.io/applymentor/?lang=" +
+    "https://applymentor-web.pages.dev/?lang=" +
     lang +
     "&check=" +
     item[0] +

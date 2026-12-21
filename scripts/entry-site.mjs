@@ -1,7 +1,7 @@
 import { campaign, campaigns } from "../analytics/channels.js";
 
 // Run the same allowlist check in standalone HTML as in the application.
-// Do not depend on storage, a consent choice or the regional probe.
+// Do not depend on storage, a consent choice or the availability check.
 export const sourceExpression = `(() => {
   const campaigns = ${JSON.stringify(campaigns)};
   return (${campaign})(new URLSearchParams(location.search));
@@ -32,8 +32,8 @@ export function tagNavigation(source) {
 // Inlined in the public home and guides only. Change links, never the open
 // page, a bookmark, a workspace's storage origin or an installed application.
 export function recommendEntry() {
-  const primary = "https://fangnster.github.io/applymentor/";
-  const mirror = "https://applymentor-web.pages.dev/";
+  const legacy = "https://fangnster.github.io/applymentor/";
+  const preferred = "https://applymentor-web.pages.dev/";
   const base = new URL("./", location.href).href;
   const here = new URL(location.href);
   const guide = document.querySelector("a.try");
@@ -42,7 +42,7 @@ export function recommendEntry() {
   const params = here.searchParams;
   const file = location.pathname.split("/").pop();
   if (
-    (base !== primary && base !== mirror) ||
+    base !== legacy ||
     (guide
       ? !alternate ||
         !/^(?:job-search|recruiting)-(?:en|zh)(?:\.html)?$/.test(file)
@@ -79,12 +79,8 @@ export function recommendEntry() {
   }
 
   async function choose() {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!zone || !zone.includes("/") || zone.startsWith("Etc/")) return;
-    const mainland =
-      /^Asia\/(Shanghai|Chongqing|Chungking|Harbin|Urumqi|Kashgar)$/.test(zone);
-    const preferred = mainland ? mirror : primary;
-    if (preferred === base || !eligible() || !indexedDB.databases) return;
+    // Only recommend Cloudflare from an unused GitHub origin.
+    if (!eligible() || !indexedDB.databases) return;
     const abort = new AbortController();
     let reset;
     function pinPending(event) {
@@ -110,9 +106,12 @@ export function recommendEntry() {
     document.addEventListener("pointerdown", pinPending, true);
     document.addEventListener("focusin", pinPending, true);
     try {
-      const dbs = await indexedDB.databases();
+      if (await navigator.serviceWorker?.getRegistration?.()) return;
+      const hasDatabase = async () => (await indexedDB.databases()).some(
+        (db) => /^apply(?:mentor|trellis)[.:]/i.test(db.name),
+      );
       if (
-        dbs.some((db) => /^apply(?:mentor|trellis)[.:]/i.test(db.name)) ||
+        (await hasDatabase()) ||
         abort.signal.aborted ||
         !eligible()
       )
@@ -128,6 +127,7 @@ export function recommendEntry() {
       if (
         !res.ok ||
         !/^[a-f0-9]{40}$/.test((await res.text()).trim()) ||
+        (await hasDatabase()) ||
         abort.signal.aborted ||
         !eligible()
       )
@@ -142,13 +142,7 @@ export function recommendEntry() {
         const zh = root.lang.startsWith("zh");
         guide.href = remote;
         guide.rel = "noreferrer";
-        guide.textContent = mainland
-          ? zh
-            ? "在备用站体验 →"
-            : "Try on the alternate site →"
-          : zh
-            ? "在主站体验 →"
-            : "Try on the main site →";
+        guide.textContent = zh ? "在主站体验 →" : "Try on the main site →";
         alternate.href = local;
         alternate.textContent = root.lang.startsWith("zh")
           ? "留在本站"
@@ -160,7 +154,7 @@ export function recommendEntry() {
           alternate.textContent = label;
         };
       } else {
-        root.dataset.amEntry = mainland ? "backup" : "main";
+        root.dataset.amEntry = "cloudflare";
         reset = () => {
           delete root.dataset.amEntry;
           dispatchEvent(new Event("am-entry"));

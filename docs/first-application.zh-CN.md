@@ -1,6 +1,6 @@
 # 第一次用千里策找工作
 
-[打开求职工作台](https://fangnster.github.io/applymentor/?lang=zh#/web-seeker) · [完整使用说明](seeker.zh-CN.md) · [English](first-application.md)
+[打开求职工作台](https://applymentor-web.pages.dev/?lang=zh#/web-seeker) · [完整使用说明](seeker.zh-CN.md) · [English](first-application.md)
 
 先选一个真实岗位，记下工作地点、资格和到岗时间。点「联网搜职位」，或者在「粘贴职位」放入招聘正文或截图。对照简历原文后再决定是否收藏。
 

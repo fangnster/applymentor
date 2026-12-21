@@ -2,20 +2,20 @@
 
 ## Short copy for directories and social posts
 
-[Try the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
+[Try the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
 
-For a new audience in mainland China, share the alternate site directly. For international audiences, share GitHub Pages. Language and location are independent. Leave existing bookmarks, installed apps and links to saved work on the original site.
+Share Cloudflare for all new campaigns. Keep existing bookmarks, installed apps and saved work on their original site.
 
 | Audience | Home | Job search | Recruiting |
 | --- | --- | --- | --- |
 | Mainland China | [同学群](https://applymentor-web.pages.dev/?lang=zh&utm_source=class) | [博士求职群](https://applymentor-web.pages.dev/jobs?utm_source=phd) | [猎头](https://applymentor-web.pages.dev/recruit) |
-| International | [Overview](https://fangnster.github.io/applymentor/?lang=en) | [Job search](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) | [Recruiting](https://fangnster.github.io/applymentor/recruit-en.html) |
+| International | [Overview](https://applymentor-web.pages.dev/?lang=en) | [Job search](https://applymentor-web.pages.dev/?lang=en#/web-seeker) | [Recruiting](https://applymentor-web.pages.dev/recruit-en) |
 
-On first visits the home page and guides use the browser time zone to suggest a reachable site. A direct workspace link always stays on its original host. Each host keeps separate records. Prefer the direct link for a known audience because suggestions only work once the page opens.
+GitHub Pages remains the fallback. Its home page and guides can offer Cloudflare after a connectivity and local storage check. Direct workspace links always stay on the original site.
 
 ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
 
-[Open the recruiter workspace](https://fangnster.github.io/applymentor/recruit-en.html) · [Source](https://github.com/fangnster/applymentor)
+[Open the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [Source](https://github.com/fangnster/applymentor)
 
 千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
 
@@ -74,14 +74,14 @@ Suggested topics
 
 `job-search` `job-tracker` `resume` `interview-preparation` `local-first` `career` `ai-agent`
 
-Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English homepage](https://fangnster.github.io/applymentor/?lang=en) and [Chinese homepage](https://fangnster.github.io/applymentor/?lang=zh). Make platform limitations, manual steps and optional network services visible.
+Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English homepage](https://applymentor-web.pages.dev/?lang=en) and [Chinese homepage](https://applymentor-web.pages.dev/?lang=zh). Make platform limitations, manual steps and optional network services visible.
 
 ### Job seeker directories
 
-ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker workspace](https://fangnster.github.io/applymentor/?lang=en#/web-seeker).
+ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker workspace](https://applymentor-web.pages.dev/?lang=en#/web-seeker).
 
 ### Measurement
 
 Save weekly aggregate GitHub visitors, referral sources, clones, release downloads, issues, contributors and voluntary usability feedback. Record the denominator for each rate. Do not infer installs, retention or interview outcomes from stars. Do not collect résumés or private application data in public feedback.
 
-The original [Chinese GitHub Pages recruiter link](https://fangnster.github.io/applymentor/recruit-zh.html) remains available for returning users.
+The [Chinese share page](https://applymentor-web.pages.dev/recruit-zh) and [original GitHub Pages link](https://fangnster.github.io/applymentor/recruit-zh.html) remain available for returning users.

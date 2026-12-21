@@ -217,7 +217,7 @@ function warmGuide([lang, path, hash]) {
     if (source) target.searchParams.set("utm_source", source);
     link.href = target.href;
     document.head.append(link);
-    // Warm only the matching GitHub Pages pack. On the alternate site the
+    // Warm only the matching GitHub Pages pack. On Cloudflare the
     // seeker may use ordinary JS instead. A prefetch never executes app code.
     if (
       location.origin !== "https://fangnster.github.io" ||
@@ -245,9 +245,9 @@ function warmGuide([lang, path, hash]) {
 
 function start([names, packs, role, seekerFiles]) {
   const base = new URL("./", location.href).href;
-  const main = "https://fangnster.github.io/applymentor/";
-  const backup = "https://applymentor-web.pages.dev/";
-  const other = base === main ? backup : base === backup ? main : null;
+  const github = "https://fangnster.github.io/applymentor/";
+  const cloudflare = "https://applymentor-web.pages.dev/";
+  const other = base === github ? cloudflare : base === cloudflare ? github : null;
   const route =
     role ||
     location.hash.split("/")[1] ||
@@ -324,12 +324,12 @@ function start([names, packs, role, seekerFiles]) {
   // modulepreload) before choosing a winner can invalidate the import map.
   const hints = [...template.content.querySelectorAll("link")];
   // On GitHub a single verified transfer avoids waiting for the slowest
-  // of the entry script, workspace script and stylesheet. The mirror can
+  // of the entry script, workspace script and stylesheet. Cloudflare can
   // still reuse ordinary cached modules on its existing connection.
   // The larger seeker bundle benefits from parallel downloads even on
   // a late response. Only a late recruiter entry switches to pack-first.
   const nativeFirst =
-    base === backup &&
+    base === cloudflare &&
     (route === "web-seeker" ||
       (role === "web-recruit" && hints.length > 0 && (!late || saveData)));
   if (nativeFirst && !role && seekerFiles) {

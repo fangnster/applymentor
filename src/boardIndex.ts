@@ -127,9 +127,9 @@ export function refreshBoardIndex() {
   retry = Date.now() + 5 * 60000;
   inflight = (async () => {
     const mirror = location.hostname === "applymentor-web.pages.dev";
-    const path = mirror ? "/v1/board-jobs" : "./board-jobs.json";
+    const path = mirror ? "/v1/board-jobs" : "./live/board-jobs.json";
     for (const file of mirror
-      ? [path, "https://fangnster.github.io/applymentor/board-jobs.json"]
+      ? [path, "https://fangnster.github.io/applymentor/live/board-jobs.json"]
       : [path]) {
       try {
         const r = await fetch(file, {

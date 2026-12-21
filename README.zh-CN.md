@@ -2,18 +2,18 @@
 
 猎头可以从论文和代码贡献找到人，核实分工，再写联系话术。求职者可以搜职位、对照简历、跟踪投递、练面试。两个工作台都免费开源，打开浏览器就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
-**首次使用**建议中国大陆选备用站，海外选 GitHub 主站。**已经有记录**请继续使用原来的网址和浏览器，避免新站点显示空白列表。
+**首次使用**请打开 [Cloudflare 主站](https://applymentor-web.pages.dev/?lang=zh&utm_source=github)。**已有记录**请继续用原来的浏览器、书签或桌面图标。两个站点各自保存数据，切换前请先导出备份。
 
-| 工作台 | 备用站（大陆可先试） | GitHub 主站 | 使用指南 |
+| 工作台 | 在线体验 | 使用指南 | GitHub Pages 备用入口 |
 | --- | --- | --- | --- |
-| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头工作台](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) | [猎头指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) |
-| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职工作台](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) |
+| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) | [原猎头工作台](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) |
+| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) | [原求职工作台](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) |
 
-首次从首页或指南进入时，浏览器会参考设备时区和另一站的连通情况推荐入口。可以选择「留在本站」。直接打开工作台不会换站。
+从旧链接进入时，已有记录和直接打开的工作台留在原站。首次打开备用站首页或指南时，若主站可达，可以选择去主站或「留在本站」。
 
 加载慢时，工作台可以从另一站取回经过校验的公开资源，网址和本地记录保持不变。离线就绪后，可从原书签或桌面图标重开。两个站点不会自动同步资料，手动换站前请导出备份。
 
-[大陆首页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [中文产品主页](https://fangnster.github.io/applymentor/?lang=zh&utm_source=github) · [English](README.md) · [安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install) · [支持项目](https://fangnster.github.io/applymentor/support-zh.html)
+[中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [English](README.md) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
 
 以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
 
@@ -24,7 +24,7 @@
 3. 在人选卡片点「核验网站与履历」，对照网站回链、工作城市、经历原文和公开联系入口。学校或公司名称不能证明工作地点，异地人选先问是否考虑上海。
 4. 点「加入名单」，首次保存时自动在本机建岗。再点「查看名单」，复核依据、修改联系话术、安排跟进。系统不会自动发消息。
 
-**全程无需 AI 密钥。** 核验网站时浏览器会直连所示站点，对方可见你的 IP。网站限制读取时请打开原文核对。GitHub 限流时，还可以在本机读取已保存的公开主页 HTML 文件。[查看猎头使用指南](https://fangnster.github.io/applymentor/recruiting-zh.html?utm_source=github#profiles)
+**全程无需 AI 密钥。** 核验网站时浏览器会直连所示站点，对方可见你的 IP。网站限制读取时请打开原文核对。GitHub 限流时，还可以在本机读取已保存的公开主页 HTML 文件。[查看猎头使用指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github#profiles)
 
 **已有原名单？** 建岗时展开「核对重点与原名单」，每行贴一个 GitHub 或 LinkedIn 个人主页，输入需要核对的技能词。可以隐藏已知账号，在「岗位名单」勾选 2–3 人并排查看原文和待核实问题。未见账号不代表一定是新人。跨岗位人选请先查联系历史。原名单只在本机比对，也包含在备份中。
 
@@ -60,11 +60,11 @@
 
 </details>
 
-[简明使用说明](docs/seeker.zh-CN.md) · [中文简历样例](https://fangnster.github.io/applymentor/examples/resume-zh.pdf) · [可编辑 Word 样例](https://fangnster.github.io/applymentor/examples/resume-zh.docx)
+[简明使用说明](docs/seeker.zh-CN.md) · [中文简历样例](https://applymentor-web.pages.dev/examples/resume-zh.pdf) · [可编辑 Word 样例](https://applymentor-web.pages.dev/examples/resume-zh.docx)
 
 ## 哪些数据留在本机，什么时候需要 AI
 
-GitHub 主站首次识图优先从备用站获取三个公开识图文件，校验通过后保存在本机，失败时回退主站。截图不会上传。
+GitHub 备用站首次识图优先从主站获取三个公开识图文件，校验通过后保存在本机，失败时回退原站。截图不会上传。
 
 | 场景 | 使用与数据说明 |
 | --- | --- |
@@ -75,13 +75,13 @@ GitHub 主站首次识图优先从备用站获取三个公开识图文件，校�
 | 求职网页版可选 AI | 在「AI 设置」填自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，可分析匹配、起草英文摘要、点评面试回答。预览并确认的文本直接发送到服务商，可能收费。刷新或关页后密钥清除。 |
 | 源码安装版 | 另有本机记录、可选 Google 连接和模型预算。邮件需单独授权，配置模型密钥不会开通邮箱读取权限。[本机配置](docs/setup.zh-CN.md) · [模型与预算](docs/ai.md#中文速览) |
 
-**实战工具箱**　首页两栏分别根据最近的寻访岗位和求职方向推荐。猎头可查寻访关键词、初筛问题和联系话术，求职者可看简历改写示例、练习面试案例。支持手动切换，无需 AI 密钥。推荐功能在当前浏览器、当前站点只记住两侧各一个方向，点「清除推荐记录」即可移除。[查看全部工具与资源](https://fangnster.github.io/applymentor/?lang=zh#/library)
+**实战工具箱**　首页两栏分别根据最近的寻访岗位和求职方向推荐。猎头可查寻访关键词、初筛问题和联系话术，求职者可看简历改写示例、练习面试案例。支持手动切换，无需 AI 密钥。推荐功能在当前浏览器、当前站点只记住两侧各一个方向，点「清除推荐记录」即可移除。[查看全部工具与资源](https://applymentor-web.pages.dev/?lang=zh#/library)
 
-**[100 条社区经验](docs/field-notes.zh-CN.md)**　[求职练习](https://fangnster.github.io/applymentor/?lang=zh#/community/seeker) · [猎头核实](https://fangnster.github.io/applymentor/?lang=zh#/community/recruiter)。从工作台点「相关经验」，按 18 个专业方向和通用情境推荐。支持中英文搜索，缓存后离线可读。每条附原帖、求职练习和猎头核实建议。可复制带出处的经验卡、[免登录分享亲身结果](docs/feedback.zh-CN.md)或预览 GitHub 公开草稿。外部摘编不计入站内反馈。
+**[100 条社区经验](docs/field-notes.zh-CN.md)**　[求职练习](https://applymentor-web.pages.dev/?lang=zh#/community/seeker) · [猎头核实](https://applymentor-web.pages.dev/?lang=zh#/community/recruiter)。从工作台点「相关经验」，按 18 个专业方向和通用情境推荐。支持中英文搜索，缓存后离线可读。每条附原帖、求职练习和猎头核实建议。可复制带出处的经验卡、[免登录分享亲身结果](docs/feedback.zh-CN.md)或预览 GitHub 公开草稿。外部摘编不计入站内反馈。
 
 ## 交流与支持
 
-[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验与反馈](https://fangnster.github.io/applymentor/?lang=zh#/community)
+[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验与反馈](https://applymentor-web.pages.dev/?lang=zh#/community)
 
 GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资料、简历和密钥。[了解自愿反馈的工作方式](docs/feedback.zh-CN.md)
 
@@ -89,13 +89,13 @@ GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资�
 
 **中英双语面试复盘卡 · 感谢礼预览**　海外赞助开放后，我们会把完整版作为一次性赞助的感谢礼。目前仅供预览。
 
-[查看赞助说明和大图](https://fangnster.github.io/applymentor/support-zh.html#preview)
+[查看赞助说明和大图](https://applymentor-web.pages.dev/support-zh#preview)
 
 <img src="public/review-card-preview.png" width="520" alt="45 秒重答练习节选。10 秒讲任务与限制，20 秒讲行动与取舍，15 秒讲结果与边界。" />
 
 ## 在自己电脑上使用
 
-**日常使用**　打开任一工作台，用右上角的[安装到桌面](https://fangnster.github.io/applymentor/?lang=zh#/install)。浏览器支持时可直接安装。不安装也能离线使用，首次联网后请确认显示「两个工作台均已支持离线打开」。此后可断网重开、修改简历、练面试、管理岗位和跟进。联网后自动下载更新，保存工作后刷新当前页面即可使用新版。
+**日常使用**　打开任一工作台，用右上角的[安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install)。浏览器支持时可直接安装。不安装也能离线使用，首次联网后请确认显示「两个工作台均已支持离线打开」。此后可断网重开、修改简历、练面试、管理岗位和跟进。联网后自动下载更新，保存工作后刷新当前页面即可使用新版。
 
 **保留资料**　固定使用同一站点、浏览器和用户。主站、备用站、旧本地 HTML 和源码服务不自动同步。旧网页书签自动跳转。已下载的文件请先从原路径打开、导出备份，在空白工作台恢复核对，猎头备份会替换目标资料。清理网站数据可能丢失记录，建议定期备份。
 
@@ -119,7 +119,7 @@ bash start.sh
 - **海外职位**。「找新职位」支持按需查询 [公开来源列表（英文）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
-[本地配置](docs/setup.zh-CN.md) · [中文资源库](https://fangnster.github.io/applymentor/?lang=zh#/library)
+[本地配置](docs/setup.zh-CN.md) · [中文资源库](https://applymentor-web.pages.dev/?lang=zh#/library)
 
 ## 隐私边界
 

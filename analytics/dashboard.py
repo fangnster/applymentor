@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
-SITES = {"main": "主站", "backup": "备用站"}
+SITES = {"backup": "Cloudflare 主站", "main": "GitHub 备用站"}
 AREAS = {"seeker": "求职", "recruit": "猎头"}
 SOURCES = {
     "direct": "直接或未知",
@@ -240,7 +240,7 @@ def render(rows, now):
 <h2>首次访问后第七天回访</h2>
 <p>{days[13]} 至 {days[8]} 首访，观察至昨天　·　{retention}</p>
 <details open><summary>测试区 · 近 7 天，已从上方排除</summary>{breakdown("qa")}<h3>经验广场 · 测试</h3>{community(rows,days[:7],"qa")}{funnel(n,"qa")}{channels(n,"qa")}
-<p>主站首页 {n("open","home","main",mode="qa")} 次 · 备用站首页 {n("open","home","backup",mode="qa")} 次 · 浏览器人次 {n("browser",mode="qa")}</p></details>
+<p>Cloudflare 主站首页 {n("open","home","backup",mode="qa")} 次 · GitHub 备用站首页 {n("open","home","main",mode="qa")} 次 · 浏览器人次 {n("browser",mode="qa")}</p></details>
 <footer>同一浏览器在同一站点每天计一次，跨天或跨站会重复。首访以本机首次成功计数为准。来源取当天首次计数。清除存储、网络故障或拒绝统计会影响结果。<br>
 除渠道、顺序转化与每日去重表外，搜索和保存均为操作次数。加星和赞助只代表点击。快照不会自动联网，请重新运行刷新工具查看最新数据。</footer></main></html>"""
 

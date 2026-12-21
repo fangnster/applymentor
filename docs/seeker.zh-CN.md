@@ -1,6 +1,6 @@
 # 千里策 · 求职版快速上手
 
-[大陆首次使用 · 备用站](https://applymentor-web.pages.dev/jobs?utm_source=github) · [原 GitHub 主站](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) · [English](seeker.md)
+[首次使用 · Cloudflare 主站](https://applymentor-web.pages.dev/jobs?utm_source=github) · [GitHub Pages 备用站](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) · [English](seeker.md)
 
 微信群分享用 [千里策求职助手](https://applymentor-web.pages.dev/jobs)，点开即可搜职位。加载慢时请先重试，也可以点微信右上角「…」选择「在浏览器打开」，或用[备用入口](https://fangnster.github.io/applymentor/jobs.html)。记录留在原站点和浏览器，换站、换浏览器前请先导出备份。
 

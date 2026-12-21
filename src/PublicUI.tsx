@@ -23,7 +23,7 @@ import "./publicUI.css";
 
 type Text = (en: string, zh: string) => string;
 type Props = { zh: boolean; t: Text; toggle: () => void };
-const base = "https://fangnster.github.io/applymentor/";
+const base = "https://applymentor-web.pages.dev/";
 export const publicPath = (page: string) =>
   (location.protocol === "file:" ? base : "./") + page;
 export const guideURL = (hiring: boolean, zh: boolean) =>
@@ -357,13 +357,10 @@ function useEntryLinks(zh: boolean) {
     sync();
     return () => window.removeEventListener("am-entry", sync);
   }, []);
-  if (site !== "main" && site !== "backup") return;
+  if (site !== "cloudflare") return;
   const source = campaign(new URLSearchParams(location.search));
   function destination(name: string) {
-    const url = new URL(
-      name + (site === "main" ? ".html" : ""),
-      site === "main" ? base : "https://applymentor-web.pages.dev/",
-    );
+    const url = new URL(name, base);
     if (name === "jobs" && !zh) url.searchParams.set("lang", "en");
     if (source) url.searchParams.set("utm_source", source);
     return url.href;
@@ -375,6 +372,23 @@ function useEntryLinks(zh: boolean) {
     guide: (hiring: boolean) =>
       destination((hiring ? "recruiting" : "job-search") + (zh ? "-zh" : "-en")),
   };
+}
+
+function OriginalSite({ zh, t, role }: Pick<Props, "t" | "zh"> & { role?: "seeker" | "recruit" }) {
+  if (location.origin !== "https://applymentor-web.pages.dev") return null;
+  const url = new URL("https://fangnster.github.io/applymentor/");
+  url.searchParams.set("lang", zh ? "zh" : "en");
+  const source = campaign(new URLSearchParams(location.search));
+  if (source) url.searchParams.set("utm_source", source);
+  if (role) url.hash = "/web-" + role;
+  return (
+    <p className="am-previous">
+      {t("Saved work on GitHub Pages? Use the same browser.", "以前在 GitHub Pages 保存过资料？请用原来的浏览器。")}{" "}
+      <a href={url.href} rel="noopener noreferrer" target="_blank">
+        {t("Open the original site", "回到原站查看")} ↗
+      </a>
+    </p>
+  );
 }
 
 export function RoleHome({ t, zh, toggle }: Props) {
@@ -399,9 +413,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
           {entry && (
             <div className="am-entry">
               <span>
-                {entry.site === "backup"
-                  ? t("Open on the alternate site for mainland China", "首次使用推荐备用站（中国大陆）")
-                  : t("Open on the main site for other regions", "首次使用推荐主站（海外）")}
+                {t("New here? Open on Cloudflare. Saved work stays on this site.", "首次使用推荐 Cloudflare 主站。本站记录不会随之转移。")}
               </span>
               <button type="button" className="plain" onClick={() => dispatchEvent(new Event("am-stay"))}>
                 {t("Stay on this site", "留在本站")}
@@ -467,6 +479,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
             );
           })}
         </div>
+        <OriginalSite zh={zh} t={t} />
         <details className="am-resources" onToggle={(e) => { if (e.currentTarget.open) reveal(true); }}>
           <summary>
             <Layers />
@@ -519,6 +532,7 @@ export function WorkspaceHelp({
         >
           {t("Read the full guide", "查看完整指南")} ↗
         </a>
+        <OriginalSite zh={zh} t={t} role={hiring ? "recruit" : "seeker"} />
       </div>
     </>
   );

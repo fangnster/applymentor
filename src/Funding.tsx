@@ -17,7 +17,7 @@ export const channels = (entries as Channel[]).filter(({ name, url }) => {
         "www.paypal.me",
         "afdian.com",
         "qr.alipay.com",
-        new URL("https://fangnster.github.io/applymentor/").hostname,
+        new URL("https://applymentor-web.pages.dev/").hostname,
       ].includes(u.hostname)
     );
   } catch {

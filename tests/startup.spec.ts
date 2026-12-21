@@ -40,7 +40,7 @@ for (const [role, base, peer] of [
           const headers = await req.allHeaders();
           expect(headers.cookie).toBeUndefined();
           expect(headers.referer).toBeUndefined();
-          if (req.url() === peer + "board-jobs.json")
+          if (req.url() === peer + "live/board-jobs.json")
             return r.fulfill({ status: 204 });
           external.push(req.url());
           expect(req.url().slice(peer.length)).toMatch(

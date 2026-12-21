@@ -192,7 +192,7 @@ function startPreview({ names, roles, cards, built, boardStamp }) {
         location.pathname.startsWith("/applymentor/")))
   ) {
     const origins = new Set(cards.map((row) => new URL(row[4]).origin));
-    fetch("https://fangnster.github.io/applymentor/first-jobs.json", {
+    fetch("https://fangnster.github.io/applymentor/live/first-jobs.json", {
       credentials: "omit",
       redirect: "error",
       referrerPolicy: "no-referrer",

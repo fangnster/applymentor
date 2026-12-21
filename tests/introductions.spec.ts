@@ -245,9 +245,9 @@ test("developer path checks country, rehearses in English and shares only an iso
     .first()
     .getAttribute("href");
   expect(link).toBe(
-    "https://fangnster.github.io/applymentor/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
+    "https://applymentor-web.pages.dev/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
   );
-  await p.goto("/" + link!.split("applymentor/")[1]);
+  await p.goto(new URL(link!).pathname + new URL(link!).search + new URL(link!).hash);
   await expect(p.getByLabel("你的回答", { exact: true })).toHaveValue("");
   await expect(p.getByText(/如何重试/)).toBeVisible();
   await p.goto("/?lang=en&case=tech&exercise=retry#/demo/job/demo0");
@@ -334,7 +334,7 @@ test("editor questions work offline and share only fixed text across both langua
       .click();
     const value = await card.locator("textarea").inputValue();
     expect(value).toContain(
-      "https://fangnster.github.io/applymentor/?lang=" +
+      "https://applymentor-web.pages.dev/?lang=" +
         lang +
         "&check=rag#/community",
     );

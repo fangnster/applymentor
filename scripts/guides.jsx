@@ -2,7 +2,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const base = "https://fangnster.github.io/applymentor/";
+const base = "https://applymentor-web.pages.dev/";
 const repo = "https://github.com/fangnster/applymentor";
 const languages = { en: "en", zh: "zh-CN" };
 const guides = {
@@ -231,7 +231,7 @@ function Guide({ topic, lang }) {
   const related = hiring ? "job-search" : "recruiting";
   const guide = guides[topic][lang];
   const name = t("ApplyMentor", "千里策");
-  const url = base + topic + "-" + lang + ".html";
+  const url = base + topic + "-" + lang;
   const title = guide.title + " | " + name;
   // Keep short Chinese phrases together on narrow screens.
   const heading = zh
@@ -295,7 +295,7 @@ function Guide({ topic, lang }) {
               rel="alternate"
               hrefLang={tag}
               href={
-                base + topic + "-" + (key === "default" ? "en" : key) + ".html"
+                base + topic + "-" + (key === "default" ? "en" : key)
               }
             />
           ),
@@ -450,8 +450,9 @@ export function publicPages() {
         "<!doctype html>\n" +
           renderToStaticMarkup(<Guide topic={topic} lang={lang} />),
       );
-      urls.push(base + file);
-      index.push("- [" + guides[topic][lang].title + "](" + base + file + ")");
+      const canonical = base + topic + "-" + lang;
+      urls.push(canonical);
+      index.push("- [" + guides[topic][lang].title + "](" + canonical + ")");
     }
   }
   index.push(

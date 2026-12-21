@@ -4,16 +4,16 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 | Workspace | Open in your browser | Instructions |
 | --- | --- | --- |
-| Recruiters | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) | [User guide](https://fangnster.github.io/applymentor/recruiting-en.html?utm_source=github) |
-| Job seekers | [Try online](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) | [User guide](https://fangnster.github.io/applymentor/job-search-en.html?utm_source=github) |
+| Recruiters | [Try online](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [User guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) |
+| Job seekers | [Try online](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [User guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) |
 
-On a first visit, the home page and guides can suggest a site based on your device time zone and a connectivity check. Choose “Stay on this site” to keep the current address. Direct workspace links always stay on their original site.
+Use [Cloudflare](https://applymentor-web.pages.dev/?lang=en&utm_source=github) for new visits. To see existing records, use the original browser and bookmark or installed app. Each site has separate storage. Export before switching.
+
+GitHub Pages remains available for [job seekers](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) and [recruiters](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit). On a first visit, its home and guides can suggest Cloudflare when reachable. Choose “Stay on this site” to keep the current address. Direct workspace links stay on the original site.
 
 The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
 
-For a first visit from mainland China, try the alternate [job seeker](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) or [recruiter](https://applymentor-web.pages.dev/recruit-en?utm_source=github) link. Returning users should open their original bookmark in the same browser. Each site has separate local storage. Export a backup before switching.
-
-[Product home](https://fangnster.github.io/applymentor/?lang=en&utm_source=github) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) · [Support the project](https://fangnster.github.io/applymentor/support-en.html)
+[Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support the project](https://applymentor-web.pages.dev/support-en)
 
 The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
 
@@ -24,7 +24,7 @@ The screenshots show the current browser workspaces with fictional employers, ca
 3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask people outside Shanghai whether they would consider the location.
 4. Click **Shortlist** to create the local assignment on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
 
-**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://fangnster.github.io/applymentor/recruiting-en.html?utm_source=github#profiles)
+**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
 
 **Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
 
@@ -60,11 +60,11 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 
 </details>
 
-[Quick start](docs/seeker.md) · [English résumé example](https://fangnster.github.io/applymentor/examples/resume-en.pdf) · [Editable Word example](https://fangnster.github.io/applymentor/examples/resume-en.docx)
+[Quick start](docs/seeker.md) · [English résumé example](https://applymentor-web.pages.dev/examples/resume-en.pdf) · [Editable Word example](https://applymentor-web.pages.dev/examples/resume-en.docx)
 
 ## What stays local and when you need a key
 
-On GitHub Pages the three public OCR files load from our backup site first, with integrity checks and same-site fallback. Screenshots stay in the browser.
+On GitHub Pages the three public OCR files load from Cloudflare first, with integrity checks and same-site fallback. Screenshots stay in the browser.
 
 | Task | What happens |
 | --- | --- |
@@ -75,13 +75,13 @@ On GitHub Pages the three public OCR files load from our backup site first, with
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |
 
-**Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. [Browse all resources](https://fangnster.github.io/applymentor/?lang=en#/library)
+**Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. [Browse all resources](https://applymentor-web.pages.dev/?lang=en#/library)
 
-**[100 field notes](docs/field-notes.md)** · [Practise as a job seeker](https://fangnster.github.io/applymentor/?lang=en#/community/seeker) or [screen as a recruiter](https://fangnster.github.io/applymentor/?lang=en#/community/recruiter). Search in English or Chinese across 18 specialties and a general track. Each public discussion links to the original and includes a practice step and a screening question. Once cached, the notes work offline. Copy a note with its source, [share a first-hand outcome without an account](docs/feedback.md) or preview a public GitHub draft. Only submitted responses count toward feedback.
+**[100 field notes](docs/field-notes.md)** · [Practise as a job seeker](https://applymentor-web.pages.dev/?lang=en#/community/seeker) or [screen as a recruiter](https://applymentor-web.pages.dev/?lang=en#/community/recruiter). Search in English or Chinese across 18 specialties and a general track. Each public discussion links to the original and includes a practice step and a screening question. Once cached, the notes work offline. Copy a note with its source, [share a first-hand outcome without an account](docs/feedback.md) or preview a public GitHub draft. Only submitted responses count toward feedback.
 
 ## Community and support
 
-[Star on GitHub](https://github.com/fangnster/applymentor) · [React or comment](https://github.com/fangnster/applymentor/discussions/1) · [Share an experience](https://github.com/fangnster/applymentor/issues/new?template=experience-en.md) · [Experiences & feedback](https://fangnster.github.io/applymentor/?lang=en#/community)
+[Star on GitHub](https://github.com/fangnster/applymentor) · [React or comment](https://github.com/fangnster/applymentor/discussions/1) · [Share an experience](https://github.com/fangnster/applymentor/issues/new?template=experience-en.md) · [Experiences & feedback](https://applymentor-web.pages.dev/?lang=en#/community)
 
 GitHub posts are public. Use fictional details and leave out private messages, client information, résumés and keys. [How optional feedback works](docs/feedback.md)
 
@@ -89,13 +89,13 @@ A voluntary one-time contribution helps maintain ApplyMentor. There is no recurr
 
 **Bilingual Interview Review Card · Thank-you gift preview** When international sponsorship opens, we’ll offer the full card as a thank-you for a one-time contribution. For now, only the preview is available.
 
-[See support options and enlarge the preview](https://fangnster.github.io/applymentor/support-en.html#preview)
+[See support options and enlarge the preview](https://applymentor-web.pages.dev/support-en#preview)
 
 <img src="public/review-card-preview.png" width="520" alt="45-second rehearsal excerpt. Spend 10 seconds on context, 20 on your decision and 15 on the outcome and its limits." />
 
 ## Start a private workspace
 
-**Everyday use**　Open either workspace and choose [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
+**Everyday use**　Open either workspace and choose [Install app](https://applymentor-web.pages.dev/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
 
 **Protect your records**　Keep the same site and browser profile. The primary site, mirror, old downloaded files and local server do not sync. Old web bookmarks redirect. For a previously downloaded file, export a backup from its original path and restore in an empty workspace. Restoring a recruiter backup replaces the destination records. Back up before clearing site data.
 
@@ -119,7 +119,7 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/start` in your br
 - In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [the documented sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
 - Use Cmd/Ctrl+K to search your workspace. Configure optional models under AI & budget. Save the version you actually submit and return to the same job for practice.
 
-[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://fangnster.github.io/applymentor/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)
+[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://applymentor-web.pages.dev/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)
 
 ## What leaves the computer
 

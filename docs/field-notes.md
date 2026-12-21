@@ -1,6 +1,6 @@
 # 100 field notes for job seekers and recruiters
 
-[Job seeker](https://fangnster.github.io/applymentor/?lang=en#/community/seeker) · [Recruiter](https://fangnster.github.io/applymentor/?lang=en#/community/recruiter) · [Share and withdraw](feedback.md) · [简体中文](field-notes.zh-CN.md)
+[Job seeker](https://applymentor-web.pages.dev/?lang=en#/community/seeker) · [Recruiter](https://applymentor-web.pages.dev/?lang=en#/community/recruiter) · [Share and withdraw](feedback.md) · [简体中文](field-notes.zh-CN.md)
 
 These summaries cover 100 public discussions, including questions, replies and interview roundups. Each links to its source. The year refers to the discussion or the case described. Accounts have not been independently verified. Sites may require sign-in or be unavailable in your region.
 

@@ -1,6 +1,6 @@
 # Private feedback and job decisions
 
-[English home](https://fangnster.github.io/applymentor/?lang=en) · [Try a question](https://fangnster.github.io/applymentor/?lang=en&check=remote#/community) · [简体中文](feedback.zh-CN.md)
+[English home](https://applymentor-web.pages.dev/?lang=en) · [Try a question](https://applymentor-web.pages.dev/?lang=en&check=remote#/community) · [简体中文](feedback.zh-CN.md)
 
 ## Experiences by role
 
@@ -18,7 +18,7 @@ Choose **Related experiences** in a workspace or **Practical toolkit → Experie
 
 ## Recruiter demo feedback
 
-In the [sample search](https://fangnster.github.io/applymentor/recruit-en.html), expand **How did the search go?** Choose whether you found someone worth contacting, needed more evidence or got stuck. Opening, selecting, copying the sample link and skipping send no feedback. The link always points to the public sample role and never includes the current record.
+In the [sample search](https://applymentor-web.pages.dev/recruit-en), expand **How did the search go?** Choose whether you found someone worth contacting, needed more evidence or got stuck. Opening, selecting, copying the sample link and skipping send no feedback. The link always points to the public sample role and never includes the current record.
 
 **Agree and send feedback** sends only the choice, the fixed demo tag, consent version and a random withdrawal code to the displayed host. No candidate details, notes or outreach are included. The service can see network metadata, including your IP. The official service keeps the code digest, categories and UTC week for the retention period below. Only internal evaluation of the demo is authorized. These results stay out of public job summaries, training and sales.
 

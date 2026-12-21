@@ -1,5 +1,5 @@
 // A single public file, identical for every visitor. No search parameters, cookies or D1.
-const upstream = "https://fangnster.github.io/applymentor/board-jobs.json";
+const upstream = "https://fangnster.github.io/applymentor/live/board-jobs.json";
 export async function onRequest({ request, waitUntil }) {
   if (request.method !== "GET") return new Response(null, { status: 405 });
   if (new URL(request.url).search) return new Response(null, { status: 400 });

@@ -1,6 +1,6 @@
 # Your first application
 
-[Open the job seeker workspace](https://fangnster.github.io/applymentor/?lang=en#/web-seeker) · [Full instructions](seeker.md) · [简体中文](first-application.zh-CN.md)
+[Open the job seeker workspace](https://applymentor-web.pages.dev/?lang=en#/web-seeker) · [Full instructions](seeker.md) · [简体中文](first-application.zh-CN.md)
 
 Pick one opening. Check location, eligibility and start date. Use **Search jobs** or choose **Add a posting** to paste the text or a screenshot. Compare the requirements with your résumé before saving.
 

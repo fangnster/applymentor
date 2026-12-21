@@ -1937,7 +1937,7 @@ test("chat entry offers same-window fallback on script failure without sharing p
         path.endsWith(".js")
       )
         return route.abort();
-      if (path === "board-jobs.json") return route.fulfill({status:404});
+      if (path === "live/board-jobs.json") return route.fulfill({status:404});
       if (!/^(?:assets\/)?[\w.-]+$/.test(path)) return route.abort();
       return route.fulfill({ path: "dist/" + (path === "jobs" ? "jobs.html" : path) });
     });
@@ -2665,7 +2665,7 @@ for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github
     await p.route("**/*",async r=>{
       const u=new URL(r.request().url());
       if(u.origin!==origin){outside.push(u.hostname);return r.fulfill({status:503});}
-      if(u.pathname===(mirror?"/v1/board-jobs":"/applymentor/board-jobs.json")){
+      if(u.pathname===(mirror?"/v1/board-jobs":"/applymentor/live/board-jobs.json")){
         reads++;
         await gate;
         const checked=new Date().toISOString();

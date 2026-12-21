@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync } from "node:fs";
 
-const main = "https://fangnster.github.io/applymentor/";
-const backup = "https://applymentor-web.pages.dev/";
+const github = "https://fangnster.github.io/applymentor/";
+const cloudflare = "https://applymentor-web.pages.dev/";
 const links = ".am-role a.primary";
 test.use({ timezoneId: "Asia/Shanghai" });
 
@@ -11,7 +11,7 @@ async function preview(page: Page, marker = "a".repeat(40)) {
   await page.route("**/*", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
-    const root = [main, backup].find((site) => req.url().startsWith(site));
+    const root = [github, cloudflare].find((site) => req.url().startsWith(site));
     if (!root) return route.abort();
     let name = url.pathname.slice(new URL(root).pathname.length);
     const headers = { "access-control-allow-origin": "*" };
@@ -43,24 +43,24 @@ test("mainland home offers both workspaces without moving the current page", asy
   page,
 }) => {
   const probes = await preview(page);
-  const home = main + "?lang=zh&utm_source=class#/";
+  const home = github + "?lang=zh&utm_source=class#/";
   await page.goto(home);
   await expect(page.locator(links).first()).toHaveAttribute(
     "href",
-    backup + "recruit?utm_source=class",
+    cloudflare + "recruit?utm_source=class",
   );
   await expect(page.locator(links).last()).toHaveAttribute(
     "href",
-    backup + "jobs?utm_source=class",
+    cloudflare + "jobs?utm_source=class",
   );
   await expect(
     page.locator(".am-mainnav a[href^='https://applymentor-web.pages.dev/']"),
   ).toHaveCount(2);
   await expect(
     page.locator(".am-choices a:not(.primary)").first(),
-  ).toHaveAttribute("href", backup + "recruiting-zh?utm_source=class");
+  ).toHaveAttribute("href", cloudflare + "recruiting-zh?utm_source=class");
   expect(page.url()).toBe(home);
-  expect(probes).toEqual([backup + "published-commit.txt"]);
+  expect(probes).toEqual([cloudflare + "published-commit.txt"]);
   await page.getByRole("button", { name: "留在本站" }).click();
   await expect(page.locator(links).first()).toHaveAttribute(
     "href",
@@ -73,32 +73,32 @@ test("mainland home offers both workspaces without moving the current page", asy
   await page.locator(".am-choices a:not(.primary)").first().click();
   await expect(page.locator("a.try")).toHaveAttribute(
     "href",
-    main + "?lang=zh&utm_source=class#/web-recruit",
+    github + "?lang=zh&utm_source=class#/web-recruit",
   );
   expect(probes).toHaveLength(1);
 });
 for (const [timezoneId, lang, dest] of [
-  ["Europe/London", "en", "recruit-en.html"],
-  ["Asia/Hong_Kong", "zh", "recruit.html"],
+  ["Europe/London", "en", "recruit-en"],
+  ["Asia/Hong_Kong", "zh", "recruit"],
 ]) {
   test.describe(timezoneId, () => {
     test.use({ timezoneId });
-    test("overseas visitors see the main site independent of UI language", async ({
+    test("overseas visitors see Cloudflare independent of UI language", async ({
       page,
     }) => {
       await preview(page);
-      await page.goto(backup + "?lang=" + lang + "&utm_source=unknown");
+      await page.goto(github + "?lang=" + lang + "&utm_source=unknown");
       await expect(page.locator(links).first()).toHaveAttribute(
         "href",
-        main + dest,
+        cloudflare + dest,
       );
       await expect(page.locator(links).last()).toHaveAttribute(
         "href",
-        main + "jobs.html" + (lang === "en" ? "?lang=en" : ""),
+        cloudflare + "jobs" + (lang === "en" ? "?lang=en" : ""),
       );
       await page.locator(links).first().click();
       await expect(page.locator("#qs-role")).toBeEditable();
-      expect(page.url()).toContain(main + dest + "?lang=" + lang);
+      expect(page.url()).toContain(cloudflare + dest + "?lang=" + lang);
     });
   });
 }
@@ -106,7 +106,7 @@ test("preserve local, legacy, session and IndexedDB-only users", async ({
   page,
 }) => {
   const probes = await preview(page);
-  await page.goto(main + "blank");
+  await page.goto(github + "blank");
   for (const key of [
     "applymentor.web.seeker.lastSearch.v1",
     "applytrellis:legacy",
@@ -120,7 +120,7 @@ test("preserve local, legacy, session and IndexedDB-only users", async ({
         ),
       key,
     );
-    await page.goto(main + "?lang=zh");
+    await page.goto(github + "?lang=zh");
     await expect(page.locator(links).first()).toHaveAttribute(
       "href",
       "#/web-recruit",
@@ -146,7 +146,7 @@ test("preserve local, legacy, session and IndexedDB-only users", async ({
       r.onerror = () => reject(r.error);
     });
   });
-  await page.goto(main + "recruiting-zh.html");
+  await page.goto(github + "recruiting-zh.html");
   await page.waitForTimeout(200);
   expect(probes).toEqual([]);
   expect(
@@ -170,7 +170,7 @@ for (const marker of ["blocked", "<html>SPA fallback</html>", "slow"]) {
     "local workspace is usable while peer is " + marker,
     async ({ page }) => {
       const probes = await preview(page, marker);
-      await page.goto(main + "?lang=zh");
+      await page.goto(github + "?lang=zh");
       await expect(page.locator(links).first()).toHaveAttribute(
         "href",
         "#/web-recruit",
@@ -194,14 +194,14 @@ test("direct links, unknown parameters, installed apps and unavailable storage s
     "recruit.html",
     "?lang=zh#/web-recruit",
   ]) {
-    await page.goto(main + url);
+    await page.goto(github + url);
     await page.waitForTimeout(120);
-    expect(page.url()).toContain(main);
+    expect(page.url()).toContain(github);
   }
   await page.addInitScript(() =>
     Object.defineProperty(indexedDB, "databases", { value: undefined }),
   );
-  await page.goto(main + "?lang=zh");
+  await page.goto(github + "?lang=zh");
   await expect(page.locator(links).first()).toHaveAttribute(
     "href",
     "#/web-recruit",
@@ -215,7 +215,7 @@ test("standalone and existing guides keep their original site", async ({
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "standalone", { value: true }),
   );
-  await page.goto(main + "job-search-zh.html");
+  await page.goto(github + "job-search-zh.html");
   await expect(page.locator("a.try")).toHaveAttribute(
     "href",
     "./?lang=zh#/web-seeker",
@@ -228,7 +228,7 @@ test("guide recommendation preserves the local option and known sources only", a
   await preview(page);
   for (const topic of ["job-search", "recruiting"])
     for (const lang of ["zh", "en"]) {
-      await page.goto(main + topic + "-" + lang + ".html?utm_source=github");
+      await page.goto(github + topic + "-" + lang + ".html?utm_source=github");
       await expect(page.locator("a.try")).toHaveAttribute(
         "href",
         /^https:\/\/applymentor-web\.pages\.dev\/.*utm_source=github/,
@@ -241,7 +241,7 @@ test("guide recommendation preserves the local option and known sources only", a
           .locator("a.alternate")
           .evaluate((a: HTMLAnchorElement) => a.href),
       ).toBe(
-        main +
+        github +
           "?lang=" +
           lang +
           "&utm_source=github#/web-" +
@@ -260,7 +260,7 @@ test("a late recommendation cannot move a focused button", async ({ page }) => {
     await waiting;
     await route.fallback();
   });
-  await page.goto(main + "?lang=zh", { waitUntil: "domcontentloaded" });
+  await page.goto(github + "?lang=zh", { waitUntil: "domcontentloaded" });
   await page.locator(links).first().focus();
   release();
   await page.waitForTimeout(220);
@@ -274,7 +274,7 @@ test("same region and offline or controlled clients never probe", async ({
   page,
 }) => {
   const probes = await preview(page);
-  await page.goto(backup + "?lang=zh");
+  await page.goto(cloudflare + "?lang=zh");
   await expect(page.locator(links).first()).toHaveAttribute(
     "href",
     "#/web-recruit",
@@ -288,7 +288,7 @@ test("same region and offline or controlled clients never probe", async ({
       });
   });
   for (const src of ["offline", "controlled"]) {
-    await page.goto(main + "job-search-zh.html?utm_source=" + src);
+    await page.goto(github + "job-search-zh.html?utm_source=" + src);
     await page.waitForTimeout(100);
     await expect(page.locator("a.try")).toHaveAttribute(
       "href",
@@ -297,7 +297,7 @@ test("same region and offline or controlled clients never probe", async ({
   }
   expect(probes).toEqual([]);
 });
-test("an overseas guide links back to the English main workspace", async ({
+test("an overseas visitor stays on the Cloudflare guide", async ({
   browser,
 }) => {
   const page = await browser.newPage({
@@ -306,23 +306,23 @@ test("an overseas guide links back to the English main workspace", async ({
   });
   try {
     await preview(page);
-    await page.goto(backup + "job-search-en?utm_source=linkedin");
+    await page.goto(cloudflare + "job-search-en?utm_source=linkedin");
     await expect(page.locator("a.try")).toHaveAttribute(
       "href",
-      main + "?lang=en&utm_source=linkedin#/web-seeker",
+      cloudflare + "?lang=en&utm_source=linkedin#/web-seeker",
     );
-    await expect(page.locator("a.try")).toHaveText(/main site/);
+    await expect(page.locator("a.alternate")).toHaveAttribute("href", github + "?lang=en&utm_source=linkedin#/web-seeker");
     await page.locator("a.try").click();
     await expect(
       page.locator(".ws-live input[type=search]").first(),
     ).toBeEditable();
-    expect(page.url()).toContain(main + "?lang=en");
+    expect(page.url()).toContain(cloudflare + "?lang=en");
   } finally {
     await page.close();
   }
 });
 
-for (const site of [backup, main]) {
+for (const site of [cloudflare, github]) {
   test(
     "first-party guide links keep the source across language, role, and workspace: " +
       site,
@@ -366,7 +366,7 @@ for (const site of [backup, main]) {
       await page
         .getByRole("button", { name: "User guide", exact: true })
         .click();
-      await expect(page.locator("#ws-how a")).toHaveJSProperty(
+      await expect(page.locator("#ws-how > a")).toHaveJSProperty(
         "href",
         site + "recruiting-en.html?utm_source=phd",
       );
@@ -382,7 +382,7 @@ test("alternate links carry one public label and no private query on failed prob
     "utm_source=class&utm_source=phd",
     "utm_source=untrusted",
   ]) {
-    await page.goto(main + "recruiting-zh.html?" + query + "#profiles");
+    await page.goto(github + "recruiting-zh.html?" + query + "#profiles");
     const allowed = query.startsWith("utm_source=PhD") ? ["phd"] : [];
     for (const a of await page
       .locator("a.try,a.alternate,header nav a")
@@ -392,13 +392,13 @@ test("alternate links carry one public label and no private query on failed prob
       expect(url.href).not.toContain("discard");
     }
   }
-  await page.goto(main + "job-search-zh.html?utm_source=github");
+  await page.goto(github + "job-search-zh.html?utm_source=github");
   await page.locator("a.alternate").click();
   await expect(
     page.locator(".ws-live input[type=search]").first(),
   ).toBeEditable();
   expect(page.url()).toBe(
-    backup + "jobs?lang=zh&utm_source=github#/web-seeker",
+    cloudflare + "jobs?lang=zh&utm_source=github#/web-seeker",
   );
 });
 
@@ -412,22 +412,40 @@ test("old bookmarks and tour links preserve the campaign without forwarding priv
     "recruit-zh.html",
   ]) {
     await page.goto(
-      main + file + "?lang=zh&utm_source=linkedin&private=discard",
+      github + file + "?lang=zh&utm_source=linkedin&private=discard",
     );
     await expect(page).toHaveURL(
-      main +
+      github +
         "?lang=zh&utm_source=linkedin#/web-" +
         (file === "ApplyMentor.html" ? "seeker" : "recruit"),
     );
   }
-  await page.goto(main + "tours/zh.html?utm_source=github");
+  await page.goto(github + "tours/zh.html?utm_source=github");
   await expect(page.locator("nav a").last()).toHaveJSProperty(
     "href",
-    main + "tours/en.html?utm_source=github",
+    github + "tours/en.html?utm_source=github",
   );
   await expect(page.locator("nav a").first()).toHaveJSProperty(
     "href",
-    main + "?lang=zh&utm_source=github",
+    github + "?lang=zh&utm_source=github",
   );
   await expect(page.locator("a[download][href*='utm_source']")).toHaveCount(0);
 });
+
+for (const role of ["seeker", "recruit"]) {
+  test("Cloudflare offers a private return path to saved GitHub records: " + role, async ({page}) => {
+    const probes = await preview(page);
+    await page.goto(github + "blank");
+    await page.evaluate(() => localStorage.setItem("applytrellis:legacy", "original-only"));
+    await page.goto(cloudflare + "?lang=zh&utm_source=class&private=discard#/web-" + role);
+    await page.getByRole("button", {name: "使用指南", exact: true}).click();
+    const link = page.locator("#ws-how .am-previous a");
+    const expected = github + "?lang=zh&utm_source=class#/web-" + role;
+    await expect(link).toHaveAttribute("href", expected);
+    expect(await page.evaluate(() => localStorage.getItem("applytrellis:legacy"))).toBeNull();
+    await page.goto(expected);
+    await expect(page.locator(role === "recruit" ? "#qs-role" : ".ws-live input[type=search]").first()).toBeEditable();
+    expect(await page.evaluate(() => localStorage.getItem("applytrellis:legacy"))).toBe("original-only");
+    expect(probes).toEqual([]);
+  });
+}

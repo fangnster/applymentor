@@ -114,6 +114,7 @@ public/tours/zh.html
 requirements.txt
 scripts/board_jobs.py
 scripts/check-applications.mjs
+scripts/daily-feeds.mjs
 scripts/directory.mjs
 scripts/entry-site.mjs
 scripts/first-jobs.mjs
@@ -253,6 +254,7 @@ tests/application-rank.test.mjs
 tests/application.test.mjs
 tests/board-index.test.mjs
 tests/craft.spec.ts
+tests/daily-feeds.test.mjs
 tests/detail.spec.ts
 tests/domain.test.mjs
 tests/experience.spec.ts
@@ -260,6 +262,8 @@ tests/feedback.spec.ts
 tests/feedback.test.mjs
 tests/hk-openings.test.mjs
 tests/introductions.spec.ts
+tests/location.spec.ts
+tests/location.test.mjs
 tests/model.spec.ts
 tests/offline.spec.ts
 tests/posting-import.spec.ts
@@ -297,5 +301,3 @@ tests/web-seeker.spec.ts
 tests/workspace.spec.ts
 tsconfig.json
 vite.config.js
-tests/location.test.mjs
-tests/location.spec.ts

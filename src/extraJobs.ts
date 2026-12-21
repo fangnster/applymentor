@@ -1,3 +1,4 @@
+import { hosted } from "./usage";
 import { readEmployers } from "./liveEmployers";
 import { hkCity, mainland, titleMatch } from "./jobMarkets";
 import { employerName, detectTopic, origin, safeLink } from "./webJobs";
@@ -93,7 +94,9 @@ async function readDirectory(signal: AbortSignal) {
   }
   if (bundled && fallback !== bundled && fallback?.jobs?.length && age >= -300000 && age < day)
     return fallback;
-  const file=location.protocol==="file:" ?"https://fangnster.github.io/applymentor/employer-jobs.json":"./employer-jobs.json";
+  const file = (hosted && bundled) || location.protocol === "file:"
+    ? "https://fangnster.github.io/applymentor/live/employer-jobs.json"
+    : "./employer-jobs.json";
   try {
   const r = await fetch(file, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),

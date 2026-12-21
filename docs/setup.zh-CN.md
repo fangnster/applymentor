@@ -1,6 +1,6 @@
 # 中文安装、来源与连接说明
 
-[中文首页](https://fangnster.github.io/applymentor/?lang=zh) · [中文演示](https://fangnster.github.io/applymentor/?lang=zh&case=developer#/demo/discover) · [English guide](first-application.md)
+[中文首页](https://applymentor-web.pages.dev/?lang=zh) · [中文演示](https://applymentor-web.pages.dev/?lang=zh&case=developer#/demo/discover) · [English guide](first-application.md)
 
 ## 在自己的电脑上使用
 

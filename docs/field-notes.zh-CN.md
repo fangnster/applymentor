@@ -1,6 +1,6 @@
 # 求职与猎头的 100 条经验
 
-[求职练习](https://fangnster.github.io/applymentor/?lang=zh#/community/seeker) · [猎头核实](https://fangnster.github.io/applymentor/?lang=zh#/community/recruiter) · [分享与撤回](feedback.zh-CN.md) · [English](field-notes.md)
+[求职练习](https://applymentor-web.pages.dev/?lang=zh#/community/seeker) · [猎头核实](https://applymentor-web.pages.dev/?lang=zh#/community/recruiter) · [分享与撤回](feedback.zh-CN.md) · [English](field-notes.md)
 
 摘编自 100 个公开讨论，含面经、提问、回复和面试汇编。点击来源可回到原帖。年份对应讨论或案例发生时间。个人经历未经独立证实，原站可能需要登录或受网络限制。
 
