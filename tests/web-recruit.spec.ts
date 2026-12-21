@@ -49,10 +49,35 @@ async function capture(p: Page, id: string) {
     await p.screenshot({ path: dest + "/" + id + ".png", fullPage: false });
 }
 
+if (process.env.APPLYMENTOR_PUBLIC_DEMO?.startsWith("https://fangnster.github.io/applymentor/")) {
+  test("web recruiter first visit checks only the public destination before choosing a site", async ({ page }) => {
+    const probe = page.waitForRequest("https://applymentor-web.pages.dev/published-commit.txt");
+    await page.goto("./recruiting-zh.html?utm_source=github");
+    const request = await probe;
+    expect(request.method()).toBe("GET");
+    expect(request.postData()).toBeNull();
+    const headers = await request.allHeaders();
+    expect(headers.cookie).toBeUndefined();
+    expect(headers.referer).toBeUndefined();
+    await expect(page.locator("a.try")).toHaveAttribute(
+      "href", "https://applymentor-web.pages.dev/recruit?utm_source=github");
+    await expect(page.locator("a.alternate")).toHaveJSProperty(
+      "href", "https://fangnster.github.io/applymentor/?lang=zh&utm_source=github#/web-recruit");
+  });
+}
+
 test("web recruiter real role saves locally, validates backup, restores and clears", async ({
   page: p,
   context,
 }) => {
+  // The data-saver path never races the peer or probes another origin.
+  // Test it in both tabs with the full zero-outbound assertion. The normal
+  // cross-site path and private drafts are exercised in startup.spec.ts.
+  if (process.env.APPLYMENTOR_PUBLIC_DEMO) {
+    await context.addInitScript(() =>
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+    );
+  }
   const outbound: string[] = [];
   await context.route("**/*", async (r) => {
     const req = r.request(),
