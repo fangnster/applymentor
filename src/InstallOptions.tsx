@@ -128,8 +128,8 @@ export default function InstallOptions({
     ),
     ready: t("Both workspaces are ready offline", "两个工作台均已支持离线打开"),
     waiting: t(
-      "Update downloaded. Save your work and close all ApplyMentor windows to switch versions.",
-      "新版已下载。保存编辑并关闭千里策的所有窗口和标签页，下次打开自动更新。",
+      "Update downloaded. Save your work and refresh this tab to switch versions.",
+      "新版已下载。保存编辑后刷新当前页面即可使用新版。",
     ),
     failed: t(
       "Offline setup incomplete. Reconnect and retry.",
@@ -206,8 +206,8 @@ export default function InstallOptions({
       </p>
       <p>
         {t(
-          "The faster site can supply verified public files. Your records stay on this site, in this browser profile. Updates apply automatically after all windows close. Export a backup before switching devices, sites or browsers.",
-          "自动选用更快的线路下载公开文件，记录仍留在当前站点和浏览器。更新在所有窗口关闭后生效。换站、换设备或清理数据前请先备份。",
+          "The faster site can supply verified public files. Your records stay on this site, in this browser profile. Save your work and refresh this tab to load updates. Export a backup before switching devices, sites or browsers.",
+          "自动选用更快的线路下载公开文件，记录仍留在当前站点和浏览器。保存编辑后刷新当前页面即可使用新版。换站、换设备或清理数据前请先备份。",
         )}
       </p>
     </div>

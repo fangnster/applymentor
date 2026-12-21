@@ -181,7 +181,7 @@ def test_public_guide_discovery_and_visible_answers():
         assert "location.replace" in bookmark and "#/" + role in bookmark and len(bookmark)<1500
     worker = (dist / "sw.js").read_text()
     assert "WebSeeker-" in worker and "Recruiter-" in worker
-    assert "skipWaiting(" not in worker
+    assert worker.index("Keeping the previous offline version") < worker.index("await self.skipWaiting()")
     product = json.loads(home.select_one('script[type="application/ld+json"]').string)
     assert product["@id"] == base + "#software"
     sitemap = ET.parse(dist / "sitemap.xml")

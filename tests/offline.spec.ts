@@ -16,6 +16,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     locale: "zh-CN",
   });
   let release = "initial";
+  let entry = "normal";
   const paths: string[] = [];
   const first = readFileSync("dist/index.html", "utf8");
   const hash = (s: string) => createHash("sha256").update(s).digest("base64");
@@ -65,6 +66,13 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       types[extname(file)] || "application/octet-stream",
     );
     res.setHeader("Cache-Control", "no-store");
+    // Simulate a CDN where the new entry appears before the new worker.
+    if (file === "index.html" && entry !== "normal") {
+      if (entry === "down") return res.writeHead(503).end();
+      if (entry === "truncated") return res.end(first.slice(0, 180));
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.end(first.replace("<head>", '<head><meta name="release" content="'+entry+'">'));
+    }
     let worker = "";
     if (file === "sw.js") {
       worker = readFileSync(local, "utf8")
@@ -98,9 +106,9 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     "http://127.0.0.1:" + (server.address() as any).port + "/applymentor/";
   const seeker = root + "?lang=zh#/web-seeker",
     recruit = root + "?lang=zh#/web-recruit";
-  let p = await context.newPage();
+  const p = await context.newPage();
   const button = (name: string) => p.getByRole("button", { name, exact: true });
-  let mode = p.locator(".am-install");
+  const mode = p.locator(".am-install");
   const legacy = process.env.AM_LEGACY_TEST_DIR;
   try {
     if (legacy) release = "old";
@@ -126,20 +134,20 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     ).toBeVisible();
     const lead = p.url();
     if (legacy) {
-      // Reloading a controlled tab keeps the old worker alive. Verify the new
-      // worker waits for the editor to close and actually takes over offline.
+      // A pre-upgrade worker can only serve its old shell until it receives
+      // this release. Activation must not require closing the editor.
       await expect(mode).toHaveAttribute("data-status", "ready", { timeout: 15000 });
       mirrored.length = 0;
       paths.length = 0;
       release = "initial";
       await p.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
-      await expect(mode).toHaveAttribute("data-status", "waiting", { timeout: 15000 });
+      await expect.poll(() => p.evaluate(async () => {
+        const r = await navigator.serviceWorker.ready;
+        return !r.installing && !r.waiting && r.active?.state === "activated" && navigator.serviceWorker.controller === r.active;
+      })).toBe(true);
       await expect(p.getByLabel("联系话术")).toHaveValue("PrivateDraftOld");
-      await p.close();
       await context.setOffline(true);
-      p = await context.newPage();
-      mode = p.locator(".am-install");
-      await p.goto(lead);
+      await p.reload();
       const entry = await p.locator('script[type="module"][src]').first().getAttribute("src");
       expect(first).toContain(`src="${entry}"`);
       await context.setOffline(false);
@@ -224,12 +232,27 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     const keys = await p.evaluate(async () =>
       (await caches.keys()).filter((k) => k.startsWith("applymentor-static:")),
     );
-    expect(keys.length).toBe(1);
-    const tryUpdate = () =>
-      p.evaluate(async () => {
-        const r = await navigator.serviceWorker.ready;
-        await r.update();
-      });
+    expect(keys.length).toBe(legacy ? 2 : 1);
+    // No worker update, no manual reload command in app code, no closed tabs.
+    const preview = await context.newPage();
+    await context.setOffline(false);
+    entry = "v2";
+    const address = root + "?lang=en&note=PrivateQuery#/web-recruit/sourcing";
+    await preview.goto(address);
+    const marker = preview.locator('meta[name="release"]');
+    await expect(marker).toHaveAttribute("content", "v2");
+    entry = "v3";
+    await preview.reload();
+    await expect(marker).toHaveAttribute("content", "v3");
+    await expect(preview).toHaveURL(address);
+    for (entry of ["down", "truncated"]) {
+      await preview.reload();
+      await expect(preview.locator("#qs-role")).toBeVisible();
+      await expect(marker).toHaveCount(0);
+    }
+    entry = "normal";
+    await preview.close();
+    await context.setOffline(true);
     const before = paths.filter((x) => x.endsWith("library.json")).length;
     release = "broken";
     await context.setOffline(false);
@@ -248,12 +271,22 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     await p.reload();
     await expect(mode).toHaveAttribute("data-status", "ready");
     await expect(p.locator("meta[name=qa-build]")).toHaveCount(0);
+    // A single ordinary refresh must reach a fresh release even if the
+    // browser hasn't checked for a worker update yet. Keep the other tab open.
     release = "next";
     await context.setOffline(false);
-    await tryUpdate();
-    await expect(mode).toHaveAttribute("data-status", "waiting", {
-      timeout: 15000,
-    });
+    await p.reload();
+    await expect(p.locator("meta[name=qa-build]")).toHaveAttribute("content","next");
+    await expect.poll(() => p.evaluate(async () => {
+      const names = (await caches.keys()).filter(k=>k.startsWith("applymentor-static:"));
+      const r = await navigator.serviceWorker.ready;
+      const doc = await caches.match(new URL("./", location.href).href,{cacheName:names.at(-1)});
+      return !r.installing && !r.waiting && r.active?.state==="activated" &&
+        (await doc?.text())?.includes('name="qa-build" content="next"');
+    }), {timeout:15000}).toBe(true);
+    await context.setOffline(true);
+    await p.reload();
+    await expect(p.locator("meta[name=qa-build]")).toHaveAttribute("content","next");
     await expect(other.getByLabel("联系话术")).toHaveValue("PrivateUnsaved");
     await p.close();
     await expect(other.locator("meta[name=qa-build]")).toHaveCount(0);
@@ -278,7 +311,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     const snapshot = await after.evaluate(async () => {
       const keys = await caches.keys();
       const app = keys.filter((k) => k.startsWith("applymentor-static:"));
-      const urls = (await (await caches.open(app[0])).keys()).map((r) => r.url);
+      const urls = (await (await caches.open(app.at(-1)!)).keys()).map((r) => r.url);
       return {
         keys,
         urls,
@@ -288,7 +321,8 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     expect(snapshot.jobs).toContain("PrivateResumeOffline");
     expect(snapshot.jobs).toContain("PrivateAnswerOffline");
     expect(snapshot.keys).toContain("another-project");
-    expect(snapshot.keys).not.toContain(keys[0]);
+    expect(snapshot.keys.filter(k=>k.startsWith("applymentor-static:"))).toHaveLength(2);
+    if(legacy) expect(snapshot.keys).not.toContain(keys[0]);
     expect(
       snapshot.urls.every(
         (url) =>

@@ -35,7 +35,7 @@ const guides = {
           "What if I cannot read a profile?",
           "If GitHub limits requests, wait and retry or save the contributor’s public GitHub page as HTML only. Choose “Check a saved GitHub profile offline” and select that file. The browser compares the account and numeric ID with the original contribution. If a website blocks access, open the original link and record your review manually.",
         ],
-        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Updates apply after all windows close."],
+        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Save your work and refresh the tab to load updates."],
         [
           "sources",
           "How do I find engineers beyond job titles?",
@@ -95,7 +95,7 @@ const guides = {
           "公开资料暂时读不到怎么办？",
           "GitHub 限流时可稍后重试，或打开提交人的公开 GitHub 主页，另存为「仅 HTML」，再点「用保存的 GitHub 主页继续核验」选择文件。浏览器会比对账号和提交人编号。个人网站限制读取时，打开原文，手动记录核对结果。",
         ],
-        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。自动更新在所有窗口关闭后生效。"],
+        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。保存编辑后刷新当前页面即可使用新版。"],
         [
           "sources",
           "职位名称对不上，猎头怎么找人？",
@@ -142,7 +142,7 @@ const guides = {
         "I added an idempotency key to the booking API and replayed the same request after a timeout to check that only one booking was created.",
       caption: "Fictional example. Use only facts you can verify.",
       questions: [
-        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Updates apply after all windows close."],
+        ["offline","Can I use it offline?","Yes. Choose Install app in the header and check that both workspaces are ready. You can reopen in this browser and edit saved records offline. Use screenshot recognition once online first. Live searches and cloud AI require internet. Save your work and refresh the tab to load updates."],
         [
           "sources",
           "How do I find jobs and check whether I qualify?",
@@ -187,7 +187,7 @@ const guides = {
         "我给预订接口加了幂等键，模拟响应超时后重复发送同一个请求，核对最终只生成一笔预订。",
       caption: "虚构示例。写自己的简历时请换成可核实的经历。",
       questions: [
-        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。自动更新在所有窗口关闭后生效。"],
+        ["offline","能离线使用吗？","首次联网时，点右上角安装按钮，确认两个工作台都已就绪。之后可在同一浏览器离线打开和编辑。截图识别请先联网使用一次。实时搜索和云端 AI 需要联网。保存编辑后刷新当前页面即可使用新版。"],
         [
           "sources",
           "国内和海外的岗位怎么找？",

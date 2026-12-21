@@ -58,7 +58,7 @@ Try Credit Analyst in Hong Kong or Data Analyst in Shanghai. Choose **Search job
 
 **Add experience.** Expand a duty to compare the posting with your résumé. Choose **Add experience** and describe something you did. Preview the changes, then save. **My jobs** updates without changing your master résumé.
 
-**If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Choose Install app in the header to check offline readiness. Once ready, you can reopen and edit offline. Run screenshot recognition once online first. Close all workspace windows to activate downloaded updates. Search and URL reading still need a connection.
+**If access is unreliable** — The public index may lag, limit requests or be unavailable. Open **More job sites** or the Hong Kong employer links, then paste the text or screenshot here. Choose Install app in the header to check offline readiness. Once ready, you can reopen and edit offline. Run screenshot recognition once online first. Save your work and refresh the tab to use the latest version. Search and URL reading still need a connection.
 
 **Privacy and cost** — Job board search sends the role, location and selected sites to Parallel. Reading a posting sends its public URL. Screenshots, résumés and records stay on your device by default. In **AI settings**, optionally use your own DeepSeek, Qwen, OpenAI or Claude key for further analysis, an English profile or interview feedback. Remove sensitive details before confirming. Confirmed text goes directly to the provider and calls may cost tokens. Only use a restricted key on a trusted device and page. Refreshing clears the key.
 

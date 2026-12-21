@@ -343,20 +343,54 @@ function worker(files, packs, version) {
           if (!existing) await caches.delete(current);
           throw Error("Keeping the previous offline version");
         }
+        // Switch only after the entire verified offline release is durable.
+        // Taking over requests must never reload another window's open editor.
+        await self.skipWaiting();
       })(),
     );
   });
-  // Default waiting lifecycle keeps every open editor on its original version.
+  async function olderCaches() {
+    return (await caches.keys()).filter(
+      (k) => k.startsWith(prefix) && k !== current,
+    );
+  }
   self.addEventListener("activate", (event) => {
     event.waitUntil(
       (async () => {
-        for (const key of await caches.keys())
-          if (key.startsWith(prefix) && key !== current)
-            await caches.delete(key);
+        // Open tabs may still lazy-load a chunk from the preceding release.
+        for (const key of (await olderCaches()).slice(0, -1))
+          await caches.delete(key);
         await self.clients.claim();
       })(),
     );
   });
+
+  // Fetch only the canonical public document. Never forward a workspace URL,
+  // referrer, cookies or query parameters, and never overwrite a verified cache.
+  async function onlinePage(path) {
+    const response = await fetch(url(path), {
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: path.endsWith(".html") ? "follow" : "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (
+      response.status !== 200 ||
+      new URL(response.url).origin !== self.location.origin ||
+      !/^text\/html\b/i.test(response.headers.get("content-type") || "")
+    )
+      return;
+    const body = await response.clone().text();
+    if (
+      !/^\s*<!doctype html>/i.test(body) ||
+      !/<\/(?:html|script)>\s*$/i.test(body)
+    )
+      return;
+    if (path === "./" && !body.includes('id="root"')) return;
+    // A synthetic response preserves the address bar and the original query.
+    return new Response(response.body, { headers: response.headers });
+  }
   self.addEventListener("fetch", (event) => {
     const req = event.request;
     if (req.method !== "GET" || req.headers.has("range")) return;
@@ -364,9 +398,31 @@ function worker(files, packs, version) {
     u.hash = "";
     if (req.mode === "navigate") u.search = "";
     const path = lookup.get(u.href);
-    if (!path) return;
+    if (!path) {
+      if (
+        u.href.startsWith(url("assets/")) &&
+        /-[\w-]{8,}\.(js|css)$/.test(u.href)
+      ) {
+        event.respondWith(
+          (async () => {
+            const previous = (await olderCaches()).at(-1);
+            const old =
+              previous && (await caches.match(u.href, { cacheName: previous }));
+            return old || fetch(req);
+          })(),
+        );
+      }
+      return;
+    }
     event.respondWith(
       (async () => {
+        if (
+          req.mode === "navigate" &&
+          (path === "./" || path.endsWith(".html"))
+        ) {
+          const fresh = await onlinePage(path).catch(() => null);
+          if (fresh) return fresh;
+        }
         const cache = await caches.open(current);
         const hit = await cache.match(url(path));
         if (hit) return hit;

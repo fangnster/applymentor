@@ -95,7 +95,7 @@ A voluntary one-time contribution helps maintain ApplyMentor. There is no recurr
 
 ## Start a private workspace
 
-**Everyday use**　Open either workspace and choose [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and close all ApplyMentor windows to activate the new version on next launch.
+**Everyday use**　Open either workspace and choose [Install app](https://fangnster.github.io/applymentor/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
 
 **Protect your records**　Keep the same site and browser profile. The primary site, mirror, old downloaded files and local server do not sync. Old web bookmarks redirect. For a previously downloaded file, export a backup from its original path and restore in an empty workspace. Restoring a recruiter backup replaces the destination records. Back up before clearing site data.
 
