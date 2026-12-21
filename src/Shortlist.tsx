@@ -1,3 +1,4 @@
+import { LocationFilter, useLocationFilter } from "./LocationFilter";
 import React, { useState } from "react";
 import {
   type Role,
@@ -164,7 +165,9 @@ export function Shortlist({
       comparison.current?.scrollIntoView({ block: "start" });
   }, [picked.length]);
   const selected = rows.filter((r) => picked.includes(r.c.id));
+  const geo = useLocationFilter();
   const visible = rows
+    .filter((r) => geo.matches(r.c.location))
     .filter(filters.find((a) => a[0] === filter)?.[2] || filters[0][2])
     .filter((r) =>
       [
@@ -207,6 +210,7 @@ export function Shortlist({
         <div className="am-line">
           <a href={path(c)} aria-label={c.name + " " + stageName(l.stage, t)}>
             <strong>{c.name}</strong>
+            {c.location && <small> · {c.location}</small>}
           </a>
           <small>
             {stageName(l.stage, t)}
@@ -300,6 +304,7 @@ export function Shortlist({
           placeholder={t("Name, stage or evidence", "姓名、状态或依据")}
         />
       </div>
+      <LocationFilter t={t} local {...geo.props} />
       <div className="am-filters">
         {filters.map(([k, title, test]) => (
           <button

@@ -579,3 +579,12 @@
 .pc-check-site small,.pc-report small {color:var(--muted);font-size:13px}
 .pc-report {margin:7px 0}
 .pc-report a {color:var(--tint);font-weight:550}
+
+.am-recruit .am-geo {width:100%;min-width:0;grid-column:1/-1}
+.am-recruit .geo-fields {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.am-recruit .geo-fields strong {display:flex;align-items:center;gap:6px;font-size:14px}
+.geo-fields svg {color:var(--tint)}
+.am-recruit .geo-fields :is(select,input) {width:100%;min-width:0;flex:1 1 155px;min-height:42px;margin:0;font-size:15px}
+.am-recruit .geo-fields select {flex:1.4 1 205px}
+.am-recruit .am-geo small {display:block;margin-top:6px;line-height:1.5;color:var(--muted)}
+@media(max-width:600px){.am-recruit .geo-fields strong{width:100%}.am-recruit .geo-fields :is(input,select){font-size:16px}}

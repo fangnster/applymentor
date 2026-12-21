@@ -14,6 +14,7 @@ export type Contact = {
   id: string;
   name: string;
   channel: string;
+  location?: string;
   evidence: Evidence[];
 };
 export const stages = [
@@ -161,6 +162,8 @@ export function readContactsCsv(text: string): Contact[] {
   endRow();
   const aliases: Record<string, string> = {
     姓名: "name",
+    当前所在地: "location",
+    所在地: "location",
     联系方式: "channel",
     来源: "source",
     依据: "excerpt",
@@ -186,6 +189,7 @@ export function readContactsCsv(text: string): Contact[] {
       id: crypto.randomUUID(),
       name: value.name,
       channel: value.channel || "",
+      ...(value.location ? {location:value.location} : {}),
       evidence: value.source
         ? [
             {

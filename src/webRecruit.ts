@@ -1,3 +1,4 @@
+import { cities, placeMatcher, searchPlace, type Place } from "./location.ts";
 import { regionalProspects } from "./sourcingPlan";
 import { publicJSON, pull, loginPattern } from "./verification";
 import { stages, type RecruitingState, type Role } from "./recruiting";
@@ -56,11 +57,12 @@ export function validRecruiting(s: any): s is RecruitingState {
   }
   for (const c of s.contacts) {
     if (
-      !fields(c, "id name channel evidence") ||
+      !fields(c, "id name channel evidence location") ||
       !key(c.id) ||
       contacts.has(c.id) ||
       !str(c.name, 240, true) ||
       !str(c.channel) ||
+      (c.location !== undefined && !str(c.location, 240)) ||
       !Array.isArray(c.evidence) ||
       c.evidence.length > 250
     )
@@ -187,6 +189,7 @@ export async function browserWorkspace(change?: Snapshot): Promise<Snapshot> {
 
 // Keep the public search separate from the confidential workspace and backups.
 export type PublicWork = {
+  location?: string;
   area?: "shanghai" | "nearby";
   accountId?: number;
   cachedAt?: number;
@@ -747,4 +750,145 @@ export async function regionalWorks(
   if (!signal.aborted && !reduced && regionalProspects(rows, "").length)
     recent.set(area, { until: performance.now() + 60000, rows });
   return rows;
+}
+
+// Scope the author pool before looking up contributions. Also sample the
+// topic directly, so developers without a technical bio can still qualify.
+export type BioMatch = { login: string; location: string; bio: string };
+export async function locatedWorks(
+  place: Place,
+  query: string,
+  repo: string,
+  signal: AbortSignal,
+  showBios: (matches: BioMatch[]) => void,
+) {
+  const data = await cities().catch(() => ({}));
+  signal.throwIfAborted();
+  const matches = placeMatcher(place, data);
+  const term = searchPlace(place, data)
+    .replace(/["\\:\r\n]/g, " ")
+    .trim();
+  if (!term || !query.trim() || query.length > 160) throw Error("query");
+  if (repo && !/^[a-z\d][a-z\d-]{0,38}\/[\w.-]{1,100}$/i.test(repo))
+    throw Error("repo");
+  const search = (kind: string, q: string, n: number) =>
+    publicJSON(
+      "https://api.github.com/search/" +
+        kind +
+        "?" +
+        new URLSearchParams({ q, per_page: String(n) }),
+      signal,
+    );
+  const scope = 'type:user location:"' + term + '"';
+  const skill = query
+    .replace(/\S+:\S+/g, "")
+    .slice(0, 90)
+    .trim();
+  const users = await search(
+    "users",
+    scope + (skill ? " " + skill + " in:bio" : ""),
+    16,
+  );
+  const handles = new Map<string, number>();
+  for (const user of users.items) {
+    if (
+      user?.type === "User" &&
+      typeof user.login === "string" &&
+      loginPattern.test(user.login) &&
+      Number.isSafeInteger(user.id) &&
+      user.id > 0
+    )
+      handles.set(user.login.toLowerCase(), user.id);
+  }
+  const base = [
+    "is:pr is:merged archived:false",
+    repo && "repo:" + repo,
+    query.trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  let scoped = base;
+  for (const login of handles.keys()) {
+    const next = scoped + " author:" + login;
+    if (next.length <= 255) scoped = next;
+  }
+  const requests = [search("issues", base, 36)];
+  if (scoped !== base) requests.unshift(search("issues", scoped, 50));
+  const groups = await Promise.all(requests);
+  const rows = groups.flatMap((g, i) =>
+    contributions(g.items).filter(
+      (w) =>
+        w.accountId &&
+        (i === groups.length - 1 ||
+          handles.get(w.authors[0].toLowerCase()) === w.accountId),
+    ),
+  );
+  const unique = [...new Map(rows.map((w) => [w.source, w])).values()];
+  const authors = unique.map((w) => w.authors[0]);
+  const includeBios = !repo && skill && !query.includes(":");
+  const candidates = includeBios
+    ? users.items
+        .filter(
+          (u: any) =>
+            typeof u?.login === "string" &&
+            handles.get(u.login.toLowerCase()) === u.id &&
+            u.id,
+        )
+        .map((u: any) => String(u.login))
+        .slice(0, 10)
+    : [];
+  const queue = [...new Set<string>([...candidates, ...authors])].slice(0, 16);
+  const bios: BioMatch[] = [];
+  const locations = new Map<number, string>();
+  async function next() {
+    while (queue.length) {
+      signal.throwIfAborted();
+      const login = queue.shift()!;
+      if (!loginPattern.test(login)) continue;
+      const profile = await publicJSON(
+        "https://api.github.com/users/" + encodeURIComponent(login),
+        signal,
+      ).catch((e) => {
+        if (e.message !== "404") throw e;
+      });
+      if (
+        profile?.type === "User" &&
+        profile.login === login &&
+        Number.isSafeInteger(profile.id) &&
+        profile.id > 0 &&
+        typeof profile.location === "string" &&
+        profile.location.length <= 240 &&
+        matches(profile.location)
+      ) {
+        if (
+          unique.some(
+            (w) => w.accountId === profile.id && w.authors[0] === login,
+          )
+        )
+          locations.set(profile.id, profile.location.trim());
+        if (
+          includeBios &&
+          handles.get(login.toLowerCase()) === profile.id &&
+          typeof profile.bio === "string" &&
+          skill
+            .toLowerCase()
+            .split(/\s+/)
+            .every((term) => profile.bio.toLowerCase().includes(term))
+        )
+          bios.push({
+            login,
+            location: profile.location.trim(),
+            bio: profile.bio.slice(0, 200),
+          });
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, next));
+  if (!signal.aborted)
+    showBios(bios.sort((a, b) => a.login.localeCompare(b.login)));
+  return unique.flatMap((w) =>
+    locations.has(w.accountId!)
+      ? [{ ...w, location: locations.get(w.accountId!) }]
+      : [],
+  );
 }

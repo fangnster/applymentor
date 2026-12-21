@@ -1,3 +1,4 @@
+import { LocationFilter, useLocationFilter } from "./LocationFilter";
 import React, { useEffect, useRef, useState } from "react";
 import { deferredPanel } from "./WorkspaceUI";
 import { assignmentFocus, RecruitTrail } from "./RecruitNavigation";
@@ -5,7 +6,12 @@ import { topicNames } from "./roleFocus";
 import { ToolButton, ExperienceLink } from "./ToolEntry";
 import { count as usage } from "./usage";
 import { Calibration, calibrated, Shortlist } from "./Shortlist";
-import { webBase, warmPublicSearch, suggestions, forgetWorks } from "./webRecruit";
+import {
+  webBase,
+  warmPublicSearch,
+  suggestions,
+  forgetWorks,
+} from "./webRecruit";
 import { safe } from "./common";
 import { QuickSourcing } from "./QuickSourcing";
 import {
@@ -24,11 +30,21 @@ import {
   identities,
 } from "./recruiting";
 
-const LeadProfile = deferredPanel(() => import("./ProfileCheck").then(m => m.LeadProfile));
-const RecruitVerification = deferredPanel(() => import("./RecruitVerification").then(m => m.RecruitVerification));
-const RecruitResearch = deferredPanel(() => import("./RecruitResearch").then(m => m.RecruitResearch));
-const RemoteSearch = deferredPanel(() => import("./RecruitChannels").then(m => m.RemoteSearch));
-const ChannelOutreach = deferredPanel(() => import("./RecruitChannels").then(m => m.ChannelOutreach));
+const LeadProfile = deferredPanel(() =>
+  import("./ProfileCheck").then((m) => m.LeadProfile),
+);
+const RecruitVerification = deferredPanel(() =>
+  import("./RecruitVerification").then((m) => m.RecruitVerification),
+);
+const RecruitResearch = deferredPanel(() =>
+  import("./RecruitResearch").then((m) => m.RecruitResearch),
+);
+const RemoteSearch = deferredPanel(() =>
+  import("./RecruitChannels").then((m) => m.RemoteSearch),
+);
+const ChannelOutreach = deferredPanel(() =>
+  import("./RecruitChannels").then((m) => m.ChannelOutreach),
+);
 
 type T = (en: string, zh: string) => string;
 type Save = (s: RecruitingState) => Promise<boolean>;
@@ -129,7 +145,10 @@ export function RoleForm({
         <Input
           name="intake"
           area
-          label={t("Job description or essential skills (optional)", "职位描述或核心要求（选填）")}
+          label={t(
+            "Job description or essential skills (optional)",
+            "职位描述或核心要求（选填）",
+          )}
         />
       )}
       {web ? (
@@ -207,6 +226,7 @@ export function Contacts({
   t: T;
   save: Save;
 }) {
+  const geo = useLocationFilter();
   const [query, Q] = useState(""),
     [notice, N] = useState("");
   const add = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -222,6 +242,7 @@ export function Contacts({
       id: crypto.randomUUID(),
       name: get(f, "name"),
       channel: get(f, "channel"),
+      location: get(f, "location"),
       evidence: ev.source ? [ev] : [],
     };
     if (await save({ ...s, contacts: [...s.contacts, c] })) {
@@ -243,6 +264,13 @@ export function Contacts({
         <form onSubmit={add}>
           <Input name="name" label={t("Contact name", "联系人姓名")} required />
           <Input name="channel" label={t("Contact details", "联系方式")} />
+          <Input
+            name="location"
+            label={t(
+              "Current location (city, country)",
+              "当前所在地（城市，国家）",
+            )}
+          />
           <EvidenceFields t={t} />
           <button className="primary">{t("Save contact", "保存联系人")}</button>
         </form>
@@ -251,8 +279,8 @@ export function Contacts({
         <summary>{t("Import contacts CSV", "导入联系人 CSV")}</summary>
         <p>
           {t(
-            "UTF-8 headers: name,channel,source,excerpt,date. Only name is required. Use YYYY-MM-DD.",
-            "UTF-8 表头：姓名,联系方式,来源,依据,日期。仅姓名列必填，有摘录需填来源。日期格式 YYYY-MM-DD。",
+            "UTF-8 headers: name,channel,source,excerpt,date,location. Only name is required. Use YYYY-MM-DD.",
+            "UTF-8 表头：姓名,联系方式,来源,依据,日期,所在地。仅姓名列必填，有摘录需填来源。日期格式 YYYY-MM-DD。",
           )}
         </p>
         <label>
@@ -268,7 +296,12 @@ export function Contacts({
                 if (file.size > 2000000) throw Error();
                 const imported = readContactsCsv(await file.text());
                 const sig = (c: Contact) =>
-                  JSON.stringify([c.name, c.channel, c.evidence]);
+                  JSON.stringify([
+                    c.name,
+                    c.channel,
+                    c.evidence,
+                    c.location || "",
+                  ]);
                 const existing = new Set(s.contacts.map(sig));
                 const fresh = imported.filter((c) => {
                   const key = sig(c);
@@ -302,7 +335,15 @@ export function Contacts({
           onChange={(e) => Q(e.target.value)}
         />
       </label>
+      <LocationFilter t={t} local {...geo.props} />
+      {!s.contacts.some((c) => geo.matches(c.location)) &&
+        s.contacts.length > 0 && (
+          <p>
+            {t("No contacts match this location.", "没有符合此地点的联系人。")}
+          </p>
+        )}
       {s.contacts
+        .filter((c) => geo.matches(c.location))
         .filter((c) =>
           [c.name, c.channel, ...c.evidence.map((e) => e.excerpt)]
             .join(" ")
@@ -311,7 +352,35 @@ export function Contacts({
         )
         .map((c) => (
           <details className="box rec-box" key={c.id}>
-            <summary>{c.name}</summary>
+            <summary>
+              {c.name}
+              {c.location && <small> · {c.location}</small>}
+            </summary>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const location = get(new FormData(e.currentTarget), "location");
+                if (
+                  await save({
+                    ...s,
+                    contacts: s.contacts.map((x) =>
+                      x.id === c.id ? { ...x, location } : x,
+                    ),
+                  })
+                )
+                  N(t("Location updated.", "已更新所在地。"));
+              }}
+            >
+              <Input
+                name="location"
+                value={c.location}
+                label={t(
+                  "Current location (city, country)",
+                  "当前所在地（城市，国家）",
+                )}
+              />
+              <button>{t("Save location", "保存所在地")}</button>
+            </form>
             <p>
               {safe(c.channel) ? (
                 <a href={c.channel} target="_blank" rel="noreferrer">
@@ -410,7 +479,9 @@ export function SearchRole({
   ];
   const [duplicate, setDuplicate] = useState("");
   const terms = evidenceTerms(query);
+  const geo = useLocationFilter();
   const found = s.contacts
+    .filter((c) => geo.matches(c.location))
     .map((c) => ({ c, hits: matchingEvidence(c, terms) }))
     .filter(
       ({ c, hits }) =>
@@ -428,9 +499,19 @@ export function SearchRole({
       <small>{role.client}</small>
       <h1>{role.title}</h1>
       {web ? (
-        <div className="web-nav" role="navigation" aria-label={t("Assignment", "当前寻访岗位")}>
-          <RecruitTrail {...{base, t, role}} title={tabs.find(([key]) => key === view)![1]}
-            back={() => {setView("list"); window.scrollTo(0,0)}} />
+        <div
+          className="web-nav"
+          role="navigation"
+          aria-label={t("Assignment", "当前寻访岗位")}
+        >
+          <RecruitTrail
+            {...{ base, t, role }}
+            title={tabs.find(([key]) => key === view)![1]}
+            back={() => {
+              setView("list");
+              window.scrollTo(0, 0);
+            }}
+          />
           {tabs.map(([k, title]) => (
             <button
               className="plain"
@@ -442,7 +523,8 @@ export function SearchRole({
                 window.scrollTo(0, 0);
               }}
             >
-              {title}{k === "list" && " · " + leads.length}
+              {title}
+              {k === "list" && " · " + leads.length}
             </button>
           ))}
         </div>
@@ -569,11 +651,22 @@ export function SearchRole({
         )}
       </div>
       <div hidden={web && view !== "search"}>
-        {web && <details className="qs-more">
-          <summary>{t("Quick search from this brief", "按本岗位要求快捷找人")}</summary>
-          <QuickSourcing key={JSON.stringify([role.title,role.intake,role.task])} {...{role,s,save,t}} onList={()=>setView("list")} />
-        </details>}
-        <RecruitResearch visible={!web || view === "search"} {...{ role, s, t, save, base }} />
+        {web && (
+          <details className="qs-more">
+            <summary>
+              {t("Quick search from this brief", "按本岗位要求快捷找人")}
+            </summary>
+            <QuickSourcing
+              key={JSON.stringify([role.title, role.intake, role.task])}
+              {...{ role, s, save, t }}
+              onList={() => setView("list")}
+            />
+          </details>
+        )}
+        <RecruitResearch
+          visible={!web || view === "search"}
+          {...{ role, s, t, save, base }}
+        />
         {web && (
           <details className="box rec-box" id="web-manual">
             <summary>
@@ -659,9 +752,11 @@ export function SearchRole({
             {t("Add contacts or evidence", "录入联系人或依据")}
           </a>
         </div>
+        <LocationFilter t={t} local {...geo.props} />
         {found.map(({ c, hits }) => (
           <article className="box rec-box" key={c.id}>
             <h3>{c.name}</h3>
+            {c.location && <small>{c.location}</small>}
             {hits.length ? (
               hits.map(cite)
             ) : (
@@ -804,7 +899,13 @@ export function Outreach({
           c.channel
         )}
       </p>
-      {base === webBase && <LeadProfile contact={c} brief={[r.title,r.intake].join(" ")} {...{s,t,save}}/>}
+      {base === webBase && (
+        <LeadProfile
+          contact={c}
+          brief={[r.title, r.intake].join(" ")}
+          {...{ s, t, save }}
+        />
+      )}
       {!demo && (
         <RecruitVerification
           role={r}
@@ -835,7 +936,9 @@ export function Outreach({
       <form
         className="box rec-box"
         onInput={() => confirmSave(false)}
-        onClick={(e) => {if ((e.target as Element).closest("button")) confirmSave(false)}}
+        onClick={(e) => {
+          if ((e.target as Element).closest("button")) confirmSave(false);
+        }}
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -848,10 +951,12 @@ export function Outreach({
             disclosure: get(f, "disclosure"),
             consent_date: get(f, "consent_date") || null,
           };
-          confirmSave(await save({
-            ...s,
-            leads: s.leads.map((x) => (x === l ? updated : x)),
-          }));
+          confirmSave(
+            await save({
+              ...s,
+              leads: s.leads.map((x) => (x === l ? updated : x)),
+            }),
+          );
         }}
       >
         <h2>{t("Outreach & follow-up", "联系与跟进")}</h2>
@@ -889,7 +994,9 @@ export function Outreach({
         >
           {t("Draft from evidence", "根据依据起草话术")}
         </button>
-        <ToolButton t={t} topic="outreach" focus={assignmentFocus(r)}>{t("Template · First contact", "话术模板 · 第一次联系")}</ToolButton>
+        <ToolButton t={t} topic="outreach" focus={assignmentFocus(r)}>
+          {t("Template · First contact", "话术模板 · 第一次联系")}
+        </ToolButton>
         <label>
           {t("Message draft", "联系话术")}
           <textarea
@@ -964,7 +1071,14 @@ export function Outreach({
         <button className="primary">
           {t("Save outreach", "保存联系记录")}
         </button>
-        {outreachSaved && <small role="status">{t("Outreach saved. No message sent.","联系记录已保存，未发送消息。")}</small>}
+        {outreachSaved && (
+          <small role="status">
+            {t(
+              "Outreach saved. No message sent.",
+              "联系记录已保存，未发送消息。",
+            )}
+          </small>
+        )}
       </form>
       {l.next && l.stage !== "closed" && l.stage !== "placed" && (
         <p>

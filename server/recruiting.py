@@ -34,6 +34,7 @@ class Contact(Record):
     id: Key
     name: Name
     channel: Text
+    location: Annotated[str, Field(max_length=240)] = ""
     evidence: list[Evidence] = Field(max_length=250)
 
 

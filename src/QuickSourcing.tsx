@@ -1,3 +1,5 @@
+import { ProfileMatches, LocationFilter } from "./LocationFilter";
+import { anywhere, activePlace } from "./location";
 import { deferredPanel } from "./WorkspaceUI";
 import {
   withProfile,
@@ -16,6 +18,8 @@ import {
 } from "./recruiting";
 import {
   searchPublic,
+  locatedWorks,
+  type BioMatch,
   regionalWorks,
   regionalTerms,
   type Area,
@@ -41,7 +45,9 @@ type Props = {
   role?: Role;
   onList?: () => void;
 };
-const ProfileCheck = deferredPanel(() => import("./ProfileCheck").then(m => m.ProfileCheck));
+const ProfileCheck = deferredPanel(() =>
+  import("./ProfileCheck").then((m) => m.ProfileCheck),
+);
 
 type Source = "pr" | "paper" | Area;
 type Result = { items: PublicWork[]; state: "loading" | "done" | "error" };
@@ -61,7 +67,8 @@ function matches(c: Contact, person: Prospect, name: string) {
 }
 
 // A one-shot handoff. Never restore the draft in an assignment or after navigation.
-let pendingDraft: { text: string; focus: boolean; start: number; end: number } | undefined;
+let pendingDraft:
+  { text: string; focus: boolean; start: number; end: number } | undefined;
 function clearDraft() {
   pendingDraft = undefined;
   window.removeEventListener("hashchange", clearDraft);
@@ -69,14 +76,21 @@ function clearDraft() {
 export function takeRecruitDraft(field: HTMLTextAreaElement) {
   const focus = field === document.activeElement;
   if (!field.value && !focus) return;
-  pendingDraft = { text: field.value, focus, start: field.selectionStart, end: field.selectionEnd };
+  pendingDraft = {
+    text: field.value,
+    focus,
+    start: field.selectionStart,
+    end: field.selectionEnd,
+  };
   window.addEventListener("hashchange", clearDraft);
 }
 
 export function QuickSourcing({ s, save, t, role, onList }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const [brief, setBrief] = useState(
-    role ? [role.title, role.intake || role.task].join("\n") : pendingDraft?.text ?? "",
+    role
+      ? [role.title, role.intake || role.task].join("\n")
+      : (pendingDraft?.text ?? ""),
   );
   useLayoutEffect(() => {
     const draft = pendingDraft;
@@ -112,7 +126,10 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
     ? { query: custom.trim(), repo: "", paper: custom.trim() }
     : options[index];
   const title = text.split("\n")[0].slice(0, 240);
-  const canLocate = !!plan.topic && /上海|shanghai/i.test(text);
+  const [bios, setBios] = useState<BioMatch[]>([]);
+  const [place, setPlace] = useState(anywhere);
+  const located = activePlace(place);
+  const canLocate = !located && !!plan.topic && /上海|shanghai/i.test(text);
   const regional = canLocate && !world;
   const sourceLabel = (s: Source) =>
     s === "pr"
@@ -178,6 +195,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
     setPageStatus(result.partial ? "partial" : "done");
   }
   function reset() {
+    setBios([]);
     reveal.current = false;
     token.current?.abort();
     setBatch(undefined);
@@ -213,9 +231,11 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
     const report = startSearch("recruit");
     const sources: Source[] = retry
       ? [retry]
-      : regional
-        ? ["shanghai", "nearby"]
-        : ["pr", "paper"];
+      : located
+        ? ["pr"]
+        : regional
+          ? ["shanghai", "nearby"]
+          : ["pr", "paper"];
     if (!retry) filter("all");
     setBatch(
       retry && batch
@@ -240,8 +260,9 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
         setBatch((old) => old && { ...old, [source]: { items, state } });
       }
       const partial = (items: PublicWork[]) => show(items, "loading");
-      const request =
-        source === "nearby" || source === "shanghai"
+      const request = located
+        ? locatedWorks(place, plan.query, plan.repo, controller.signal, setBios)
+        : source === "nearby" || source === "shanghai"
           ? regionalWorks(
               source,
               controller.signal,
@@ -303,7 +324,13 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
             : "") +
           (w.excerpt ? "\n" + w.excerpt : ""),
       }));
-    const updated = { ...contact, evidence: [...contact.evidence, ...extra] };
+    const updated = {
+      ...contact,
+      ...(!existing?.location && person.hits[0].work.location
+        ? { location: person.hits[0].work.location }
+        : {}),
+      evidence: [...contact.evidence, ...extra],
+    };
     const checked = profiles.current.get(person.id);
     const saved =
       checked && checked.source === person.hits[0].work.source
@@ -430,6 +457,14 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
             </button>
           )}
         </div>
+        <LocationFilter
+          t={t}
+          place={place}
+          onChange={(p) => {
+            reset();
+            setPlace(p);
+          }}
+        />
         {text && manual && !plan.query && (
           <small role="status">
             {t(
@@ -505,12 +540,14 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
         ) : text && plan.query ? (
           <small className="qs-public">
             <span>
-              {t("Only these terms will be sent", "仅发送以下公开检索词")}
+              {located
+                ? t("Public terms", "公开检索词")
+                : t("Only these terms will be sent", "仅发送以下公开检索词")}
             </span>
             <span>
               GitHub · {[plan.repo, plan.query].filter(Boolean).join(" / ")}
             </span>
-            <span>Crossref · {plan.paper}</span>
+            {!located && <span>Crossref · {plan.paper}</span>}
           </small>
         ) : (
           !text && (
@@ -549,13 +586,17 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
               <span>
                 {regional
                   ? sourceLabel("shanghai")
-                  : t("GitHub accounts", "代码贡献者")}{" "}
+                  : located
+                    ? t("Merged PR authors", "已合并 PR 作者")
+                    : t("GitHub accounts", "代码贡献者")}{" "}
                 · {regional ? localCount : codes}
               </span>
-              <span>
-                {regional ? sourceLabel("nearby") : t("Papers", "相关论文")} ·{" "}
-                {regional ? codes - localCount : people.length - codes}
-              </span>
+              {!located && (
+                <span>
+                  {regional ? sourceLabel("nearby") : t("Papers", "相关论文")} ·{" "}
+                  {regional ? codes - localCount : people.length - codes}
+                </span>
+              )}
             </h2>
             {list || (
               <button
@@ -634,14 +675,31 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
                 ),
             )}
           </div>
-          {!running && !people.length && (
-            <p>
-              {t(
-                "No evidence to show. Try another focus or use a public skill in English.",
-                "暂未找到可展示的相关依据，可换个方向，或自定义英文技术词重试。",
+          {located && (
+            <ProfileMatches
+              t={t}
+              bios={bios.filter(
+                (b) =>
+                  !people.some((p) => p.hits[0].work.authors[0] === b.login),
               )}
-            </p>
+            />
           )}
+          {!running &&
+            !people.length &&
+            !bios.length &&
+            !Object.values(batch).some((r) => r.state === "error") && (
+              <p>
+                {located
+                  ? t(
+                      "No matching profiles in this GitHub sample. Try a broader location or skill.",
+                      "本次 GitHub 抽样中没有符合所在地的人选，试试扩大地区或技能范围。",
+                    )
+                  : t(
+                      "No evidence to show. Try another focus or use a public skill in English.",
+                      "暂未找到可展示的相关依据，可换个方向，或自定义英文技术词重试。",
+                    )}
+              </p>
+            )}
           {regional && people.length > 0 && (
             <div className="qs-options qs-routes">
               <button
@@ -731,6 +789,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
                 hidden={regional && !matchesGroup(person)}
               >
                 <div className="qs-detail">
+                  {work.location && <small>GitHub · {work.location}</small>}
                   <div className="qs-who">
                     {person.code ? (
                       <a

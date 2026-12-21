@@ -1,3 +1,5 @@
+import { ProfileMatches, LocationFilter } from "./LocationFilter";
+import { anywhere, activePlace, countryName } from "./location";
 import { ToolButton } from "./ToolEntry";
 import { count as usage, startSearch, fromSearch } from "./usage";
 import { handles } from "./verification";
@@ -9,6 +11,8 @@ import {
   type PublicWork as Work,
   suggestions,
   searchPublic,
+  locatedWorks,
+  type BioMatch,
   warmPublicSearch,
   samePaperTitle,
   supportingChange,
@@ -92,7 +96,10 @@ export function RecruitResearch({
   }
   const keywords = web ? suggestions(role) : roleKeywords(role);
   const verifiedHandle = contact ? handles(contact)[0] : "";
-  const canCache = web && !contact;
+  const [bios, setBios] = useState<BioMatch[]>([]);
+  const [place, setPlace] = useState(anywhere);
+  const located = activePlace(place);
+  const canCache = web && !contact && !located;
   const [cache, setCache] = useState(() =>
     canCache ? cachedWorks(role.id) : null,
   );
@@ -293,6 +300,7 @@ export function RecruitResearch({
     if (excerpt && excerpt !== label) X(excerpt.slice(0, 2400));
   }
   function reset() {
+    setBios([]);
     reconnect.current = false;
     setCached(false);
     if (active.current) stop();
@@ -315,6 +323,7 @@ export function RecruitResearch({
   async function search(refresh = false, retry = false) {
     if (active.current || busy || method === "linkedin") return;
     const same =
+      !located &&
       cache &&
       cachedWorks(role.id)?.time === cache.time &&
       cache.method === method &&
@@ -374,28 +383,38 @@ export function RecruitResearch({
       active.current = controller;
       const sources: Source[] = retry
         ? failed
-        : method === "both"
-          ? ["pr", "paper"]
-          : [method];
+        : located
+          ? ["pr"]
+          : method === "both"
+            ? ["pr", "paper"]
+            : [method];
       sources.forEach((source) => remaining.add(source));
       setPending(sources);
       await Promise.all(
         sources.map(async (source) => {
           try {
-            const rows: Work[] = await searchPublic(
-              source,
-              query.trim(),
-              method === "pr" ? repo.trim() : "",
-              controller.signal,
-              same
-                ? undefined
-                : (rows) => {
-                    if (controller.signal.aborted || fresh.length) return;
-                    found?.(rows.filter((r) => !r.cachedAt));
-                    early = rows;
-                    W(rows);
-                  },
-            );
+            const rows: Work[] = located
+              ? await locatedWorks(
+                  place,
+                  query.trim(),
+                  method === "pr" ? repo.trim() : "",
+                  controller.signal,
+                  setBios,
+                )
+              : await searchPublic(
+                  source,
+                  query.trim(),
+                  method === "pr" ? repo.trim() : "",
+                  controller.signal,
+                  same
+                    ? undefined
+                    : (rows) => {
+                        if (controller.signal.aborted || fresh.length) return;
+                        found?.(rows.filter((r) => !r.cachedAt));
+                        early = rows;
+                        W(rows);
+                      },
+                );
             if (controller.signal.aborted) return;
             found?.(rows.filter((r) => !r.cachedAt));
             if (source === "pr" && early.length) {
@@ -630,6 +649,9 @@ export function RecruitResearch({
       id,
       name: prev?.name || person,
       channel: prev?.channel || profile || github,
+      ...(prev?.location || work?.location || gitInfo?.location
+        ? { location: prev?.location || work?.location || gitInfo?.location }
+        : {}),
       evidence: merged,
     };
     const linked = s.leads.some((l) => l.role === role.id && l.contact === id);
@@ -689,6 +711,7 @@ export function RecruitResearch({
             onChange={(e) => {
               reset();
               const selected = e.target.value as typeof method;
+              if (selected === "paper") setPlace(anywhere);
               K(selected);
               if (web) warmPublicSearch(selected);
             }}
@@ -775,7 +798,7 @@ export function RecruitResearch({
               </button>
             )}
             <label>
-              {web && (
+              {web && !located && (
                 <small>
                   {method === "both"
                     ? t(
@@ -805,9 +828,26 @@ export function RecruitResearch({
                 }}
               />
             </label>
+            {web && !contact && method !== "paper" && (
+              <LocationFilter
+                t={t}
+                place={place}
+                linked={method === "linkedin"}
+                onChange={(p) => {
+                  reset();
+                  setPlace(p);
+                }}
+              />
+            )}
             {kind === "linkedin" ? (
               <a
-                href={peopleSearch(web ? query : contact?.name || query)}
+                href={peopleSearch(
+                  web
+                    ? [query, place.city, countryName(place.country)]
+                        .filter(Boolean)
+                        .join(" ")
+                    : contact?.name || query,
+                )}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -913,7 +953,7 @@ export function RecruitResearch({
             )}
           </p>
         )}
-        {cache && method !== "linkedin" && (
+        {!located && cache && method !== "linkedin" && (
           <div className="actions">
             <small role="status">
               {cached
@@ -1102,6 +1142,14 @@ export function RecruitResearch({
             )}
           </div>
         )}
+        {located && !work && (
+          <ProfileMatches
+            t={t}
+            bios={bios.filter(
+              (b) => !works?.some((w) => w.authors[0] === b.login),
+            )}
+          />
+        )}
         {works && (
           <>
             <p role="status">
@@ -1117,7 +1165,7 @@ export function RecruitResearch({
                 {t("Visible", "当前显示")} {uniqueAccounts(visibleWorks)}
               </small>
             )}
-            {method === "both" && !work && works.length > 0 && (
+            {!located && method === "both" && !work && works.length > 0 && (
               <div className="actions">
                 {(["all", "pr", "paper"] as const).map((source) => {
                   const count =
@@ -1147,6 +1195,7 @@ export function RecruitResearch({
             )}
             {web &&
               !works.length &&
+              !bios.length &&
               !pending.length &&
               !stopped &&
               !failed.length && (
@@ -1207,6 +1256,7 @@ export function RecruitResearch({
             {(!web || !work) &&
               visibleWorks?.map((v) => (
                 <article key={v.source} className="rec-evidence">
+                  {v.location && <small>GitHub · {v.location}</small>}
                   {v.cachedAt && (
                     <small>
                       {t("Local result from ", "上次结果 · ")}
@@ -1339,7 +1389,14 @@ export function RecruitResearch({
                     ← {t("All results", "返回全部结果")}
                   </button>
                 )}
-                {kind === "paper" && <ToolButton t={t} topic="verify">{t("Checklist · Verify an author’s contribution", "核实清单 · 论文作者的个人贡献")}</ToolButton>}
+                {kind === "paper" && (
+                  <ToolButton t={t} topic="verify">
+                    {t(
+                      "Checklist · Verify an author’s contribution",
+                      "核实清单 · 论文作者的个人贡献",
+                    )}
+                  </ToolButton>
+                )}
                 <h3>{work.title}</h3>
                 {web && (
                   <div className="actions">
