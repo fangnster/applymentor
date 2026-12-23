@@ -6,6 +6,10 @@ For a verified HTTPS destination, add an entry with name and url to src/funding.
 
 For Alipay, use only a long-lived receive-money code approved for publication. Never publish a payment authorization barcode, one-time code, account screenshot or private credential. Check the displayed recipient and remove unrelated image metadata. Review the asset and pin its digest in the source release checks before distribution. A payment provider can identify participants. Keep donations entirely separate from feedback, ranking and moderation.
 
+## One-time support via Patreon
+
+[The published post](https://www.patreon.com/applymentor/posts/support-once-yi-179156522) uses a one-time web price of US$4.99. Patreon unlocks the attached bilingual interview review card after checkout. The iOS app may show a higher price. Keep the PDF and signed download links off both sites and out of Git. The public pages contain only the preview. If the post changes, update both support pages, both READMEs and the custom GitHub Sponsor link together. Verify the public price and attachment preview while signed out.
+
 ## International card tips
 
 The default build has no Stripe link. Hong Kong Stripe accounts [cannot accept donations](https://support.stripe.com/questions/requirements-for-accepting-tips-or-donations). Check [account eligibility](https://support.stripe.com/questions/requirements-for-hong-kong-based-businesses) and confirm with Stripe that your actual use is eligible for tips on a service already provided. Never relabel a donation.

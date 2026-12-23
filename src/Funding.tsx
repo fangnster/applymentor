@@ -42,12 +42,12 @@ export function Funding({ t }) {
           target="_blank"
           rel="noopener noreferrer"
           href={
-            c.name === "Alipay"
+            c.name === "Support"
               ? t("./support-en.html", "./support-zh.html")
               : c.url
           }
         >
-          {c.name === "Alipay" ? t("Alipay", "支付宝收款码") : c.name} ↗
+          {c.name === "Support" ? t("Patreon or Alipay", "Patreon 或支付宝") : c.name} ↗
         </a>
       ))}
     </section>

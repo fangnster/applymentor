@@ -65,6 +65,7 @@ small {
   margin: 1.4rem 0;
 }
 section {
+  scroll-margin-top: 5rem;
   padding: clamp(1rem, 2.2vw, 1.55rem);
   background: white;
   border: 1px solid #dbe2ef;
@@ -124,6 +125,10 @@ small {
   border-radius: 0.55rem;
   font-weight: 600;
 }
+#patreon {
+  margin-top: 1rem;
+}
+
 .button:hover {
   background: #1535ae;
   color: white;

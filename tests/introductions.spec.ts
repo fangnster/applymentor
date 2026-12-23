@@ -425,6 +425,20 @@ for (const lang of ["zh", "en"]) {
           "./support-" + lang + ".html",
         );
         await expect(sponsor).toHaveAttribute("rel", /noreferrer/);
+        const [support] = await Promise.all([
+          p.waitForEvent("popup"),
+          sponsor.click(),
+        ]);
+        await expect(support).toHaveTitle(zh ? "支持千里策" : "Support ApplyMentor");
+        const gift = support.locator("#patreon");
+        await expect(gift).toBeVisible();
+        await expect(gift).toContainText("US$4.99");
+        await expect(gift).toHaveAttribute(
+          "href",
+          "https://www.patreon.com/applymentor/posts/support-once-yi-179156522",
+        );
+        await expect(support.locator("#alipay a[download]")).toBeVisible();
+        await support.close();
         await header
           .getByRole("button", { name: zh ? "互动" : "Community" })
           .click();

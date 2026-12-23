@@ -144,7 +144,7 @@ function CommunityActions({
           className="btn"
           onClick={() => count("support")}
           href={
-            channels[0].name === "Alipay"
+            channels[0].name === "Support"
               ? publicPath(zh ? "support-zh.html" : "support-en.html")
               : channels[0].url
           }

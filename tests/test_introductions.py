@@ -131,7 +131,7 @@ def test_sponsorship_preview_is_local_and_bilingual(lang):
     preview = page.select_one("#preview")
     image = preview.select_one("figure img")
     assert image["src"] == "./review-card-preview.png"
-    assert image["alt"] and all(link["href"] == image["src"] for link in preview.select("a"))
+    assert image["alt"] and all(link["href"] == image["src"] for link in preview.select("figure a"))
     assert (public / image["src"]).read_bytes().startswith(b"\x89PNG")
     assert (public / page.select_one('link[rel="stylesheet"]')["href"]).is_file()
     gift = "感谢礼" if zh else "thank-you"
@@ -140,6 +140,15 @@ def test_sponsorship_preview_is_local_and_bilingual(lang):
     url = f"https://applymentor-web.pages.dev/support-{lang}"
     assert url in (ROOT / ".github/FUNDING.yml").read_text()
     readme = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
+    post = "https://www.patreon.com/applymentor/posts/support-once-yi-179156522"
+    link = preview.select_one("a#patreon")
+    assert link["href"] == post and link["target"] == "_blank"
+    assert {"noopener", "noreferrer"} <= set(link["rel"])
+    assert "US$4.99" in link.text and "iOS" in preview.get_text()
+    assert page.select_one("#alipay img.qr")
+    assert post in (ROOT / ".github/FUNDING.yml").read_text()
+    assert readme.count(post) == 1 and url + "#alipay" in readme
+    assert not re.search("海外赞助开放后|When international sponsorship opens", readme + page.get_text())
     assert gift in readme.lower() and url + "#preview" in readme
     assert 'src="public/review-card-preview.png"' in readme
 

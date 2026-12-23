@@ -14,7 +14,7 @@ for (const lang of ["zh", "en"]) {
           ? /一次性赞助.*不会自动续费/
           : /one-time contribution[\s\S]*no recurring charge/,
       );
-      assert.doesNotMatch(page, /buy\.stripe\.com|patreon\.com/);
+      assert.doesNotMatch(page, /buy\.stripe\.com/);
       const url = "https://buy.stripe.com/placeholder1234";
       const result = supportPage(page, lang, url);
       assert.ok(
@@ -38,14 +38,17 @@ for (const lang of ["zh", "en"]) {
   );
 }
 import { patreonPage } from "../scripts/support-pages.mjs";
-test("only verified one-time Patreon shop links replace the preview notice", () => {
+test("verified one-time shop overrides replace only the live Patreon destination", () => {
   for (const lang of ["zh", "en"]) {
     const page = readFileSync("public/support-" + lang + ".html", "utf8");
     assert.equal(patreonPage(page, lang, ""), page);
+    assert.equal(page.match(/www\.patreon\.com/g)?.length, 1);
+    assert.match(page, /US\$4\.99/);
     const link = "https://www.patreon.com/shop/example-123";
     const html = patreonPage(page, lang, link);
     assert.ok(
       html.includes(link) &&
+        html.match(/www\.patreon\.com/g)?.length === 1 &&
         html.includes("4.99") &&
         html.includes("alipay.png"),
     );
