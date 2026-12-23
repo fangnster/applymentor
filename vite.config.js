@@ -6,7 +6,7 @@ import { publicPages } from "./scripts/guides.jsx";
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { supportPage, patreonPage } from "./scripts/support-pages.mjs";
+import { supportPage } from "./scripts/support-pages.mjs";
 
 const pages = publicPages();
 const tourVideos = new Map([
@@ -14,15 +14,14 @@ const tourVideos = new Map([
   ["tours/zh.mp4", "docs/demo-zh.mp4"],
 ]);
 const link = process.env.APPLYMENTOR_APPROVED_STRIPE_TIP_URL;
-const gift = process.env.APPLYMENTOR_APPROVED_PATREON_PRODUCT;
-if (link || gift) {
+if (link) {
   for (const lang of ["zh", "en"]) {
     const file = "support-" + lang + ".html";
     const html = readFileSync(
       new URL("./public/" + file, import.meta.url),
       "utf8",
     );
-    pages.set(file, patreonPage(supportPage(html, lang, link), lang, gift));
+    pages.set(file, supportPage(html, lang, link));
   }
 }
 // Only warm the requested workspace, including its static imports. The

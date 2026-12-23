@@ -85,15 +85,7 @@ On GitHub Pages the three public OCR files load from Cloudflare first, with inte
 
 GitHub posts are public. Use fictional details and leave out private messages, client information, résumés and keys. [How optional feedback works](docs/feedback.md)
 
-A voluntary one-time contribution helps maintain ApplyMentor. There is no recurring charge. The software is free and open source.
-
-[Support once on Patreon for US$4.99](https://www.patreon.com/checkout/applymentor?pvid=6272707) · [Choose your amount on Alipay](https://applymentor-web.pages.dev/support-en#alipay)
-
-**Bilingual Interview Review Card · Thank-you gift** Sign in or register on Patreon for one-time checkout. Payment unlocks the six-page PDF attached to the post. Fill it in or print it. No subscription required. The price shown is for the web. The iOS app may charge more.
-
-[See support options and enlarge the preview](https://applymentor-web.pages.dev/support-en#preview)
-
-<img src="public/review-card-preview.png" width="520" alt="45-second rehearsal excerpt. Spend 10 seconds on context, 20 on your decision and 15 on the outcome and its limits." />
+ApplyMentor is free and open source. [Support development via Alipay](https://applymentor-web.pages.dev/support-en#alipay) with a voluntary one-time contribution of any amount. There is no recurring charge.
 
 ## Start a private workspace
 

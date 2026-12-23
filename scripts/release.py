@@ -26,9 +26,7 @@ for lang in ("zh", "en"):
         MEDIA[f"public/tours/{lang}-{step}.png"] = MEDIA["docs/preview.png"]
 # Pin manually inspected font and fictional document binaries. Review replacements before changing hashes.
 MEDIA["public/review-card-preview.png"] = MEDIA["docs/preview.png"]
-MEDIA["public/support-cover.png"] = MEDIA["docs/preview.png"]
 REVIEWED = {
-    "public/support-cover.png": "87aa4ac4a674047699d4d32f3352f1558adffbc1dc040d28e3e7ce375d890525",
     "public/recruit-card-zh.png": "c0c5da51fe735c238dd90f41496bec9c2fb6365b2c9ef74860f11b347a94f2fb",
     "public/recruit-card-en.png": "33503dc1d64ebbaa589ea7bd007979fb179441cf5dc69764ba35848e8aa9ce14",
     "public/jobs-zh.png": "5cd5a5dd907245f4b1fa3304deca598ea871185faf2e4b03854aaec34c33eef6",

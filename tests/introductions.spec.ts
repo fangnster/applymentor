@@ -430,13 +430,8 @@ for (const lang of ["zh", "en"]) {
           sponsor.click(),
         ]);
         await expect(support).toHaveTitle(zh ? "支持千里策" : "Support ApplyMentor");
-        const gift = support.locator("#patreon");
-        await expect(gift).toBeVisible();
-        await expect(gift).toContainText("US$4.99");
-        await expect(gift).toHaveAttribute(
-          "href",
-          "https://www.patreon.com/checkout/applymentor?pvid=6272707",
-        );
+        await expect(support.locator("main a")).toHaveCount(1);
+        await expect(support.locator("#alipay img.qr")).toBeVisible();
         await expect(support.locator("#alipay a[download]")).toBeVisible();
         await support.close();
         await header
@@ -514,30 +509,25 @@ test("public library and stories only link to current public workspaces",async({
   }
 })
 
-test("sponsorship preview opens the same excerpt from both languages", async ({page}) => {
+test("sponsorship shows only Alipay and downloads the QR in both languages", async ({page}) => {
   await page.goto("/support-zh.html");
   for (const lang of ["zh", "en"]) {
     const zh = lang === "zh";
     await expect(page).toHaveTitle(zh ? "支持千里策" : "Support ApplyMentor");
-    const preview = page.locator("#preview img");
-    await expect(preview).toBeVisible();
-    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1106);
+    const qr = page.locator("#alipay img.qr");
+    await expect(qr).toHaveAttribute("src", "./alipay.png");
+    await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     for (const width of [320, 390, 820, 1280]) {
       await page.setViewportSize({width, height: 800});
+      await expect(qr).toBeInViewport({ratio: 1});
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-    await page.setViewportSize({width: 360, height: 800});
-    await page.locator('a[href="#alipay"]').click();
-    await expect(page.locator("#alipay img")).toBeInViewport();
-    await page.locator('a[href="#exercise"]').click();
-    await expect(preview).toBeInViewport();
-    const [tab] = await Promise.all([
-      page.waitForEvent("popup"),
-      page.locator("figcaption a").click(),
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#alipay a[download]").click(),
     ]);
-    await expect(tab).toHaveURL(/\/review-card-preview\.png$/);
-    await expect(tab.locator("img")).toBeVisible();
-    await tab.close();
+    expect(download.suggestedFilename()).toBe("ApplyMentor-Alipay.png");
+    expect(await download.failure()).toBeNull();
     await page.getByRole("link", { name: zh ? "English" : "简体中文" }).click();
   }
   await expect(page).toHaveTitle("支持千里策");

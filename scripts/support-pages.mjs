@@ -29,21 +29,3 @@ export function supportPage(html, lang, link) {
     `<h2>${copy[0]}</h2><p>${copy[1]}</p><a class="button" href="${link}" rel="noopener noreferrer" target="_blank">${copy[2]} ↗</a>${heading}`,
   );
 }
-
-// Optional override for a verified one-time shop product. Keep a single checkout.
-export function patreonPage(html, lang, url) {
-  if (!url) return html;
-  if (
-    typeof url !== "string" ||
-    !/^https:\/\/www\.patreon\.com\/shop\/[a-z0-9-]+-[1-9][0-9]{1,14}$/.test(
-      url,
-    ) ||
-    /\s/.test(url)
-  )
-    throw Error(
-      "Expected a public Patreon shop product, without tracking parameters",
-    );
-  const checkout = /(<a\s[^>]*?id="patreon"[^>]*?href=")[^"]+"/;
-  if (!checkout.test(html)) throw Error("Missing Patreon link for " + lang);
-  return html.replace(checkout, (_, start) => start + url + '"');
-}

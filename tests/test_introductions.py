@@ -124,37 +124,21 @@ def test_support_page_language_and_download(lang, other):
 
 
 @pytest.mark.parametrize("lang", ["en", "zh"])
-def test_sponsorship_preview_is_local_and_bilingual(lang):
-    zh = lang == "zh"
+def test_sponsorship_only_offers_alipay(lang):
     public = ROOT / "public"
     page = BeautifulSoup((public / f"support-{lang}.html").read_text(), "html.parser")
-    preview = page.select_one("#preview")
-    image = preview.select_one("figure img")
-    assert image["src"] == "./review-card-preview.png"
-    assert image["alt"] and all(link["href"] == image["src"] for link in preview.select("figure a"))
-    assert (public / image["src"]).read_bytes().startswith(b"\x89PNG")
+    assert [s.get("id") for s in page.select("section")] == ["alipay"]
+    assert page.select_one("#alipay h2").text == ("支付宝" if lang == "zh" else "Alipay")
+    assert [a["href"] for a in page.select("main a")] == ["./alipay.png"]
     assert (public / page.select_one('link[rel="stylesheet"]')["href"]).is_file()
-    gift = "感谢礼" if zh else "thank-you"
-    assert gift in preview.get_text().lower()
-    assert not page.select('a[href$=".pdf"], object, embed')
-    url = f"https://applymentor-web.pages.dev/support-{lang}"
-    assert url in (ROOT / ".github/FUNDING.yml").read_text()
-    readme = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
-    post = "https://www.patreon.com/checkout/applymentor?pvid=6272707"
-    link = preview.select_one("a#patreon")
-    assert link["href"] == post and link["target"] == "_blank"
-    assert {"noopener", "noreferrer"} <= set(link["rel"])
-    assert "US$4.99" in link.text and "iOS" in preview.get_text()
-    assert page.select_one("#alipay img.qr") and page.select_one('a[href="#alipay"]')
-    assert page.select_one('a[href="#exercise"]') and page.select_one("#exercise img")
-    assert ("登录或注册" if zh else "Sign in or register") in preview.get_text()
-    assert page.select_one('meta[property="og:image"]')["content"] == "https://applymentor-web.pages.dev/support-cover.png"
-    assert (public / "support-cover.png").is_file()
-    assert post in (ROOT / ".github/FUNDING.yml").read_text()
-    assert readme.count(post) == 1 and url + "#alipay" in readme
-    assert not re.search("海外赞助开放后|When international sponsorship opens", readme + page.get_text())
-    assert gift in readme.lower() and url + "#preview" in readme
-    assert 'src="public/review-card-preview.png"' in readme
+    assert not page.select('a[href$=".pdf"], object, embed, meta[property="og:image"]')
+    base = "https://applymentor-web.pages.dev/support-"
+    funding = (ROOT / ".github/FUNDING.yml").read_text()
+    assert funding.splitlines() == ["custom:", f'  - "{base}en"', f'  - "{base}zh"']
+    assert json.loads((ROOT / "src/funding.json").read_text()) == [{"name": "Support", "url": base + "en"}]
+    readme = (ROOT / ("README.zh-CN.md" if lang == "zh" else "README.md")).read_text()
+    assert base + lang + "#alipay" in readme
+    assert not re.search(r"/checkout/|4\.99|#preview|review-card-preview", readme + str(page))
 
 
 @pytest.mark.parametrize("lang", ["en", "zh"])

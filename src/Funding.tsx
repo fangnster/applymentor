@@ -47,7 +47,7 @@ export function Funding({ t }) {
               : c.url
           }
         >
-          {c.name === "Support" ? t("Patreon or Alipay", "Patreon 或支付宝") : c.name} ↗
+          {c.name === "Support" ? t("Support via Alipay", "支付宝赞助") : c.name} ↗
         </a>
       ))}
     </section>
