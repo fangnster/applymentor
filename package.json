@@ -18,7 +18,7 @@
     "vite": "^7.3.8"
   },
   "name": "applytrellis",
-  "version": "0.3.0-preview.25",
+  "version": "0.3.0-preview.26",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./ && node scripts/offline.mjs",

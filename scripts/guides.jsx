@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "Enter a job title and review the public search terms. Try “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Check the work and shortlist a person to create a local assignment. No AI key is required.",
+        "In Find talent, enter a job title and review the public search terms. Try “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Shortlist someone to create a local project. Open Projects to compare people, Talent pool to review past contacts and Follow-ups for scheduled next steps. No AI key is required.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -40,6 +40,11 @@ const guides = {
           "sources",
           "How do I find engineers beyond job titles?",
           "In the self-hosted workspace, start with a problem such as dynamic batching. Search arXiv by topic or author, or search merged GitHub pull requests by keyword and repository. Open the source and save the excerpt alongside the person it names.",
+        ],
+        [
+          "projects",
+          "How do I continue an existing search?",
+          "In Find talent, select the project name to see its shortlist or Find more people to search again. In Projects, filter by role or client, or choose Due now. To export or restore saved records, open Settings in the browser workspace. Keep the original site and browser when updating.",
         ],
         [
           "compare",
@@ -72,7 +77,7 @@ const guides = {
       label: "技术猎头",
       title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
       summary:
-        "输入岗位名称，核对公开检索词。试试「上海大模型推理优化工程师」，点「上海优先找人」。核对贡献后点「加入名单」，首次保存会在本机建岗。无需 AI 密钥。",
+        "在「找人才」输入岗位，核对公开检索词。试试「上海大模型推理优化工程师」，点「上海优先找人」。核对贡献后点「加入名单」，首次保存会在本机创建项目。到「招聘项目」比较人选，在「人才库」回看联系历史，在「待跟进」查看日程。无需 AI 密钥。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
         "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
@@ -100,6 +105,11 @@ const guides = {
           "sources",
           "职位名称对不上，猎头怎么找人？",
           "在本机猎头工作台里，把“推理优化工程师”拆成具体问题，例如动态批处理（dynamic batching）。按主题或作者检索 arXiv，或指定 GitHub 仓库和关键词查找已合并的 PR。打开原文，把摘录与署名一起保存。",
+        ],
+        [
+          "projects",
+          "怎样继续之前的招聘项目？",
+          "在「找人才」下方点项目名称查看名单，点「继续找人」补充人选。到「招聘项目」按岗位、客户代号筛选，或勾选「只看到期」。网页版可在「设置」导出和恢复备份。升级后请用原站点和原浏览器打开。",
         ],
         [
           "compare",
@@ -375,8 +385,8 @@ function Guide({ topic, lang }) {
                   loading="lazy"
                   src={"./" + image}
                   alt={alt}
-                  width={hiring ? 622 : 990}
-                  height={hiring ? (zh ? 806 : 814) : 1400}
+                  width={hiring ? 1180 : 990}
+                  height={hiring ? (zh ? 765 : 748) : 1400}
                 />
               </a>
               <figcaption>

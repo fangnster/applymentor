@@ -146,7 +146,7 @@ export function RemoteSearch({
       : labels[v];
   return (
     <section className="box rec-sourcing">
-      <h2>{t("Search external sources", "外部寻访")}</h2>
+      <h2>{t("Search by channel", "按渠道找人")}</h2>
       <p>
         {t(
           "Start with a skill or a project term. Review the original source before saving someone.",
@@ -381,8 +381,8 @@ export function Channels({ t, demo }: { t: T; demo: boolean }) {
       <h1>{t("Channel connections", "渠道连接")}</h1>
       <p>
         {t(
-          "Authorize the accounts used for recruiting. Search and save individual results from External search.",
-          "在这里授权猎头使用的账号，再到「外部寻访」检索和保存选中的人选。",
+          "Authorize the accounts used for recruiting. Search and save individual results under Find talent.",
+          "在这里授权猎头使用的账号，再到「找人才」检索和保存选中的人选。",
         )}
       </p>
       <p role="status">{notice}</p>

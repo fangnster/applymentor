@@ -118,10 +118,10 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     await button("收藏并准备").click();
     await p.getByLabel("跟进记录").fill("PrivateJobOld");
     await p.goto(recruit);
-    await p.getByRole("link", { name: "新建寻访岗位" }).click();
+    await p.getByRole("link", { name: legacy ? "新建寻访岗位" : "新建项目" }).click();
     await p.getByLabel("岗位名称").fill("PrivateRoleOld");
     await p.getByLabel("职位描述或核心要求").fill("vLLM routing");
-    await button("创建寻访岗位").click();
+    await button(legacy ? "创建寻访岗位" : "创建项目").click();
     await p.getByText("凭已有依据直接加入名单").click();
     await p.getByLabel("姓名或代号").fill("PrivateContactOld");
     await p.getByLabel("来源或公开链接").fill("演讲");

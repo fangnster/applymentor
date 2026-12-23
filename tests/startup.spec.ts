@@ -69,10 +69,10 @@ for (const [role, base, peer] of [
       const button = (name: string) =>
         page.getByRole("button", { name, exact: true });
       if (role === "recruit") {
-        await page.getByRole("link", { name: "新建寻访岗位" }).first().click();
+        await page.getByRole("link", { name: "新建项目" }).first().click();
         await page.getByLabel("岗位名称").fill("PrivateRole");
         await page.getByLabel("职位描述或核心要求").fill("vLLM routing");
-        await button("创建寻访岗位").click();
+        await button("创建项目").click();
         await page.getByText("凭已有依据直接加入名单").click();
         await page.getByLabel("姓名或代号").fill("PrivateContact");
         await page.getByLabel("来源或公开链接").fill("演讲");

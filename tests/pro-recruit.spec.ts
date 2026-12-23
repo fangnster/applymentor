@@ -54,7 +54,7 @@ for (const mode of ["web", "legacy bookmark"]) {
           ? "/?lang=zh#/web-recruit"
           : "/ApplyMentor-Recruiter.html?lang=zh";
       await p.goto(url);
-      await p.getByRole("link", { name: "新建寻访岗位" }).click();
+      await p.getByRole("link", { name: "新建项目" }).click();
       await p.getByLabel("岗位名称").fill("推理优化工程师");
       await p.getByLabel("职位描述或核心要求").fill("vLLM ROCm 推理服务");
       await p.getByLabel("客户代号").fill("Acme QA");
@@ -65,7 +65,7 @@ for (const mode of ["web", "legacy bookmark"]) {
         .fill(
           "https://github.com/Casey-QA?x=private\nhttps://github.com/SecretMarker",
         );
-      await btn(p, "创建寻访岗位").click();
+      await btn(p, "创建项目").click();
       await p.getByLabel("寻访方式").selectOption("pr");
       await p.getByLabel("公开检索词").fill("vLLM");
       await btn(p, "检索真实成果").click();
@@ -80,8 +80,8 @@ for (const mode of ["web", "legacy bookmark"]) {
       await expect(
         p.getByText("已保存到此浏览器", { exact: true }),
       ).toBeVisible();
-      await p.getByRole("link", { name: "外部寻访", exact: true }).click();
-      await p.getByRole("link", { name: /推理优化工程师.*Acme/ }).click();
+      await p.getByRole("link", { name: "找人才", exact: true }).click();
+      await p.locator(".rec-row").filter({ hasText: "Acme" }).getByText("继续找人").click();
       await expect(p.getByLabel("寻访方式")).toBeVisible();
       await btn(p, "查看署名和依据").last().click();
       await btn(p, "确认人选并加入本岗位").click();
@@ -121,3 +121,63 @@ for (const mode of ["web", "legacy bookmark"]) {
     },
   );
 }
+
+test("project navigation separates talent search, assignments, contact history and dated follow-ups", async ({ page: p }) => {
+  const base = "/?lang=zh#/web-recruit";
+  const tabs = p.getByRole("navigation", { name: "工作台导航" });
+  const go = async (name: string) => {
+    const target = tabs.getByRole("link", { name, exact: true });
+    await target.click();
+    await expect(target).toHaveAttribute("aria-current", "page");
+  };
+  await p.goto(base);
+  await expect(tabs.locator('[aria-current="page"]')).toHaveText("找人才");
+  await expect(p.locator("#qs-role")).toBeVisible();
+  await go("招聘项目");
+  await expect(p.locator("#qs-role")).toHaveCount(0);
+  await expect(p.getByText("还没有招聘项目")).toBeVisible();
+  await p.getByRole("link", { name: "新建项目" }).click();
+  await p.getByLabel("岗位名称").fill("Compiler engineer QA");
+  await p.getByLabel("客户代号").fill("Atlas QA");
+  await btn(p, "创建项目").click();
+  await p.getByText("凭已有依据直接加入名单").click();
+  await p.getByLabel("姓名或代号").fill("Taylor QA");
+  await p.getByLabel("来源或公开链接").fill("QA talk");
+  await p.getByLabel("经历原文摘录").fill("Test compiler project");
+  await btn(p, "保存并准备联系").click();
+  await p.getByLabel("下次跟进日期").fill("2020-01-01");
+  await p.getByLabel("沟通记录").fill("Review the talk before contacting");
+  await btn(p, "保存联系记录").click();
+  await expect(p.getByText("联系记录已保存，未发送消息。")).toBeVisible();
+  const lead = p.url();
+  await go("招聘项目");
+  await p.getByLabel("筛选招聘项目").fill("atlas");
+  await btn(p, "只看到期").click();
+  await expect(p.locator(".rec-project")).toContainText("今日及逾期 · 1");
+  await p.getByLabel("筛选招聘项目").fill("different");
+  await btn(p, "清除筛选").click();
+  await p.locator(".rec-project").click();
+  await expect(btn(p, "岗位名单 · 1")).toHaveAttribute("aria-pressed", "true");
+  await go("人才库");
+  await p.getByText("Taylor QA", { exact: true }).click();
+  await p.locator("details a.rec-row").click();
+  await expect(p).toHaveURL(lead);
+  await expect(p.getByLabel("沟通记录")).toHaveValue("Review the talk before contacting");
+  await go("待跟进");
+  await p.locator(".rec-row").click();
+  await expect(p).toHaveURL(lead);
+  await p.getByLabel("本岗位联系状态").selectOption("closed");
+  await btn(p, "保存联系记录").click();
+  await expect(p.getByText("联系记录已保存，未发送消息。")).toBeVisible();
+  await go("待跟进");
+  await expect(p.locator(".rec-row")).toHaveCount(0);
+  await go("招聘项目");
+  await btn(p, "只看到期").click();
+  await expect(p.locator(".rec-project")).toHaveCount(0);
+  await go("设置");
+  await expect(btn(p, "导出猎头资料")).toBeVisible();
+  await p.goto(base + "/sourcing");
+  await expect(p.locator("#qs-role")).toBeVisible();
+  await p.goto(base + "/roles");
+  await expect(p.locator(".rec-project")).toHaveCount(1);
+});

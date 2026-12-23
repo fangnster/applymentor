@@ -408,7 +408,8 @@ for (const lang of ["zh", "en"]) {
         const header = p.locator(".am-head");
         await expect(header.locator('[aria-current="page"]')).toHaveCount(1);
         await expect(p.locator('a[href*="#/demo"]')).toHaveCount(0);
-        for (const width of [320, 390, 960, 1024, 1366]) {
+        await expect(header.locator(".am-install")).toBeVisible();
+        for (const width of [320, 390, 960, 1024, 1101, 1191, 1240, 1366]) {
           await p.setViewportSize({ width, height: 820 });
           await expect(header.locator(".am-tools>a")).toBeInViewport();
           expect(
@@ -600,7 +601,7 @@ for (const [route, chunk] of [
     expect(workspace.filter(name => name.endsWith(".js")).map(name => name.split("-")[0]).sort()).toEqual([chunk, "index"]);
     expect(workspace.filter(name => name.endsWith(".css"))).toHaveLength(1);
     if (route === "web-recruit") {
-      await page.getByRole("link", {name: "新建寻访岗位", exact: true}).first().click();
+      await page.getByRole("link", {name: "新建项目", exact: true}).first().click();
       await page.getByLabel("岗位名称").fill("Inference engineer");
       expect(files.filter(name => name.startsWith("RecruitDetails-"))).toHaveLength(1);
     } else {
@@ -746,10 +747,10 @@ test("toolkit follows distinct search assignments and saved roles across workspa
   await recruiter.locator(".am-resources summary").click();
   await expect(recruiter.getByLabel("求职方向")).toHaveValue("data");
   await recruiter.locator('.am-role a[href="#/web-recruit"]').click();
-  await recruiter.getByRole("link", { name: "新建寻访岗位" }).click();
+  await recruiter.getByRole("link", { name: "新建项目" }).click();
   await recruiter.getByLabel("岗位名称").fill("工程师 PRIVATE");
   await recruiter.getByLabel("职位描述或核心要求").fill("推理优化、模型部署");
-  await recruiter.getByRole("button", { name: "创建寻访岗位" }).click();
+  await recruiter.getByRole("button", { name: "创建项目" }).click();
   await recruiter.locator('[data-topic="screen"]').click();
   await expect(recruiter.locator(".am-tool-dialog[open]")).toContainText(
     "压测",
@@ -815,7 +816,7 @@ test("recruiter early input survives composition without sending or replaying th
     expect(await input.evaluate((f: HTMLTextAreaElement) => [f.selectionStart, f.selectionEnd])).toEqual([2, 5]);
     await expect(page.locator(".qs-input button[type=submit]")).toBeEnabled();
     expect(requests.join(" ")).not.toMatch(/PRIVATE-TEST|api.github.com|api.crossref.org|ProfileCheck-|RecruitResearch-|RecruitVerification-|RecruitChannels-/);
-    await page.getByRole("link", { name: "新建寻访岗位", exact: true }).first().click();
+    await page.getByRole("link", { name: "新建项目", exact: true }).first().click();
     await expect(page.getByLabel("岗位名称")).toHaveValue("");
     await page.goBack();
     await expect(input).toHaveValue("");

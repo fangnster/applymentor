@@ -481,7 +481,9 @@
 .qs-top,.qs-options,.qs-who,.qs-foot {flex-wrap:wrap}
 .qs .qs-top label,.qs .qs-top h2,.qs .qs-input textarea,.qs .qs-input input,.qs button,.qs select {margin:0}
 .qs .qs-input textarea,.qs .qs-input input {min-height:50px;min-width:0;flex:1;resize:vertical;font-size:16px;line-height:1.45}
-.qs .qs-input textarea {height:58px;padding:15px 14px}
+.qs .qs-input textarea {padding:15px 14px;max-height:12rem}
+.qs .qs-input textarea:placeholder-shown {height:58px}
+.qs .qs-input textarea:not(:placeholder-shown) {height:auto;field-sizing:content;min-height:82px}
 .qs .qs-input button {min-height:50px;flex:0 0 auto;padding-inline:24px}
 .qs .qs-input:has(textarea + input) {flex-wrap:wrap}
 .qs .qs-input:has(textarea + input) textarea {flex-basis:100%}
@@ -588,3 +590,50 @@
 .am-recruit .geo-fields select {flex:1.4 1 205px}
 .am-recruit .am-geo small {display:block;margin-top:6px;line-height:1.5;color:var(--muted)}
 @media(max-width:600px){.am-recruit .geo-fields strong{width:100%}.am-recruit .geo-fields :is(input,select){font-size:16px}}
+
+.rec-heading, .rec-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 15px;
+}
+.am-recruit .rec-layout h1 {
+  font-size: clamp(24px, 3vw, 33px);
+  line-height: 1.28;
+  margin: 8px 0 15px;
+}
+.rec-layout .rec-heading :is(h1, h2, .btn), .rec-filters :is(button, input) {
+  margin: 0;
+}
+.rec-heading .btn, .rec-filters button {white-space: nowrap}
+.rec-filters input {flex: 1; min-width: 0}
+.rec-filters button[aria-pressed="true"], .rec-layout a.rec-row:hover {
+  color: var(--tint);
+  background: var(--soft);
+  border-color: var(--tint);
+}
+.rec-resume {margin-top: 28px}
+.rec-resume h2 {font-size: 20px}
+.rec-resume .rec-row a:last-child {white-space: nowrap}
+.rec-row strong {flex: 1; min-width: 0}
+.rec-row b {color: var(--tint)}
+@media(max-width: 600px) {
+  .rec-resume .rec-row a:first-child {flex: 1; min-width: 0}
+  .rec-heading .btn {font-size: 14px; padding-inline: 10px}
+  .am-recruit .am-tabs b {display: none}
+}
+
+.rec-layout a.rec-row, .rec-resume .rec-row a {text-decoration: none}
+.rec-layout a.rec-row, .rec-resume .rec-row {align-items: center}
+.rec-layout a.rec-row strong, .rec-resume .rec-row strong {color: var(--ink)}
+.rec-layout a.rec-row:hover strong, .rec-resume .rec-row a:hover strong {color: var(--tint)}
+.rec-project > div {display: grid; gap: 3px; flex: 1; min-width: 0}
+.rec-project strong {font-size: 17px}
+.rec-project small {color: var(--muted)}
+.rec-project .rec-open {color: var(--tint); font-weight: 600; width: auto}
+@media(max-width: 720px) {
+  .rec-project > div {flex: 1 0 100%}
+  .rec-project span {width: auto; font-size: 14px}
+}

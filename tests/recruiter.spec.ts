@@ -16,11 +16,11 @@ test("local recruiter goes from a role to evidence, outreach and follow-up witho
   await p.getByRole("link", { name: "我是猎头", exact: true }).click();
   const link = (s: string) => p.getByRole("link", { name: s, exact: true });
   const btn = (s: string) => p.getByRole("button", { name: s, exact: true });
-  await link("新建寻访岗位").click();
+  await link("新建项目").click();
   await p.getByLabel("岗位名称").fill("平台负责人 QA");
   await p.getByLabel("客户或代号").fill("Oriole QA");
   await p.getByLabel("这个人要解决什么问题？").fill("推理降本");
-  await btn("创建寻访岗位").click();
+  await btn("创建项目").click();
   await link("录入联系人或依据").click();
   await p.getByText("导入联系人 CSV", { exact: true }).click();
   await p.getByLabel("选择 CSV").setInputFiles({
@@ -164,9 +164,9 @@ test("launcher offers both paths on a fresh install and resumes a prior applican
     p.getByRole("link", { name: "找工作", exact: true }),
   ).toBeVisible();
   await p.getByRole("link", { name: "为岗位找人" }).click();
-  await expect(p.getByRole("heading", { name: "寻访岗位" })).toBeVisible();
+  await expect(p.getByRole("heading", { name: "找人才", exact: true })).toBeVisible();
   await p.goto("/?lang=zh#/start");
-  await expect(p.getByRole("heading", { name: "寻访岗位" })).toBeVisible();
+  await expect(p.getByRole("heading", { name: "找人才", exact: true })).toBeVisible();
   await p.evaluate(() => localStorage.removeItem("applymentor.mode"));
   legacy = true;
   await p.goto("/?lang=zh#/start");
@@ -187,7 +187,7 @@ test("a contact's follow-up belongs to a single role; manual evidence is searcha
     .fill("Built an inference runtime");
   await p.getByRole("button", { name: "Save contact", exact: true }).click();
   await p
-    .getByRole("link", { name: "Search assignments", exact: true })
+    .getByRole("link", { name: "Projects", exact: true })
     .click();
   await p.getByRole("link", { name: /Inference platform engineer/ }).click();
   await p
@@ -199,13 +199,13 @@ test("a contact's follow-up belongs to a single role; manual evidence is searcha
   await p.getByLabel(/Agreed recipient/).fill("Summary for Orbit Grove only");
   await p.getByRole("button", { name: "Save outreach" }).click();
   await p
-    .getByRole("link", { name: "Search assignments", exact: true })
+    .getByRole("link", { name: "Projects", exact: true })
     .click();
-  await p.getByRole("link", { name: "New search assignment" }).click();
+  await p.getByRole("link", { name: "New project" }).click();
   await p.getByLabel("Role title").fill("Research");
   await p.getByLabel("Client or alias").fill("Elsewhere");
   await p.getByLabel(/What problem/).fill("runtime");
-  await p.getByRole("button", { name: "Create search" }).click();
+  await p.getByRole("button", { name: "Create project" }).click();
   await p.getByRole("button", { name: "Add to shortlist" }).click();
   await expect(p.getByLabel("Stage for this role")).toHaveValue("shortlist");
   await expect(p.getByLabel(/Agreed recipient/)).toHaveValue("");
@@ -236,7 +236,7 @@ test("external search previews a public profile, saves only on selection and han
   expect(requests).toEqual(["inference"]);
   await p.getByRole("button", { name: "保存这位联系人" }).click();
   await expect(p.getByRole("button", { name: "已保存联系人" })).toBeDisabled();
-  await p.getByRole("link", { name: "联系人", exact: true }).click();
+  await p.getByRole("link", { name: "人才库", exact: true }).click();
   await p.getByText("External QA", { exact: true }).click();
   await expect(
     p.getByText("Built a Python inference platform.", { exact: true }),
@@ -375,7 +375,7 @@ test("paper co-authors have distinct leads, source attribution, saved review and
   await p.getByLabel("岗位名称").fill("GPU 署名核对");
   await p.getByLabel("客户或代号").fill("公开岗位");
   await p.getByLabel("这个人要解决什么问题").fill("GPU runtime");
-  await p.getByRole("button", { name: "创建寻访岗位" }).click();
+  await p.getByRole("button", { name: "创建项目" }).click();
   await p.waitForURL("**/role/**");
   const role = p.url();
   for (const name of ["Aster QA", "Birch QA"]) {
@@ -525,7 +525,7 @@ test("a recruiter can keep verified PR evidence when the public profile is rate-
   await p
     .getByLabel("What problem should this hire solve?")
     .fill("GPU performance");
-  await p.getByRole("button", { name: "Create search", exact: true }).click();
+  await p.getByRole("button", { name: "Create project", exact: true }).click();
   await p.getByLabel("Discovery method").selectOption("pr");
   await p.getByLabel("GitHub repository").fill("example/runtime");
   await p.getByRole("button", { name: "Find contributions" }).click();

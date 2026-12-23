@@ -291,8 +291,8 @@ export function Site({ t, zh, toggle, route }: any) {
                 <ol className="recruit-steps">
                   <li>
                     {t(
-                      "Create a role and choose public search terms.",
-                      "新建寻访岗位，选取公开检索词。",
+                      "Create a project and choose public search terms.",
+                      "新建项目，选取公开检索词。",
                     )}
                   </li>
                   <li>

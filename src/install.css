@@ -47,13 +47,6 @@
   background: var(--tint);
   border-radius: 50%;
 }
-@media (min-width: 1101px) {
-  .am-head {gap: 20px}
-  .am-mainnav {gap: 18px}
-  .am-right, .am-tools {gap: 7px}
-  .am-surface .am-head .am-right > button,
-  .am-surface .am-tools > :is(button, a) {padding-inline: 8px}
-}
 @media (max-width: 700px), (min-width: 1101px) and (max-width: 1190px) {
   .am-install span {
     display: none;

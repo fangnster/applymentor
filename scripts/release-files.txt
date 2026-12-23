@@ -51,6 +51,8 @@ docs/practice-en.png
 docs/practice-zh.png
 docs/preview-zh.png
 docs/preview.png
+docs/projects-en.png
+docs/projects-zh.png
 docs/resources.md
 docs/seeker.md
 docs/seeker.zh-CN.md

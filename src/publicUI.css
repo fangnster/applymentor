@@ -729,3 +729,12 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
   line-height: 1.6;
 }
 .am-previous a { color: inherit; text-decoration: underline; white-space: nowrap; }
+
+/* Keep the desktop spacing here so loading the install panel first or last gives the same header. */
+@media (min-width: 1101px) {
+  .am-head {gap: 20px}
+  .am-mainnav {gap: 18px}
+  .am-right, .am-tools {gap: 7px}
+  .am-surface .am-head .am-right > button,
+  .am-surface .am-tools > :is(button, a) {padding-inline: 8px}
+}

@@ -19,12 +19,18 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Recruiters · from a contribution to a conversation
 
+**Find talent** searches public work. **Projects** groups shortlists and follow-ups by role and client. Open **Talent pool** to revisit a person’s work across projects and **Follow-ups** to see scheduled conversations. Back up under **Settings**.
+
 1. Enter a job title in the browser workspace. Try **LLM inference optimization engineer, Shanghai** and choose **Find near Shanghai**. This searches GitHub for local and nearby accounts with relevant merged changes. Choose **Global · code & papers** to include Crossref.
 2. Open the original work and check the author. For GitHub results, choose **Check location, experience & contact**. In the Shanghai search, **Find GitHub Pages sites** can uncover a portfolio missing from the profile.
 3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask people outside Shanghai whether they would consider the location.
-4. Click **Shortlist** to create the local assignment on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
+4. Click **Shortlist** to create the local project on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
 
 **No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
+
+**Returning to a project?** Select its name under **Continue a project** to open the shortlist. Use **Find more people** to search for the same role. In **Projects**, filter by title or client and use **Due now** to see follow-ups due today or overdue.
+
+![Recruiting projects with a role, client alias and shortlist count](docs/projects-en.png)
 
 **Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
 

@@ -27,13 +27,13 @@ test.afterEach(async ({ page }) => {
 });
 
 async function role(p: Page) {
-  await link(p, "新建寻访岗位").click();
+  await link(p, "新建项目").click();
   await p.getByLabel("岗位名称").fill("推理优化工程师");
   await p
     .getByLabel("职位描述或核心要求")
     .fill("优化 vLLM ROCm 批处理，降低延迟。" + canary);
   await p.getByLabel("客户代号").fill("云杉 QA");
-  await button(p, "创建寻访岗位").click();
+  await button(p, "创建项目").click();
   await expect(
     p.getByRole("heading", { name: "推理优化工程师" }),
   ).toBeVisible();
@@ -126,11 +126,12 @@ test("web recruiter real role saves locally, validates backup, restores and clea
   await p.close();
   const a = await context.newPage();
   await a.goto(web);
-  await a.getByRole("link", { name: /推理优化工程师/ }).click();
+  await expect(link(a, "继续找人 · 推理优化工程师 · 云杉 QA")).toHaveAttribute("href", /\/find$/);
+  await link(a, "推理优化工程师 · 云杉 QA").click();
   await a.getByRole("link", { name: /阿禾 QA/ }).click();
   await expect(a.getByLabel("本岗位联系状态")).toHaveValue("replied");
   await expect(a.getByLabel("下次跟进日期")).toHaveValue("2027-01-20");
-  await link(a, "数据与备份").click();
+  await link(a, "设置").click();
   const downloaded = a.waitForEvent("download");
   await button(a, "导出猎头资料").click();
   const file = await (await downloaded).path();
@@ -150,7 +151,7 @@ test("web recruiter real role saves locally, validates backup, restores and clea
   a.on("dialog", (d) => d.accept());
   await button(a, "删除网页版本地资料").click();
   await expect(a.getByText(/云杉 QA/)).toHaveCount(0);
-  await link(a, "数据与备份").click();
+  await link(a, "设置").click();
   await a.getByLabel("恢复猎头备份").setInputFiles(file!);
   await expect(a.getByText(/联系人 · 1/)).toBeVisible();
   await a.reload();
@@ -212,10 +213,10 @@ test("web recruiter phone layout and English publication attribution", async ({
   await p.goto("./?lang=en#/web-recruit");
   await expect(p).toHaveTitle(/ApplyMentor/);
   await capture(p, "web-mobile");
-  await link(p, "New search assignment").click();
+  await link(p, "New project").click();
   await p.getByLabel("Role title").fill("Inference engineer");
   await p.getByLabel("Job description").fill("ML inference ROCm");
-  await button(p, "Create search").click();
+  await button(p, "Create project").click();
   await p.route("https://api.crossref.org/**", async (r) => {
     expect(new URL(r.request().url()).searchParams.get("query.title")).toEqual(
       "inference",
@@ -314,7 +315,7 @@ test("web recruiter handles unavailable storage without accepting data", async (
   });
   await p.goto(web);
   await expect(p.getByRole("alert")).toContainText("无法打开浏览器存储");
-  await expect(link(p, "新建寻访岗位")).toHaveCount(0);
+  await expect(link(p, "新建项目")).toHaveCount(0);
 });
 test("web recruiter can correct and forget a role without affecting contacts", async ({
   page: p,
@@ -333,8 +334,8 @@ test("web recruiter can correct and forget a role without affecting contacts", a
   await button(p, "岗位要求").click();
   p.once("dialog", (d) => d.accept());
   await button(p, "删除岗位").click();
-  await expect(link(p, "新建寻访岗位")).toBeVisible();
-  await link(p, "联系人").click();
+  await expect(link(p, "新建项目")).toBeVisible();
+  await link(p, "人才库").click();
   await p.getByText("Example QA").click();
   p.once("dialog", (d) => d.accept());
   await button(p, "删除联系人").click();
@@ -345,14 +346,14 @@ test("web recruiter separates maintenance from code and checks source identity",
   page: p,
 }) => {
   await p.goto(web);
-  await link(p, "新建寻访岗位").click();
+  await link(p, "新建项目").click();
   await p.getByLabel("岗位名称").fill("AI Infra");
   await p
     .getByLabel("职位描述或核心要求")
     .fill(
       "推理优化 KV-Cache、PD 分离、路由、TTFT、Kubernetes、vLLM、CUDA、负载均衡",
     );
-  await button(p, "创建寻访岗位").click();
+  await button(p, "创建项目").click();
   for (const term of [
     "KV cache",
     "disaggregated prefill",
@@ -476,10 +477,10 @@ if (process.env.APPLYMENTOR_LIVE_SOURCES) {
       "web recruiter public implementation check " + repo,
       async ({ page: p }) => {
         await p.goto(web);
-        await link(p, "新建寻访岗位").click();
+        await link(p, "新建项目").click();
         await p.getByLabel("岗位名称").fill("AI Infra");
         await p.getByLabel("职位描述或核心要求").fill(task);
-        await button(p, "创建寻访岗位").click();
+        await button(p, "创建项目").click();
         await p.getByLabel("寻访方式").selectOption("pr");
         await expect(button(p, skill)).toBeVisible();
         await p.getByLabel(/GitHub 仓库/).fill(repo);
@@ -589,7 +590,7 @@ for (const local of [true, false]) {
         await p.getByLabel("岗位名称").fill("核对 QA");
         await p.getByLabel("客户或代号").fill(canary);
         await p.getByLabel("这个人要解决什么问题").fill("routing");
-        await button(p, "创建寻访岗位").click();
+        await button(p, "创建项目").click();
         await p.route("**/api/v1/recruit-tools/artifacts", (r) =>
           r.fulfill({
             json: [
@@ -858,7 +859,7 @@ test("assignment navigation stays visible when switching from a long sourcing pa
   await page.setViewportSize({ width: 360, height: 520 });
   await page.goto(web);
   await role(page);
-  const tabs = page.getByRole("navigation", { name: "当前寻访岗位" });
+  const tabs = page.getByRole("navigation", { name: "当前招聘项目" });
   // Wait for route effects to settle before measuring a user scroll.
   await page.evaluate(() => new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -908,7 +909,7 @@ test("themes persist across both workspaces and the assignment trail follows tab
   await nav.locator(".ws-trail-job").click();
   await expect(nav).toContainText("岗位名单");
   await nav.locator("a").click();
-  await expect(link(page,"新建寻访岗位")).toBeVisible();
+  await expect(link(page,"新建项目")).toBeVisible();
 });
 
 test("retry only the unavailable source, count authors once and keep two roles offline", async ({page:p}) => {
@@ -977,7 +978,7 @@ test("the two browser workspaces reject each other's backups without changing da
   }
   await page.goto(web);
   await role(page);
-  await link(page, "数据与备份").click();
+  await link(page, "设置").click();
   const recruiting = await backup("导出猎头资料");
 
   await page.goto("./?lang=zh#/web-seeker");
@@ -997,7 +998,7 @@ test("the two browser workspaces reject each other's backups without changing da
   expect(await backup("导出已保存资料")).toEqual(jobs);
 
   await page.goto(web);
-  await link(page, "数据与备份").click();
+  await link(page, "设置").click();
   await page.getByLabel("恢复猎头备份").setInputFiles(jobs);
   await expect(page.getByRole("alert")).toContainText("无效的猎头备份");
   expect(await backup("导出猎头资料")).toEqual(recruiting);

@@ -217,7 +217,7 @@ test("shared recruiter entries deduplicate actions per browser and Beijing day",
       await b(p, "同意统计").click();
     }
     await p
-      .getByRole("link", { name: t("新建寻访岗位", "New search assignment") })
+      .getByRole("link", { name: t("新建项目", "New project") })
       .click();
     await p.getByLabel(t("岗位名称", "Role title")).fill("QA " + i);
     await p
@@ -225,7 +225,7 @@ test("shared recruiter entries deduplicate actions per browser and Beijing day",
         t("职位描述或核心要求", "Job description or essential skills"),
       )
       .fill("vLLM ROCm");
-    await b(p, t("创建寻访岗位", "Create search")).click();
+    await b(p, t("创建项目", "Create project")).click();
     await p.getByLabel(t("寻访方式", "Discovery method")).selectOption("pr");
     await b(p, "ROCm").click();
     await p.getByLabel(/GitHub 仓库|GitHub repository/).fill("example/qa");
@@ -362,13 +362,13 @@ async function searchAndSave(p: Page, area: string) {
     await b(p, "联网搜职位").click();
     await b(p, "收藏职位").first().click();
   } else {
-    await p.getByRole("link", { name: "新建寻访岗位" }).click();
+    await p.getByRole("link", { name: "新建项目" }).click();
     await p.getByLabel("岗位名称").fill("推理优化工程师");
     await p
       .getByLabel("职位描述或核心要求")
       .fill("优化 vLLM ROCm 批处理，降低延迟。");
     await p.getByLabel("客户代号").fill("Private QA");
-    await b(p, "创建寻访岗位").click();
+    await b(p, "创建项目").click();
     await p.getByLabel("寻访方式").selectOption("pr");
     await b(p, "ROCm").click();
     await p.getByLabel(/GitHub 仓库/).fill("example/qa");

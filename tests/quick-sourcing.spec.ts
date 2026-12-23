@@ -162,9 +162,9 @@ test("a title alone is enough in detailed setup, with quick search on the existi
     r.fulfill({ json: { message: { items: [] } } }),
   );
   await p.goto("./?lang=zh#/web-recruit");
-  await p.getByRole("link", { name: "新建寻访岗位" }).click();
+  await p.getByRole("link", { name: "新建项目" }).click();
   await p.getByLabel("岗位名称").fill(role);
-  await p.getByRole("button", { name: "创建寻访岗位" }).click();
+  await p.getByRole("button", { name: "创建项目" }).click();
   await p.locator(".qs-more summary").first().click();
   await p.locator(".qs-area button").last().click();
   await p.locator(".qs-input button").click();

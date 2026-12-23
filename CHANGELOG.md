@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.26
+
+- Start in Find talent, then open Projects to manage shortlists by role and client. Talent pool and Follow-ups link back to each person's project record. Export or restore browser backups in Settings.
+- Both workspaces share navigation styles. Existing workspace URLs and on-device storage remain unchanged. Keep using the same browser and site to access saved records.
+- 猎头版默认打开「找人才」。首次加入名单会自动建项目。「招聘项目」按岗位和客户代号管理名单，「人才库」和「待跟进」都能回到对应记录。网页版备份移到「设置」。
+- 两个工作台统一导航样式。旧书签和本机数据保存方式不变，请继续使用原浏览器和原站点。
+
 ## 0.3.0-preview.25
 
 - Both workspaces keep recognized referral sources when you open a guide, switch languages or change sites. Usage reporting still requires consent.

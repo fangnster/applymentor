@@ -16,6 +16,7 @@ import {
   backupLimit,
 } from "./webRecruit";
 import {
+  Plus,
   PanelLeft,
   RotateCcw,
   BriefcaseBusiness,
@@ -205,7 +206,9 @@ export default function Recruiter({
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [hash]);
   const base = web ? webBase : demo ? "#/demo-recruit" : "#/recruit";
-  const [, , page = "roles", id, contactId] = hash.split("/");
+  const [, , route, id, contactId] = hash.split("/");
+  // Keep both the original workspace URL and /sourcing working.
+  const page = route || (demo ? "roles" : "sourcing");
   const [s, S] = useState<RecruitingState | null>(null),
     [error, E] = useState(""),
     [status, V] = useState(""),
@@ -371,10 +374,12 @@ export default function Recruiter({
     window.addEventListener("keydown", keySearch);
     return () => window.removeEventListener("keydown", keySearch);
   }, [base]);
-  const rolesName = t("Search assignments", "寻访岗位"),
-    people = t("Contacts", "联系人"),
-    tasks = t("Follow-ups", "待跟进");
-  const nav = (slug: string, label: string, Icon: typeof Search) => (
+  const rolesName = t("Projects", "招聘项目"),
+    find = t("Find talent", "找人才"),
+    people = t("Talent pool", "人才库"),
+    tasks = t("Follow-ups", "待跟进"),
+    settings = t("Settings", "设置");
+  const nav = (slug: string, label: string, Icon: typeof Search, total?: number) => (
     <a
       className={web ? "am-tab" : "btn rail-destination"}
       aria-current={
@@ -387,6 +392,20 @@ export default function Recruiter({
     >
       <Icon aria-hidden="true" />
       {label}
+      {web && !!total && <b aria-hidden="true">{total}</b>}
+    </a>
+  );
+  const destinations = (
+    <>
+      {nav("sourcing", find, Search)}
+      {nav("roles", rolesName, BriefcaseBusiness, s?.roles.length)}
+      {nav("contacts", people, Users)}
+      {nav("follow", tasks, CalendarClock, follow.length)}
+    </>
+  );
+  const newProject = (
+    <a className="btn" href={base + "/new"}>
+      <Plus aria-hidden="true" />{t("New project", "新建项目")}
     </a>
   );
   if (web && !s && !error) return <Opening zh={zh} hiring />;
@@ -399,11 +418,8 @@ export default function Recruiter({
           {...{ zh, t, toggle }}
           section="recruit"
         >
-          {nav("roles", rolesName, BriefcaseBusiness)}
-          {nav("sourcing", t("External search", "外部寻访"), Search)}
-          {nav("contacts", people, Users)}
-          {nav("follow", tasks, CalendarClock)}
-          {nav("backup", t("Data & backup", "数据与备份"), Settings)}
+          {destinations}
+          {nav("backup", settings, Settings)}
         </PublicHeader>
       ) : (
         <aside
@@ -416,10 +432,7 @@ export default function Recruiter({
               {t("Switch to job seeker", "切换到求职工作台")}{" "}
               <span aria-hidden="true">→</span>
             </a>
-          {nav("roles", rolesName, BriefcaseBusiness)}
-          {nav("sourcing", t("External search", "外部寻访"), Search)}
-          {nav("contacts", people, Users)}
-          {nav("follow", tasks, CalendarClock)}
+            {destinations}
         </div>
         <WorkspaceSupport t={t} />
         {nav("channels", t("Channels", "渠道连接"), Settings)}
@@ -505,21 +518,21 @@ export default function Recruiter({
           {web && (
             <WorkspaceHelp t={t} zh={zh} hiring status={busy ? t("Saving…", "保存中…") : status || t("Records stay in this browser · Back up regularly","仅此浏览器保存 · 请定期备份")}>
               <ol>
-                <li>{t("Enter a role and check the search terms. For a Shanghai LLM inference role, choose “Find near Shanghai”.","输入岗位，核对公开检索词。找上海大模型推理工程师时，点「上海优先找人」。")}</li>
+                <li>{t("In Find talent, enter a role and review the public search terms. For an existing project, open Projects and choose Find people.","在「找人才」输入岗位，核对公开检索词。已有项目请打开「招聘项目」，选择岗位后点「找人」。")}</li>
                 <li>{t("Check the author and original work. Use “Check site & CV” on a linked site to compare experience, city and contact links.","核对原文和署名。找到个人站点后，点「核验网站与履历」，对照工作城市、经历和公开联系入口。")}</li>
-                <li>{t("The first shortlist action creates a local assignment. Edit the draft and set a follow-up date. Nothing is sent automatically.","首次加入名单会在本机建岗。修改话术，保存跟进日期。系统不会自动发消息。")}</li>
+                <li>{t("The first shortlist creates a project and adds the person to Talent pool. Save a date to see them in Follow-ups. Nothing is sent automatically.","首次加入名单会在本机创建项目，人选同步进入「人才库」。保存跟进日期后可在「待跟进」查看。不会自动发消息。")}</li>
               </ol>
-              <small>{t("Export a backup in Data & backup before switching browsers or devices.","换设备或浏览器前，请在「数据与备份」导出备份。")}</small>
+              <small>{t("Export a backup in Settings before switching browsers or devices.","换设备或浏览器前，请在「设置」导出备份。")}</small>
             </WorkspaceHelp>
           )}
           {s && !(page === "role" && role && web) && (
             <RecruitTrail {...{base, t}} role={page === "lead" ? role : undefined}
-              title={page === "new" ? t("New assignment","新建岗位")
+              title={page === "new" ? t("New project","新建项目")
                 : page === "contacts" ? people
                 : page === "follow" ? tasks
-                : page === "sourcing" ? t("External search","外部寻访")
+                : page === "sourcing" ? find
                 : page === "channels" ? t("Channels","渠道")
-                : page === "backup" ? t("Data & backup","数据与备份")
+                : page === "backup" ? settings
                 : page === "lead" && contact ? t("Review & follow up · ","核实与跟进 · ") + contact.name
                 : page === "role" && role ? role.title : rolesName} />
           )}
@@ -542,23 +555,30 @@ export default function Recruiter({
               disabled={busy}
               key={page + "/" + (id || "") + "/" + (contactId || "")}
             >
-              {web && page === "sourcing" ? (
+              {page === "sourcing" ? (
                 <>
-                  <h1>{t("Find people", "搜索人选")}</h1>
-                  <QuickSourcing {...{s,save,t}} />
-                  {s.roles.length>0 && <h2>{t("Resume an assignment","继续已有岗位")}</h2>}
-                  {s.roles.map((r) => (
-                    <a
-                      key={r.id}
-                      className="rec-row"
-                      href={base + "/role/" + r.id + "/find"}
-                    >
-                      {r.title} · {r.client} →
-                    </a>
-                  ))}
+                  <div className="rec-heading">
+                    <h1>{web ? t("Find people by their work", "从代码和论文中找人") : find}</h1>
+                    {newProject}
+                  </div>
+                  {web ? <QuickSourcing {...{s, save, t}} /> : <RemoteSearch {...{ s, t, save, base, zh }} />}
+                  {!!s.roles.length && (
+                    <div className="rec-resume">
+                      <div className="rec-heading">
+                        <h2>{t("Continue a project", "继续已有项目")}</h2>
+                        <a href={base + "/roles"}>{t("All projects", "全部项目")} →</a>
+                      </div>
+                      {s.roles.slice(0, 3).map((r) => (
+                        <div key={r.id} className="rec-row">
+                          <a href={base + "/role/" + r.id}><strong>{r.title}</strong> · {r.client}</a>
+                          <a href={base + "/role/" + r.id + "/find"} aria-label={t("Find more people for ", "继续找人 · ") + r.title + " · " + r.client}>
+                            {t("Find more people", "继续找人")} →
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </>
-              ) : page === "sourcing" ? (
-                <RemoteSearch {...{ s, t, save, base, zh }} />
               ) : page === "channels" && !web ? (
                 <Channels {...{ t, demo }} />
               ) : page === "contacts" ? (
@@ -568,14 +588,11 @@ export default function Recruiter({
                       ← {t("Return to role", "返回岗位")} · {role.title}
                     </a>
                   )}
-                  <a href={base + "/sourcing"}>
-                    {t("Find new people online", "去外部渠道找新人")} →
-                  </a>
-                  <Contacts {...{ s, t, save, web }} />
+                  <Contacts {...{ s, t, save, web, base }} />
                 </>
               ) : page === "new" ? (
                 <>
-                  <h1>{t("New search assignment", "新建寻访岗位")}</h1>
+                  <h1>{t("New project", "新建项目")}</h1>
                   {web && (
                     <p>
                       {t(
@@ -611,14 +628,13 @@ export default function Recruiter({
                   <h1>{tasks}</h1>
                   {!follow.length && (
                     <p>
-                      {t(
-                        "Save a next follow-up date in an outreach record to see it here.",
-                        "在联系记录里保存下次跟进日期，即会显示在这里。",
-                      )}
+                      {t("Set a follow-up date on a shortlisted person to see them here.", "在岗位名单中打开人选，保存下次跟进日期后就会显示在这里。")}{" "}
+                      <a href={base + (s.roles.length ? "/roles" : "/sourcing")}>{s.roles.length ? rolesName : find} →</a>
                     </p>
                   )}
-                  {follow.map((l) => (
-                    <a
+                  {follow.map((l) => {
+                    const project = s.roles.find(r => r.id === l.role);
+                    return <a
                       className="rec-row"
                       key={l.role + l.contact}
                       href={base + "/lead/" + l.role + "/" + l.contact}
@@ -627,17 +643,16 @@ export default function Recruiter({
                         {s.contacts.find((c) => c.id === l.contact)?.name}
                       </strong>
                       <span>
-                        {s.roles.find((r) => r.id === l.role)?.title} · {l.next}
-                        {l.next! <= today() ? t(" · Due", " · 待处理") : ""}
+                        {project?.title} · {project?.client} · {l.next}
+                        {due(l) ? t(" · Due", " · 待处理") : ""}
                       </span>
-                    </a>
-                  ))}
+                    </a>;
+                  })}
                 </>
               ) : (
                 <>
                   {web && page === "backup" ? (
                     <>
-                      <a href={base}>← {rolesName}</a>
                       <h1>{t("Data & backup", "数据与备份")}</h1>
                       <p>
                         {t(
@@ -646,48 +661,12 @@ export default function Recruiter({
                         )}
                       </p>
                       <p>
-                        {rolesName} · {s.roles.length}　{people} ·{" "}
+                        {rolesName} · {s.roles.length}　{t("Contacts", "联系人")} ·{" "}
                         {s.contacts.length}　{tasks} · {follow.length}
                       </p>
                     </>
                   ) : (
-                    <>
-                      <h1>{web?t("Find people by their work","从代码和论文中找人"):rolesName}</h1>
-                      {web ? <>
-                        <QuickSourcing {...{s,save,t}} />
-                        {s.roles.length>0 && <h2>{rolesName}</h2>}
-                      </> : <div>
-                        <p>{t("Start with the problem your client needs someone to solve.","从客户需要这个人解决的问题开始。")}</p>
-                        <a className="btn primary" href={base + "/new"}>{t("New search assignment", "新建寻访岗位")}</a>
-                      </div>}
-                      {s.roles.map((r) => (
-                        <a
-                          className="rec-row"
-                          href={base + "/role/" + r.id}
-                          key={r.id}
-                        >
-                          <strong>{r.title}</strong>
-                          {s.leads.some((l) => l.role === r.id && due(l)) && (
-                            <b>
-                              {t("Due today or overdue", "今日及逾期")} ·{" "}
-                              {
-                                s.leads.filter((l) => l.role === r.id && due(l))
-                                  .length
-                              }
-                            </b>
-                          )}
-                          <span>
-                            {r.client} ·{" "}
-                            {web
-                              ? t("Shortlisted", "已入选") +
-                                " " +
-                                s.leads.filter((l) => l.role === r.id).length
-                              : r.task}{" "}
-                            →
-                          </span>
-                        </a>
-                      ))}
-                    </>
+                    <Projects {...{s, t, base, newProject}} />
                   )}
                   {!demo && (!web || page === "backup") && (
                     <details open={web || undefined} className="box rec-box">
@@ -749,5 +728,75 @@ export default function Recruiter({
         </main>
       </div>
     </div>
+  );
+}
+
+
+function Projects({ s, t, base, newProject }: {
+  s: RecruitingState; t: T; base: string; newProject: React.ReactNode;
+}) {
+  const [query, setQuery] = useState("");
+  const [onlyDue, setOnlyDue] = useState(false);
+  const date = today();
+  const counts = React.useMemo(() => {
+    const values = new Map<string, {total: number; overdue: number; next: string | null}>();
+    for (const lead of s.leads) {
+      const item = values.get(lead.role) || { total: 0, overdue: 0, next: null };
+      item.total++;
+      if (due(lead, date)) item.overdue++;
+      if (lead.next && !["placed", "closed"].includes(lead.stage) && (!item.next || lead.next < item.next))
+        item.next = lead.next;
+      values.set(lead.role, item);
+    }
+    return values;
+  }, [s.leads, date]);
+  const match = query.trim().toLowerCase();
+  const roles = s.roles.filter(r =>
+    (!onlyDue || counts.get(r.id)?.overdue) &&
+    (r.title + " " + r.client).toLowerCase().includes(match));
+  return (
+    <>
+      <div className="rec-heading">
+        <h1>{t("Projects", "招聘项目")}</h1>
+        {newProject}
+      </div>
+      {!s.roles.length ? (
+        <div className="box rec-box">
+          <h2>{t("No projects yet", "还没有招聘项目")}</h2>
+          <p>{t("Create a project from a client brief, or start by finding people.", "有客户委托时可以先新建项目，想先看看人选也可以直接找人。")}</p>
+          <a className="btn primary" href={base + "/sourcing"}>{t("Find talent", "去找人才")} →</a>
+        </div>
+      ) : (
+        <>
+          <div className="rec-filters">
+            <input type="search" aria-label={t("Filter projects", "筛选招聘项目")}
+              placeholder={t("Filter by role or client", "按岗位或客户代号筛选")}
+              value={query} onChange={e => setQuery(e.currentTarget.value)} />
+            <button type="button" aria-pressed={onlyDue} onClick={() => setOnlyDue(!onlyDue)}>
+              {t("Due now", "只看到期")}
+            </button>
+          </div>
+          {!roles.length && <p role="status">
+            {t("No projects match.", "没有符合条件的项目。")}{" "}
+            <button className="plain" onClick={() => {setQuery(""); setOnlyDue(false);}}>
+              {t("Clear filters", "清除筛选")}
+            </button>
+          </p>}
+          {roles.map(r => {
+            const entry = counts.get(r.id);
+            return (
+              <a className="rec-row rec-project" href={base + "/role/" + r.id} key={r.id}>
+                <div><strong>{r.title}</strong><small>{r.client}</small></div>
+                {entry?.overdue ? <b>{t("Due today or overdue", "今日及逾期")} · {entry.overdue}</b>
+                  : entry?.next && <span>{t("Next follow-up", "下次跟进")} · {entry.next}</span>}
+                <span className="rec-open">{entry
+                  ? t("Shortlisted", "已入选") + " " + entry.total
+                  : t("Find people", "开始找人")} →</span>
+              </a>
+            );
+          })}
+        </>
+      )}
+    </>
   );
 }

@@ -182,7 +182,7 @@ export function RoleForm({
         </>
       )}
       <Calibration t={t} />
-      <button className="primary">{t("Create search", "创建寻访岗位")}</button>
+      <button className="primary">{t("Create project", "创建项目")}</button>
     </form>
   );
 }
@@ -220,7 +220,9 @@ export function Contacts({
   t,
   save,
   web,
+  base,
 }: {
+  base: string;
   web?: boolean;
   s: RecruitingState;
   t: T;
@@ -250,9 +252,21 @@ export function Contacts({
       N(t("Contact saved.", "联系人已保存。"));
     }
   };
+  const projects = new Map(s.roles.map(r => [r.id, r]));
+  const history = new Map<string, Lead[]>();
+  for (const lead of s.leads) {
+    if (!history.has(lead.contact)) history.set(lead.contact, []);
+    history.get(lead.contact)!.push(lead);
+  }
+  const matches = s.contacts.filter(c => geo.matches(c.location) &&
+    [c.name, c.channel, ...c.evidence.map(e => e.excerpt)]
+      .join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
-      <h1>{t("Contacts", "联系人")}</h1>
+      <div className="rec-heading">
+        <h1>{t("Talent pool", "人才库")}</h1>
+        <a className="btn" href={base + "/sourcing"}>{t("Find new people", "去找新人")} →</a>
+      </div>
       <p>
         {t(
           "Keep only the contact details and excerpts you have permission to use.",
@@ -336,26 +350,26 @@ export function Contacts({
         />
       </label>
       <LocationFilter t={t} local {...geo.props} />
-      {!s.contacts.some((c) => geo.matches(c.location)) &&
-        s.contacts.length > 0 && (
-          <p>
-            {t("No contacts match this location.", "没有符合此地点的联系人。")}
-          </p>
-        )}
-      {s.contacts
-        .filter((c) => geo.matches(c.location))
-        .filter((c) =>
-          [c.name, c.channel, ...c.evidence.map((e) => e.excerpt)]
-            .join(" ")
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-        )
-        .map((c) => (
+      {!matches.length && !!s.contacts.length && (
+        <p role="status">{query.trim()
+          ? t("No contacts match these filters.", "没有符合筛选条件的联系人。")
+          : t("No contacts match this location.", "没有符合此地点的联系人。")}</p>
+      )}
+      {matches.map((c) => (
           <details className="box rec-box" key={c.id}>
             <summary>
               {c.name}
               {c.location && <small> · {c.location}</small>}
             </summary>
+            {history.get(c.id)?.map(l => {
+              const project = projects.get(l.role);
+              return project && (
+                <a className="rec-row" key={l.role} href={base + "/lead/" + l.role + "/" + c.id}>
+                  <strong>{project.title} · {project.client}</strong>
+                  <span>{stageName(l.stage, t)} →</span>
+                </a>
+              );
+            })}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -502,7 +516,7 @@ export function SearchRole({
         <div
           className="web-nav"
           role="navigation"
-          aria-label={t("Assignment", "当前寻访岗位")}
+          aria-label={t("Assignment", "当前招聘项目")}
         >
           <RecruitTrail
             {...{ base, t, role }}
@@ -619,7 +633,7 @@ export function SearchRole({
                     }))
                   ) {
                     forgetWorks(role.id);
-                    location.hash = base;
+                    location.hash = base + "/roles";
                   }
                 }}
               >

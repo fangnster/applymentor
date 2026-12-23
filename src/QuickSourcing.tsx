@@ -144,7 +144,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
       ? r.id === roleId
       : r.title === title &&
         r.intake === text &&
-        r.client === t("Private client", "保密客户"),
+        (r.client === "Private client" || r.client === "保密客户"),
   );
   const shortlist = s.leads.filter((l) => l.role === current?.id);
   const rows = batch ? Object.values(batch).flatMap((r) => r.items) : [];
@@ -565,17 +565,14 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
               {current
                 ? t(
                     "Using the existing local assignment.",
-                    "将加入已有的本机岗位。",
+                    "将加入已有的招聘项目。",
                   )
                 : t(
-                    "Your first add creates the assignment locally.",
-                    "首次加入名单时自动在本机建岗。",
+                    "Shortlist someone to create a local project automatically.",
+                    "首次加入名单时，自动在本机创建招聘项目。",
                   )}
             </small>
             {!batch && list}
-            <a href={webBase + "/new"}>
-              {t("New search assignment", "新建寻访岗位")}
-            </a>
           </div>
         )}
       </form>

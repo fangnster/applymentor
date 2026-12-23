@@ -139,7 +139,7 @@ test("assignment checks GitHub bios separately and clears them on source change"
   );
   await p.goto("./?lang=zh#/web-recruit/new");
   await p.getByLabel("岗位名称").fill("Python");
-  await p.getByRole("button", { name: "创建寻访岗位" }).click();
+  await p.getByRole("button", { name: "创建项目" }).click();
   const form = p.locator(".web-research");
   await form.getByLabel("公开检索词", { exact: true }).fill("Python");
   await form.locator(".geo-fields select").selectOption("SA");
