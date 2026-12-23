@@ -77,10 +77,24 @@ section {
   color: #2750d4;
   margin-bottom: 0.4rem;
 }
-.notice {
-  margin-top: 0.7rem;
-  color: #176459;
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
   font-size: 0.94rem;
+}
+.jump a {
+  padding: 0.5rem 0;
+}
+.jump a[href="#alipay"] {
+  display: none;
+}
+.jump + small {
+  margin-top: 0.25rem;
+}
+#exercise {
+  scroll-margin-top: 5rem;
 }
 figure {
   margin-top: 1rem;
@@ -140,6 +154,9 @@ footer {
   body {
     max-width: 38rem;
     padding-top: 1rem;
+  }
+  .jump a[href="#alipay"] {
+    display: block;
   }
   .columns {
     grid-template-columns: 1fr;

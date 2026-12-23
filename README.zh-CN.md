@@ -87,9 +87,9 @@ GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资�
 
 千里策免费开源。你可以自愿一次性赞助项目维护，不会自动续费。
 
-[在 Patreon 一次性赞助 US$4.99](https://www.patreon.com/applymentor/posts/support-once-yi-179156522) · [支付宝自选金额](https://applymentor-web.pages.dev/support-zh#alipay)
+[在 Patreon 一次性赞助 US$4.99](https://www.patreon.com/checkout/applymentor?pvid=6272707) · [支付宝自选金额](https://applymentor-web.pages.dev/support-zh#alipay)
 
-**中英双语面试复盘卡 · 感谢礼**　Patreon 付款后自动解锁 6 页 PDF，可在帖子附件中下载、填写或打印。无需订阅。以上为网页标价，iOS 应用内价格可能更高。
+**中英双语面试复盘卡 · 感谢礼**　登录或注册 Patreon 后确认一次性付款，即可自动解锁 6 页 PDF，可在帖子附件中下载、填写或打印。无需订阅。以上为网页标价，iOS 应用内价格可能更高。
 
 [查看赞助说明和大图](https://applymentor-web.pages.dev/support-zh#preview)
 

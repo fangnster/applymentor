@@ -435,7 +435,7 @@ for (const lang of ["zh", "en"]) {
         await expect(gift).toContainText("US$4.99");
         await expect(gift).toHaveAttribute(
           "href",
-          "https://www.patreon.com/applymentor/posts/support-once-yi-179156522",
+          "https://www.patreon.com/checkout/applymentor?pvid=6272707",
         );
         await expect(support.locator("#alipay a[download]")).toBeVisible();
         await support.close();
@@ -526,6 +526,11 @@ test("sponsorship preview opens the same excerpt from both languages", async ({p
       await page.setViewportSize({width, height: 800});
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
+    await page.setViewportSize({width: 360, height: 800});
+    await page.locator('a[href="#alipay"]').click();
+    await expect(page.locator("#alipay img")).toBeInViewport();
+    await page.locator('a[href="#exercise"]').click();
+    await expect(preview).toBeInViewport();
     const [tab] = await Promise.all([
       page.waitForEvent("popup"),
       page.locator("figcaption a").click(),

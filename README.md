@@ -87,9 +87,9 @@ GitHub posts are public. Use fictional details and leave out private messages, c
 
 A voluntary one-time contribution helps maintain ApplyMentor. There is no recurring charge. The software is free and open source.
 
-[Support once on Patreon for US$4.99](https://www.patreon.com/applymentor/posts/support-once-yi-179156522) · [Choose your amount on Alipay](https://applymentor-web.pages.dev/support-en#alipay)
+[Support once on Patreon for US$4.99](https://www.patreon.com/checkout/applymentor?pvid=6272707) · [Choose your amount on Alipay](https://applymentor-web.pages.dev/support-en#alipay)
 
-**Bilingual Interview Review Card · Thank-you gift** After checkout, Patreon unlocks the six-page PDF attached to the post. Fill it in or print it. No subscription required. The price shown is for the web. The iOS app may charge more.
+**Bilingual Interview Review Card · Thank-you gift** Sign in or register on Patreon for one-time checkout. Payment unlocks the six-page PDF attached to the post. Fill it in or print it. No subscription required. The price shown is for the web. The iOS app may charge more.
 
 [See support options and enlarge the preview](https://applymentor-web.pages.dev/support-en#preview)
 

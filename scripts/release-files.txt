@@ -92,6 +92,7 @@ public/recruit-zh.html
 public/recruiter-en.png
 public/recruiter-zh.png
 public/review-card-preview.png
+public/support-cover.png
 public/support-en.html
 public/support-zh.html
 public/support.css

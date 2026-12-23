@@ -8,7 +8,7 @@ For Alipay, use only a long-lived receive-money code approved for publication. N
 
 ## One-time support via Patreon
 
-[The published post](https://www.patreon.com/applymentor/posts/support-once-yi-179156522) uses a one-time web price of US$4.99. Patreon unlocks the attached bilingual interview review card after checkout. The iOS app may show a higher price. Keep the PDF and signed download links off both sites and out of Git. The public pages contain only the preview. If the post changes, update both support pages, both READMEs and the custom GitHub Sponsor link together. Verify the public price and attachment preview while signed out.
+[The published post](https://www.patreon.com/applymentor/posts/support-once-yi-179156522) uses a one-time web price of US$4.99. Patreon unlocks the attached bilingual interview review card after checkout. The iOS app may show a higher price. Keep the PDF and signed download links off both sites and out of Git. The public pages show a preview and link to the [one-time checkout](https://www.patreon.com/checkout/applymentor?pvid=6272707). Confirm the product ID against the live Buy now link. Signed-out visitors sign in or register before checkout. If the post changes, update both support pages, both READMEs and the custom GitHub Sponsor link together. Verify the public price and attachment preview while signed out.
 
 ## International card tips
 

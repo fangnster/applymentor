@@ -140,12 +140,16 @@ def test_sponsorship_preview_is_local_and_bilingual(lang):
     url = f"https://applymentor-web.pages.dev/support-{lang}"
     assert url in (ROOT / ".github/FUNDING.yml").read_text()
     readme = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
-    post = "https://www.patreon.com/applymentor/posts/support-once-yi-179156522"
+    post = "https://www.patreon.com/checkout/applymentor?pvid=6272707"
     link = preview.select_one("a#patreon")
     assert link["href"] == post and link["target"] == "_blank"
     assert {"noopener", "noreferrer"} <= set(link["rel"])
     assert "US$4.99" in link.text and "iOS" in preview.get_text()
-    assert page.select_one("#alipay img.qr")
+    assert page.select_one("#alipay img.qr") and page.select_one('a[href="#alipay"]')
+    assert page.select_one('a[href="#exercise"]') and page.select_one("#exercise img")
+    assert ("登录或注册" if zh else "Sign in or register") in preview.get_text()
+    assert page.select_one('meta[property="og:image"]')["content"] == "https://applymentor-web.pages.dev/support-cover.png"
+    assert (public / "support-cover.png").is_file()
     assert post in (ROOT / ".github/FUNDING.yml").read_text()
     assert readme.count(post) == 1 and url + "#alipay" in readme
     assert not re.search("海外赞助开放后|When international sponsorship opens", readme + page.get_text())
