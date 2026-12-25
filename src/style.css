@@ -1089,3 +1089,22 @@ dialog.support-dialog {
 @media (max-width: 760px) {
   .recruit-steps { grid-template-columns: 1fr; }
 }
+
+.archive-note {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-block: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--soft);
+  color: var(--muted);
+}
+.archive-note div { flex: 1 1 320px; }
+.archive-note strong { color: var(--ink); }
+.archive-note summary { cursor: pointer; }
+.archive-note a { color: var(--tint); font-weight: 650; }

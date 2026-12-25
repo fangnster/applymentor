@@ -131,7 +131,7 @@ export default function WebSeeker({
   const [model, configure] = useState(defaults);
   const [ai, setAI] = useState<Parameters<typeof import("./seekerModels").prepare> | null | undefined>(undefined);
   const desktop =
-    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    !location.pathname.startsWith("/applymentor/") && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const [initial] = useState(load),
     raw = useRef(initial.raw);
   const [data, setData] = useState(initial.data),

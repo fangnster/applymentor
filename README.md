@@ -1,8 +1,10 @@
 # ApplyMentor
 
+> **Community edition · Final release.** This source and past releases retain their original licenses. No further software or security updates are planned here. Only the public job feeds refresh daily. [ApplyMentor Pro](https://applymentor-web.pages.dev/?lang=en&utm_source=github) is separately maintained, closed source and currently free. Existing GitHub Pages records stay in the original browser on that site. Back up both workspaces before changing sites.
+
 [简体中文](README.zh-CN.md) · [Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support](https://applymentor-web.pages.dev/support-en)
 
-**Recruiters** can find engineers through code and papers, check their contributions and plan outreach. **Job seekers** can search for openings, tailor a résumé, track applications and practise interviews. Both workspaces are free and open source. Start in your browser without an account, a résumé upload or an AI key.
+**Recruiters** can find engineers through code and papers, check their contributions and plan outreach. **Job seekers** can search for openings, tailor a résumé, track applications and practise interviews. Both community workspaces remain free and open source. Start in your browser without an account, a résumé upload or an AI key.
 
 | Workspace | Open online | User guide | Backup site |
 | --- | --- | --- | --- |
@@ -87,7 +89,7 @@ On GitHub Pages the three public OCR files load from Cloudflare first, with inte
 
 GitHub posts are public. Use fictional details and leave out private messages, client information, résumés and keys. [How optional feedback works](docs/feedback.md)
 
-ApplyMentor is free and open source. [Support development via Alipay](https://applymentor-web.pages.dev/support-en#alipay) with a voluntary one-time contribution of any amount. There is no recurring charge.
+The community edition is free and open source. [Support development via Alipay](https://applymentor-web.pages.dev/support-en#alipay) with a voluntary one-time contribution of any amount. There is no recurring charge.
 
 ## Install the app or run it from source
 

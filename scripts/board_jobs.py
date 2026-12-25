@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import sys
 import re
 import subprocess
 import time
@@ -183,7 +184,7 @@ def download(url):
     return body.decode("utf-8")
 
 
-def check_host(read, schedule, gap):
+def check_host(read, schedule, gap, unavailable=None):
     rows, seen = [], set()
     deadline = time.monotonic() + 400
     remaining = 160
@@ -205,9 +206,11 @@ def check_host(read, schedule, gap):
         try:
             links = list(dict.fromkeys(candidates(base, role, get(base + path))))
         except AccessLimited:
+            if unavailable is not None: unavailable.add(base)
             print(base, "stopped at directory access check")
             break
         except (OSError, ValueError, subprocess.SubprocessError):
+            if unavailable is not None: unavailable.add(base)
             print(city, role, base, "directory unavailable")
             continue
         for url in links:
@@ -220,6 +223,7 @@ def check_host(read, schedule, gap):
             try:
                 row = verify(base, city, role, url, get(url), datetime.now(CST))
             except AccessLimited:
+                if unavailable is not None: unavailable.add(base)
                 print(base, "stopped at detail access check")
                 return rows
             except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError):
@@ -231,18 +235,48 @@ def check_host(read, schedule, gap):
     return rows
 
 
-def build(read=download, schedule=None, gap=1.5):
+def retain(rows, previous, unavailable, now):
+    # A blocked directory is not evidence of a vacancy closing. Never renew a timestamp.
+    seen = {row["url"] for row in rows}
+    for row in previous:
+        if len(rows) >= 192:
+            break
+        try:
+            url = row["url"]
+            if url in seen or not any(re.fullmatch(re.escape(base) + DETAIL[base], url) for base in unavailable):
+                continue
+            if set(row) != {"title", "city", "url", "posted", "checked", "until", "company"}:
+                continue
+            start = datetime.fromisoformat(row["checked"])
+            end = datetime.fromisoformat(row["until"])
+            if start <= now < end <= start + timedelta(hours=30):
+                rows.append(row)
+                seen.add(url)
+        except (TypeError, KeyError, ValueError):
+            continue
+
+
+def build(read=download, schedule=None, gap=1.5, previous=()):
+    unavailable = set()
     # Serial requests per source. A slow agency must not consume another site's budget.
     grouped = {}
     for item in schedule or plans():
         grouped.setdefault(item[0], []).append(item)
     with ThreadPoolExecutor(max_workers=3) as pool:
-        tasks = [pool.submit(check_host, read, group, gap) for group in grouped.values()]
+        tasks = [pool.submit(check_host, read, group, gap, unavailable) for group in grouped.values()]
         rows = [row for task in tasks for row in task.result()]
+    retain(rows, previous, unavailable, datetime.now(CST))
     rows.sort(key=lambda row: row["posted"], reverse=True)
     return {"checked": datetime.now(CST).isoformat(), "jobs": rows}
 
 
 if __name__ == "__main__":
-    data = json.dumps(build(), ensure_ascii=False, separators=(",", ":"))
+    previous = []
+    if len(sys.argv) == 2:
+        try:
+            previous = json.loads(Path(sys.argv[1]).read_text())["jobs"]
+            if not isinstance(previous, list): previous = []
+        except (OSError, TypeError, ValueError, KeyError):
+            pass
+    data = json.dumps(build(previous=previous), ensure_ascii=False, separators=(",", ":"))
     Path("public/board-jobs.json").write_text(data, encoding="utf-8")

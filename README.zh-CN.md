@@ -1,8 +1,10 @@
 # 千里策 · 做自己的伯乐
 
+> **社区版已停止维护。** 本仓库和历史版本保留原许可，不再计划提供功能及安全更新。公开职位数据仍每日刷新。后续只维护[千里策专业版](https://applymentor-web.pages.dev/?lang=zh&utm_source=github)，源码不公开，目前免费。GitHub Pages 的旧记录仍在原浏览器、原站点，切换前请分别备份两个工作台。
+
 [English](README.md) · [中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
 
-**猎头**从代码贡献和论文找到候选人，核对经历，准备联系和跟进。**求职者**可以搜职位、改简历、跟踪投递、练面试。两个工作台都免费开源，用浏览器打开就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
+**猎头**从代码贡献和论文找到候选人，核对经历，准备联系和跟进。**求职者**可以搜职位、改简历、跟踪投递、练面试。社区版两个工作台都免费开源，用浏览器打开就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
 | 工作台 | 在线体验 | 使用指南 | 备用站 |
 | --- | --- | --- | --- |
@@ -87,7 +89,7 @@ GitHub 备用站首次识图优先从主站获取三个公开识图文件，校�
 
 GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资料、简历和密钥。[了解自愿反馈的工作方式](docs/feedback.zh-CN.md)
 
-千里策免费开源。欢迎[用支付宝赞助](https://applymentor-web.pages.dev/support-zh#alipay)项目维护。一次性自愿赞助，金额自定，不会自动续费。
+千里策社区版免费开源。欢迎[用支付宝赞助](https://applymentor-web.pages.dev/support-zh#alipay)项目维护。一次性自愿赞助，金额自定，不会自动续费。
 
 ## 在自己电脑上使用
 

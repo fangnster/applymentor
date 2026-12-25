@@ -87,3 +87,21 @@ def test_fixed_budget_and_stop_on_verification():
     assert not b.relevant('java', 'JavaScript工程师')
     assert not b.relevant('ai', '大模型开发培训讲师')
     assert not b.relevant('quant', '量化交易软件开发')
+
+
+def test_only_unexpired_rows_of_blocked_host_survive_once():
+    now = datetime.now(b.CST)
+    current = dict(url=b.LP + "/job/1234567890.shtml", title="数据分析师", city="上海",
+                   company="示例", checked=(now - timedelta(hours=4)).isoformat(),
+                   posted=now.date().isoformat(), until=(now + timedelta(hours=2)).isoformat())
+    stale = dict(current, url=b.LP + "/job/1234567891.shtml", until=now.isoformat())
+    invalid = dict(current, url=b.LP + "/job/1234567892.shtml", until=(now + timedelta(hours=32)).isoformat())
+    unavailable = [(b.LP, "上海", "data-analyst", "/career/")]
+    def limited(_):
+        raise b.AccessLimited()
+    prev = [stale, current, current, invalid, dict(current, url=current["url"]+"?tag=bad")]
+    assert b.build(limited, unavailable, 0, prev)["jobs"] == [current]
+    assert not b.build(lambda _: "<html></html>", unavailable, 0, prev)["jobs"]
+    rows = [dict(current, title="今天核实")]
+    b.retain(rows, prev, {b.LP}, now)
+    assert len(rows) == 1 and rows[0]["title"] == "今天核实"

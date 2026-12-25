@@ -227,6 +227,11 @@ export function PublicHeader({
       root.removeProperty("--am-nav-height");
     };
   }, []);
+  const current = new URL(base);
+  current.searchParams.set("lang", zh ? "zh" : "en");
+  const source = campaign(new URLSearchParams(location.search));
+  if (source) current.searchParams.set("utm_source", source);
+  if (section === "seeker" || section === "recruit") current.hash = "/web-" + section;
   const inWork = section === "recruit" || section === "seeker";
   const target = inWork ? "_blank" : undefined;
   const href = (route: string) =>
@@ -337,6 +342,23 @@ export function PublicHeader({
           </div>
         )}
       </div>
+      {!standalone && !entry && (section === "home" || inWork) &&
+        (location.origin === "https://fangnster.github.io" || (location.hostname === "127.0.0.1" && location.pathname.startsWith("/applymentor/"))) && (
+          <aside className="am-width archive-note">
+            <div>
+              <strong>{t("Community edition · Maintenance ended", "社区版已停止维护")}</strong>
+              {" "}{t("Your records stay here. Back up before switching sites.", "原记录保留在本站，换站前请先备份。")}
+              <details>
+                <summary>{t("How to move records", "如何转移记录")}</summary>
+                {t("Export separately in Résumé & data and Data & backup. Back up the destination first. Restoring replaces records and the files are unencrypted.",
+                   "分别在求职「简历与数据」和猎头「数据与备份」导出。导入前也请备份目标站，恢复会替换记录，文件未加密。")}
+              </details>
+            </div>
+            <a href={current.href} rel="noopener noreferrer" target="_blank">
+              {t("Open Pro for free", "免费打开专业版")} ↗
+            </a>
+          </aside>
+        )}
       {hosted && !standalone && section !== "other" && (
         <React.Suspense fallback={null}>
           <Usage area={section} zh={zh} />
@@ -413,7 +435,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
           {entry && (
             <div className="am-entry">
               <span>
-                {t("New here? Open on Cloudflare. Saved work stays on this site.", "首次使用推荐 Cloudflare 主站。本站记录不会随之转移。")}
+                {t("New here? Try Pro for free. This community edition is no longer maintained.", "首次使用推荐免费专业版。本站社区版已停止维护。")}
               </span>
               <button type="button" className="plain" onClick={() => dispatchEvent(new Event("am-stay"))}>
                 {t("Stay on this site", "留在本站")}

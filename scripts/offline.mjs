@@ -146,7 +146,7 @@ function worker(files, packs, version) {
   const ocr = paths.filter((path) => !core.includes(path));
   const github = "https://fangnster.github.io/applymentor/";
   const cloudflare = "https://applymentor-web.pages.dev/";
-  const peer = scope === github ? cloudflare : scope === cloudflare ? github : null;
+  const peer = null; // Do not request the other edition for app updates.
   const types = {
     js: "application/javascript",
     css: "text/css",

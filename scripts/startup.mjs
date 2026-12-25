@@ -247,7 +247,7 @@ function start([names, packs, role, seekerFiles]) {
   const base = new URL("./", location.href).href;
   const github = "https://fangnster.github.io/applymentor/";
   const cloudflare = "https://applymentor-web.pages.dev/";
-  const other = base === github ? cloudflare : base === cloudflare ? github : null;
+  const other = null; // The two sites now serve different releases.
   const route =
     role ||
     location.hash.split("/")[1] ||

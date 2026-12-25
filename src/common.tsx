@@ -19,7 +19,7 @@ const Community = React.lazy(() =>
 export const repo =
   import.meta.env.VITE_REPOSITORY_URL ||
   "https://github.com/fangnster/applymentor";
-export const local = ["localhost", "127.0.0.1", "[::1]"].includes(
+export const local = !location.pathname.startsWith("/applymentor/") && ["localhost", "127.0.0.1", "[::1]"].includes(
   location.hostname,
 );
 export async function api(
