@@ -6,7 +6,16 @@ import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-const dir = new URL("../dist/", import.meta.url);
+import { fileURLToPath } from "node:url";
+
+// The default build stands alone. The mirrored deployment tests need two
+// origins serving the exact same build, isolated from all release artifacts.
+const paired = process.argv[2] === "--paired-fixture";
+const dir = new URL(paired ? "../node_modules/.cache/paired-app/" : "../dist/", import.meta.url);
+if (paired) {
+  const { build } = await import("vite");
+  await build({ base: "./", logLevel: "error", build: { outDir: fileURLToPath(dir) } });
+}
 const digest = (bytes) => createHash("sha256").update(bytes).digest("base64");
 const shares = ["jobs", "recruit", "recruit-en"];
 const paths = [
@@ -48,7 +57,7 @@ for (const file of readdirSync(new URL("assets/", dir)).sort()) {
   if (/\.(js|css|traineddata-[\w-]+\.gz)$/.test(file))
     paths.push("assets/" + file);
 }
-await prepareStartup(dir);
+await prepareStartup(dir, paired);
 const bytes = (path) =>
   readFileSync(new URL(path === "./" ? "index.html" : path, dir));
 const files = Object.fromEntries(
@@ -124,13 +133,13 @@ const packs = [false, true].map((pdf) => {
     sizes: chunks.map((chunk) => chunk.length),
   };
 });
-const version = digest(JSON.stringify({ files, packs }) + worker.toString());
+const version = digest(JSON.stringify({ files, packs, paired }) + worker.toString());
 writeFileSync(
   new URL("sw.js", dir),
-  `(${worker})(${JSON.stringify(files)}, ${JSON.stringify(packs)}, ${JSON.stringify(version)});\n`,
+  `(${worker})(${JSON.stringify(files)}, ${JSON.stringify(packs)}, ${paired}, ${JSON.stringify(version)});\n`,
 );
 
-function worker(files, packs, version) {
+function worker(files, packs, paired, version) {
   const scope = self.registration.scope;
   const prefix = "applymentor-static:" + scope + ":";
   const current = prefix + version;
@@ -146,7 +155,7 @@ function worker(files, packs, version) {
   const ocr = paths.filter((path) => !core.includes(path));
   const github = "https://fangnster.github.io/applymentor/";
   const cloudflare = "https://applymentor-web.pages.dev/";
-  const peer = null; // Do not request the other edition for app updates.
+  const peer = !paired ? null : scope === github ? cloudflare : scope === cloudflare ? github : null;
   const types = {
     js: "application/javascript",
     css: "text/css",

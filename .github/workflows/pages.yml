@@ -32,7 +32,10 @@ jobs:
         if: github.event_name == 'schedule'
         run: |
           live=$(curl -fsS --max-time 20 https://fangnster.github.io/applymentor/published-commit.txt)
-          test "$live" = "$GITHUB_SHA"
+          # A CI-only commit must not invalidate the deployed application.
+          # Restore only the exact public revision + service worker, never HEAD.
+          [[ "$live" =~ ^[0-9a-f]{40}$ ]]
+          echo "PUBLISHED_REVISION=$live" >> "$GITHUB_ENV"
           curl -fsS --max-time 20 https://fangnster.github.io/applymentor/sw.js -o "$RUNNER_TEMP/active-sw"
           echo "SHELL_KEY=$(sha256sum "$RUNNER_TEMP/active-sw" | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Restore the published application for data-only refreshes
@@ -40,13 +43,13 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: dist
-          key: pages-v1-${{ github.sha }}-${{ env.SHELL_KEY }}
+          key: pages-v1-${{ env.PUBLISHED_REVISION }}-${{ env.SHELL_KEY }}
           fail-on-cache-miss: true
       - name: Verify cached release before changing the feed
         if: github.event_name == 'schedule'
         run: |
           cmp "$RUNNER_TEMP/active-sw" dist/sw.js
-          test "$(cat dist/published-commit.txt)" = "$GITHUB_SHA"
+          test "$(cat dist/published-commit.txt)" = "$PUBLISHED_REVISION"
       - run: python scripts/release.py
       - run: npm ci
       - name: Reuse recently verified public feeds on repeat releases

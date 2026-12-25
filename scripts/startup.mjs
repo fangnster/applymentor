@@ -60,7 +60,7 @@ function portable(source, bundled) {
   return source;
 }
 
-export async function prepareStartup(dir) {
+export async function prepareStartup(dir, paired = false) {
   const read = (file) => readFileSync(new URL(file, dir), "utf8");
   const shell = read("index.html");
   const entry = shell.match(
@@ -135,7 +135,7 @@ export async function prepareStartup(dir) {
     }
   }
   const boot = (
-    await transform("(" + start.toString() + ")(window.__launch)", {
+    await transform("(" + start.toString() + ")(window.__launch," + paired + ")", {
       minify: true,
       target: "es2020",
     })
@@ -243,11 +243,11 @@ function warmGuide([lang, path, hash]) {
   window.addEventListener("load", () => setTimeout(warm, 1200), { once: true });
 }
 
-function start([names, packs, role, seekerFiles]) {
+function start([names, packs, role, seekerFiles], paired) {
   const base = new URL("./", location.href).href;
   const github = "https://fangnster.github.io/applymentor/";
   const cloudflare = "https://applymentor-web.pages.dev/";
-  const other = null; // The two sites now serve different releases.
+  const other = !paired ? null : base === github ? cloudflare : base === cloudflare ? github : null;
   const route =
     role ||
     location.hash.split("/")[1] ||

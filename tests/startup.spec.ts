@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+// Both fixture origins serve the same release. Never overwrite dist.
+const fixture = "node_modules/.cache/paired-app";
+
 const main = "https://fangnster.github.io/applymentor/";
 const backup = "https://applymentor-web.pages.dev/";
 for (const [role, base, peer] of [
@@ -48,7 +51,7 @@ for (const [role, base, peer] of [
           );
         }
         if (req.isNavigationRequest())
-          return r.fulfill({ path: "dist/" + role + ".html" });
+          return r.fulfill({ path: fixture + "/" + role + ".html" });
         if (!/^assets\/[\w.-]+$/.test(asset)) return r.fulfill({ status: 204 });
         if (
           !remote &&
@@ -61,7 +64,7 @@ for (const [role, base, peer] of [
         )
           return;
         return r.fulfill({
-          path: "dist/" + asset,
+          path: fixture + "/" + asset,
           headers: { "access-control-allow-origin": "*" },
         });
       });
@@ -129,7 +132,7 @@ test("mismatched launch packs cannot run and fall back to local modules", async 
     const req = r.request(),
       url = req.url();
     if (req.isNavigationRequest())
-      return r.fulfill({ path: "dist/index.html" });
+      return r.fulfill({ path: fixture + "/index.html" });
     if (url.includes("/assets/start-")) {
       attempts.push(url);
       return r.fulfill({
@@ -139,7 +142,7 @@ test("mismatched launch packs cannot run and fall back to local modules", async 
     }
     const path = url.slice(main.length);
     if (/^assets\/[\w.-]+$/.test(path))
-      return r.fulfill({ path: "dist/" + path });
+      return r.fulfill({ path: fixture + "/" + path });
     return r.fulfill({ status: 204 });
   });
   await page.goto(main + "?lang=zh#/web-recruit");
@@ -161,10 +164,10 @@ test("fast homepage and second workspace keep drafts and load optional panels", 
   await page.context().route("**/*", (r) => {
     const url = r.request().url();
     if (r.request().isNavigationRequest())
-      return r.fulfill({ path: "dist/index.html" });
+      return r.fulfill({ path: fixture + "/index.html" });
     const path = url.slice(main.length);
     if (url.startsWith(main) && /^assets\/[\w.-]+$/.test(path))
-      return r.fulfill({ path: "dist/" + path });
+      return r.fulfill({ path: fixture + "/" + path });
     return r.fulfill({
       status: 204,
       headers: { "access-control-allow-origin": "*" },
@@ -201,14 +204,14 @@ test("data saver waits for the local response and never races it", async ({
   await page.route("**/*", async (r) => {
     const url = r.request().url();
     if (r.request().isNavigationRequest())
-      return r.fulfill({ path: "dist/index.html" });
+      return r.fulfill({ path: fixture + "/index.html" });
     if (url.includes("assets/start-")) {
       requests.push(url);
       await new Promise((resolve) => setTimeout(resolve, 650));
     }
     const path = url.slice(main.length);
     if (url.startsWith(main) && /^assets\/[\w.-]+$/.test(path))
-      return r.fulfill({ path: "dist/" + path });
+      return r.fulfill({ path: fixture + "/" + path });
     return r.fulfill({ status: 204 });
   });
   await page.goto(main + "?lang=en#/web-recruit");
@@ -230,7 +233,7 @@ test("slow packs give the original modules a chance without racing a second moun
   });
   await page.route("**/*", async (r) => {
     const req = r.request();
-    if (req.isNavigationRequest()) return r.fulfill({ path: "dist/jobs.html" });
+    if (req.isNavigationRequest()) return r.fulfill({ path: fixture + "/jobs.html" });
     const file = new URL(req.url()).pathname.replace(/^\/(applymentor\/)?/, "");
     if (!/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ status: 204 });
     if (file.startsWith("assets/start-")) {
@@ -238,7 +241,7 @@ test("slow packs give the original modules a chance without racing a second moun
       await wait;
     }
     await r.fulfill({
-      path: "dist/" + file,
+      path: fixture + "/" + file,
       headers: { "access-control-allow-origin": "*" },
     });
   });
@@ -273,7 +276,7 @@ for (const guide of ["job-search-zh", "recruiting-en"]) {
       await page.route("**/*", async (r) => {
         const req = r.request();
         if (req.isNavigationRequest())
-          return r.fulfill({ path: "dist/" + guide + ".html" });
+          return r.fulfill({ path: fixture + "/" + guide + ".html" });
         if (req.url().includes("assets/start-")) {
           const headers = await req.allHeaders();
           expect(headers.cookie).toBeUndefined();
@@ -282,7 +285,7 @@ for (const guide of ["job-search-zh", "recruiting-en"]) {
           const path = req.url().slice(main.length);
           expect(path).toMatch(/^assets\/start-[a-f0-9]{24}\.bin$/);
           requests.push(path);
-          return r.fulfill({ path: "dist/" + path });
+          return r.fulfill({ path: fixture + "/" + path });
         }
         return r.fulfill({ status: 204 });
       });
@@ -298,7 +301,7 @@ for (const guide of ["job-search-zh", "recruiting-en"]) {
       await expect.poll(() => requests.length).toBe(1);
       const { readFileSync } = await import("node:fs");
       expect(
-        readFileSync("dist/" + (zh ? "jobs" : "recruit-en") + ".html", "utf8"),
+        readFileSync(fixture + "/" + (zh ? "jobs" : "recruit-en") + ".html", "utf8"),
       ).toContain(requests[0]);
       await expect(page.locator("#startup")).toHaveCount(0);
       await page.addInitScript(() =>
@@ -321,11 +324,11 @@ test("backup seeker campaign and legacy links warm only the job search files", a
   await page.route("**/*", (r) => {
     const url = r.request().url();
     if (r.request().isNavigationRequest())
-      return r.fulfill({ path: "dist/index.html" });
+      return r.fulfill({ path: fixture + "/index.html" });
     const path = url.slice(backup.length);
     if (url.startsWith(backup) && /^assets\/[\w.-]+$/.test(path)) {
       requests.push(path);
-      return r.fulfill({ path: "dist/" + path });
+      return r.fulfill({ path: fixture + "/" + path });
     }
     return r.fulfill({ status: 204 });
   });
@@ -352,7 +355,7 @@ test("mirror recruiter module stalls and peer failure recover through the local 
   await page.route("**/*", async (r) => {
     const req = r.request();
     if (req.isNavigationRequest())
-      return r.fulfill({ path: "dist/recruit.html" });
+      return r.fulfill({ path: fixture + "/recruit.html" });
     const url = req.url();
     if (url.startsWith(main)) {
       expect(url).toMatch(/\/assets\/start-[a-f0-9]{24}\.bin$/);
@@ -364,7 +367,7 @@ test("mirror recruiter module stalls and peer failure recover through the local 
     if (path.startsWith("assets/Recruiter-") && path.endsWith(".js"))
       await gate;
     if (path.startsWith("assets/start-")) sources.push("local");
-    return r.fulfill({ path: "dist/" + path });
+    return r.fulfill({ path: fixture + "/" + path });
   });
   try {
     await page.goto(backup + "recruit", { waitUntil: "commit" });
@@ -384,20 +387,20 @@ test("mirror recruiter module stalls and peer failure recover through the local 
 test("a late peer pack rescues the main recruiter when both local paths stall", async ({ page }) => {
   await page.route("**/*", async (r) => {
     const req = r.request();
-    if (req.isNavigationRequest()) return r.fulfill({ path: "dist/recruit.html" });
+    if (req.isNavigationRequest()) return r.fulfill({ path: fixture + "/recruit.html" });
     const url = req.url();
     if (url.startsWith(backup)) {
       const file = url.slice(backup.length);
       expect(file).toMatch(/^assets\/start-[a-f0-9]{24}\.bin$/);
       await new Promise((done) => setTimeout(done, 3850));
       return r.fulfill({
-        path: "dist/" + file,
+        path: fixture + "/" + file,
         headers: { "access-control-allow-origin": "*" },
       });
     }
     const file = url.slice(main.length);
     if (file.startsWith("assets/start-") || /^assets\/Recruiter-.*\.js$/.test(file)) return;
-    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ path: "dist/" + file });
+    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({ path: fixture + "/" + file });
     return r.fulfill({ status: 204 });
   });
   await page.goto(main + "recruit.html", { waitUntil: "commit" });
@@ -413,7 +416,7 @@ test("guides keep the chosen origin and offer the other site, including with Dat
   await page.route("**/*", r => {
     const name = new URL(r.request().url()).pathname.split("/").pop();
     if (/^(job-search|recruiting)-(en|zh)\.html$/.test(name!))
-      return r.fulfill({ path: "dist/" + name });
+      return r.fulfill({ path: fixture + "/" + name });
     return r.fulfill({ status: 204 });
   });
   for (const host of [main, backup]) {
@@ -437,11 +440,11 @@ test("guides keep the chosen origin and offer the other site, including with Dat
 test("direct main job links use one verified pack and keep details out of search", async ({page}) => {
   const requests: string[] = [];
   await page.route("**/*", r => {
-    if (r.request().isNavigationRequest()) return r.fulfill({ path: "dist/jobs.html" });
+    if (r.request().isNavigationRequest()) return r.fulfill({ path: fixture + "/jobs.html" });
     const path = r.request().url().slice(main.length);
     if (!/^assets\/[\w.-]+$/.test(path)) return r.fulfill({status:204});
     requests.push(path);
-    return r.fulfill({path:"dist/"+path});
+    return r.fulfill({path:fixture + "/"+path});
   });
   await page.goto(main + "jobs.html");
   await expect(page.locator(".ws-query input").first()).toBeVisible();
@@ -457,14 +460,14 @@ for (const lang of ["zh", "en"]) {
     const assets: string[] = [];
     await page.route("**/*", (r) => {
       const req = r.request();
-      if (req.isNavigationRequest()) return r.fulfill({ path: "dist/" + file });
+      if (req.isNavigationRequest()) return r.fulfill({ path: fixture + "/" + file });
       const name = req.url().slice(main.length);
       if (!/^assets\/[\w.-]+$/.test(name)) return r.fulfill({ status: 204 });
       if (/^assets\/(start|index|Recruiter)-/.test(name)) assets.push(name);
       if (name.startsWith("assets/start-")) {
         expect(req.headers().referer).toBeUndefined();
       }
-      return r.fulfill({ path: "dist/" + name });
+      return r.fulfill({ path: fixture + "/" + name });
     });
     await page.goto(main + file);
     await page.getByRole("button", {
@@ -479,13 +482,13 @@ test("stalled recruiter packs use ordinary modules without resetting the draft",
   const stalled: string[] = [];
   await page.route("**/*", (r) => {
     const req = r.request();
-    if (req.isNavigationRequest()) return r.fulfill({path: "dist/recruit.html"});
+    if (req.isNavigationRequest()) return r.fulfill({path: fixture + "/recruit.html"});
     if (req.url().includes("/assets/start-")) {
       stalled.push(new URL(req.url()).origin);
       return;
     }
     const file = req.url().slice(main.length);
-    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({path: "dist/" + file});
+    if (/^assets\/[\w.-]+$/.test(file)) return r.fulfill({path: fixture + "/" + file});
     return r.fulfill({status: 204});
   });
   await page.goto(main + "recruit.html", {waitUntil: "commit"});
@@ -506,7 +509,7 @@ for (const role of ["jobs", "recruit"]) {
         const req = route.request();
         if (req.isNavigationRequest()) {
           await new Promise((resolve) => setTimeout(resolve, 1300));
-          return route.fulfill({ path: "dist/" + role + ".html" });
+          return route.fulfill({ path: fixture + "/" + role + ".html" });
         }
         // Keep the peer pending. An immediate failure intentionally starts
         // the local rescue pack, even on a native-first seeker navigation.
@@ -516,7 +519,7 @@ for (const role of ["jobs", "recruit"]) {
         if (!/^assets\/[\w.-]+$/.test(file))
           return route.fulfill({ status: 204 });
         local.push(file);
-        return route.fulfill({ path: "dist/" + file });
+        return route.fulfill({ path: fixture + "/" + file });
       });
       await page.goto(backup + role);
       const field = page
@@ -533,4 +536,26 @@ for (const role of ["jobs", "recruit"]) {
       }
     },
   );
+}
+
+// The default release must not treat a different installation as a mirror.
+for (const [role, field] of [["jobs", ".ws-live"], ["recruit", "#qs-role"]]) {
+  test("standalone build loads without a peer: " + role, async ({page}) => {
+    const packs: string[] = [];
+    await page.route("**/*", async route => {
+      const request = route.request();
+      const url = request.url();
+      if (request.isNavigationRequest())
+        return route.fulfill({path:"dist/" + role + ".html"});
+      if (/\/assets\/start-/.test(url)) packs.push(url);
+      const name = url.slice(main.length);
+      if (url.startsWith(main) && /^assets\/[\w.-]+$/.test(name))
+        return route.fulfill({path:"dist/" + name});
+      return route.fulfill({status:204});
+    });
+    await page.goto(main + role + ".html");
+    await expect(page.locator(field)).toBeVisible();
+    expect(packs).toEqual([]);
+    await expect(page.locator('head script[src^="blob:"]')).toHaveCount(0);
+  });
 }

@@ -25,12 +25,30 @@ export default defineConfig({
   use: {
     baseURL: publicDemo ? publicDemo.replace(/\/?$/, "/") : baseURL,
     serviceWorkers: "block",
-    launchOptions: existsSync(chrome) ? { executablePath: chrome } : {},
+    // A keepalive fetch can outlive page.route() on reload. The entire test
+    // browser (including manually created contexts) must stay on loopback.
+    launchOptions: {
+      ...(existsSync(chrome) ? { executablePath: chrome } : {}),
+      args: publicDemo ? [] : [
+        "--disable-background-networking", "--disable-quic",
+        "--proxy-server=http://127.0.0.1:9",
+        "--host-resolver-rules=EXCLUDE localhost, EXCLUDE 127.0.0.1, MAP * ~NOTFOUND",
+      ],
+    },
+    // Public smoke checks need real GETs. Decline both counters before the
+    // first script, even when a bookmark sends the visitor to the other host.
+    storageState: publicDemo ? {
+      cookies: [],
+      origins: ["https://fangnster.github.io", "https://applymentor-web.pages.dev"].map(origin => ({
+        origin,
+        localStorage: ["applymentor.usage.v1", "applymentor.usage.v1.qa"].map(name => ({name, value: "no"})),
+      })),
+    } : undefined,
   },
   webServer: publicDemo
     ? undefined
     : {
-        command: python + " -c '" + launch + "'",
+        command: "node scripts/offline.mjs --paired-fixture && " + python + " -c '" + launch + "'",
         url: baseURL + "/api/v1/health",
         reuseExistingServer: false,
         gracefulShutdown: { signal: "SIGINT", timeout: 5000 },

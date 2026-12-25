@@ -991,3 +991,18 @@ for (const [slug, area, source] of [
     },
   );
 }
+
+// This is intentionally outside page.route: Chromium may send a keepalive
+// request after navigation destroys the page. The browser itself must deny it.
+test("unmocked traffic cannot leave the isolated browser", async ({browser}, info) => {
+  const context = await browser.newContext({serviceWorkers:"allow"});
+  try {
+    const page = await context.newPage();
+    const args = info.project.use.launchOptions?.args || [];
+    expect(args).toContain("--proxy-server=http://127.0.0.1:9");
+    expect(args.some(arg => arg.startsWith("--host-resolver-rules=") && arg.includes("MAP * ~NOTFOUND"))).toBe(true);
+    await expect(page.goto("https://analytics.invalid/")).rejects.toThrow(/ERR_PROXY_CONNECTION_FAILED|ERR_NAME_NOT_RESOLVED/);
+  } finally {
+    await context.close();
+  }
+});

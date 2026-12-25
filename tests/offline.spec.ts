@@ -5,6 +5,9 @@ import { extname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 
+// Both fixture origins serve the same release. Never overwrite dist.
+const fixture = "node_modules/.cache/paired-app";
+
 // Real service worker in an isolated Chrome profile, on the Pages subpath.
 // The second release changes the entry document; the first upgrade is broken.
 test("offline edits, a failed update and a two-window upgrade preserve both workspaces", async ({
@@ -18,7 +21,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
   let release = "initial";
   let entry = "normal";
   const paths: string[] = [];
-  const first = readFileSync("dist/index.html", "utf8");
+  const first = readFileSync(fixture + "/index.html", "utf8");
   const hash = (s: string) => createHash("sha256").update(s).digest("base64");
   const mirrored: string[] = [];
   const mirror = createServer((req, res) => {
@@ -28,11 +31,11 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
       return res.writeHead(400).end();
     }
     res.setHeader("Access-Control-Allow-Origin", "*");
-    if (!/^\/assets\/[\w.-]+$/.test(file) || !existsSync("dist" + file))
+    if (!/^\/assets\/[\w.-]+$/.test(file) || !existsSync(fixture + file))
       return res.writeHead(404).end();
     // Simulate one stale asset on the second CDN. It must never be cached.
     res.end(
-      file.includes("eng.traineddata") ? "old" : readFileSync("dist" + file),
+      file.includes("eng.traineddata") ? "old" : readFileSync(fixture + file),
     );
   });
   mirror.listen(0, "127.0.0.1");
@@ -44,7 +47,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
     const file = path.slice(base.length) || "index.html";
     if (!path.startsWith(base) || !/^([\w.-]+\/)*[\w.-]+$/.test(file))
       return res.writeHead(404).end();
-    const dir = release === "old" ? process.env.AM_LEGACY_TEST_DIR! : "dist";
+    const dir = release === "old" ? process.env.AM_LEGACY_TEST_DIR! : fixture;
     const local = resolve(dir, file);
     paths.push(req.url!);
     // The primary CDN is unreachable for the initial offline packs.
@@ -163,7 +166,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
         await caches.open("another-project")
       ).put("test", new Response("keep"));
     });
-    const models = readdirSync("dist/assets")
+    const models = readdirSync(fixture + "/assets")
       .filter((file) => /traineddata|tesseract-core/.test(file))
       .map((file) => root + "assets/" + file);
     expect(models).toHaveLength(3);
@@ -181,7 +184,7 @@ test("offline edits, a failed update and a two-window upgrade preserve both work
           ),
         models,
       );
-    const pdf = readdirSync("dist/assets").find((name) => /^pdfText-.*\.js$/.test(name))!;
+    const pdf = readdirSync(fixture + "/assets").find((name) => /^pdfText-.*\.js$/.test(name))!;
     const reusePDF = legacy && existsSync(resolve(legacy, "assets", pdf));
     expect(mirrored.filter((path) => path.endsWith(".bin"))).toHaveLength(reusePDF ? 1 : 2);
     expect(paths.some((path) => path.endsWith("library.json"))).toBe(false);
@@ -355,7 +358,7 @@ test("a broken entry script recovers on the original site with " + (stalled?"sta
       req.headers.cookie
     )
       return res.writeHead(403).end();
-    res.end(readFileSync("dist" + path));
+    res.end(readFileSync(fixture + path));
   });
   mirror.listen(0, "127.0.0.1");
   await once(mirror, "listening");
@@ -367,18 +370,18 @@ test("a broken entry script recovers on the original site with " + (stalled?"sta
     if (path === "sw.js") {
       res.setHeader("Content-Type", "application/javascript");
       return res.end(
-        readFileSync("dist/sw.js", "utf8")
+        readFileSync(fixture + "/sw.js", "utf8")
           .replace("https://fangnster.github.io/applymentor/", root)
           .replace("https://applymentor-web.pages.dev/", peer),
       );
     }
     if (!path) {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      return res.end(readFileSync("dist/index.html"));
+      return res.end(readFileSync(fixture + "/index.html"));
     }
     // A stalled origin must not delay the other download.
     if (path.endsWith(".bin")) {
-      if (!stalled) res.end(readFileSync("dist/" + path));
+      if (!stalled) res.end(readFileSync(fixture + "/" + path));
       return;
     }
     res.writeHead(503).end();
