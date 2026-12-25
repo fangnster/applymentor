@@ -354,7 +354,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
     }
   }
   const example = t(
-    "LLM inference optimization engineer, Shanghai",
+    "LLM inference optimization engineer",
     "上海大模型推理优化工程师",
   );
   const shown = people.reduce((n, p) => n + p.hits.length, 0);
@@ -383,7 +383,8 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
                 className="plain"
                 onClick={() => {
                   edit("");
-                  document.getElementById("qs-role")?.focus();
+                  setPlace(anywhere);
+                  input.current?.focus();
                 }}
               >
                 {t("New search", "换个岗位")}
@@ -400,7 +401,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
               maxLength={12000}
               value={brief}
               onFocus={() => warmPublicSearch("both")}
-              placeholder={t("e.g. ", "例如，") + example}
+              placeholder={t("e.g. LLM inference engineer", "例如，" + example)}
               onChange={(e) => edit(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (
@@ -420,6 +421,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
           {text && manual && (
             <input
               aria-label={t("Public search terms", "自定义公开检索词")}
+              aria-describedby={!plan.query ? "qs-skill-hint" : undefined}
               value={custom}
               placeholder={t(
                 "Enter public skills, e.g. PyTorch",
@@ -457,6 +459,14 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
             </button>
           )}
         </div>
+        {text && manual && !plan.query && (
+          <small id="qs-skill-hint" role="status">
+            {t(
+              "Add a public skill such as Python or React to enable search. Your job description stays here.",
+              "请在上方补充可公开的技术词（如 Python 或 React）后再搜索。岗位原文留在本机。",
+            )}
+          </small>
+        )}
         <LocationFilter
           t={t}
           place={place}
@@ -465,14 +475,6 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
             setPlace(p);
           }}
         />
-        {text && manual && !plan.query && (
-          <small role="status">
-            {t(
-              "Add a public skill above to search. Your brief stays here.",
-              "请在上方补充一个可公开的技术词，再点搜索。岗位原文留在本机。",
-            )}
-          </small>
-        )}
         {canLocate && (
           <div className="qs-options qs-area">
             {t("Search scope", "寻访范围")}
@@ -553,7 +555,7 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
           !text && (
             <small>
               {t(
-                "Type a role or fill the example, then review the public terms before searching. No AI key needed.",
+                "Search GitHub and research papers. Review the terms before you start. No AI key needed.",
                 "输入岗位或填入示例，核对检索词后再搜。无需 AI 密钥，岗位原文留在本机。",
               )}
             </small>
@@ -595,19 +597,17 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
                 </span>
               )}
             </h2>
-            {list || (
-              <button
-                type="button"
-                className="plain"
-                onClick={() =>
-                  results.current?.previousElementSibling?.scrollIntoView({
-                    block: "start",
-                  })
-                }
-              >
-                {t("Edit search", "调整检索")}
-              </button>
-            )}
+            {list}
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                results.current?.previousElementSibling?.scrollIntoView({ block: "start" });
+                input.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t("Edit search", "调整检索")}
+            </button>
           </div>
           <small className="qs-note">
             <span>

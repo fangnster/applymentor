@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-preview.27
+
+- Start with **Find candidates** or **Find jobs**. The English examples cover worldwide technical recruiting and a London job search. Saved searches take precedence.
+- Reset empty filters, return to search after shortlisting and switch languages without losing your place. Local-only employer searches require an explicit switch outside their coverage.
+- 英文首页分别直达找人和找工作。首次示例支持全球技术人才寻访和伦敦职位搜索，优先恢复已有搜索。
+- 优化手机选项、空列表和筛选恢复。加入名单后可继续调整检索。仅企业直招模式下，超出覆盖范围需确认切换后才联网搜索。
+
 ## 0.3.0-preview.26
 
 - Start in Find talent, then open Projects to manage shortlists by role and client. Talent pool and Follow-ups link back to each person's project record. Export or restore browser backups in Settings.

@@ -8,6 +8,8 @@ If the site is slow, try the GitHub Pages backup for [job seekers](https://fangn
 
 Open a regular window in Edge or Chrome. No installation, account or AI key is required.
 
+**First search.** Enter a title and city or try **London · Data analyst**. Choose **Search jobs**, then **Save job**. Indeed opens an external page. Use **Add a posting** to save a link. If filters hide all your results, choose **Reset filters**. The employer directory covers Hong Kong and selected mainland Chinese cities. Switching to other locations in that mode requires a separate choice before searching online.
+
 **Looking for credit analyst roles in Hong Kong?** Choose the Hong Kong credit analyst shortcut, then **Search jobs** and save a role. Save jobs as results arrive. **Cancel** stops pending searches and keeps the results on screen. If the search stalls, check the employer or job site directly and paste the description. No résumé upload required.
 
 If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
@@ -44,9 +46,9 @@ Backups use the role, city, target site and public posting links. They never sen
    - **Text** — Paste the title, employer, location and requirements. This also works if a link fails.
 2. Check the fields, especially employer, location, numbers and years of experience. To compare your experience, add the requirements and choose **Add résumé and compare**. Import a PDF, Pages, DOCX or TXT file or paste text, review it and choose **Save master**.
 3. Read **Should I apply?** The local check uses English and Chinese keywords to show résumé excerpts, gaps and requirements to verify. Even a full keyword match leaves education, years of experience, industry background and work eligibility to check.
-4. Choose **Save & prepare** if you have not already saved the job. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. In **Practise**, use the suggested focus or choose another. Each focus keeps its own answers. Use **My jobs** in the path at the top to return to the list.
+4. Choose **Save & prepare** if you have not already saved the job. In **Tailor résumé**, start from the master and edit a separate copy for this role. Print to PDF. Verify the vacancy and apply on the original site. Return to **Application** to update the stage and follow-up date manually. In **Interview practice**, use the suggested focus or choose another. Each focus keeps its own answers. Use **My jobs** in the path at the top to return to the list.
 
-**Practical toolkit**　In **Practise**, select a focus and open **Worked case**. Answer aloud before revealing the reasoning. A data analyst can investigate a conversion drop, while a credit analyst can work through a cash shortfall. Previewing another case inside the dialog leaves saved answers unchanged. The homepage remembers the latest search or job category locally until you choose **Forget focus**.
+**Practical toolkit**　In **Interview practice**, select a focus and open **Worked case**. Answer aloud before revealing the reasoning. A data analyst can investigate a conversion drop, while a credit analyst can work through a cash shortfall. Previewing another case inside the dialog leaves saved answers unchanged. The homepage remembers the latest search or job category locally until you choose **Forget focus**.
 
 **Related experiences**　Next to **Worked case**, open **Related experiences** in a new tab. For credit roles, ask who writes the credit opinion and defends the rating. Select **Load public stories** to read GitHub posts. Turn off **Show related posts first on this page** to restore the original order. Unrelated posts stay visible. Changing focus here only affects the preview.
 

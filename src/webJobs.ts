@@ -237,6 +237,17 @@ export function searchTerm(term: string) {
 export const isHkJobList = (url:string) =>
   /^https:\/\/hk\.jobsdb\.com\/(?:[a-z0-9_~-]|%[0-9a-fA-F]{2}){1,500}-jobs$/.test(url) ||
   /^https:\/\/hk\.linkedin\.com\/jobs\/(?:[a-z0-9_~-]|%[0-9a-fA-F]{2}){1,500}-jobs\?sortBy=DD$/.test(url);
+export function indeedLink(term: string, place: string) {
+  const city = place.trim();
+  const host = hkCity(city) ? "hk"
+    : /^(?:london|manchester|edinburgh|birmingham, uk|uk|united kingdom)(?:, (?:england|uk|united kingdom))?$/i.test(city) ? "uk"
+    : /^(?:toronto|vancouver|montreal|ottawa|canada)(?:, canada)?$/i.test(city) ? "ca"
+    : /^(?:singapore|新加坡)$/i.test(city) ? "sg"
+    : /^(?:sydney|melbourne|brisbane|australia)(?:, australia)?$/i.test(city) ? "au"
+    : "www";
+  return "https://" + host + ".indeed.com/jobs?" +
+    new URLSearchParams({ q: searchTerm(term), l: hkCity(city) ? "Hong Kong" : city });
+}
 export function boardLinks(term: string, place: string) {
   const key = searchTerm(term) || "Credit Analyst",
     city = mainland(place)?.en || place.trim() || "Hong Kong";

@@ -428,7 +428,7 @@ for (const lang of ["en", "zh"]) {
         const card=page.locator(".am-role").nth(i);
         await expect(card.getByRole("link")).toHaveCount(2);
         await expect(card.getByRole("link",{name:t("User guide","使用指南")})).toHaveAttribute("href","./"+guide+"-"+lang+".html");
-        await card.getByRole("link",{name:t("Try online","在线体验")}).click();
+        await card.getByRole("link",{name:t(i ? "Find jobs" : "Find candidates","在线体验")}).click();
         await expect(page).toHaveURL(new RegExp("#/"+route+"$"));
         await expect(page.locator(i?".ws-query":".am-new-role")).toBeVisible();
         await expect(page.locator('a[href*="#/demo"]')).toHaveCount(0);

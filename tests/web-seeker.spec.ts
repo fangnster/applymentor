@@ -160,7 +160,7 @@ test("manual posting duplication, mobile layout, language and file imports", asy
   await p.getByLabel("原文链接", { exact: false }).fill("");
   await button(p, "收藏并准备").click();
   await button(p, "EN").click();
-  await button(p, "Practise").click();
+  await button(p, "Interview practice").click();
   await expect(p.locator("h2")).toContainText("counterparty");
   for (const name of ["Tailor résumé", "Résumé & data", "Find jobs"]) {
     await button(p, name).click();
@@ -2694,3 +2694,86 @@ for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github
     }finally{release();await p.unrouteAll({behavior:"wait"});}
   });
 }
+
+test("English job search keeps local-only intent and restores a saved overseas job", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  const queries: string[] = [];
+  await p.route(service, async (r) => {
+    const { urls = [] } = r.request().postDataJSON().params.arguments;
+    queries.push(...urls);
+    await r.fulfill({
+      contentType: "text/event-stream",
+      body: packets(urls.map((url: string) => ({
+        url, acquired_at: time,
+        full_content: "* [Data Analyst](https://www.linkedin.com/jobs/view/data-analyst-123456)\n### Data Analyst\n#### [Example Team](https://www.linkedin.com/company/example)\nLondon, United Kingdom\n3 days ago",
+      }))),
+    });
+  });
+  await p.goto("./?lang=en#/");
+  await p.getByRole("link", { name: "Find jobs", exact: true }).click();
+  const source = p.getByLabel("Source", { exact: true });
+  const city = p.getByLabel("Location", { exact: true });
+  await expect(city).toHaveValue("London");
+  await expect(source.locator('option[value="Employer"]')).toHaveCount(0);
+  await expect(p.locator(".ws-links a").filter({ hasText: "Indeed" })).toHaveAttribute("href", /uk\.indeed\.com\/jobs\?q=Data\+Analyst&l=London/);
+  await button(p, "Hong Kong · Credit analyst").click();
+  for (const box of await p.locator(".ws-auto input").all()) {
+    expect((await box.boundingBox())!.width).toBeGreaterThanOrEqual(16);
+  }
+  await source.selectOption({ label: "Employer sites only" });
+  await button(p, "London · Data analyst").click();
+  await expect(button(p, "Search jobs")).toBeDisabled();
+  await city.press("Enter");
+  await button(p, "Switch to job boards").click();
+  expect(queries).toHaveLength(0);
+  await p.locator(".ws-auto input").uncheck();
+  await button(p, "Search jobs").click();
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  expect(queries.some((url) => new URL(url).searchParams.get("location") === "London")).toBe(true);
+  await p.getByLabel("Age", { exact: true }).selectOption("1");
+  await button(p, "Reset filters").click();
+  await button(p, "Save job").click();
+  await p.getByRole("button", { name: /^My jobs/ }).click();
+  await p.getByLabel("Filter by stage").selectOption("due");
+  await button(p, "Show all jobs · 1").click();
+  await expect(p.locator(".ws-saved")).toContainText("Data Analyst");
+  const before = queries.length;
+  await p.goto("./?lang=zh#/web-seeker");
+  await expect(p.locator(".ws-query input").last()).toHaveValue("London");
+  await expect(p.locator(".ws-job")).toHaveCount(1);
+  await expect(p.locator(".ws-auto input")).not.toBeChecked();
+  expect(queries).toHaveLength(before);
+});
+
+test("English mobile manual posting, application, résumé preview and interview survive reopening", async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 700 });
+  await p.goto("./?lang=en#/web-seeker");
+  const saved = p.locator(".am-tabs button").nth(1);
+  await saved.click();
+  await button(p, "Add a posting").click();
+  await p.locator(".ws-capture-fields input").first().fill("Software engineer");
+  await button(p, "Save & prepare").click();
+  await button(p, "Application").click();
+  const stage = p.locator(".ws-dates select");
+  await stage.selectOption({ label: "Applied" });
+  await expect(p.getByLabel("Applied on")).not.toHaveValue("");
+  await p.getByLabel("Next follow-up").fill("2035-01-02");
+  await button(p, "Tailor résumé").click();
+  await p.getByLabel("Edit text").fill("Built a sample booking API.");
+  await button(p, "Preview").click();
+  await expect(p.locator(".ws-paper.visible")).toContainText("booking API");
+  await button(p, "Interview practice").click();
+  await p.getByLabel("My answer").fill("I tested retries.");
+  await button(p, "Next question").click();
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await p.reload();
+  await saved.click();
+  await p.locator(".ws-saved").click();
+  await button(p, "Application").click();
+  await expect(stage).toHaveValue("2");
+  await expect(p.getByLabel("Next follow-up")).toHaveValue("2035-01-02");
+  await button(p, "Tailor résumé").click();
+  await expect(p.getByLabel("Edit text")).toHaveValue("Built a sample booking API.");
+  await button(p, "Interview practice").click();
+  await expect(p.getByLabel("My answer")).toHaveValue("I tested retries.");
+});

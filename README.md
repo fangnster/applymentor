@@ -4,8 +4,8 @@ Find technical candidates through papers and code, or find a job and prepare for
 
 | Workspace | Open in your browser | Instructions |
 | --- | --- | --- |
-| Recruiters | [Try online](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [User guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) |
-| Job seekers | [Try online](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [User guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) |
+| Recruiters | [Find candidates](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [User guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) |
+| Job seekers | [Find jobs](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [User guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) |
 
 Use [Cloudflare](https://applymentor-web.pages.dev/?lang=en&utm_source=github) for new visits. To see existing records, use the original browser and bookmark or installed app. Each site has separate storage. Export before switching.
 
@@ -21,9 +21,9 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 **Find talent** searches public work. **Projects** groups shortlists and follow-ups by role and client. Open **Talent pool** to revisit a person’s work across projects and **Follow-ups** to see scheduled conversations. Back up under **Settings**.
 
-1. Enter a job title in the browser workspace. Try **LLM inference optimization engineer, Shanghai** and choose **Find near Shanghai**. This searches GitHub for local and nearby accounts with relevant merged changes. Choose **Global · code & papers** to include Crossref.
-2. Open the original work and check the author. For GitHub results, choose **Check location, experience & contact**. In the Shanghai search, **Find GitHub Pages sites** can uncover a portfolio missing from the profile.
-3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask people outside Shanghai whether they would consider the location.
+1. Choose **Try an example** or enter a technical role. Review the public terms and select **Find people** to search GitHub and Crossref worldwide. Adding a location limits results to GitHub. To start over without the old location, choose **New search**.
+2. Open the original work and check the author. For GitHub results, choose **Check location, experience & contact**. For **LLM inference optimization engineer, Shanghai**, select **Find near Shanghai**. **Find GitHub Pages sites** can uncover a portfolio missing from the profile.
+3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask whether the person would consider the location.
 4. Click **Shortlist** to create the local project on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
 
 **No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
@@ -45,7 +45,9 @@ The screenshots show the current browser workspaces with fictional employers, ca
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Popular searches can show scheduled checks of third-party listings while live results load. Confirm availability on the original site. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
+**Search and save.** Enter a job title and city, or start with **London · Data analyst**. Select **Search jobs**, then **Save job**. For London, the workspace searches public LinkedIn listings. Indeed opens separately. Bring a link back with **Add a posting**.
+
+**Regional searches.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Popular searches can show scheduled checks of third-party listings while live results load. Confirm availability on the original site. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
 
 If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
 
@@ -57,7 +59,7 @@ If a job board is blocked, look for **Same title on employer site**. ApplyMentor
 
 ![A fixed income example shows where the résumé supports a duty and where offshore experience still needs verification.](docs/preview.png)
 
-**Prepare and follow up.** In **My jobs**, use **Tailor résumé** to edit a copy and print it to PDF. Apply on the employer's site, then update **Application** and the follow-up date yourself. In **Practise**, answer a role-specific question and review your reasoning.
+**Prepare and follow up.** In **My jobs**, use **Tailor résumé** to edit a copy and print it to PDF. Apply on the employer's site, then update **Application** and the follow-up date yourself. In **Interview practice**, answer a role-specific question and review your reasoning.
 
 <details>
 <summary>See an interview question about a bond issuer’s cash flow</summary>

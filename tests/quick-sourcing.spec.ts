@@ -105,7 +105,8 @@ test("retry only the unavailable source and reset the old search when changing f
   });
   await p.goto("./?lang=en#/web-recruit/sourcing");
   await p.getByText("Try an example").click();
-  await p.locator(".qs-area button").last().click();
+  await expect(p.locator(".qs-public")).toContainText("Crossref");
+  await expect(p.locator(".qs-public")).toContainText("GitHub");
   await p.locator(".qs-input button").click();
   await expect(p.locator(".qs-person")).toHaveCount(2);
   await p.getByText("Retry source").click();
@@ -659,4 +660,38 @@ test("Shanghai streams verified matches before the index and PR pages finish", a
   await expect(p.locator(".qs-input button")).toBeEnabled();
   await expect(cards).toHaveCount(2);
   expect(await pulls()).toHaveLength(2);
+});
+
+test("English recruiter can edit after saving and start fresh without a hidden location", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.route("https://api.github.com/**", r => r.fulfill({ json: code }));
+  await p.route("https://api.crossref.org/**", r => r.fulfill({ json: article }));
+  await p.goto("./?lang=en#/");
+  await p.getByRole("link", { name: "Find candidates", exact: true }).click();
+  const action = (name: string) => p.getByRole("button", { name, exact: true });
+  await action("Try an example").click();
+  await action("Find people").click();
+  await expect(p.locator(".qs-person")).toHaveCount(3);
+  await action("Shortlist").first().click();
+  await expect(p.locator(".qs-results .qs-top a")).toContainText("1");
+  await action("Edit search").click();
+  await expect(p.locator("#qs-role")).toBeFocused();
+  await p.getByLabel("City", { exact: true }).fill("Sydney");
+  await action("New search").click();
+  await expect(p.getByLabel("City", { exact: true })).toHaveValue("");
+  await expect(p.locator("#qs-role")).toBeFocused();
+  await expect(p.locator(".rec-row")).toHaveCount(1);
+});
+
+test("Talent pool reset removes the keyword and city filters together", async ({ page: p }) => {
+  await p.goto("./?lang=en#/web-recruit");
+  await p.locator(".am-tabs").getByText("Talent pool").click();
+  await p.getByLabel("Contact name").fill("Sample contact");
+  await p.getByRole("button", {name: "Save contact"}).click();
+  await p.getByLabel("Find a contact").fill("No match");
+  await p.getByLabel("City", {exact: true}).fill("Sydney");
+  await p.getByRole("button", {name: "Reset filters"}).click();
+  await expect(p.getByLabel("Find a contact")).toHaveValue("");
+  await expect(p.getByLabel("City", {exact: true})).toHaveValue("");
+  await expect(p.locator("summary").filter({hasText: "Sample contact"})).toBeVisible();
 });

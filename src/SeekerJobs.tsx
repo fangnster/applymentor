@@ -249,7 +249,7 @@ export function SavedJobs({
   data: Records;
   stageFilter: string;
   setStageFilter: SetValue<string>;
-  go: SetValue<"discover">;
+  go: SetValue<"discover" | "add">;
   open: SetValue<Saved>;
 }) {
   const notes = data.experience;
@@ -303,16 +303,27 @@ export function SavedJobs({
       </div>
       {!tracked.length && (
         <div className="ws-card">
-          <p>
-            {t(
-              "No jobs here yet. Save one or choose another stage.",
-              "当前列表为空。先收藏一个职位，或换个进度看看。",
-            )}
-          </p>
-          <button onClick={() => go("discover")}>
-            {t("Browse roles", "去看职位")}
-            <ArrowRight />
-          </button>
+          {data.jobs.length ? (
+            <>
+              <p>{stageFilter === "due"
+                ? t("No follow-ups due today.", "今天没有到期的跟进。")
+                : t("No jobs at this stage.", "这个阶段还没有职位。")}</p>
+              <button onClick={() => setStageFilter("")}>
+                {t("Show all jobs", "查看全部职位")} · {data.jobs.length}
+              </button>
+            </>
+          ) : (
+            <>
+              <p>{t("Save a job to tailor your résumé, practice interviews and track your application here.",
+                "收藏职位后，就能在这里改简历、练面试和跟进投递。")}</p>
+              <div className="ws-row">
+                <button className="primary" onClick={() => go("discover")}>
+                  {t("Browse roles", "去看职位")} <ArrowRight />
+                </button>
+                <button onClick={() => go("add")}>{t("Add a posting", "粘贴职位")}</button>
+              </div>
+            </>
+          )}
         </div>
       )}
       {tracked.map((j) => (

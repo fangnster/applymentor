@@ -94,8 +94,6 @@ function Root() {
   }, []);
   const [, route = "", rawPage, id] = hash.split("/");
   const page = (rawPage || "today").split("?")[0].toLowerCase();
-  // Reset a new route before it becomes interactive. A passive effect can
-  // otherwise undo the first user scroll, especially on a cached navigation.
   useLayoutEffect(() => {
     const share = (route === "web-seeker" && zh && document.documentElement.hasAttribute("data-jobs")) ||
       (route === "web-recruit" && document.documentElement.hasAttribute("data-recruit") &&
@@ -106,9 +104,14 @@ function Root() {
         ? document.querySelector('meta[property="og:description"]')!.getAttribute("content")!
         : tDescription(zh));
     document.documentElement.lang = zh ? "zh-CN" : "en";
-    document.title = share ? document.querySelector('meta[property="og:title"]')!.getAttribute("content")! : zh
-      ? "千里策 · 开源猎头与求职工作台 | ApplyMentor"
+    document.title = share ? document.querySelector('meta[property="og:title"]')!.getAttribute("content")! :
+      route === "web-seeker" ? (zh ? "千里策 · 求职助手" : "Job search · ApplyMentor") :
+      route === "web-recruit" ? (zh ? "千里策 · 猎头工作台" : "Recruiting · ApplyMentor") :
+      zh ? "千里策 · 开源猎头与求职工作台 | ApplyMentor"
       : "ApplyMentor · Technical recruiting and job search";
+  }, [zh, route]);
+  // Only a navigation should reset the reader's position, not a language change.
+  useLayoutEffect(() => {
     if (
       hash === "#/demo/job/demo0" &&
       new URLSearchParams(location.search).get("exercise") === "retry"
@@ -121,7 +124,7 @@ function Root() {
     if (route === "features" || route === "capabilities")
       document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [hash, zh, route]);
+  }, [hash, route]);
   const t = (a: string, b: string) => (zh ? b : a),
     props = {
       t,

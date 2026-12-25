@@ -361,7 +361,7 @@ export default function WebSeeker({
   const panels = [
     t("Application", "投递跟踪"),
     t("Tailor résumé", "修改简历"),
-    t("Practise", "面试准备"),
+    t("Interview practice", "面试准备"),
   ];
   const path =
     page === "detail"
@@ -677,8 +677,8 @@ export default function WebSeeker({
           <ol>
             <li>
               {t(
-                "Enter a role and city. Select Employer sites only to search locally, or use Tavily with your own key. Search LinkedIn, Hong Kong JobsDB or supported mainland sites including Maimai, then save a result. More job sites opens external pages. Use Add a posting to bring one back.",
-                "填职位和城市，点「联网搜职位」。选「仅企业直招」可在本机搜索，也可选择自备密钥的 Tavily。可收藏猎聘、前程无忧、BOSS 直聘、脉脉、LinkedIn 和香港 JobsDB 的公开结果。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
+                "Enter a title and city, then select Search jobs. Save a result or use Add a posting to bring back a link from another site. LinkedIn covers multiple countries. JobsDB covers Hong Kong. Employer sites only searches locally in Hong Kong and supported mainland Chinese cities.",
+                "填职位和城市，点「联网搜职位」。香港和部分内地城市选「仅企业直招」可在本机搜索，也可选择自备密钥的 Tavily。可收藏猎聘、前程无忧、BOSS 直聘、脉脉、LinkedIn 和香港 JobsDB 的公开结果。其他网站点「更多招聘网站」，看中后回到这里「粘贴职位」。",
               )}
             </li>
             <li>
@@ -689,7 +689,7 @@ export default function WebSeeker({
             </li>
             <li>
               {t(
-                "Apply on the original site. Record the stage and next follow-up here, then practise the interview questions.",
+                "Apply on the original site. Record the stage and next follow-up here, then practice the interview questions.",
                 "到原站核实并申请。回来手动记录进度和跟进日期，再点「面试准备」练习。",
               )}
             </li>

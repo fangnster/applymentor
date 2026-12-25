@@ -172,6 +172,19 @@
 .am-intro h1 span {
   display: inline-block;
 }
+.am-intro h1 span:last-child {
+  color: var(--tint);
+}
+.am-landing {
+  background-image: radial-gradient(ellipse 65% 460px at 50% 0, color-mix(in srgb, var(--tint) 7%, transparent), transparent);
+}
+.am-roles .am-role:focus-within {
+  border-color: var(--tint);
+}
+.am-roles .am-role a:focus-visible {
+  outline: 3px solid var(--tint);
+  outline-offset: 4px;
+}
 .am-intro p {
   margin: 16px 0 0;
   font-size: 19px;
@@ -201,7 +214,7 @@
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 4px 16px #15326304;
+  box-shadow: 0 8px 24px #15326309;
   padding: clamp(22px, 2.6vw, 36px);
   display: grid;
   grid-template-columns: auto 1fr;
@@ -382,6 +395,7 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
     padding: 21px;
   }
   .am-symbol {
+    grid-row: 1;
     height: 49px;
     width: 49px;
     border-radius: 12px;
@@ -391,9 +405,11 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
     height: 27px;
   }
   .am-role h2 {
+    align-self: center;
     font-size: 22px;
   }
   .am-role p {
+    grid-column: 1 / -1;
     font-size: 15px;
     margin: 7px 0 18px;
     max-width: none;
@@ -523,8 +539,12 @@ button.am-tool-link:hover { text-decoration: underline; background: transparent;
   }
 }
 @media (max-width: 360px) {
-  :lang(en).am-surface .am-head .brand svg {
+  :lang(en).am-surface .am-head .brand svg,
+  :lang(en).am-surface .am-choices .btn svg {
     display: none;
+  }
+  :lang(en).am-surface .am-choices .btn {
+    padding-inline: 4px;
   }
   .am-surface .am-tools > :is(button, a) {
     font-size: 12px;

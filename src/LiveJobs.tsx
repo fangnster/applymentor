@@ -39,7 +39,7 @@ import {
   custom,
   supportsDirectory,
 } from "./extraJobs";
-import { boardLinks, topicNames, type Listing, type T } from "./webJobs";
+import { boardLinks, indeedLink, topicNames, type Listing, type T } from "./webJobs";
 // Resolve external board alternatives only after a listing needs one.
 const Portal = React.lazy(() => import("./EmployerRoute").then(m => ({default:m.EmployerRoute})).catch(()=>({default:()=>null})));
 export function EmployerRoute(props: { job: Listing; t: T }) {
@@ -92,8 +92,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const refreshEnabled = useRef(auto);
   const restoring = useRef(initialVisit && !draft && !!cache?.refresh);
   const background = useRef(false);
-  const [term, setTerm] = useState(draft ? draft.text : cache?.term || "Credit Analyst"),
-    [city, setCity] = useState(presetCity || cache?.city || "Hong Kong"),
+  const [term, setTerm] = useState(draft ? draft.text : cache?.term || t("Data Analyst", "Credit Analyst")),
+    [city, setCity] = useState(presetCity || cache?.city || t("London", "Hong Kong")),
     [site, setSite] = useState(cache?.site && (cache.site === employer ||
       sourcesFor(city).includes(cache.site)) ? cache.site : "");
   const [backups, setBackups] = useState(() => {
@@ -107,6 +107,9 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   const market = mainland(city),
     role = roleWords(term);
   const available = sourcesFor(city);
+  const directory = supportsDirectory(city);
+  // Keep an explicit local-only choice when moving outside directory coverage.
+  const outsideDirectory = site === employer && !directory;
   const label = (name: string) =>
     name === employer
       ? t("Employer sites", "企业直招")
@@ -138,6 +141,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       link.dataset.jobIndex = host;
       document.head.appendChild(link);
     }
+  }
+  function editSearch() {
+    form.current?.scrollIntoView({ block: "start" });
+    form.current?.querySelector("input")?.focus({ preventScroll: true });
   }
   function preset(title: string, place: string) {
     reset();
@@ -237,7 +244,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
   }
   async function submit(e?: React.FormEvent, more = false, refresh = false) {
     e?.preventDefault();
-    if (busy) return;
+    if (busy || outsideDirectory) return;
     if (!safeQuery(term, city)) return setProblem("fields");
     if (site === custom && !validSearchKey(searchKey)) return setProblem("key");
     const mark = more || refresh ? undefined : startSearch("seeker");
@@ -486,12 +493,12 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
     ),
     key: t("Check your Tavily API key.", "请检查 Tavily 搜索密钥。"),
     api: t(
-      "Tavily is unavailable. Check your connection or switch to employer sites.",
-      "Tavily 暂时无法连接，可切换到企业直招。",
+      "Tavily is unavailable. Check your connection or try the original job site.",
+      "Tavily 暂时无法连接，可到招聘原站查看。",
     ),
     apiLimit: t(
-      "Tavily quota reached. Check your account or switch to employer sites.",
-      "Tavily 额度受限，请核对账户或切换到企业直招。",
+      "Tavily quota reached. Check your account or try the original job site.",
+      "Tavily 额度受限，请核对账户或到招聘原站查看。",
     ),
     directory: t(
       "Employer listings are unavailable or over seven days old. Check the original sites.",
@@ -549,7 +556,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
       >
         {!result && (
           <b className="ws-prompt">
-            {t("Edit the role and location, then search", "可直接搜索，也可以改成你的职位和城市")}
+            {t("Enter a job title and city, or try an example", "可直接搜索，也可以改成你的职位和城市")}
           </b>
         )}
         <div className="ws-query">
@@ -595,11 +602,13 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             <option value="">
               {supportsDirectory(city)
                 ? t("Employer sites + boards", "企业直招 + 招聘平台")
-                : t("Job boards", "招聘平台")}
+                : t("Job boards · LinkedIn", "招聘平台 · LinkedIn")}
             </option>
-            <option value={employer}>
-              {t("Employer sites only", "仅企业直招")}
-            </option>
+            {(directory || site === employer) && (
+              <option value={employer}>
+                {t("Employer sites only", "仅企业直招")}
+              </option>
+            )}
             <option value={custom}>
               {t("Tavily · own key", "Tavily · 自备密钥")}
             </option>
@@ -613,7 +622,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           <button
             className="primary"
             type="submit"
-            disabled={busy}
+            disabled={busy || outsideDirectory}
             onPointerEnter={warmIndex}
           >
             {busy ? (
@@ -639,7 +648,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           <div role="alert">{issues[problem]}</div>
         )}
         <div className="ws-row ws-chips">
-          <small>{t("Fill in", "填入示例")}</small>
+          <small>{t("Examples", "填入示例")}</small>
+          <button
+            type="button"
+            aria-pressed={term === "Data Analyst" && city === "London"}
+            onClick={() => preset("Data Analyst", "London")}
+          >
+            {t("London · Data analyst", "伦敦 · 数据分析师")}
+          </button>
           <button
             type="button"
             aria-pressed={term === "Data Analyst" && city === "Shanghai"}
@@ -656,7 +672,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           </button>
           {(market
             ? ["Software Engineer", "Product Manager"]
-            : ["Fixed Income Analyst", "Credit Risk Analyst"]
+            : inHK(city) ? ["Fixed Income Analyst", "Credit Risk Analyst"] : ["Software Engineer", "Product Manager"]
           ).map((word) => (
             <button
               key={word}
@@ -716,7 +732,17 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           </div>
         ) : (
           <>
-            {site === employer ? (
+            {outsideDirectory ? (
+              <div className="ws-unavailable" role="status">
+                <p>{t(
+                  "The employer directory covers Hong Kong and selected mainland Chinese cities. Choose a different city or switch to an online search.",
+                  "企业直招仅覆盖香港和部分内地城市。请更换城市，或切换到联网搜索。",
+                )}</p>
+                <button type="button" onClick={() => { reset(); setSite(""); }}>
+                  {t("Switch to job boards", "切换到招聘平台")}
+                </button>
+              </div>
+            ) : site === employer ? (
               <small>
                 {t(
                   "Match locally against a daily directory focused on Hong Kong finance and mainland data jobs. Check the original posting. No search service or key required.",
@@ -726,8 +752,8 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
             ) : (
               <small>
                 {t(
-                  "Employer and scheduled board listings match locally. Live searches share the role, city and sites with Parallel. No résumé or login.",
-                  "企业直招和定时核验职位在本机匹配。实时补搜把职位、城市和平台名发给 Parallel，不发送简历或账号。",
+                  "Live search sends the title, city and selected sites to Parallel. Your résumé stays in this browser.",
+                  "实时搜索将职位、城市和平台名发给 Parallel，简历留在本机。",
                 )}{" "}
                 <a
                   href="https://parallel.ai/privacy-policy"
@@ -757,10 +783,10 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   }}
                 />
                 {t(
-                  "Allow Exa and Tavily to check the role, city and public job links on manual searches. No key needed.",
+                  "Use Exa and Tavily for extra results on manual searches (title, city and public links).",
                   "自动补查 · 手动搜索时，可用 Exa、Tavily 查职位、城市及公开职位链接，无需密钥。",
                 )}
-                {!site && t(" Also checks public employer lists by preset topic or city. HK finance lists use Cloudflare.", " 同时按预设类别或城市查企业官网，香港金融职位列表经 Cloudflare 读取。")}
+                {!site && t(" Also check employers by topic or city via public lists, including Cloudflare for Hong Kong finance.", " 同时按预设类别或城市查企业官网，香港金融职位列表经 Cloudflare 读取。")}
               </label>
             )}
             <label className="ws-auto">
@@ -805,10 +831,14 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                   <ExternalLink />
                 </a>
               ))}
-          {!market && !inHK(city) && (
-            <small>
-              {t("JobsDB here covers Hong Kong only.", "JobsDB 仅支持香港。")}
-            </small>
+          {!directory && safeQuery(term, city) && (
+            <a
+              href={indeedLink(term, city)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Indeed <ExternalLink />
+            </a>
           )}
         </div>
       </form>
@@ -883,12 +913,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
           <button
             type="button"
             className="plain"
-            onClick={() => {
-              form.current?.scrollIntoView({ block: "start" });
-              form.current
-                ?.querySelector("input")
-                ?.focus({ preventScroll: true });
-            }}
+            onClick={editSearch}
           >
             {t("Edit search", "调整搜索")}
           </button>
@@ -1034,7 +1059,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     (name) => name !== "LinkedIn" || !result.linkedinIssue,
                   )
                   .map(label)
-                  .join("、")}
+                  .join(t(", ", "、"))}
                 {checkedCount
                   ? t(
                       " · Live lookup unavailable. You can still review scheduled matches below and confirm on the original site.",
@@ -1127,7 +1152,7 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
                     </option>
                     {[1, 7, 30].map((d) => (
                       <option key={d} value={d}>
-                        {t("Past " + d + " days", "近 " + d + " 天")}
+                        {t(d === 1 ? "Past day" : "Past " + d + " days", "近 " + d + " 天")}
                       </option>
                     ))}
                   </select>
@@ -1169,12 +1194,24 @@ export function LiveJobs({ initialVisit, t, onSave, isSaved }: Props) {
               {!busy && jobs.length === 0 && (
                 <div className="ws-card">
                   <h3>{t("No matches in this view", "当前筛选下暂无结果")}</h3>
-                  <p>
-                    {t(
-                      "Try another role, source or time range.",
-                      "可以切换匹配范围、来源或时间，也可以换个关键词再搜。",
-                    )}
-                  </p>
+                  {availableHits.length ? (
+                    <button type="button" onClick={() => {
+                      setOnly("");
+                      setDays(0);
+                      bestTab(availableHits);
+                      firstResults.current?.scrollIntoView({ block: "start" });
+                    }}>
+                      {t("Reset filters", "重置筛选")}
+                    </button>
+                  ) : (
+                    <>
+                      <p>{t("Try a broader title or a nearby city. You can also add a posting from its link.",
+                        "试试更宽泛的职位词或附近城市，也可以用链接添加职位。")}</p>
+                      <button type="button" onClick={editSearch}>
+                        {t("Change title or city", "修改职位或城市")}
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
               <div className="ws-grid" onPointerDownCapture={keepOrder} onFocusCapture={keepOrder}>

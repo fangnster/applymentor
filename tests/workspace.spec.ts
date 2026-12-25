@@ -59,7 +59,7 @@ test("mobile navigation, language and growth practice", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("/");
   await expect(
-    p.getByRole("link", { name: /Try online/ }).first(),
+    p.getByRole("link", { name: "Find candidates", exact: true }),
   ).toBeVisible();
   await fits(p);
   await p.goto("/#/demo");

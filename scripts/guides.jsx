@@ -12,7 +12,7 @@ const guides = {
       title:
         "How to source engineers from arXiv papers and GitHub pull requests",
       summary:
-        "In Find talent, enter a job title and review the public search terms. Try “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Shortlist someone to create a local project. Open Projects to compare people, Talent pool to review past contacts and Follow-ups for scheduled next steps. No AI key is required.",
+        "In Find talent, choose “Try an example” or enter a technical role. Check the public search terms and select “Find people” to search GitHub and research papers worldwide. For a regional example, enter “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Shortlist someone to create a local project. Open Projects to compare people, Talent pool to review past contacts and Follow-ups for scheduled next steps. No AI key is required.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
         "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
@@ -144,7 +144,7 @@ const guides = {
       label: "Job search",
       title: "How to tailor your résumé locally and track applications",
       summary:
-        "ApplyMentor is a free, open-source workspace for job seekers and recruiters. Find jobs, edit a résumé for each role, track the version you submitted and practise interviews on your computer.",
+        "Enter a job title and city, then choose Search jobs. Already have a link? Choose Add a posting. Open My jobs to tailor your résumé, track applications and practice interviews in this browser. No account or AI key needed.",
       sample: "What would you put on a backend résumé?",
       evidence:
         "Suppose a booking succeeded but the response timed out. The job asks for reliable APIs. Replace a vague claim about reliability with the change you made and the test you ran.",
@@ -176,7 +176,7 @@ const guides = {
         [
           "practice",
           "How can I practise without an AI subscription?",
-          "The browser edition suggests a practice focus for the job. Pick a different one in Practise at any time. Each focus keeps three answers separately per job. Open Worked case for your focus. Try the question aloud before revealing the reasoning.",
+          "The browser edition suggests a practice focus for the job. Pick a different one in Interview practice at any time. Each focus keeps three answers separately per job. Open Worked case for your focus. Try the question aloud before revealing the reasoning.",
         ],
         [
           "privacy",

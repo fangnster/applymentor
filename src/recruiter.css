@@ -526,6 +526,7 @@
   .am-recruit .qs-form,.qs-person {padding:14px}
   .qs .qs-input,.qs-person {flex-direction:column;align-items:stretch}
   .qs .qs-input textarea,.qs .qs-input input {flex:none!important;width:100%;height:54px;padding:13px 10px}
+  .qs .qs-input textarea:placeholder-shown {height:76px}
   .qs .qs-input button {min-height:44px}
   .qs-options button {padding:6px 9px;min-height:36px}
   .qs-who small {width:100%}

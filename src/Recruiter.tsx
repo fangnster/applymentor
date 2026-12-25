@@ -558,7 +558,7 @@ export default function Recruiter({
               {page === "sourcing" ? (
                 <>
                   <div className="rec-heading">
-                    <h1>{web ? t("Find people by their work", "从代码和论文中找人") : find}</h1>
+                    <h1>{web ? t("Find candidates", "从代码和论文中找人") : find}</h1>
                     {newProject}
                   </div>
                   {web ? <QuickSourcing {...{s, save, t}} /> : <RemoteSearch {...{ s, t, save, base, zh }} />}

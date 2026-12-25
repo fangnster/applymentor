@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { ToolButton } from "./ToolEntry";
 import { mainlandLinks } from "./jobMarkets";
 import { ExternalLink } from "lucide-react";
-import { type T, searchTerm } from "./webJobs";
+import { type T, indeedLink, searchTerm } from "./webJobs";
 import { safeQuery, inHK, indexUrl } from "./jobSearch";
 import { defaults, endpoint } from "./seekerSettings";
 
@@ -169,16 +169,7 @@ function SiteLinks({t, term, city}: Props) {
     ["智联招聘", "https://sou.zhaopin.com/?kw=" + key],
   ];
   const international = [
-    [
-      "Indeed",
-      "https://" +
-        (inHK(city) ? "hk" : "www") +
-        ".indeed.com/jobs?" +
-        new URLSearchParams({
-          q: en,
-          l: inHK(city) ? "Hong Kong" : city.trim(),
-        }),
-    ],
+    ["Indeed", indeedLink(term, city)],
     [
       "eFinancialCareers · HK",
       "https://www.efinancialcareers.hk/" +

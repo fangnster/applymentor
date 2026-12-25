@@ -116,16 +116,16 @@
               draft.rows = 2;
               draft.id = "recruit-draft";
               draft.maxLength = 12000;
-              draft.placeholder = zh ? "例如 上海大模型推理优化工程师" : "e.g. LLM inference engineer, Shanghai";
+              draft.placeholder = zh ? "例如 上海大模型推理优化工程师" : "e.g. LLM inference engineer";
               draft.setAttribute("aria-label", zh ? "提前输入岗位名称或职位描述" : "Enter a role or job description while loading");
               status.textContent = zh ? "可以先输入岗位，加载后核对检索词再找人。" : "Enter the role now. Review search terms before searching.";
             } else {
               draft.type = "search";
               draft.id = "job-draft";
               draft.maxLength = 90;
-              draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Hong Kong credit analyst";
-              draft.setAttribute("aria-label", zh ? "提前输入城市和职位" : "Enter a city and role while loading");
-              status.textContent = zh ? "可以先输入城市和职位，加载后点搜索。" : "Type a city and role now. Search when the page is ready.";
+              draft.placeholder = zh ? "例如 上海数据分析师" : "e.g. Data Analyst";
+              draft.setAttribute("aria-label", zh ? "提前输入城市和职位" : "Enter a job title while loading");
+              status.textContent = zh ? "可以先输入城市和职位，加载后点搜索。" : "Enter a job title now. Choose your city before searching.";
             }
             draft.autocomplete = "off";
             draft.addEventListener("compositionstart", () => draft.dataset.composing = "1");

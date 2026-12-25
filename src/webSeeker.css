@@ -623,13 +623,22 @@
 
 .ws label.ws-auto {
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   margin-block: 8px;
+  padding-block: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--muted);
+  cursor: pointer;
 }
 .ws .ws-auto input[type="checkbox"] {
-  width: auto;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0;
   min-height: 0;
+  accent-color: var(--tint);
 }
 .ws .ws-clip { margin: 8px 0; }
 .ws .ws-clip:not([open]) { background: transparent; border: 0; padding: 2px 0; }

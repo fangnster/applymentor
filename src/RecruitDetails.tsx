@@ -1,3 +1,4 @@
+import { anywhere } from "./location";
 import { LocationFilter, useLocationFilter } from "./LocationFilter";
 import React, { useEffect, useRef, useState } from "react";
 import { deferredPanel } from "./WorkspaceUI";
@@ -351,9 +352,17 @@ export function Contacts({
       </label>
       <LocationFilter t={t} local {...geo.props} />
       {!matches.length && !!s.contacts.length && (
-        <p role="status">{query.trim()
-          ? t("No contacts match these filters.", "没有符合筛选条件的联系人。")
-          : t("No contacts match this location.", "没有符合此地点的联系人。")}</p>
+        <div>
+          <p role="status">{query.trim()
+            ? t("No contacts match these filters.", "没有符合筛选条件的联系人。")
+            : t("No contacts match this location.", "没有符合此地点的联系人。")}</p>
+          <button type="button" onClick={() => {
+            Q("");
+            geo.props.onChange(anywhere);
+          }}>
+            {t("Reset filters", "重置筛选")}
+          </button>
+        </div>
       )}
       {matches.map((c) => (
           <details className="box rec-box" key={c.id}>

@@ -406,8 +406,8 @@ export function RoleHome({ t, zh, toggle }: Props) {
           </h1>
           <p>
             {t(
-              "Free and open source. Your records stay on this device. No sign-up or AI key needed.",
-              "免费开源，资料留在本机。无需注册，AI 可选。",
+              "No account or AI key needed. Your records stay in this browser.",
+              "打开即用，无需注册或 AI 密钥。记录保存在当前浏览器。",
             )}
           </p>
           {entry && (
@@ -449,9 +449,9 @@ export function RoleHome({ t, zh, toggle }: Props) {
                       </>
                     )
                   ) : hiring ? (
-                    "Find people through papers and GitHub contributions. Verify their work, draft outreach and plan follow-ups."
+                    "Find candidates through GitHub and research papers. Check their work, draft a message and schedule a follow-up."
                   ) : (
-                    "Search jobs, tailor your résumé, track applications and practise interviews. No résumé upload required."
+                    "Save jobs, tailor your résumé and track applications. Practice interviews for each role without uploading your résumé."
                   )}
                 </p>
                 <div className="am-choices">
@@ -463,7 +463,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
                       if (!entry) homeLink(hiring ? "recruit" : "seeker", e.nativeEvent);
                     }}
                   >
-                    {t("Try online", "在线体验")}
+                    {t(hiring ? "Find candidates" : "Find jobs", "在线体验")}
                     <ArrowRight />
                   </a>
                   <a
