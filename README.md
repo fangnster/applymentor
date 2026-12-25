@@ -1,74 +1,68 @@
 # ApplyMentor
 
-Find technical candidates through papers and code, or find a job and prepare for the interview. Both workspaces are free and open source. Start in a browser without an ApplyMentor account, a résumé upload or an AI key.
+[简体中文](README.zh-CN.md) · [Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support](https://applymentor-web.pages.dev/support-en)
 
-| Workspace | Open in your browser | Instructions |
-| --- | --- | --- |
-| Recruiters | [Find candidates](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [User guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) |
-| Job seekers | [Find jobs](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [User guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) |
+**Recruiters** can find engineers through code and papers, check their contributions and plan outreach. **Job seekers** can search for openings, tailor a résumé, track applications and practise interviews. Both workspaces are free and open source. Start in your browser without an account, a résumé upload or an AI key.
 
-Use [Cloudflare](https://applymentor-web.pages.dev/?lang=en&utm_source=github) for new visits. To see existing records, use the original browser and bookmark or installed app. Each site has separate storage. Export before switching.
+| Workspace | Open online | User guide | Backup site |
+| --- | --- | --- | --- |
+| Recruiter | [Find candidates](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) |
+| Job seeker | [Find jobs](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [Job search guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) |
 
-GitHub Pages remains available for [job seekers](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) and [recruiters](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit). On a first visit, its home and guides can suggest Cloudflare when reachable. Choose “Stay on this site” to keep the current address. Direct workspace links stay on the original site.
+**Returning user?** Open your original bookmark in the same browser profile. The two sites store records separately. Export a backup before switching.
 
-The app uses the first verified offline files to arrive from either site. The address and local records stay on the site you opened. Once offline access is ready, reopen the same bookmark or desktop icon even during an outage. Keep your site data.
-
-[Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Simplified Chinese](README.zh-CN.md) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support the project](https://applymentor-web.pages.dev/support-en)
-
-The screenshots show the current browser workspaces with fictional employers, candidates, search results and résumé excerpts. Your first visit starts with an empty workspace. Your own records stay in the same browser.
+Screenshots show the **0.3.0-preview.27** browser interface. The examples use fictional people, contributions, employers, postings and résumé excerpts. Live results will differ.
 
 ## Recruiters · from a contribution to a conversation
 
-**Find talent** searches public work. **Projects** groups shortlists and follow-ups by role and client. Open **Talent pool** to revisit a person’s work across projects and **Follow-ups** to see scheduled conversations. Back up under **Settings**.
+1. Open **Find talent** and choose **Try an example**. Review the public search terms for an LLM inference engineer. Leave the location blank and select **Find people** to search GitHub and Crossref together. Setting a location limits the search to GitHub.
+2. Open the original pull request or paper. **For a paper, select an author** before clicking **Shortlist**. The first save creates a local project. Use **Edit search** to refine the query or **New search** to clear the last location.
 
-1. Choose **Try an example** or enter a technical role. Review the public terms and select **Find people** to search GitHub and Crossref worldwide. Adding a location limits results to GitHub. To start over without the old location, choose **New search**.
-2. Open the original work and check the author. For GitHub results, choose **Check location, experience & contact**. For **LLM inference optimization engineer, Shanghai**, select **Find near Shanghai**. **Find GitHub Pages sites** can uncover a portfolio missing from the profile.
-3. Choose **Check site & CV** on the candidate card. Compare the link back to GitHub, location, work excerpts and public contact links. A school or employer name alone cannot establish availability. Ask whether the person would consider the location.
-4. Click **Shortlist** to create the local project on the first save. Open **View shortlist** to review evidence, edit an outreach draft and schedule a follow-up. The app sends no messages.
+![A worldwide search returns a GitHub contributor and a paper with an author selector](docs/sourcing-en.png)
 
-**No AI key is needed.** Checking a site connects directly to the displayed host, which can see your IP address. If access is blocked, review the source manually. During GitHub limits you can also check a saved public profile HTML file locally. [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
+3. Open **View shortlist** and select a person. Review the source and record what you still need to ask. A merged change identifies its submitter. It leaves open who designed the benchmark or ran it in production.
+4. Choose **Prepare draft and review plan**, edit the message, set **Next follow-up** and select **Save outreach**. Find the date under **Follow-ups**. You decide whether to send the message outside ApplyMentor.
 
-**Returning to a project?** Select its name under **Continue a project** to open the shortlist. Use **Find more people** to search for the same role. In **Projects**, filter by title or client and use **Due now** to see follow-ups due today or overdue.
+> I saw your change to how inference requests reuse the KV cache. How did you measure time to first token when short and long requests ran together?
 
-![Recruiting projects with a role, client alias and shortlist count](docs/projects-en.png)
-
-**Already have a shortlist?** Add GitHub or LinkedIn profile URLs under **Screening terms & existing profiles**. Hide known accounts and compare evidence for two or three people. A missing profile is not proof of a new person. Review other assignments before making contact. The original list stays local and is included in backups.
-
-![The recruiter workspace shows an example PR, the recruiter’s note and the three verification checks.](public/recruiter-en.png)
+![A fictional candidate record with a merged contribution, a recruiter’s question and verification tools](public/recruiter-en.png)
 
 <details>
-<summary>See the search terms and matching GitHub contribution</summary>
+<summary>Return to a project, check earlier contacts or compare candidates</summary>
 
-![Searching merged GitHub contributions for an inference platform engineer](docs/sourcing-en.png)
+In **Projects**, filter by role or client alias. Use **Due now** for follow-ups due today or overdue. To add people to the same shortlist, choose **Find more people** under **Continue a project**. In **Talent pool**, check earlier conversations across projects.
+
+![A saved recruiting project showing a client alias, one shortlisted person and the next follow-up](docs/projects-en.png)
+
+Already have a list? Under **Screening terms & existing profiles**, enter one GitHub or LinkedIn profile URL per line. Check unlisted profiles manually and compare two or three people side by side. The list stays local and is included in backups under **Settings**.
+
+For a regional search, enter *LLM inference optimization engineer, Shanghai* and choose **Find near Shanghai**. Check the person’s current location and willingness to move separately. **Check site & CV** connects to the displayed host, which can see your IP address. If GitHub limits access, review the original page or import a saved public profile HTML file. [Profile checks](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
 
 </details>
 
 ## Job seekers · from a posting to an interview
 
-**Search and save.** Enter a job title and city, or start with **London · Data analyst**. Select **Search jobs**, then **Save job**. For London, the workspace searches public LinkedIn listings. Indeed opens separately. Bring a link back with **Add a posting**.
+1. Select **Hong Kong · Credit analyst** and **Search jobs**. Open the original LinkedIn or JobsDB posting, then choose **Save job**. Already have a link, screenshot or description? Choose **Add a posting**, check the title and select **Save & prepare**.
 
-**Regional searches.** Choose **Hong Kong · Credit analyst** or **Shanghai · Data analyst**. Popular searches can show scheduled checks of third-party listings while live results load. Confirm availability on the original site. Search across employer sites and job boards, or select **Employer sites only** for local matching without a key. The directory focuses on these two markets. Check the original posting before applying.
+![Hong Kong credit analyst results from JobsDB and LinkedIn with posting links and Save job buttons](docs/discovery-en.png)
 
-If a job board is blocked, look for **Same title on employer site**. ApplyMentor checks the employer, city and title locally. Verify the job ID and team. Similar roles and careers pages are leads only. Some employers are not covered.
+2. Save a master résumé in **Résumé & data**. In **My jobs**, open the role and choose **Application**. If you saved only a link, add the description under **Edit job**. Expand a duty under **Should I apply?** to compare the job description with your own words. Onshore bond research may be relevant to offshore credit analysis. Check what you actually did before adding that claim.
 
-**Other ways to save.** Drop a supported job link into the workspace or use the **Save to ApplyMentor** bookmark. Optional Tavily search uses your own key and credits. [Search and privacy guide](docs/seeker.md)
+![The local comparison shows direct evidence for fixed income research and a gap in offshore credit experience](docs/preview.png)
 
-![Hong Kong search with fictional LinkedIn and JobsDB results and Save job actions](docs/discovery-en.png)
-
-**Compare your experience.** Already have a posting? Choose **Add a posting** and paste text, a screenshot or a supported public link. Save a master résumé under **Résumé & data**. Open a duty under **Should I apply?** to compare it with your own words. **Add experience** records an example without changing the master.
-
-![A fixed income example shows where the résumé supports a duty and where offshore experience still needs verification.](docs/preview.png)
-
-**Prepare and follow up.** In **My jobs**, use **Tailor résumé** to edit a copy and print it to PDF. Apply on the employer's site, then update **Application** and the follow-up date yourself. In **Interview practice**, answer a role-specific question and review your reasoning.
+3. Open a saved role under **My jobs**. Use **Tailor résumé** to edit a copy and print it to PDF. Apply on the employer’s site. Return to **Application** to record the stage and follow-up date manually.
+4. In **Interview practice**, explain your decision and what evidence would change it. Try the question below without an AI key.
 
 <details>
-<summary>See an interview question about a bond issuer’s cash flow</summary>
+<summary>Sales are growing, but collections are slowing. Would you raise the credit limit?</summary>
 
-![Practising a credit analyst interview with a fictional answer](docs/practice-en.png)
+![A candidate explains a credit decision and checks the reasoning before moving to the next question](docs/practice-en.png)
 
 </details>
 
-[Quick start](docs/seeker.md) · [English résumé example](https://applymentor-web.pages.dev/examples/resume-en.pdf) · [Editable Word example](https://applymentor-web.pages.dev/examples/resume-en.docx)
+**Searching elsewhere?** Try **London · Data analyst** for public LinkedIn listings. Indeed opens separately. For Hong Kong and supported mainland Chinese cities, **Employer sites only** matches a public directory locally. If a board is blocked, check **Same title on employer site** and verify the team and job ID. Use **Reset filters** if a filter hides results.
+
+[First application](docs/first-application.md) · [Search sources and privacy](docs/seeker.md) · [Sample résumé](https://applymentor-web.pages.dev/examples/resume-en.pdf) · [Editable Word version](https://applymentor-web.pages.dev/examples/resume-en.docx)
 
 ## What stays local and when you need a key
 
@@ -95,7 +89,7 @@ GitHub posts are public. Use fictional details and leave out private messages, c
 
 ApplyMentor is free and open source. [Support development via Alipay](https://applymentor-web.pages.dev/support-en#alipay) with a voluntary one-time contribution of any amount. There is no recurring charge.
 
-## Start a private workspace
+## Install the app or run it from source
 
 **Everyday use**　Open either workspace and choose [Install app](https://applymentor-web.pages.dev/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
 

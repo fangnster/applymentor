@@ -1,6 +1,6 @@
 # 中文安装、来源与连接说明
 
-[中文首页](https://applymentor-web.pages.dev/?lang=zh) · [中文演示](https://applymentor-web.pages.dev/?lang=zh&case=developer#/demo/discover) · [English guide](first-application.md)
+[中文首页](https://applymentor-web.pages.dev/?lang=zh) · [猎头工作台](https://applymentor-web.pages.dev/recruit?utm_source=github) · [求职工作台](https://applymentor-web.pages.dev/jobs?utm_source=github) · [English](local.md)
 
 ## 在自己的电脑上使用
 

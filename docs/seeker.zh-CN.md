@@ -2,11 +2,9 @@
 
 [首次使用 · Cloudflare 主站](https://applymentor-web.pages.dev/jobs?utm_source=github) · [GitHub Pages 备用站](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) · [English](seeker.md)
 
-微信群分享用 [千里策求职助手](https://applymentor-web.pages.dev/jobs)，点开即可搜职位。加载慢时请先重试，也可以点微信右上角「…」选择「在浏览器打开」，或用[备用入口](https://fangnster.github.io/applymentor/jobs.html)。记录留在原站点和浏览器，换站、换浏览器前请先导出备份。
+**先收藏一个职位。** 选「香港 · 信用分析师」或「上海 · 数据分析师」，点「联网搜职位」。打开原文核对后点「收藏职位」，从「我的职位」继续。已有链接或截图？直接点「粘贴职位」。[跟着截图完成第一次投递](first-application.zh-CN.md)
 
-已经收藏过职位？请用原来的浏览器和书签。离线准备完成后，即使原站暂时连不上，也可以在原网址打开收藏。手动换站前先导出备份。
-
-用电脑上的 Edge 或 Chrome 普通窗口打开，无需安装、注册或配置 AI。
+**找回记录。** 请用原来的浏览器和书签。微信里打开的工作台与电脑浏览器不会同步。切换前在「简历与数据」导出备份。离线准备完成后，可在原网址打开收藏。
 
 **海外求职**　输入职位和城市，或点「伦敦 · 数据分析师」，再点「联网搜职位」。Indeed 会在新页打开，复制链接后可用「粘贴职位」收藏。筛选后没有结果时可点「重置筛选」。企业直招仅覆盖香港和部分内地城市，切换到其他地区需主动选择联网查询。
 

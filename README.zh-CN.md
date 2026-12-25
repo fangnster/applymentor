@@ -1,76 +1,68 @@
 # 千里策 · 做自己的伯乐
 
-猎头可以从论文和代码贡献找到人，核实分工，再写联系话术。求职者可以搜职位、对照简历、跟踪投递、练面试。两个工作台都免费开源，打开浏览器就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
+[English](README.md) · [中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
 
-**首次使用**请打开 [Cloudflare 主站](https://applymentor-web.pages.dev/?lang=zh&utm_source=github)。**已有记录**请继续用原来的浏览器、书签或桌面图标。两个站点各自保存数据，切换前请先导出备份。
+**猎头**从代码贡献和论文找到候选人，核对经历，准备联系和跟进。**求职者**可以搜职位、改简历、跟踪投递、练面试。两个工作台都免费开源，用浏览器打开就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
-| 工作台 | 在线体验 | 使用指南 | GitHub Pages 备用入口 |
+| 工作台 | 在线体验 | 使用指南 | 备用站 |
 | --- | --- | --- | --- |
-| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) | [原猎头工作台](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) |
-| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) | [原求职工作台](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) |
+| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) |
+| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) |
 
-从旧链接进入时，已有记录和直接打开的工作台留在原站。首次打开备用站首页或指南时，若主站可达，可以选择去主站或「留在本站」。
+**找不到上次的记录？** 请先用原来的浏览器和书签打开。主站和备用站的记录分别保存在本机，切换站点或浏览器前请导出备份。
 
-加载慢时，工作台可以从另一站取回经过校验的公开资源，网址和本地记录保持不变。离线就绪后，可从原书签或桌面图标重开。两个站点不会自动同步资料，手动换站前请导出备份。
-
-[中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [English](README.md) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
-
-以下截图来自当前免安装网页版。公司、人选、搜索结果和简历经历均为虚构示例。首次打开时工作台为空，再次打开会保留当前浏览器里的记录。
+以下截图来自 **0.3.0-preview.27** 免安装网页版。人选、贡献、企业、职位和简历经历均为虚构示例，实际搜索结果会变化。
 
 ## 猎头怎么从一段代码找到值得聊的人
 
-在「找人才」搜索公开成果，到「招聘项目」按岗位和客户代号管理名单。「人才库」可回看同一人在不同项目的记录，「待跟进」按日期列出安排。导出或恢复备份请打开「设置」。
+1. 在「找人才」点「填入示例岗位」。找上海及周边的人选，点「上海优先找人」。想同时查 GitHub 和 Crossref 论文，选「不限地点 · 代码与论文」，核对公开检索词后点「搜索人选」。指定当前所在地时只查 GitHub。
+2. 打开原文核对提交人或论文署名。**论文有多位作者时，先选要加入的署名人**，再点「加入名单」。首次保存会在本机创建项目。点「调整检索」可修改条件，点「换个岗位」会清除上次的地点。
 
-**海外寻访。** 英文版点「Try an example」后核对公开检索词，再点「Find people」搜索 GitHub 和 Crossref。设置所在地后只查 GitHub。「换个岗位」会清除上次的地点条件，已保存的项目不变。
+![推理优化岗同时找到代码贡献者和论文，论文卡片可选择署名人](docs/sourcing-zh.png)
 
-1. 在网页版输入 **上海大模型推理优化工程师**，点「上海优先找人」。工作台先在 GitHub 查上海和周边的公开账号，再核对相关代码是否已合并。想同时查论文，可切换到「不限地点 · 代码与论文」。
-2. 打开原文核对提交人，点「核验地点、经历与联系渠道」。上海优先搜索还可以点「补查同账号个人网站」，查找 GitHub 主页没列出的个人站点。
-3. 在人选卡片点「核验网站与履历」，对照网站回链、工作城市、经历原文和公开联系入口。学校或公司名称不能证明工作地点，异地人选先问是否考虑上海。
-4. 点「加入名单」，首次保存时自动在本机创建项目。再点「查看名单」，复核依据、修改联系话术、安排跟进。系统不会自动发消息。
+3. 点「查看名单」，打开人选，核对贡献并记下待问问题。合并记录能说明谁提交了代码。谁设计了测试、有没有上线，还要向本人核实。
+4. 点「生成话术和复核安排」，修改开场白，填「下次跟进日期」，再点「保存联系记录」。回到「待跟进」就能查到安排。消息由你自行发送。
 
-**全程无需 AI 密钥。** 核验网站时浏览器会直连所示站点，对方可见你的 IP。网站限制读取时请打开原文核对。GitHub 限流时，还可以在本机读取已保存的公开主页 HTML 文件。[查看猎头使用指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github#profiles)
+> 看到你提交了优化 KV 缓存路由的改动。想请教一下，长短请求混在一起时，你们是怎么测首个 token 延迟的？
 
-**继续上次的项目**　在「继续已有项目」点岗位名称查看名单，点「继续找人」为同一个项目补充人选。项目多时，到「招聘项目」按岗位或客户代号筛选，勾选「只看到期」可查看今天和逾期的跟进任务。
-
-![招聘项目按岗位和客户代号筛选，显示已入选人数](docs/projects-zh.png)
-
-**已有原名单？** 新建项目时展开「核对重点与原名单」，每行贴一个 GitHub 或 LinkedIn 个人主页，输入需要核对的技能词。可以隐藏已知账号，在「岗位名单」勾选 2–3 人并排查看原文和待核实问题。未见账号不代表一定是新人。跨岗位人选请先查联系历史。原名单只在本机比对，也包含在备份中。
-
-![新版猎头工作台展示示例 PR、顾问核对笔记和三项核验入口](public/recruiter-zh.png)
+![候选人详情列出代码原文、顾问待问问题，以及跨项目、个人贡献和技术面试核验入口](public/recruiter-zh.png)
 
 <details>
-<summary>查看检索词和匹配到的 GitHub 代码贡献</summary>
+<summary>怎么继续上次的项目、查看联系历史和对比人选？</summary>
 
-![用公开关键词为推理平台工程师岗位查找已合并的代码贡献](docs/sourcing-zh.png)
+到「招聘项目」按岗位或客户代号筛选，点「只看到期」查看今天及逾期的跟进。在「继续已有项目」点「继续找人」可以为同一岗位补充人选。联系前可先在「人才库」查看其他项目的记录。
+
+![招聘项目显示客户代号、入选人数及下次跟进日期](docs/projects-zh.png)
+
+已有客户名单时，展开「核对重点与原名单」，每行贴一个 GitHub 或 LinkedIn 个人主页。未匹配的账号仍需人工核实。进入「岗位名单」可勾选 2–3 人并排对照。原名单只在本机比对，导出「设置」里的备份时会一并保存。
+
+上海优先搜索还可点「补查同账号个人网站」。工作地点和到岗意愿要分开确认。点「核验网站与履历」时浏览器会直连所示网站，对方可见你的 IP。GitHub 限流时可打开原文或在本机读取已保存的公开主页 HTML 文件。[查看核验说明](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github#profiles)
 
 </details>
 
 ## 求职者怎么从搜岗位走到面试
 
-**搜索和收藏。** 输入职位和城市，点「联网搜职位」，看到合适的就点「收藏职位」。可以用「伦敦 · 数据分析师」试搜 LinkedIn，或点 Indeed 去原站，再用「粘贴职位」带回链接。
+1. 试试「香港 · 信用分析师」，点「联网搜职位」。从 JobsDB 或 LinkedIn 打开职位原文，合适就点「收藏职位」。已有链接、截图或招聘正文时，直接用「粘贴职位」，核对职位名称后点「收藏并准备」。
 
-**香港和内地职位。** 点「香港 · 信用分析师」或「上海 · 数据分析师」，默认一起查企业直招和招聘平台。热门岗位会先显示「定时核验」的第三方职位，再补充实时搜索结果。投递前请核对原站。选「仅企业直招」可在本机匹配公开目录，无需密钥。目录重点覆盖这两个市场，职位状态请在原站核对。
+![香港信用分析师搜索结果，JobsDB 和 LinkedIn 职位均可打开原文并收藏](docs/discovery-zh.png)
 
-招聘网站打不开时，先看「官网同名职位」。千里策在本机核对公司、城市和职位名。请再核对岗位编号和部门。「官网相近岗位」只供参考，「企业招聘官网」只通往招聘列表。目录未覆盖的公司可能没有官网入口。
+2. 在「简历与数据」保存简历底稿。从「我的职位」打开岗位，进入「投递跟踪」。如果只存了链接，先点「编辑职位」补上正文。展开「值得投吗？」里的职责，逐句对照岗位要求和自己的经历。比如做过境内信用债研究，能说明有固收研究经验，但离岸美元债经验仍需单独核实。
 
-**从原站带回职位。** 拖入支持的职位链接，或点「收藏到千里策」浏览器书签。也可用自己的 Tavily 密钥和额度搜索。[搜索与隐私说明](docs/seeker.zh-CN.md)
+![本机对照岗位和简历原句，区分有直接依据的固收研究和需要核实的离岸债经验](docs/preview-zh.png)
 
-![香港信用分析师搜索页面，展示 LinkedIn 和 JobsDB 虚构结果及收藏入口](docs/discovery-zh.png)
-
-**逐项对照经历。** 已有岗位时，点「粘贴职位」，放入正文、截图或支持的公开链接。在「简历与数据」保存简历底稿，展开「值得投吗？」里的职责，核对岗位和简历原句。确实做过但没写进简历的事，可以用「补充经历」记下来，原底稿保持不变。
-
-![本机区分有直接依据的固收研究和仍需核实的离岸债研究经历](docs/preview-zh.png)
-
-**准备投递和面试。** 在「我的职位」打开收藏，点「修改简历」编辑岗位专用副本，可打印成 PDF。自行到原站申请，回来在「投递跟踪」手动更新进度和跟进日期。点「面试准备」，按岗位练习和复盘。
+3. 从「我的职位」打开收藏，点「修改简历」编辑岗位专用副本，可打印成 PDF。到原站提交申请，再回「投递跟踪」手动记录进度和跟进日期。
+4. 点「面试准备」，先说出自己的判断，再解释依据和什么情况会让你改主意。以下练习无需 AI 密钥。
 
 <details>
-<summary>查看信用分析师如何练习回答现金流问题</summary>
+<summary>客户销售额增长，回款却变慢了。你会提高他的信用额度吗？</summary>
 
-![新版面试准备页面，包含信用分析师练习题和虚构回答](docs/practice-zh.png)
+![信用分析师面试练习，示例回答说明何时暂缓提额，以及哪些证据可能改变判断](docs/practice-zh.png)
 
 </details>
 
-[简明使用说明](docs/seeker.zh-CN.md) · [中文简历样例](https://applymentor-web.pages.dev/examples/resume-zh.pdf) · [可编辑 Word 样例](https://applymentor-web.pages.dev/examples/resume-zh.docx)
+**换个城市试试。** 「上海 · 数据分析师」可查企业直招和招聘平台。「伦敦 · 数据分析师」可搜 LinkedIn，Indeed 会在新页打开。香港和部分内地城市支持「仅企业直招」，在本机匹配公开目录。招聘网站打不开时，先看「官网同名职位」，再核对部门和岗位编号。若筛选后看不到职位，可点「重置筛选」。
+
+[第一次投递](docs/first-application.zh-CN.md) · [职位来源与隐私说明](docs/seeker.zh-CN.md) · [中文简历样例](https://applymentor-web.pages.dev/examples/resume-zh.pdf) · [可编辑 Word 样例](https://applymentor-web.pages.dev/examples/resume-zh.docx)
 
 ## 哪些数据留在本机，什么时候需要 AI
 

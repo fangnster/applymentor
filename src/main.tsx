@@ -246,8 +246,8 @@ function Root() {
 }
 const tDescription = (zh: boolean) =>
   zh
-    ? "千里策是本地开源的技术人才寻访与求职工作台。猎头从 arXiv 论文和 GitHub 代码贡献找人、核对依据和跟进，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
-    : "ApplyMentor helps recruiters find candidates via arXiv and GitHub. Job seekers find jobs, tailor résumés, track applications and practise interviews locally.";
+    ? "千里策是本地开源的技术人才寻访与求职工作台。猎头从论文和 GitHub 代码贡献找人、核对依据和跟进，求职者找岗位、改简历、跟踪投递、练面试。简历无需上传，AI 可选。"
+    : "ApplyMentor helps recruiters find candidates through papers and GitHub contributions. Job seekers find jobs, tailor résumés, track applications and practise interviews locally.";
 // The existing LinkedIn preview card points at the Chinese landing URL.
 // Normalize only a fresh arrival, before React reads the URL. Do not save a preference.
 if (

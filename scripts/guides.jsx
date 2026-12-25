@@ -10,14 +10,14 @@ const guides = {
     en: {
       label: "Technical recruiting",
       title:
-        "How to source engineers from arXiv papers and GitHub pull requests",
+        "How to find engineers through GitHub contributions and research papers",
       summary:
-        "In Find talent, choose “Try an example” or enter a technical role. Check the public search terms and select “Find people” to search GitHub and research papers worldwide. For a regional example, enter “LLM inference optimization engineer, Shanghai” and select “Find near Shanghai”. Shortlist someone to create a local project. Open Projects to compare people, Talent pool to review past contacts and Follow-ups for scheduled next steps. No AI key is required.",
+        "In Find talent, choose Try an example and check the public search terms. Leave location blank and select Find people to search GitHub and Crossref together. For papers, pick the author you want to review. Choose Shortlist to create a local project on the first save. Then choose View shortlist to verify contributions and plan a follow-up. No AI key required.",
       sample: "A merged pull request is a lead. What would you ask?",
       evidence:
-        "In the fictional inference-runtime PR #42, the patch batches short requests. The benchmark measures latency on synthetic traffic. It says nothing about production performance.",
+        "In this fictional example, a contributor changed how requests reuse the KV cache. The pull request includes a latency test. Ask who designed it and what traffic they used.",
       example:
-        "I saw your change to how the scheduler groups short requests. Did you test it with live traffic? I’d love to hear how you balanced throughput and tail latency.",
+        "I saw your KV cache routing change. How did you measure time to first token when short and long requests ran together?",
       caption: "An opening message based on the sample PR",
       questions: [
         [
@@ -59,7 +59,7 @@ const guides = {
         [
           "outreach",
           "Does saving an outreach draft contact the candidate?",
-          "No. Open the first-contact template for an example. Edit the draft, choose a follow-up date and save it. Reopen the record in Follow-ups. Send the message yourself and record what the candidate permits you to disclose before recommending them to a client.",
+          "No. Choose Prepare draft and review plan, edit the message, set Next follow-up and select Save outreach. Reopen the record in Follow-ups. Send the message yourself and record what the candidate permits you to disclose before recommending them to a client.",
         ],
         [
           "ai",
@@ -75,14 +75,14 @@ const guides = {
     },
     zh: {
       label: "技术猎头",
-      title: "猎头怎样从 arXiv 论文和 GitHub 代码贡献找到工程师？",
+      title: "猎头怎样从 GitHub 代码贡献和论文找到工程师？",
       summary:
-        "在「找人才」输入岗位，核对公开检索词。试试「上海大模型推理优化工程师」，点「上海优先找人」。核对贡献后点「加入名单」，首次保存会在本机创建项目。到「招聘项目」比较人选，在「人才库」回看联系历史，在「待跟进」查看日程。无需 AI 密钥。",
+        "在「找人才」点「填入示例岗位」。找上海及周边人选，点「上海优先找人」。要同时查 GitHub 和 Crossref，选「不限地点 · 代码与论文」，核对检索词后点「搜索人选」。论文先选署名人，再点「加入名单」。首次保存会在本机建项目。点「查看名单」核对贡献、准备联系。全程无需 AI 密钥。",
       sample: "看到一条已合并的 PR，第一句怎么聊？",
       evidence:
-        "虚构项目 inference-runtime 的第 42 号 PR 把短请求合并调度。基准测试只记录了模拟流量下的延迟，还无法判断线上表现。",
+        "示例人选提交了优化 KV 缓存路由的改动，还附了延迟测试。可以追问测试由谁设计、用了什么样的请求。",
       example:
-        "看到你提交了短请求合并调度的改动，想请教一下，你们后来用真实流量测过吗？当时怎么权衡吞吐量和长尾延迟？",
+        "看到你提交了优化 KV 缓存路由的改动。想请教一下，长短请求混在一起时，你们是怎么测首个 token 延迟的？",
       caption: "根据示例 PR 起草的开场白",
       questions: [
         [
@@ -124,7 +124,7 @@ const guides = {
         [
           "outreach",
           "保存联系记录会直接发消息吗？",
-          "不会。可先看「话术模板」，再修改开场白、设定跟进日期并保存后，可以在「待跟进」找回记录。消息由顾问自己发。向客户推荐前，先与人选确认可以披露哪些信息，并记录授权范围。",
+          "不会。点「生成话术和复核安排」，修改开场白，填写跟进日期，再点「保存联系记录」。日程会出现在「待跟进」。消息由顾问自己发。向客户推荐前，先与人选确认可以披露哪些信息，并记录授权范围。",
         ],
         [
           "ai",
@@ -144,7 +144,7 @@ const guides = {
       label: "Job search",
       title: "How to tailor your résumé locally and track applications",
       summary:
-        "Enter a job title and city, then choose Search jobs. Already have a link? Choose Add a posting. Open My jobs to tailor your résumé, track applications and practice interviews in this browser. No account or AI key needed.",
+        "Try London · Data analyst or Hong Kong · Credit analyst. Choose Search jobs, then Save job. If you already have a link or screenshot, use Add a posting. In My jobs, tailor a résumé copy, record your application and practise interviews. You apply on the original site. No account or AI key required.",
       sample: "What would you put on a backend résumé?",
       evidence:
         "Suppose a booking succeeded but the response timed out. The job asks for reliable APIs. Replace a vague claim about reliability with the change you made and the test you ran.",
@@ -189,7 +189,7 @@ const guides = {
       label: "个人求职",
       title: "不上传简历，怎么找工作、跟踪投递和练面试？",
       summary:
-        "千里策（ApplyMentor）是面向求职者和猎头的免费开源工作台。在自己的电脑上搜索岗位、按职位修改简历、记录投递版本，再用同一份材料练面试。基础流程不用 AI 密钥。",
+        "点「香港 · 信用分析师」或「上海 · 数据分析师」，再点「联网搜职位」和「收藏职位」。已有链接或截图可用「粘贴职位」。从「我的职位」打开收藏，修改简历副本，到原站投递后回来记录进度、练习面试。无需上传简历或配置 AI 密钥。",
       sample: "后端岗位要求接口可靠，简历怎么写？",
       evidence:
         "假设预订已经成功，客户端却没收到响应。只写“提升系统稳定性”，面试官很难判断你做了什么。可以写清楚改动和验证方法。",
@@ -247,7 +247,7 @@ function Guide({ topic, lang }) {
   const heading = zh
     ? guide.title
         .split(
-          /(arXiv 论文|GitHub 代码贡献|找到工程师？|跟踪投递|练面试？|找工作、)/,
+          /(GitHub 代码贡献|找到工程师？|跟踪投递|练面试？|找工作、)/,
         )
         .map((part, i) => (i % 2 ? <span key={i}>{part}</span> : part))
     : guide.title;
@@ -444,7 +444,7 @@ export function publicPages() {
   const index = [
     "# ApplyMentor · 千里策",
     "",
-    "> ApplyMentor is free, open-source software for recruiters and job seekers. Recruiters find candidates through arXiv and GitHub, check evidence, draft outreach and plan follow-ups. Job seekers search for jobs, tailor résumés, track applications and practise interviews without uploading their résumé.",
+    "> ApplyMentor is free, open-source software for recruiters and job seekers. Recruiters find candidates through GitHub and Crossref in the browser or arXiv when self-hosted, check evidence, draft outreach and plan follow-ups. Job seekers search for jobs, tailor résumés, track applications and practise interviews without uploading their résumé.",
     "",
     "> 千里策是本地开源的猎头与求职工作台。猎头从论文和代码贡献发现潜在候选人，核对贡献、起草话术、安排跟进。求职者可以找岗位、改简历、跟踪投递、练面试，简历无需上传。",
     "",
