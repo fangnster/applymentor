@@ -564,7 +564,12 @@ export function QuickSourcing({ s, save, t, role, onList }: Props) {
         {!role && (
           <div className="qs-foot">
             <small>
-              {current
+              {batch
+                ? t(
+                    "Shortlisted candidates are saved to a local project.",
+                    "加入名单的人选会保存在本机招聘项目中。",
+                  )
+                : current
                 ? t(
                     "Using the existing local assignment.",
                     "将加入已有的招聘项目。",

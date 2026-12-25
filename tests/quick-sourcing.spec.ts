@@ -672,8 +672,12 @@ test("English recruiter can edit after saving and start fresh without a hidden l
   await action("Try an example").click();
   await action("Find people").click();
   await expect(p.locator(".qs-person")).toHaveCount(3);
+  const firstCard = p.locator(".qs-person").first();
+  const cardTop = () => firstCard.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  const beforeSave = await cardTop();
   await action("Shortlist").first().click();
   await expect(p.locator(".qs-results .qs-top a")).toContainText("1");
+  expect(await cardTop()).toBe(beforeSave);
   await action("Edit search").click();
   await expect(p.locator("#qs-role")).toBeFocused();
   await p.getByLabel("City", { exact: true }).fill("Sydney");
