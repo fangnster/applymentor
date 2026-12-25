@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./public-browser";
 import { readFile } from "node:fs/promises";
 const web = "./?lang=zh#/web-seeker";
 const button = (p: Page, name: string) =>

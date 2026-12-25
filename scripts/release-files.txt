@@ -271,6 +271,7 @@ tests/offline.spec.ts
 tests/posting-import.spec.ts
 tests/pro-recruit.spec.ts
 tests/profile.spec.ts
+tests/public-browser.ts
 tests/quick-sourcing.spec.ts
 tests/recruiter.spec.ts
 tests/region.spec.ts

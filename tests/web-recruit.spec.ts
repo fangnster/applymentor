@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./public-browser";
 
 const web = "./?lang=zh#/web-recruit";
 const link = (p: Page, name: string) =>

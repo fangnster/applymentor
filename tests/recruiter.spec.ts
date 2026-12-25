@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./public-browser";
 
 test("local recruiter goes from a role to evidence, outreach and follow-up without tokens; applicant stays isolated", async ({
   page: p,
@@ -421,7 +421,10 @@ for (const lang of ["en", "zh"]) {
           requests.push(r.url());
       });
       const params = new URLSearchParams({ lang });
-      if (process.env.GITHUB_SHA) params.set("rev", process.env.GITHUB_SHA);
+      // Pin the origin under test, just as Actions does. The unpinned
+      // first-visit test covers automatic site selection separately.
+      if (process.env.GITHUB_SHA || process.env.APPLYMENTOR_PUBLIC_DEMO)
+        params.set("rev", process.env.GITHUB_SHA || "smoke");
       await page.goto("./?" + params);
       await expect(page.locator(".am-role")).toHaveCount(2);
       for (const [i, route, guide] of [[0,"web-recruit","recruiting"],[1,"web-seeker","job-search"]] as const) {

@@ -20,6 +20,9 @@ export default defineConfig({
   grep: publicDemo
     ? /landing to evidence, outreach and a saved follow-up|shared demo keeps its language|web recruiter|legacy job bookmark opens/
     : undefined,
+  // Live checks navigate real CDNs multiple times, including offline setup.
+  // Keep local regression limits unchanged.
+  ...(publicDemo ? { timeout: 90000, expect: { timeout: 15000 } } : {}),
   retries: publicDemo ? 2 : 0,
   workers: 1,
   use: {
@@ -35,15 +38,6 @@ export default defineConfig({
         "--host-resolver-rules=EXCLUDE localhost, EXCLUDE 127.0.0.1, MAP * ~NOTFOUND",
       ],
     },
-    // Public smoke checks need real GETs. Decline both counters before the
-    // first script, even when a bookmark sends the visitor to the other host.
-    storageState: publicDemo ? {
-      cookies: [],
-      origins: ["https://fangnster.github.io", "https://applymentor-web.pages.dev"].map(origin => ({
-        origin,
-        localStorage: ["applymentor.usage.v1", "applymentor.usage.v1.qa"].map(name => ({name, value: "no"})),
-      })),
-    } : undefined,
   },
   webServer: publicDemo
     ? undefined
