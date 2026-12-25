@@ -1,6 +1,11 @@
 name: Static demo
 on:
   workflow_dispatch:
+    inputs:
+      web_files:
+        description: "Reviewed public file names and SHA-256 sums (JSON object)"
+        type: string
+        required: true
   schedule:
     - cron: '23 21 * * *'
 permissions:
@@ -110,6 +115,39 @@ jobs:
           APPLYMENTOR_APPROVED_STRIPE_TIP_URL: ${{ vars.APPLYMENTOR_APPROVED_STRIPE_TIP_URL }}
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
+      - name: Stage the verified public web release for the backup site
+        if: github.repository == 'fangnster/applymentor' && github.event_name == 'workflow_dispatch'
+        env:
+          WEB_FILES: ${{ inputs.web_files }}
+        run: |
+          python - <<'PY'
+          import concurrent.futures, hashlib, json, os, pathlib, re, subprocess
+          files = json.loads(os.environ["WEB_FILES"])
+          required = {"index.html", "jobs.html", "recruit.html", "recruit-en.html", "sw.js",
+                      "app.webmanifest", "ApplyMentor.html", "ApplyMentor-Recruiter.html"}
+          if not isinstance(files, dict) or not required.issubset(files) or len(files) > 256:
+              raise ValueError("Missing public pages or invalid file count")
+          allowed = r"(?:assets/|tours/|examples/)?[A-Za-z0-9][A-Za-z0-9_.-]*[.](?:html|js|css|svg|png|xml|json|webmanifest|txt|pdf|docx|gz|mp4|bin)"
+          for name, digest in files.items():
+              if not re.fullmatch(allowed, name) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                  raise ValueError("Invalid public file manifest")
+          stage = pathlib.Path("verified-site")
+          stage.mkdir()
+          def download(name):
+              target = stage / name
+              target.parent.mkdir(exist_ok=True)
+              route = "" if name == "index.html" else name.removesuffix(".html")
+              subprocess.run(["curl", "-q", "-fsS", "--compressed", "--max-time", "30",
+                              "--retry", "2", "--max-filesize", "16777216", "--output", str(target),
+                              "https://applymentor-web.pages.dev/" + route], check=True, timeout=105)
+              if hashlib.sha256(target.read_bytes()).hexdigest() != files[name]:
+                  raise ValueError("Published file mismatch: " + name)
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+              list(pool.map(download, files))
+          print("Verified public files:", len(files))
+          pathlib.Path("dist").rename("community-build")
+          stage.rename("dist")
+          PY
       - name: Identify the approved release
         if: github.event_name != 'schedule'
         run: |
