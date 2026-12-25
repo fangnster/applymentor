@@ -534,7 +534,9 @@
   .qs-foot {display:grid;grid-template-columns:1fr auto}
   .qs-foot a:last-child {grid-column:2;grid-row:1}
   .qs-foot small {min-width:0}
-  .qs .qs-top h2 {column-gap:10px}
+  /* Keep both actions on their own row even before the first shortlist save. */
+  .qs .qs-results>.qs-top h2 {flex-basis:100%;column-gap:10px}
+  .qs .qs-results>.qs-top .plain {margin-left:auto}
   .qs .qs-results>.qs-top a,.qs .qs-results>.qs-top .plain {font-size:13px}
   .qs .qs-top h2 {font-size:17px}
   .qs-top,.qs-foot {gap:5px}
