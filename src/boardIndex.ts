@@ -126,11 +126,10 @@ export function refreshBoardIndex() {
   if (time && Date.now() >= time && Date.now() - time < 20 * hour) return;
   retry = Date.now() + 5 * 60000;
   inflight = (async () => {
-    const mirror = location.hostname === "applymentor-web.pages.dev";
-    const path = mirror ? "/v1/board-jobs" : "./live/board-jobs.json";
-    for (const file of mirror
-      ? [path, "https://fangnster.github.io/applymentor/live/board-jobs.json"]
-      : [path]) {
+    const primary = "https://applymentor-web.pages.dev";
+    const feedUrl = primary + "/live/board-jobs.json";
+    const files = location.origin === primary ? ["/v1/board-jobs", feedUrl] : [feedUrl];
+    for (const file of files) {
       try {
         const r = await fetch(file, {
           credentials: "omit",

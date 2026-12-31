@@ -1,8 +1,15 @@
 # ApplyMentor Pro and SkillLens Pro
 
-[简体中文](README.zh-CN.md) · [Pro benchmarks](https://fangnster.pages.dev/projects/applymentor/#compare) · [Ask about the Pro pilot](https://fangnster.pages.dev/opportunities/)
+[简体中文](README.zh-CN.md) · [Pro benchmarks](https://fangnster.pages.dev/projects/applymentor/#compare) · [Visit the main site](https://applymentor-web.pages.dev/?lang=en&utm_source=github)
 
-**Two paid products in private testing.** ApplyMentor Pro helps job seekers find roles, tailor résumés and practise interviews. SkillLens Pro helps recruiters check what someone contributed to code and papers before deciding what to ask.
+**ApplyMentor Pro** helps job seekers find roles, tailor résumés and practise interviews. **SkillLens Pro** helps recruiters verify individual contributions to code and papers and prepare follow-up questions.
+
+Verify your email to try either product. Each includes 50 credits. Top-ups are currently closed.
+
+| Product | Open on the main site | Guide |
+| --- | --- | --- |
+| ApplyMentor Pro | [Find jobs](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [Job search guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) |
+| SkillLens Pro | [Find talent](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [Talent sourcing guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) |
 
 ## Recruiting · Who wrote code relevant to the role?
 
@@ -30,19 +37,14 @@ The [Teal](https://www.tealhq.com/) and [Doubao](https://www.doubao.com/) compar
 
 ## Community source archive
 
-This repository contains only the Community edition. Its licenses remain in force. No further feature or security updates are planned here. Pro is maintained separately and its source is private. Back up existing records in your original browser on the original site.
+This repository contains only the Community edition. Its licenses remain in force. No further feature or security updates are planned here. Pro is maintained separately and its source is private. If you used an earlier release on the main site, check Settings in your original browser to import your previous records.
 
 <details>
 <summary>Community archive, data backup and local setup</summary>
 
-[Original site](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Installation](https://applymentor-web.pages.dev/?lang=en#/install) · [Community support](https://applymentor-web.pages.dev/support-en)
+**The notes and screenshots below describe the archived Community edition.**
 
-| Workspace | Open online | User guide | Backup site |
-| --- | --- | --- | --- |
-| Recruiter | [Find candidates](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-recruit) | [Recruiter guide](https://applymentor-web.pages.dev/recruiting-en?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-recruit) |
-| Job seeker | [Find jobs](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) | [Job search guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) |
-
-**Returning user?** Open your original bookmark in the same browser profile. The two sites store records separately. Export a backup before switching.
+**Returning user?** GitHub Pages now redirects to the main site. Daily listings are served there. A redirect cannot transfer browser data between sites. Use an exported backup in an empty workspace.
 
 Screenshots show the **0.3.0-preview.27** browser interface. The examples use fictional people, contributions, employers, postings and résumé excerpts. Live results will differ.
 
@@ -69,7 +71,7 @@ In **Projects**, filter by role or client alias. Use **Due now** for follow-ups 
 
 Already have a list? Under **Screening terms & existing profiles**, enter one GitHub or LinkedIn profile URL per line. Check unlisted profiles manually and compare two or three people side by side. The list stays local and is included in backups under **Settings**.
 
-For a regional search, enter *LLM inference optimization engineer, Shanghai* and choose **Find near Shanghai**. Check the person’s current location and willingness to move separately. **Check site & CV** connects to the displayed host, which can see your IP address. If GitHub limits access, review the original page or import a saved public profile HTML file. [Profile checks](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#profiles)
+For a regional search, enter *LLM inference optimization engineer, Shanghai* and choose **Find near Shanghai**. Check the person’s current location and willingness to move separately. **Check site & CV** connects to the displayed host, which can see your IP address. If GitHub limits access, review the original page or import a saved public profile HTML file. [Profile checks](https://applymentor-web.pages.dev/recruiting-en?utm_source=github#evidence)
 
 </details>
 
@@ -99,7 +101,7 @@ For a regional search, enter *LLM inference optimization engineer, Shanghai* and
 
 ## What stays local and when you need a key
 
-On GitHub Pages the three public OCR files load from Cloudflare first, with integrity checks and same-site fallback. Screenshots stay in the browser.
+Screenshots stay in the browser. GitHub Pages only forwards old bookmarks.
 
 | Task | What happens |
 | --- | --- |
@@ -110,13 +112,13 @@ On GitHub Pages the three public OCR files load from Cloudflare first, with inte
 | Optional job seeker AI | In **AI settings**, use your own DeepSeek, Qwen, OpenAI or Claude key for fit analysis, an English profile or interview feedback. Review the text before sending it directly to the provider. Calls may cost money. Refreshing or closing the page clears the key. |
 | Installed workspace | Running from source adds local records, optional Google integrations and model budgets. Connecting email requires separate authorization. Adding an AI key does not grant inbox access. [Setup](docs/integrations.md) · [Model configuration](docs/ai.md) |
 
-**Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. [Browse all resources](https://applymentor-web.pages.dev/?lang=en#/library)
+**Practical toolkit**　The two columns follow your recent recruiting and job search activity separately. Pick a focus to preview prompts, outreach, résumé examples and interview cases. Only the broad category for each side is remembered for recommendations in this browser on this site. Use **Forget focus** to remove it. No AI key is needed. Browse all resources
 
-**[100 field notes](docs/field-notes.md)** · [Practise as a job seeker](https://applymentor-web.pages.dev/?lang=en#/community/seeker) or [screen as a recruiter](https://applymentor-web.pages.dev/?lang=en#/community/recruiter). Search in English or Chinese across 18 specialties and a general track. Each public discussion links to the original and includes a practice step and a screening question. Once cached, the notes work offline. Copy a note with its source, [share a first-hand outcome without an account](docs/feedback.md) or preview a public GitHub draft. Only submitted responses count toward feedback.
+**[100 field notes](docs/field-notes.md)** · Practise as a job seeker or screen as a recruiter. Search in English or Chinese across 18 specialties and a general track. Each public discussion links to the original and includes a practice step and a screening question. Once cached, the notes work offline. Copy a note with its source, [share a first-hand outcome without an account](docs/feedback.md) or preview a public GitHub draft. Only submitted responses count toward feedback.
 
 ## Community and support
 
-[Star on GitHub](https://github.com/fangnster/applymentor) · [React or comment](https://github.com/fangnster/applymentor/discussions/1) · [Share an experience](https://github.com/fangnster/applymentor/issues/new?template=experience-en.md) · [Experiences & feedback](https://applymentor-web.pages.dev/?lang=en#/community)
+[Star on GitHub](https://github.com/fangnster/applymentor) · [React or comment](https://github.com/fangnster/applymentor/discussions/1) · [Share an experience](https://github.com/fangnster/applymentor/issues/new?template=experience-en.md) · Experiences & feedback
 
 GitHub posts are public. Use fictional details and leave out private messages, client information, résumés and keys. [How optional feedback works](docs/feedback.md)
 
@@ -124,9 +126,9 @@ The community edition is free and open source. [Support development via Alipay](
 
 ## Install the app or run it from source
 
-**Everyday use**　Open either workspace and choose [Install app](https://applymentor-web.pages.dev/?lang=en#/install) in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
+**Everyday use**　Open either workspace and choose Install app in the header where supported. Installation is optional. Wait for “Both workspaces are ready offline” during the first online visit. Reopen offline to edit résumés, practise, manage jobs and follow up. Updates download in the background. Save your work and refresh the tab to load the latest version.
 
-**Protect your records**　Keep the same site and browser profile. The primary site, mirror, old downloaded files and local server do not sync. Old web bookmarks redirect. For a previously downloaded file, export a backup from its original path and restore in an empty workspace. Restoring a recruiter backup replaces the destination records. Back up before clearing site data.
+**Protect your records**　Keep the same site and browser profile. The primary site, old downloaded files and local server do not sync. Old web bookmarks redirect. For a previously downloaded file, export a backup from its original path and restore in an empty workspace. Restoring a recruiter backup replaces the destination records. Back up before clearing site data.
 
 **Developers and self-hosting**　Extract the [GitHub source](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip). We do not distribute EXE or DMG installers. Avoid unofficial packages.
 
@@ -148,11 +150,11 @@ Once the server starts, enter `http://127.0.0.1:8765/?lang=en#/start` in your br
 - In Jobs, paste a posting and fill empty fields from labelled lines. Discover also searches [the documented sources](docs/sources.md). Check eligibility and availability yourself. Matching is heuristic.
 - Use Cmd/Ctrl+K to search your workspace. Configure optional models under AI & budget. Save the version you actually submit and return to the same job for practice.
 
-[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · [Resources](https://applymentor-web.pages.dev/?lang=en#/library) · [Bundled font license](server/fonts/OFL.txt)
+[Local setup](docs/local.md) · [Model costs and limits](docs/ai.md) · Resources · [Bundled font license](server/fonts/OFL.txt)
 
 ## What leaves the computer
 
-On the two official sites, [optional usage counts](analytics/README.md) are off by default. If you agree, only categories such as source, visits, searches, saves and support clicks are counted. The counter sends no search text, résumés or candidate details. Turn it off under **Community → Usage privacy**. Cloudflare processes network metadata. Local builds do not participate. Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
+In the archived community build, [optional usage counts](analytics/README.md) are off by default. If you agree, only categories such as source, visits, searches, saves and support clicks are counted. The counter sends no search text, résumés or candidate details. Turn it off under **Community → Usage privacy**. Cloudflare processes network metadata. Local builds do not participate. Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
 
 With permission, each browser checks the daily path from entry to search, fresh results and saving a job or shortlisting a candidate on this device. With source grouping enabled, the first channel of the day (for example GitHub) applies to both workspaces. Only fixed counter labels leave the device for this measurement. No visitor ID is created.
 

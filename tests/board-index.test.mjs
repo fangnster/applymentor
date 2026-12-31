@@ -19,7 +19,7 @@ test("one public cache key, no query, no upstream identifiers, fail closed on st
   const fetch = t.mock.method(globalThis, "fetch", async (url, opts) => {
     assert.equal(
       url,
-      "https://fangnster.github.io/applymentor/live/board-jobs.json",
+      "https://applymentor-web.pages.dev/live/board-jobs.json",
     );
     assert.equal(opts.redirect, "manual");
     assert.equal(opts.headers, undefined);

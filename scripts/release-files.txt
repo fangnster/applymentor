@@ -121,6 +121,7 @@ scripts/directory.mjs
 scripts/entry-site.mjs
 scripts/first-jobs.mjs
 scripts/guides.jsx
+scripts/hosted-pages.mjs
 scripts/job-pages.mjs
 scripts/jobs.py
 scripts/launch.py
@@ -128,6 +129,7 @@ scripts/locations.py
 scripts/offline.mjs
 scripts/publish-checks.mjs
 scripts/release-files.txt
+scripts/send-jobs.mjs
 scripts/release.py
 scripts/share-jobs.mjs
 scripts/startup.mjs
@@ -263,6 +265,7 @@ tests/experience.spec.ts
 tests/feedback.spec.ts
 tests/feedback.test.mjs
 tests/hk-openings.test.mjs
+tests/hosted-pages.test.mjs
 tests/introductions.spec.ts
 tests/location.spec.ts
 tests/location.test.mjs

@@ -3,7 +3,28 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { packet } from "../scripts/send-jobs.mjs";
 import { refresh } from "../scripts/daily-feeds.mjs";
+
+test("public handoff refuses incomplete or mismatched editions", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "public-handoff-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const checked = new Date().toISOString();
+  const put = (name, data) => writeFileSync(join(dir, name + "-jobs.json"), JSON.stringify(data));
+  put("employer", { checked, jobs: [{}] });
+  put("board", { checked, jobs: [] });
+  put("first", { cards: [[]], boardStamp: checked });
+  assert.throws(() => packet(dir), /No current listings/);
+  put("board", { checked, jobs: [{}] });
+  assert.match(packet(dir).digest, /^[a-f0-9]{64}$/);
+  assert.equal(Object.keys(JSON.parse(packet(dir).body)).length, 3);
+  put("first", { cards: [[]], boardStamp: "old" });
+  assert.throws(() => packet(dir), /Mixed editions/);
+  const workflow = readFileSync(".github/workflows/pages.yml", "utf8");
+  assert.ok(!workflow.includes("github.io/"));
+  assert.ok(workflow.includes("node scripts/send-jobs.mjs"));
+  assert.ok(!workflow.includes("dist/live"));
+});
 
 test("daily updates can change public JSON without rebuilding the workspace", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "applymentor-feed-"));

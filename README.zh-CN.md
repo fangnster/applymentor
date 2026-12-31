@@ -1,8 +1,15 @@
 # 千里策 Pro 与伯乐眼 Pro
 
-[English](README.md) · [Pro 性能对比](https://fangnster.pages.dev/zh/projects/applymentor/#compare) · [咨询 Pro 私测](https://fangnster.pages.dev/zh/opportunities/)
+[English](README.md) · [Pro 性能对比](https://fangnster.pages.dev/zh/projects/applymentor/#compare) · [进入主站](https://applymentor-web.pages.dev/?lang=zh&utm_source=github)
 
-**两款付费产品，正在私测。** 千里策 Pro 帮求职者找工作、改简历和练面试。伯乐眼 Pro 帮招聘方从公开代码和论文核对个人贡献，准备有针对性的追问。
+**千里策 Pro** 帮求职者找工作、改简历和练面试。**伯乐眼 Pro** 帮招聘方核对代码和论文里的个人贡献，准备有针对性的追问。
+
+用邮箱验证后即可体验。两款产品分别赠送 50 点，暂未开放充值。
+
+| 产品 | 从主站进入 | 使用指南 |
+| --- | --- | --- |
+| 千里策 Pro | [找工作](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-seeker) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) |
+| 伯乐眼 Pro | [找人才](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-recruit) | [人才寻访指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) |
 
 ## 找人才 · 前五名里有多少相关代码作者？
 
@@ -30,19 +37,14 @@
 
 ## 社区版源码归档
 
-本仓库仅保留社区版源码，原有许可不变。社区版不再提供功能或安全更新。Pro 版单独维护，源码不公开。老用户请在原浏览器和原站点导出备份。
+本仓库仅保留社区版源码，原有许可不变。社区版不再提供功能或安全更新。Pro 版单独维护，源码不公开。在主站使用过旧版的用户，可在原浏览器的「设置 → 带入旧版资料」里核对并导入。
 
 <details>
 <summary>社区版存档说明、旧数据备份和本地部署</summary>
 
-[原站点](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装说明](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持社区项目](https://applymentor-web.pages.dev/support-zh)
+**以下图文仅适用于历史社区版。**
 
-| 工作台 | 在线体验 | 使用指南 | 备用站 |
-| --- | --- | --- | --- |
-| 猎头 | [找候选人](https://applymentor-web.pages.dev/recruit?utm_source=github) | [猎头指南](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/recruit.html?utm_source=github) |
-| 求职 | [搜职位](https://applymentor-web.pages.dev/jobs?utm_source=github) | [求职指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) | [GitHub Pages](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) |
-
-**找不到上次的记录？** 请先用原来的浏览器和书签打开。主站和备用站的记录分别保存在本机，切换站点或浏览器前请导出备份。
+**找不到上次的记录？** 原 GitHub Pages 书签会跳到主站，每日职位也由主站提供。浏览器不会跨站搬运记录。已有备份请在空白工作台恢复并核对。
 
 以下截图来自 **0.3.0-preview.27** 免安装网页版。人选、贡献、企业、职位和简历经历均为虚构示例，实际搜索结果会变化。
 
@@ -69,7 +71,7 @@
 
 已有客户名单时，展开「核对重点与原名单」，每行贴一个 GitHub 或 LinkedIn 个人主页。未匹配的账号仍需人工核实。进入「岗位名单」可勾选 2–3 人并排对照。原名单只在本机比对，导出「设置」里的备份时会一并保存。
 
-上海优先搜索还可点「补查同账号个人网站」。工作地点和到岗意愿要分开确认。点「核验网站与履历」时浏览器会直连所示网站，对方可见你的 IP。GitHub 限流时可打开原文或在本机读取已保存的公开主页 HTML 文件。[查看核验说明](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github#profiles)
+上海优先搜索还可点「补查同账号个人网站」。工作地点和到岗意愿要分开确认。点「核验网站与履历」时浏览器会直连所示网站，对方可见你的 IP。GitHub 限流时可打开原文或在本机读取已保存的公开主页 HTML 文件。[查看核验说明](https://applymentor-web.pages.dev/recruiting-zh?utm_source=github#evidence)
 
 </details>
 
@@ -99,7 +101,7 @@
 
 ## 哪些数据留在本机，什么时候需要 AI
 
-GitHub 备用站首次识图优先从主站获取三个公开识图文件，校验通过后保存在本机，失败时回退原站。截图不会上传。
+截图不会上传。GitHub Pages 只负责转接旧书签。
 
 | 场景 | 使用与数据说明 |
 | --- | --- |
@@ -110,13 +112,13 @@ GitHub 备用站首次识图优先从主站获取三个公开识图文件，校�
 | 求职网页版可选 AI | 在「AI 设置」填自己的 DeepSeek、通义千问、OpenAI 或 Claude 密钥，可分析匹配、起草英文摘要、点评面试回答。预览并确认的文本直接发送到服务商，可能收费。刷新或关页后密钥清除。 |
 | 源码安装版 | 另有本机记录、可选 Google 连接和模型预算。邮件需单独授权，配置模型密钥不会开通邮箱读取权限。[本机配置](docs/setup.zh-CN.md) · [模型与预算](docs/ai.md#中文速览) |
 
-**实战工具箱**　首页两栏分别根据最近的招聘项目和求职方向推荐。猎头可查寻访关键词、初筛问题和联系话术，求职者可看简历改写示例、练习面试案例。支持手动切换，无需 AI 密钥。推荐功能在当前浏览器、当前站点只记住两侧各一个方向，点「清除推荐记录」即可移除。[查看全部工具与资源](https://applymentor-web.pages.dev/?lang=zh#/library)
+**实战工具箱**　首页两栏分别根据最近的招聘项目和求职方向推荐。猎头可查寻访关键词、初筛问题和联系话术，求职者可看简历改写示例、练习面试案例。支持手动切换，无需 AI 密钥。推荐功能在当前浏览器、当前站点只记住两侧各一个方向，点「清除推荐记录」即可移除。查看全部工具与资源
 
-**[100 条社区经验](docs/field-notes.zh-CN.md)**　[求职练习](https://applymentor-web.pages.dev/?lang=zh#/community/seeker) · [猎头核实](https://applymentor-web.pages.dev/?lang=zh#/community/recruiter)。从工作台点「相关经验」，按 18 个专业方向和通用情境推荐。支持中英文搜索，缓存后离线可读。每条附原帖、求职练习和猎头核实建议。可复制带出处的经验卡、[免登录分享亲身结果](docs/feedback.zh-CN.md)或预览 GitHub 公开草稿。外部摘编不计入站内反馈。
+**[100 条社区经验](docs/field-notes.zh-CN.md)**　求职练习 · 猎头核实。从工作台点「相关经验」，按 18 个专业方向和通用情境推荐。支持中英文搜索，缓存后离线可读。每条附原帖、求职练习和猎头核实建议。可复制带出处的经验卡、[免登录分享亲身结果](docs/feedback.zh-CN.md)或预览 GitHub 公开草稿。外部摘编不计入站内反馈。
 
 ## 交流与支持
 
-[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · [经验与反馈](https://applymentor-web.pages.dev/?lang=zh#/community)
+[给项目加星](https://github.com/fangnster/applymentor) · [点赞或留言](https://github.com/fangnster/applymentor/discussions/1) · [分享求职经历](https://github.com/fangnster/applymentor/issues/new?template=experience.md) · 经验与反馈
 
 GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资料、简历和密钥。[了解自愿反馈的工作方式](docs/feedback.zh-CN.md)
 
@@ -124,9 +126,9 @@ GitHub 发帖会公开账号。请使用虚构示例，删去私信、客户资�
 
 ## 在自己电脑上使用
 
-**日常使用**　打开任一工作台，用右上角的[安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install)。浏览器支持时可直接安装。不安装也能离线使用，首次联网后请确认显示「两个工作台均已支持离线打开」。此后可断网重开、修改简历、练面试、管理岗位和跟进。联网后自动下载更新，保存工作后刷新当前页面即可使用新版。
+**日常使用**　打开任一工作台，用右上角的安装到桌面。浏览器支持时可直接安装。不安装也能离线使用，首次联网后请确认显示「两个工作台均已支持离线打开」。此后可断网重开、修改简历、练面试、管理岗位和跟进。联网后自动下载更新，保存工作后刷新当前页面即可使用新版。
 
-**保留资料**　固定使用同一站点、浏览器和用户。主站、备用站、旧本地 HTML 和源码服务不自动同步。旧网页书签自动跳转。已下载的文件请先从原路径打开、导出备份，在空白工作台恢复核对，猎头备份会替换目标资料。清理网站数据可能丢失记录，建议定期备份。
+**保留资料**　固定使用同一站点、浏览器和用户。主站、旧本地 HTML 和源码服务不自动同步。旧网页书签自动跳转。已下载的文件请先从原路径打开、导出备份，在空白工作台恢复核对，猎头备份会替换目标资料。清理网站数据可能丢失记录，建议定期备份。
 
 **开发者与私有部署**　下载 [GitHub 源码](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip) 并解压。项目未公开发布 EXE 或 DMG，请勿使用其他账号的安装包。
 
@@ -148,11 +150,11 @@ bash start.sh
 - **海外职位**。「找新职位」支持按需查询 [公开来源列表（英文）](docs/sources.md)。暂不自动登录国内招聘平台或代投。
 - **搜索与设置**。按 ⌘K 或 Ctrl+K 查找本机记录。在「模型与预算」配置可选模型及限额。模型服务商可能收费。
 
-[本地配置](docs/setup.zh-CN.md) · [中文资源库](https://applymentor-web.pages.dev/?lang=zh#/library)
+[本地配置](docs/setup.zh-CN.md) · 中文资源库
 
 ## 隐私边界
 
-主站和备用站的[使用统计](analytics/README.md)默认关闭。同意后仅按天汇总来源、访问、搜索、保存和支持按钮点击等类别。统计不传搜索词、简历或人选资料。可在各站「互动 → 使用统计隐私」关闭。Cloudflare 会处理网络连接信息。本机部署不参与。 广场统计按求职和猎头视角分别汇总阅读、复制、使用建议和反馈提交等动作。岗位方向由公开卡号归类。统计不传本机岗位、笔记、分享内容、反馈选项或撤回码。旧版同意范围不会自动扩大。
+原社区版的[使用统计](analytics/README.md)默认关闭。同意后仅按天汇总来源、访问、搜索、保存和支持按钮点击等类别。统计不传搜索词、简历或人选资料。可在各站「互动 → 使用统计隐私」关闭。Cloudflare 会处理网络连接信息。本机部署不参与。 广场统计按求职和猎头视角分别汇总阅读、复制、使用建议和反馈提交等动作。岗位方向由公开卡号归类。统计不传本机岗位、笔记、分享内容、反馈选项或撤回码。旧版同意范围不会自动扩大。
 
 另经同意，本机会按天判断从进入工作台、主动搜索、获得新结果到收藏职位或加入候选名单的顺序。同意渠道统计后，两侧按当天首次来源（如 GitHub）分组。转化统计只附加固定计数标签，不生成访客编号。
 

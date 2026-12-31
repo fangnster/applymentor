@@ -1,4 +1,4 @@
-// Scheduled runs publish data under /live/ on GitHub Pages. Never rebuild
+// Generate data for the primary site. Never rebuild
 // application files or the service worker for a change to a vacancy.
 import { build } from "esbuild";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";

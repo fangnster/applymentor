@@ -95,7 +95,7 @@ async function readDirectory(signal: AbortSignal) {
   if (bundled && fallback !== bundled && fallback?.jobs?.length && age >= -300000 && age < day)
     return fallback;
   const file = (hosted && bundled) || location.protocol === "file:"
-    ? "https://fangnster.github.io/applymentor/live/employer-jobs.json"
+    ? "https://applymentor-web.pages.dev/live/employer-jobs.json"
     : "./employer-jobs.json";
   try {
   const r = await fetch(file, {
