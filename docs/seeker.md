@@ -1,10 +1,12 @@
 # ApplyMentor · Job search quick start
 
-[Open job search](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) · [简体中文](seeker.zh-CN.md)
+[Open job search](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) · [Pro guide](https://applymentor-web.pages.dev/job-search-en?utm_source=github) · [简体中文](seeker.zh-CN.md)
+
+> These instructions cover the archived Community edition. For the current online version, follow the Pro guide above.
 
 **Save your first role.** Choose **London · Data analyst** or **Hong Kong · Credit analyst**, then **Search jobs**. Check the posting and select **Save job**. Open **My jobs** to continue. Already have a link or screenshot? Use **Add a posting**. [Walk through your first application](first-application.md)
 
-**Find your records.** Reopen the same browser profile and bookmark. The [backup site](https://fangnster.github.io/applymentor/?lang=en&utm_source=github#/web-seeker) stores its own records. Export a backup under **Résumé & data** before switching.
+**Find your records.** Reopen the same browser profile and bookmark. Earlier GitHub Pages bookmarks now open the main site. Check Settings to import an exported backup into an empty workspace.
 
 **Searching overseas.** In London, check public LinkedIn results in the workspace. Indeed opens an external page. Use **Add a posting** to save a link. If filters hide all your results, choose **Reset filters**. The employer directory covers Hong Kong and selected mainland Chinese cities. Switching to other locations in that mode requires a separate choice before searching online.
 

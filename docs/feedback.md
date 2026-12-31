@@ -1,6 +1,8 @@
 # Private feedback and job decisions
 
-[English home](https://applymentor-web.pages.dev/?lang=en) · [Try a question](https://applymentor-web.pages.dev/?lang=en&check=remote#/community) · [简体中文](feedback.zh-CN.md)
+[English home](https://applymentor-web.pages.dev/?lang=en) · [Field notes](field-notes.md) · [简体中文](feedback.zh-CN.md)
+
+> This page describes the archived Community edition. To contact support in Pro, use Feedback in the product.
 
 ## Experiences by role
 
@@ -12,7 +14,7 @@ Choose **Related experiences** in a workspace or **Practical toolkit → Experie
 - **Public GitHub draft** lets you choose what worked or a setback. Opening GitHub puts the displayed template, focus and perspective in the URL. Edit and remove personal details there. Publishing makes your account visible.
 - **Load public stories** reads up to 20 GitHub issues per page. Your browser checks titles, excerpts and public tags for related posts. You can restore the original order or filter locally. Posting and replying reveal your GitHub account.
 - **What keeps coming up?** separately reviews public GitHub observations from the last 90 days. An opted-in tag combination needs at least three accounts to appear.
-- The optional sign-in-free service groups personal responses by question across jobs and employers. Both sites use `https://applymentor-web.pages.dev` to reach the same Cloudflare Worker and D1 database. Earlier official Worker withdrawal codes still work. Local workspace records remain separate. Withdraw reports sent to a custom service at the original service.
+- The optional sign-in-free service groups personal responses by question across jobs and employers. The community client uses `https://applymentor-web.pages.dev` to reach the same Cloudflare Worker and D1 database. Earlier official Worker withdrawal codes still work. The legacy address only redirects and does not copy local records. Withdraw reports sent to a custom service at the original service.
 
 [Optional usage counts](../analytics/README.md) · Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
 

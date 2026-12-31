@@ -4,20 +4,20 @@
 
 [Try the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
 
-Share Cloudflare for all new campaigns. Keep existing bookmarks, installed apps and saved work on their original site.
+Share the main site in new campaigns. Old GitHub Pages bookmarks forward there. Use an exported backup to bring records from a different site.
 
 | Audience | Home | Job search | Recruiting |
 | --- | --- | --- | --- |
 | Mainland China | [同学群](https://applymentor-web.pages.dev/?lang=zh&utm_source=class) | [博士求职群](https://applymentor-web.pages.dev/jobs?utm_source=phd) | [猎头](https://applymentor-web.pages.dev/recruit) |
 | International | [Overview](https://applymentor-web.pages.dev/?lang=en) | [Job search](https://applymentor-web.pages.dev/?lang=en#/web-seeker) | [Recruiting](https://applymentor-web.pages.dev/recruit-en) |
 
-GitHub Pages remains the fallback. Its home page and guides can offer Cloudflare after a connectivity and local storage check. Direct workspace links always stay on the original site.
+The main site serves both products and their public job directory. The original GitHub Pages address only redirects old bookmarks.
 
-ApplyMentor helps technical recruiters find people through papers and merged pull requests, check contributions, draft outreach and track follow-ups. Free, open source and local-first.
+ApplyMentor Pro helps you find jobs and prepare for interviews. SkillLens Pro helps you discover technical contributors and check their work.
 
-[Open the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [Source](https://github.com/fangnster/applymentor)
+[Open the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [Community source archive](https://github.com/fangnster/applymentor)
 
-千里策帮技术猎头从论文和代码贡献找人、核对经历、写联系话术、跟进人选。本地运行，免费开源。
+用千里策 Pro 找工作、改简历、练面试。用伯乐眼 Pro 从论文和代码里找人才、核对个人贡献。
 
 [打开猎头工作台](https://applymentor-web.pages.dev/recruit) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
 
@@ -84,4 +84,4 @@ ApplyMentor also has a free local workspace to find roles, tailor résumés, tra
 
 Save weekly aggregate GitHub visitors, referral sources, clones, release downloads, issues, contributors and voluntary usability feedback. Record the denominator for each rate. Do not infer installs, retention or interview outcomes from stars. Do not collect résumés or private application data in public feedback.
 
-The [Chinese share page](https://applymentor-web.pages.dev/recruit-zh) and [original GitHub Pages link](https://fangnster.github.io/applymentor/recruit-zh.html) remain available for returning users.
+For Chinese readers, share the [Chinese recruiter page](https://applymentor-web.pages.dev/recruit-zh?utm_source=github).

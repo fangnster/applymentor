@@ -23,23 +23,26 @@ def test_readme_destinations_and_media(lang):
     alternate = "https://fangnster.github.io/applymentor/"
     home = main + f"?lang={lang}&utm_source=github"
     assert home in links
-    web = main + "jobs?utm_source=github" if zh else home + "#/web-seeker"
+    web = home + "#/web-seeker"
+    assert not any(link.startswith(alternate) for link in links)
+    assert "50" in text.split("---", 1)[0]
     for side, topic in [('recruit', 'recruiting'), ('seeker', 'job-search')]:
         assert main + f"{topic}-{lang}?utm_source=github" in links
-        route = "recruit" if side == "recruit" else "jobs"
-        assert (main + route + "?utm_source=github" if zh else home + "#/web-" + side) in links
-        assert (alternate + route + ".html?utm_source=github" if zh else alternate + "?lang=en&utm_source=github#/web-" + side) in links
+        assert home + "#/web-" + side in links
     standalone = main + f"ApplyMentor.html?lang={lang}"
     assert standalone not in links
-    assert f"https://applymentor-web.pages.dev/?lang={lang}#/install" in links
+    assert not any("#/install" in link or "#/community" in link for link in links)
     guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
     assert guide in links
     notes = "docs/field-notes.zh-CN.md" if zh else "docs/field-notes.md"
     assert notes in links
-    for side in ("seeker", "recruiter"):
-        destination = f"https://applymentor-web.pages.dev/?lang={lang}#/community/{side}"
+    for side in ("seeker", "recruit"):
+        destination = home + "#/web-" + side
         assert destination in links
         assert f"]({destination})" in (ROOT / notes).read_text()
+    for local in [guide, notes, "docs/feedback.zh-CN.md" if zh else "docs/feedback.md"]:
+        article = (ROOT / local).read_text()
+        assert alternate not in article and "#/community" not in article
     guide_text = (ROOT / guide).read_text()
     assert f"]({web})" in guide_text and standalone not in guide_text
     assert ("粘贴职位" if zh else "Add a posting") in guide_text

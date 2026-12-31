@@ -33,6 +33,10 @@ test("published bookmarks retain only language, known routes and campaign names"
       assert.equal(destination(home, name, base + route), home + expected);
       assert.ok(html.includes(destination.toString()));
       assert.ok(html.includes("location.replace(next)"));
+      // Previously installed workers only accept complete root documents.
+      assert.match(html, /^<!doctype html>/i);
+      assert.match(html, /id="root"/);
+      assert.match(html, /<\/html>\s*$/i);
       assert.ok(!html.includes("localStorage"));
     }
     assert.ok(readdirSync(out).every(f => f.endsWith(".html") || f === "sw.js"));

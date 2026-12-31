@@ -1,6 +1,8 @@
 # 免登录反馈与岗位核实
 
-[中文主页](https://applymentor-web.pages.dev/?lang=zh) · [试问远程签约](https://applymentor-web.pages.dev/?lang=zh&check=remote#/community) · [English](feedback.md)
+[中文主页](https://applymentor-web.pages.dev/?lang=zh) · [经验摘编](field-notes.zh-CN.md) · [English](feedback.md)
+
+> 本文记录社区版的操作。使用专业版时，请从产品内的「反馈」入口联系客服。
 
 ## 按岗位看经验
 
@@ -12,7 +14,7 @@
 - GitHub 公开草稿可选「有用的做法」或「踩过的坑」。打开 GitHub 会将预览中的方向、身份和模板写入网址。请在 GitHub 编辑时去掉个人线索，发布后会显示账号。
 - 「加载公开经验」读取 GitHub Issues 的公开帖，每页最多 20 条。浏览器用标题、正文摘录或公开标签匹配方向，相关内容优先显示。可以恢复原顺序或在本页搜索。发帖与回复会公开账号。
 - 「哪些问题反复出现？」单独读取近 90 天公开的 GitHub 短评候选，按自愿授权的标签统计，同一组合至少 3 个账号才显示。
-- 「问完怎么样？」下的免登录反馈按核实问题汇总，跨岗位、跨企业。主站和备用站默认通过 `https://applymentor-web.pages.dev` 访问同一个 Cloudflare Worker 和 D1。原官方 Worker 地址签发的撤回码也有效。两站的本机记录仍各自独立。自选服务的记录需回原服务撤回。
+- 「问完怎么样？」下的免登录反馈按核实问题汇总，跨岗位、跨企业。社区版默认通过 `https://applymentor-web.pages.dev` 访问同一个 Cloudflare Worker 和 D1。原官方 Worker 地址签发的撤回码也有效。旧站仅跳转，不会跨站复制个人记录。自选服务的记录需回原服务撤回。
 
 [可选使用统计](../analytics/README.md)　广场统计按求职和猎头视角分别汇总阅读、复制、使用建议和反馈提交等动作。岗位方向由公开卡号归类。统计不传本机岗位、笔记、分享内容、反馈选项或撤回码。旧版同意范围不会自动扩大。
 

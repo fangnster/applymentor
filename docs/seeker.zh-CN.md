@@ -1,6 +1,8 @@
 # 千里策 · 求职版快速上手
 
-[首次使用 · Cloudflare 主站](https://applymentor-web.pages.dev/jobs?utm_source=github) · [GitHub Pages 备用站](https://fangnster.github.io/applymentor/jobs.html?utm_source=github) · [English](seeker.md)
+[找工作](https://applymentor-web.pages.dev/?lang=zh&utm_source=github#/web-seeker) · [专业版指南](https://applymentor-web.pages.dev/job-search-zh?utm_source=github) · [English](seeker.md)
+
+> 本文记录社区版的操作。GitHub Pages 旧链接会转到主站。在专业版中请用原浏览器进入「设置 → 带入旧版资料」核对记录。跨站请导入已导出的备份。
 
 **先收藏一个职位。** 选「香港 · 信用分析师」或「上海 · 数据分析师」，点「联网搜职位」。打开原文核对后点「收藏职位」，从「我的职位」继续。已有链接或截图？直接点「粘贴职位」。[跟着截图完成第一次投递](first-application.zh-CN.md)
 
