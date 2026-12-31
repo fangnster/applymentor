@@ -1,6 +1,20 @@
-# 千里策 · 做自己的伯乐 | ApplyMentor
+# ApplyMentor Community Edition · 千里策社区版
 
-Use ApplyMentor in English. The repository is now applymentor. Keep local paths and credential identifiers for upgrades. Link only to official releases. Do not advertise installers until verified builds are attached. We do not endorse third-party installers.
+[English overview](../README.md) · [中文首页](../README.zh-CN.md)
+
+| | Name | Short description |
+| --- | --- | --- |
+| English | ApplyMentor Community Edition | Manage job applications and technical recruiting on your own computer. |
+| 中文 | 千里策社区版 | 在自己的电脑上管理求职和招聘，按岗位准备简历、核对贡献和安排跟进。 |
+
+Use the current names for the project and logo. The source archive includes launch scripts. Link to the repository for setup. Leave local data paths and credential identifiers unchanged. This repository does not distribute or endorse third-party installers.
+
+社区版以源码和启动脚本提供。安装链接请指向本仓库。历史文件名和本机数据路径保留原样，以便读取旧资料。本仓库不提供第三方安装包，也不为其背书。
+
+<details>
+<summary>Historical naming research · 早期名称调研记录</summary>
+
+These are historical notes. The availability checks and prices below are not current.
 
 Neither name has trademark clearance. [Applymentor](https://applymentor.substack.com/) is already used in application writing. [Apply Coach](https://www.apply.coach/?lang=en) also serves applicants. Before paid promotion, check both names and similar marks in target markets, verify current domain ownership and seek professional review.
 
@@ -50,10 +64,12 @@ The RDAP referral service reported no supported lookup for [.cn](https://rdap.or
 
 If the name survives review, prefer **applytrellis.com** for a general audience and its predictable listed renewal. Use **applytrellis.dev** as a developer-focused fallback. Recheck registry records, exact-name availability, premium status and renewal at the selected registrar immediately before any separately authorized purchase. A verified project hosting URL is sufficient for the demo.
 
+</details>
+
 ## Brand use
 
 - Use the current display names above. Use lowercase for domains and repository slugs. Do not imply registration, affiliation with a hiring platform or endorsement by an employer.
-- Describe it as “A local-first job search workspace” or “本地优先的求职工作台”. Explain that people review evidence, edit materials and decide when to submit. Identify optional network connections wherever privacy is discussed.
-- Use the [two-wave SVG](../public/mark.svg) at its original 48 by 44 proportions. Keep both strokes intact and leave clear space of at least one stroke width. Pair it with the full name on first use. Give a standalone image the accessible name ApplyTrellis.
+- Use the short description above. Explain how people check evidence, edit materials and decide when to apply or contact someone. Identify optional network connections wherever privacy is discussed.
+- Use the [two-wave SVG](../public/mark.svg) at its original 48 by 44 proportions. Keep both strokes intact and leave clear space of at least one stroke width. Pair it with the full name on first use. Give the standalone mark the accessible name ApplyMentor Community Edition or 千里策社区版.
 - Follow the [interface styles](../src/style.css). The mark uses blue `#3349EC`, controls use `#293FE2`, and light surfaces use ink `#13151B` on white. Use Inter with system sans-serif fallbacks. Check contrast on dark backgrounds and pair status colors with text.
 - Use fictional applications in screenshots and label simulations. Avoid promises of automatic submission, guaranteed interviews, complete offline operation or exhaustive eligibility checks.

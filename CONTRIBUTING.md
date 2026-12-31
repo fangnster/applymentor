@@ -1,4 +1,8 @@
-# Contributing to ApplyMentor
+# Contributing to ApplyMentor Community Edition
+
+[Project overview](README.md) · [中文首页](README.zh-CN.md) · [Testing and packaging](docs/launch.md)
+
+This is a source archive. Reports and patches can help other readers, but reviews and new releases are not scheduled.
 
 Start with a small reproducible issue or one library entry. Use invented examples throughout. Remove names, contact details, identifiers, private links, local paths, tracking parameters and metadata. Never upload resumes, screenshots of real sessions or copied recruiter conversations. See [security guidance](SECURITY.md) for sensitive reports.
 
@@ -10,7 +14,7 @@ Public issues, pull requests and commits can expose account and author metadata.
 
 - Write original material you can license under MIT. Link to the publisher, note review date and access caveats, and avoid copying listings. Follow the [library schema](docs/resources.md).
 - Keep each change focused. Include rationale, expected behavior, verification results and any remaining uncertainty. Use bilingual wording where possible.
-- Run the project checks described in the README. For library changes also run `python3 -m unittest discover -s tests -p test_library.py`. Review rendered text, links and counts. Update the changelog.
+- Run the [project checks](docs/launch.md). For library changes also run `python3 -m unittest discover -s tests -p test_library.py`. Review rendered text, links and counts. Update the changelog.
 - By submitting, you agree to distribute your original contribution under the repository MIT license.
 
 ## Turning stories into shared guidance

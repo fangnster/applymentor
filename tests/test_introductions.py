@@ -4,7 +4,7 @@ import gzip
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 
 from bs4 import BeautifulSoup
@@ -13,43 +13,74 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_community_documentation_stays_local_and_navigable():
+    guides = [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")]
+    templates = (ROOT / ".github/ISSUE_TEMPLATE").glob("*.md")
+    for doc in [*guides, *templates, ROOT / "feedback/README.md"]:
+        text = doc.read_text()
+        assert ".pages.dev/" not in text and "github.io/applymentor" not in text, doc
+        for link in re.findall(r"\]\(([^)\n]+)\)", text):
+            prefix = "https://github.com/fangnster/applymentor/blob/main/"
+            if link.startswith(prefix):
+                url = urlsplit(link[len(prefix):])
+                base = ROOT
+            else:
+                url = urlsplit(link)
+                base = doc.parent
+            if url.scheme or url.netloc:
+                continue
+            dest = (base / unquote(url.path)).resolve() if url.path else doc
+            assert dest.is_relative_to(ROOT) and dest.exists(), (doc, link)
+            if url.fragment and dest.suffix == ".md":
+                headings = re.findall(r"^#+ +(.+)$", dest.read_text(), re.M)
+                anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                assert unquote(url.fragment) in anchors, (doc, link)
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_shared_examples_have_their_own_language_and_anchors(lang):
+    suffix = ".zh-CN" if lang == "zh" else ""
+    guide = (ROOT / f"docs/feedback{suffix}.md").read_text()
+    practice = (ROOT / f"docs/first-application{suffix}.md").read_text()
+    assert '<a name="inference"></a>' in guide
+    assert f"?lang={lang}#/demo-recruit/role/inference" in guide
+    assert '<a name="retry"></a>' in practice
+    case = "developer" if lang == "zh" else "tech"
+    assert f"?lang={lang}&case={case}&exercise=retry#/demo/job/demo0" in practice
+    topics = {"remote", "headcount", "rag", "gpu", "data", "exercise", "repo"}
+    assert set(re.findall(r'name="question-(\w+)"', guide)) == topics
+
+
 @pytest.mark.parametrize("lang", ["zh", "en"])
 def test_readme_destinations_and_media(lang):
     zh = lang == "zh"
     suffix = "-zh" if zh else ""
     text = (ROOT / ("README.zh-CN.md" if zh else "README.md")).read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
-    main = "https://applymentor-web.pages.dev/"
-    alternate = "https://fangnster.github.io/applymentor/"
-    home = main + f"?lang={lang}&utm_source=github"
-    assert home in links
-    web = home + "#/web-seeker"
-    assert not any(link.startswith(alternate) for link in links)
-    assert "50" in text.split("---", 1)[0]
-    for side, topic in [('recruit', 'recruiting'), ('seeker', 'job-search')]:
-        assert main + f"{topic}-{lang}?utm_source=github" in links
-        assert home + "#/web-" + side in links
-    standalone = main + f"ApplyMentor.html?lang={lang}"
-    assert standalone not in links
-    assert not any("#/install" in link or "#/community" in link for link in links)
-    guide = "docs/seeker.zh-CN.md" if zh else "docs/seeker.md"
-    assert guide in links
-    notes = "docs/field-notes.zh-CN.md" if zh else "docs/field-notes.md"
-    assert notes in links
-    for side in ("seeker", "recruit"):
-        destination = home + "#/web-" + side
-        assert destination in links
-        assert f"]({destination})" in (ROOT / notes).read_text()
-    for local in [guide, notes, "docs/feedback.zh-CN.md" if zh else "docs/feedback.md"]:
-        article = (ROOT / local).read_text()
-        assert alternate not in article and "#/community" not in article
-    guide_text = (ROOT / guide).read_text()
-    assert f"]({web})" in guide_text and standalone not in guide_text
-    assert ("粘贴职位" if zh else "Add a posting") in guide_text
+    language = ".zh-CN" if zh else ""
+    setup = "docs/setup.zh-CN.md" if zh else "docs/local.md"
+    assert text.startswith("# 千里策社区版" if zh else "# ApplyMentor Community Edition")
+    assert ("README.md" if zh else "README.zh-CN.md") in links
+    assert {"LICENSE", setup, "https://github.com/fangnster/applymentor/archive/refs/heads/main.zip"} <= set(links)
+    for script in ["ApplyMentor.cmd", "ApplyMentor.command", "start.sh"]:
+        assert script in text and (ROOT / script).is_file()
+    origin = f"http://127.0.0.1:8765/?lang={lang}"
+    assert origin in text and origin in (ROOT / setup).read_text()
+    for guide in ["seeker", "first-application", "field-notes", "feedback"]:
+        path = f"docs/{guide}{language}.md"
+        assert path in links
+        article = (ROOT / path).read_text()
+        if guide == "seeker":
+            assert origin + "#/web-seeker" in article
+            assert ("粘贴职位" if zh else "Add a posting") in article
+        if guide == "field-notes":
+            assert ("../README.zh-CN.md#找人才" if zh else "../README.md#find-talent") in article
+    for side in ("recruit", "seeker"):
+        assert origin + "#/web-" + side in (ROOT / "docs/launch.md").read_text()
     assert f"public/recruiter-{lang}.png" in links
     assert f"docs/preview{suffix}.png" in links
     assert f"docs/discovery-{lang}.png" in links
-    for screen in ("practice", "sourcing"):
+    for screen in ("practice", "sourcing", "projects"):
         assert f"docs/{screen}-{lang}.png" in links
     assert not any("/tours/" in link or "#/demo" in link or link.endswith(".gif") for link in links)
     assert "0.3.0-preview.8" not in text
@@ -62,40 +93,9 @@ def test_readme_destinations_and_media(lang):
                 assert (ROOT / url.path).is_file()
             else:
                 assert url.fragment in {heading.lower().replace(" ", "-") for heading in re.findall(r"^## (.+)$", text, re.M)}
-        elif (
-            url.hostname
-            == urlsplit("https://applymentor-web.pages.dev/").hostname
-        ):
-            assert url.path.startswith("/")
-            path = url.path.lstrip("/")
-            if path and "." not in path:
-                path += ".html"
-            if path == "ApplyMentor.html":
-                assert url.query == "lang=" + lang
-                assert (ROOT / "dist" / path).stat().st_size
-            elif path in ("jobs.html", "recruit.html"):
-                assert zh and url.query == "utm_source=github"
-                assert (ROOT / "dist" / path).stat().st_size
-            elif path in (f"recruiting-{lang}.html", f"job-search-{lang}.html"):
-                assert url.query == "utm_source=github"
-                assert (ROOT / "dist" / path).stat().st_size
-            elif path:
-                assert (ROOT / "public" / path).stat().st_size
-            else:
-                from urllib.parse import parse_qs
-                params = parse_qs(url.query)
-                assert params.get("lang") == [lang], link
-                assert params.get("case", [""])[0] in (("", "developer", "retail") if zh else ("", "tech")), link
-                assert url.fragment in (
-                    "/web-recruit", "/web-seeker", "/demo-recruit", "/demo-recruit/role/inference", "/try",
-                    "/demo",
-                    "/demo/job/demo0",
-                    "/demo/discover",
-                    "/examples",
-                    "/library",
-                    "/community", "/community/seeker", "/community/recruiter",
-                    "/capabilities", "", "/", "/install",
-                )
+        else:
+            assert url.scheme == "https" and url.netloc == "github.com", link
+            assert url.path.split("/")[1:3] == ["fangnster", "applymentor"], link
     tours = ROOT / "public/tours"
     page = BeautifulSoup((tours / f"{lang}.html").read_text(), "html.parser")
     assert page.html["lang"].startswith(lang)
@@ -135,12 +135,16 @@ def test_sponsorship_only_offers_alipay(lang):
     assert [a["href"] for a in page.select("main a")] == ["./alipay.png"]
     assert (public / page.select_one('link[rel="stylesheet"]')["href"]).is_file()
     assert not page.select('a[href$=".pdf"], object, embed, meta[property="og:image"]')
-    base = "https://applymentor-web.pages.dev/support-"
+    base = "https://github.com/fangnster/applymentor/blob/main/docs/funding.md"
     funding = (ROOT / ".github/FUNDING.yml").read_text()
-    assert funding.splitlines() == ["custom:", f'  - "{base}en"', f'  - "{base}zh"']
-    assert json.loads((ROOT / "src/funding.json").read_text()) == [{"name": "Support", "url": base + "en"}]
+    assert funding.splitlines() == ["custom:", f'  - "{base}"']
+    assert json.loads((ROOT / "src/funding.json").read_text()) == [{"name": "Support", "url": base}]
     readme = (ROOT / ("README.zh-CN.md" if lang == "zh" else "README.md")).read_text()
-    assert base + lang + "#alipay" in readme
+    anchor = "支付宝" if lang == "zh" else "alipay"
+    assert f"(docs/funding.md#{anchor})" in readme
+    article = (ROOT / "docs/funding.md").read_text()
+    assert article.count("](../public/alipay.png)") == 2
+    assert f"## {anchor}" in article.lower()
     assert not re.search(r"/checkout/|4\.99|#preview|review-card-preview", readme + str(page))
 
 
@@ -158,7 +162,9 @@ def test_share_card_matches_recruiter_entry(lang):
         assert page.select_one(f'meta[name="twitter:{attr}"]')["content"] == value
     assert bool(re.search("[一-鿿]", page.title.text)) == (lang == "zh")
     assert page.a["href"] == f"./?lang={lang}#/web-recruit"
-    assert url + name[:-5] in (ROOT / "docs/launch.md").read_text()
+    walkthrough = (ROOT / "docs/launch.md").read_text()
+    assert f"http://127.0.0.1:8765/?lang={lang}#/web-recruit" in walkthrough
+    assert url + name[:-5] not in walkthrough
 
 
 def test_public_guide_discovery_and_visible_answers():

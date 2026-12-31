@@ -1,8 +1,8 @@
-# Private feedback and job decisions
+# Community feedback and public discussions
 
-[English home](https://applymentor-web.pages.dev/?lang=en) · [Field notes](field-notes.md) · [简体中文](feedback.zh-CN.md)
+[Community overview](../README.md) · [Field notes](field-notes.md) · [简体中文](feedback.zh-CN.md)
 
-> This page describes the archived Community edition. To contact support in Pro, use Feedback in the product.
+> Reading and practice can stay on your device. Before posting publicly, remove names, contact details and client information.
 
 ## Experiences by role
 
@@ -14,13 +14,19 @@ Choose **Related experiences** in a workspace or **Practical toolkit → Experie
 - **Public GitHub draft** lets you choose what worked or a setback. Opening GitHub puts the displayed template, focus and perspective in the URL. Edit and remove personal details there. Publishing makes your account visible.
 - **Load public stories** reads up to 20 GitHub issues per page. Your browser checks titles, excerpts and public tags for related posts. You can restore the original order or filter locally. Posting and replying reveal your GitHub account.
 - **What keeps coming up?** separately reviews public GitHub observations from the last 90 days. An opted-in tag combination needs at least three accounts to appear.
-- The optional sign-in-free service groups personal responses by question across jobs and employers. The community client uses `https://applymentor-web.pages.dev` to reach the same Cloudflare Worker and D1 database. Earlier official Worker withdrawal codes still work. The legacy address only redirects and does not copy local records. Withdraw reports sent to a custom service at the original service.
+- Optional feedback groups answers by question across roles and employers. Check the service address on screen. Save the address with your withdrawal code. Return to the original service to withdraw.
 
 [Optional usage counts](../analytics/README.md) · Community totals separate job seekers from recruiters. Reads, copies and plan additions use public catalogue numbers. Feedback counts only successful submissions by perspective. No private role, notes, shared content, feedback choice or withdrawal code goes to analytics. Older consent does not automatically extend to community usage.
 
-## Recruiter demo feedback
+## Recruiting exercise and feedback
 
-In the [sample search](https://applymentor-web.pages.dev/recruit-en), expand **How did the search go?** Choose whether you found someone worth contacting, needed more evidence or got stuck. Opening, selecting, copying the sample link and skipping send no feedback. The link always points to the public sample role and never includes the current record.
+<a name="inference"></a>
+
+### Inference platform engineer
+
+You need an engineer who can reduce inference latency. Pick a specific change in a public project. Record what you can verify and one question to ask the contributor. A repository name alone cannot establish who built the system.
+
+After [starting the local service](local.md), open `http://127.0.0.1:8765/?lang=en#/demo-recruit/role/inference` to practise with fictional data. **Copy sample link** shares this section without your records. Expand **How did the search go?** to indicate whether you found someone worth contacting, needed more evidence or got stuck. Selecting or skipping sends nothing.
 
 **Agree and send feedback** sends only the choice, the fixed demo tag, consent version and a random withdrawal code to the displayed host. No candidate details, notes or outreach are included. The service can see network metadata, including your IP. The official service keeps the code digest, categories and UTC week for the retention period below. Only internal evaluation of the demo is authorized. These results stay out of public job summaries, training and sales.
 
@@ -56,3 +62,63 @@ Daily cleanup keeps the current UTC week and twelve completed weeks, up to 91 da
 Results cover the previous twelve complete weeks starting Monday UTC. Publication requires at least ten submissions per question. Only count ranges are shown. An outcome needs at least ten responses and at least half the group. Ties prioritize safety, changed terms, uncertainty, then clarity. Otherwise the signal is mixed. New weeks may show no results until the scheduled refresh. Reports are self-selected and can repeat. No employer is identified. Never interpret these results as prevalence, a safety certification or a hiring probability. GitHub observations have different consent and counting rules and are kept separate.
 
 [Self-hosting and maintenance](../feedback/README.md) · [Public GitHub observations](community.md#how-observations-work)
+
+## Seven questions to ask about a role
+
+Pick one question to start. For interactive practice, start the local service and open `http://127.0.0.1:8765/?lang=en#/community`. Sharing a prompt leaves out your notes.
+
+<a name="question-remote"></a>
+
+### Remote, but can they hire me?
+
+> Before we schedule, can you hire someone based in my country? Which entity signs, and what hours must overlap?
+
+Remote can mean anywhere within one country. Ask for the arrangement in writing before investing in a take-home.
+
+<a name="question-headcount"></a>
+
+### Is this opening active?
+
+> Is there an approved opening now, or are you building a future pipeline? What is the next decision date?
+
+A repost or a slow reply proves little. If there is no timeline, keep other options moving.
+
+<a name="question-rag"></a>
+
+### AI engineering or mainly labeling?
+
+> What did the team ship last month? In my first month, how would I split time between labeling, retrieval, evaluation and deployment?
+
+Labeling can be part of engineering. Check ownership of an evaluation set and who decides whether a change ships.
+
+<a name="question-gpu"></a>
+
+### Model systems or API integration?
+
+> Which performance metric would I own? Could I profile kernels and change batching, or would I mainly integrate a hosted API?
+
+Both roles can matter. Ask about hardware access, latency targets and the last bottleneck the team fixed.
+
+<a name="question-data"></a>
+
+### Analytics or recurring reports?
+
+> Could you describe a recent decision changed by analysis? Who defined the metric and checked whether the change worked?
+
+Recurring reports can support decisions. Ask how requests are prioritized and how much time goes to investigation.
+
+<a name="question-exercise"></a>
+
+### Is this take-home too large?
+
+> Can we agree on a time limit, use fictional data and review a small prototype together? Will the submission be used outside evaluation?
+
+A large task alone does not prove abuse. Clarify reuse, ownership and compensation before producing anything deployable.
+
+<a name="question-repo"></a>
+
+### Asked to run unfamiliar interview code?
+
+> Could we review the code together first, or use a supervised environment with fictional credentials?
+
+Verify the recruiter independently. Avoid running unknown code on a machine with credentials. Never provide a wallet phrase or real key.

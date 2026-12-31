@@ -1,13 +1,17 @@
-# Optional support channels
+# Support the Community edition · 支持千里策社区版
 
-Only publish payment destinations the maintainer controls and has approved for public use. The published Alipay code accepts voluntary one-time support. ApplyMentor is free and open source. Sponsorship does not change software access or licensing. Both language versions link to the same Alipay QR code. The project has no payment processor or donation tracking.
+[English overview](../README.md) · [中文首页](../README.zh-CN.md) · [支付宝](#支付宝)
 
-For a verified HTTPS destination, add an entry with name and url to src/funding.json. Supported hosts are listed in src/Funding.tsx. Rebuild, check the destination on a phone and desktop, and add the same verified route to both README files. GitHub's [funding configuration](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository) supports eligible platforms and custom links. Never guess a handle. Confirm the recipient before enabling a public Sponsor button.
+## Alipay
 
-For Alipay, use only a long-lived receive-money code approved for publication. Never publish a payment authorization barcode, one-time code, account screenshot or private credential. Check the displayed recipient and remove unrelated image metadata. Review the asset and pin its digest in the source release checks before distribution. A payment provider can identify participants. Keep donations entirely separate from feedback, ranking and moderation.
+A star, a useful bug report or a clear example helps others run the project. You can also make a voluntary, one-time contribution of any amount. It does not change access or search results.
 
-## International card tips
+[View the Alipay collection code](../public/alipay.png). Open the image in Alipay or scan it from another screen. Check the recipient and amount before confirming. Alipay may show identifying details to the other party. Please keep receipts out of public issues.
 
-The default build has no Stripe link. Hong Kong Stripe accounts [cannot accept donations](https://support.stripe.com/questions/requirements-for-accepting-tips-or-donations). Check [account eligibility](https://support.stripe.com/questions/requirements-for-hong-kong-based-businesses) and confirm with Stripe that your actual use is eligible for tips on a service already provided. Never relabel a donation.
+## 支付宝
 
-Only after approval, create a one-time [hosted Payment Link](https://docs.stripe.com/payment-links/create). Set the repository Actions variable `APPLYMENTOR_APPROVED_STRIPE_TIP_URL` to that verified public link under `https://buy.stripe.com/` without parameters. Rebuild the site and check both support pages. Remove the variable and rebuild to hide the option. Never configure a secret key, payment card data or receipt tracking here. A support link grants no access or benefits.
+加星、报告问题、分享可复现的示例，都能帮到其他使用者。也可以一次性自愿赞助，金额自定。赞助不影响功能使用和搜索结果。
+
+[查看支付宝收款码](../public/alipay.png)。请用支付宝识别图片或扫码，确认收款人和金额后再付款。双方可能看到对方的部分身份信息。请勿在公开讨论中上传付款凭证。
+
+[Discussion · 交流与留言](https://github.com/fangnster/applymentor/discussions/1)

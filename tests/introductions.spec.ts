@@ -244,10 +244,12 @@ test("developer path checks country, rehearses in English and shares only an iso
     .locator(".share-practice a")
     .first()
     .getAttribute("href");
-  expect(link).toBe(
-    "https://applymentor-web.pages.dev/?lang=zh&case=developer&exercise=retry#/demo/job/demo0",
+  expect(link).toBe("./?lang=zh&case=developer&exercise=retry#/demo/job/demo0");
+  await expect(p.locator(".share-practice a").nth(1)).toHaveAttribute(
+    "href",
+    "https://github.com/fangnster/applymentor/blob/main/docs/first-application.zh-CN.md#retry",
   );
-  await p.goto(new URL(link!).pathname + new URL(link!).search + new URL(link!).hash);
+  await p.goto(link!);
   await expect(p.getByLabel("你的回答", { exact: true })).toHaveValue("");
   await expect(p.getByText(/如何重试/)).toBeVisible();
   await p.goto("/?lang=en&case=tech&exercise=retry#/demo/job/demo0");
@@ -334,9 +336,8 @@ test("editor questions work offline and share only fixed text across both langua
       .click();
     const value = await card.locator("textarea").inputValue();
     expect(value).toContain(
-      "https://applymentor-web.pages.dev/?lang=" +
-        lang +
-        "&check=rag#/community",
+      "https://github.com/fangnster/applymentor/blob/main/docs/" +
+        (lang === "zh" ? "feedback.zh-CN.md" : "feedback.md") + "#question-rag",
     );
     expect(value).not.toContain("canary");
     await p.evaluate(() =>

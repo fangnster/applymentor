@@ -1,6 +1,8 @@
 # Your first application
 
-[Open the job seeker workspace](https://applymentor-web.pages.dev/?lang=en&utm_source=github#/web-seeker) · [Full instructions](seeker.md) · [简体中文](first-application.zh-CN.md)
+[Local setup](local.md) · [Search guide](seeker.md) · [简体中文](first-application.zh-CN.md)
+
+Open `http://127.0.0.1:8765/?lang=en#/web-seeker` after starting the local service. Follow the screenshots using fictional details.
 
 ## 1. Save a posting
 
@@ -23,3 +25,13 @@ Open the role in **My jobs** and use **Tailor résumé** to edit a copy. Apply o
 ![Credit interview practice with a fictional answer](practice-en.png)
 
 Before changing devices or clearing browser data, export a backup under **Résumé & data** and keep it private.
+
+<a name="retry"></a>
+
+## Practice question · A timed-out request
+
+> The service has written an order to the database, but the caller timed out. When the caller retries the same request, what should the API return?
+
+Explain how you recognise the original request and prevent duplicate writes. Now suppose two retries arrive together. Which test would show that the system creates only one order?
+
+Share this fictional question with a colleague and compare answers. To practise in the app, [start the local service](local.md) and open `http://127.0.0.1:8765/?lang=en&case=tech&exercise=retry#/demo/job/demo0`. The public link contains no answers.

@@ -227,11 +227,7 @@ export function PublicHeader({
       root.removeProperty("--am-nav-height");
     };
   }, []);
-  const current = new URL(base);
-  current.searchParams.set("lang", zh ? "zh" : "en");
-  const source = campaign(new URLSearchParams(location.search));
-  if (source) current.searchParams.set("utm_source", source);
-  if (section === "seeker" || section === "recruit") current.hash = "/web-" + section;
+  const communityGuide = project + "/blob/main/docs/" + (zh ? "setup.zh-CN.md" : "local.md");
   const inWork = section === "recruit" || section === "seeker";
   const target = inWork ? "_blank" : undefined;
   const href = (route: string) =>
@@ -354,8 +350,8 @@ export function PublicHeader({
                    "分别在求职「简历与数据」和猎头「数据与备份」导出。导入前也请备份目标站，恢复会替换记录，文件未加密。")}
               </details>
             </div>
-            <a href={current.href} rel="noopener noreferrer" target="_blank">
-              {t("Open Pro for free", "免费打开专业版")} ↗
+            <a href={communityGuide} rel="noopener noreferrer" target="_blank">
+              {t("Local setup guide", "本机安装指南")} ↗
             </a>
           </aside>
         )}
@@ -435,7 +431,7 @@ export function RoleHome({ t, zh, toggle }: Props) {
           {entry && (
             <div className="am-entry">
               <span>
-                {t("New here? Try Pro for free. This community edition is no longer maintained.", "首次使用推荐免费专业版。本站社区版已停止维护。")}
+                {t("Community edition. Back up your records before switching sites.", "社区版资料保存在当前浏览器，换站前请先备份。")}
               </span>
               <button type="button" className="plain" onClick={() => dispatchEvent(new Event("am-stay"))}>
                 {t("Stay on this site", "留在本站")}

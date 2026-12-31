@@ -1,6 +1,8 @@
 # 第一次用千里策找工作
 
-[打开求职工作台](https://applymentor-web.pages.dev/jobs?utm_source=github) · [完整使用说明](seeker.zh-CN.md) · [English](first-application.md)
+[本机安装](setup.zh-CN.md) · [求职指南](seeker.zh-CN.md) · [English](first-application.md)
+
+启动本机服务后，打开 `http://127.0.0.1:8765/?lang=zh#/web-seeker`。初次练习时可以像截图一样使用虚构资料。
 
 ## 1. 收藏职位
 
@@ -23,3 +25,13 @@
 ![信用分析师面试练习，使用虚构回答](practice-zh.png)
 
 换电脑或清理浏览器前，在「简历与数据」导出备份并妥善保管。
+
+<a name="retry"></a>
+
+## 练习题 · 接口超时
+
+> 服务已经把订单写进数据库，调用方却收到了超时。相同请求再来一次，接口该返回什么？
+
+先说明怎样识别同一次请求，接着解释如何防止重复写入。追问一下，如果两个重试同时到达，你会设计什么测试来验证只生成了一笔订单？
+
+可以把这道虚构题分享给同事，各自口答。要在本机输入回答，请[启动社区版](setup.zh-CN.md)后打开 `http://127.0.0.1:8765/?lang=zh&case=developer&exercise=retry#/demo/job/demo0`。公开链接不含个人回答。

@@ -55,8 +55,8 @@ const sessionKey = "applymentor.recruiting.demo.v1";
 function ShareRole({ t }: { t: T }) {
   const [status, setStatus] = useState<"copied" | "manual">();
   const link =
-    "https://applymentor-web.pages.dev/" +
-    t("?lang=en", "?lang=zh") + "#/demo-recruit/role/inference";
+    "https://github.com/fangnster/applymentor/blob/main/docs/" +
+    t("feedback.md", "feedback.zh-CN.md") + "#inference";
   return (
     <div className="rec-share">
       <button

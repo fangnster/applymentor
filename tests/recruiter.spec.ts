@@ -592,7 +592,8 @@ test("shared demo keeps its language and never shares the current record", async
     await expect
       .poll(() => p.evaluate(() => sessionStorage.getItem("copied")))
       .toBe(
-        "https://applymentor-web.pages.dev/?lang=" + lang + "#/demo-recruit/role/inference",
+        "https://github.com/fangnster/applymentor/blob/main/docs/" +
+          (lang === "zh" ? "feedback.zh-CN.md" : "feedback.md") + "#inference",
       );
     p.once("dialog", (d) => d.accept());
     await p

@@ -149,11 +149,10 @@ export function Checks({
     i = lang === "zh" ? 1 : 0;
   // Never derive the shared URL from location.href or any workspace field.
   const link =
-    "https://applymentor-web.pages.dev/?lang=" +
-    lang +
-    "&check=" +
-    item[0] +
-    "#/community";
+    "https://github.com/fangnster/applymentor/blob/main/docs/" +
+    t("feedback.md", "feedback.zh-CN.md") +
+    "#question-" +
+    item[0];
   const message = item[2][i] + "\n" + link;
   return (
     <article className="starter-check">
@@ -233,8 +232,8 @@ export function Checks({
         </summary>
         <p>
           {t(
-            "Copy the fixed wording and link below. Nothing is posted or counted. Recipients can see the topic and the identity you use to send it.",
-            "只复制下面的固定问题和链接。不会发布、计数或附带笔记。收到的人能看到话题和你发送时使用的身份。",
+            "Copy this question and its Community guide link. Nothing is posted or counted. Recipients can see the topic and the identity you use to send it.",
+            "只复制这道问题和社区版指南链接。不会发布、计数或附带笔记。收到的人能看到话题和你发送时使用的身份。",
           )}
         </p>
         <textarea

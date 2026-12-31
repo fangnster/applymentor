@@ -1,21 +1,30 @@
 # 中文安装、来源与连接说明
 
-[中文首页](https://applymentor-web.pages.dev/?lang=zh) · [猎头工作台](https://applymentor-web.pages.dev/recruit?utm_source=github) · [求职工作台](https://applymentor-web.pages.dev/jobs?utm_source=github) · [English](local.md)
+[社区版中文首页](../README.zh-CN.md) · [找工作](seeker.zh-CN.md) · [找人才](../README.zh-CN.md#找人才) · [English](local.md)
 
 ## 在自己的电脑上使用
 
-1. 从[发布页](https://github.com/fangnster/applymentor/releases)下载源码并解压。在 macOS 或 Linux 上准备 Python 3.11 以上、Node.js 22.13 以上及 npm。
-2. 在包含 start.sh 的目录打开终端，执行 `bash start.sh`。首次启动会下载依赖。保持终端运行，在浏览器打开 `http://127.0.0.1:8765/?lang=zh#/start`。
+1. [下载社区版源码](https://github.com/fangnster/applymentor/archive/refs/heads/main.zip)并解压。准备 Python 3.11 及以上、Node.js 22.13 及以上和 npm。
+2. Windows 双击 `ApplyMentor.cmd`，macOS 双击 `ApplyMentor.command`。macOS 和 Linux 也可以用终端运行 `bash start.sh`。首次启动会下载依赖。保持终端运行，用浏览器访问 `http://127.0.0.1:8765/?lang=zh`，按下表选择入口。在终端按 Ctrl+C 可停止服务。
 3. 导入简历后核对文本，尤其是分栏、日期和数字。确认可用于求职的项目经历。职位详情可生成材料、保存投递版本、记录进度和练习面试。
 4. 升级前保存草稿、导出备份并停止旧服务。启动新版后刷新旧标签页。默认数据目录沿用 `~/.applytrellis`。备份含私人记录，请妥善保存。本机服务没有账号隔离，请勿开放到公网。
 
-**可选的企业直招目录**　在项目目录用 Python 3.11 及以上版本和 curl 执行 `python3 scripts/jobs.py`，再执行 `bash start.sh`。更新时重复这两步。哔哩哔哩、字节跳动两个来源还需要安装项目 npm 依赖和 Google Chrome，未安装不影响其他来源。生成的 `public/employer-jobs.json` 只保留公开职位名称、地点、来源、原文网址和采集时间，不进 Git 或源码包。官方网页版计划每天北京时间 05:23 尝试更新，仅当 main 与已上线版本相同时运行。单个来源暂时失败时最多保留 7 天内的记录。采集日期与职位发布日期可能不同。
+## 选对存档位置
+
+| 记录保存在哪里 | 求职入口 | 招聘入口 |
+| --- | --- | --- |
+| 当前浏览器，和首页截图一致 | `#/web-seeker` | `#/web-recruit` |
+| 本机服务的数据目录 | `#/app` | `#/recruit` |
+
+把表里的后缀接在上面的网址后。启动器打开的是 `#/start`，可能会回到上次用过的页面。要直接进入浏览器求职页，用 `http://127.0.0.1:8765/?lang=zh#/web-seeker`。看不到旧记录时先核对入口和浏览器配置。浏览器存档与本机服务的数据目录需分别备份。
+
+**可选的企业直招目录**　在项目目录用 Python 3.11 及以上版本和 curl 执行 `python3 scripts/jobs.py`，再执行 `bash start.sh`。更新时重复这两步。哔哩哔哩、字节跳动两个来源还需要安装项目 npm 依赖和 Google Chrome，未安装不影响其他来源。生成的 `public/employer-jobs.json` 只保留公开职位名称、地点、来源、原文网址和采集时间，不进 Git 或源码包。本机目录需自行更新。采集日期可能与职位发布日期不同。
 
 页面语言可在顶部切换。面试提问语言、简历样例语言可单独选择。招聘原文、用户填写的内容及第三方网站不自动翻译。
 
 ## 查找国内和海外职位
 
-选择来源、执行搜索，再按岗位方向和地区筛选。内置 43 个公司招聘板、Arbeitnow 首页和 V2EX 酷工作近期公开帖。可增填支持的 Greenhouse、Lever 或 Ashby 招聘板。国内需要登录的平台可在原站查找，再手动粘贴有权使用的职位描述。
+浏览器入口请看[职位搜索与收藏](seeker.zh-CN.md)。在完整本机服务里，选择来源、执行搜索，再按岗位方向和地区筛选。内置 43 个公司招聘板、Arbeitnow 首页和 V2EX 酷工作近期公开帖。可增填支持的 Greenhouse、Lever 或 Ashby 招聘板。国内需要登录的平台可在原站查找，再手动粘贴有权使用的职位描述。
 
 没有结果时先清空关键词、地点和排除条件，查看来源是否读取失败。公司介绍也可能命中技术词，需核实实际职责。远程岗位请确认可常驻地区、签约主体、工作许可和时区。
 

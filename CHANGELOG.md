@@ -1,5 +1,10 @@
 # Changelog
 
+## Community documentation · 社区版说明整理
+
+- The English and Chinese guides now distinguish browser records from local service data. Shared exercises and feedback links open the corresponding Community guide on GitHub.
+- 中英文指南列明了浏览器与本机服务的存档位置。分享练习题、招聘示例和反馈说明时，链接指向对应语言的社区版文档。
+
 ## 0.3.0-preview.27
 
 - Start with **Find candidates** or **Find jobs**. The English examples cover worldwide technical recruiting and a London job search. Saved searches take precedence.

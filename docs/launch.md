@@ -1,87 +1,50 @@
-# Publication plan
+# Test and package ApplyMentor Community Edition
 
-## Short copy for directories and social posts
+[Project overview](../README.md) · [Local setup](local.md) · [中文测试说明](#测试与打包)
 
-[Try the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [直接试用猎头工作台](https://applymentor-web.pages.dev/recruit)
+Run the checks against a local build. Keep sample jobs and candidate details fictional. Do not send messages, contact employers or submit real applications during a walkthrough.
 
-Share the main site in new campaigns. Old GitHub Pages bookmarks forward there. Use an exported backup to bring records from a different site.
+## Try both workflows
 
-| Audience | Home | Job search | Recruiting |
-| --- | --- | --- | --- |
-| Mainland China | [同学群](https://applymentor-web.pages.dev/?lang=zh&utm_source=class) | [博士求职群](https://applymentor-web.pages.dev/jobs?utm_source=phd) | [猎头](https://applymentor-web.pages.dev/recruit) |
-| International | [Overview](https://applymentor-web.pages.dev/?lang=en) | [Job search](https://applymentor-web.pages.dev/?lang=en#/web-seeker) | [Recruiting](https://applymentor-web.pages.dev/recruit-en) |
+| Workspace | Local route after startup | Check |
+| --- | --- | --- |
+| Job search | `http://127.0.0.1:8765/?lang=en#/web-seeker` | Save a posting, edit a copy of the résumé, record a follow-up and reopen the role. |
+| Recruiting | `http://127.0.0.1:8765/?lang=en#/web-recruit` | Add a public source, note an open question and save a draft with a follow-up date. |
 
-The main site serves both products and their public job directory. The original GitHub Pages address only redirects old bookmarks.
+Repeat in Chinese using `?lang=zh`. Check the original record before and after restoring an export into an empty browser profile. Ensure that a failed search leaves saved work intact.
 
-ApplyMentor Pro helps you find jobs and prepare for interviews. SkillLens Pro helps you discover technical contributors and check their work.
+## Build and test
 
-[Open the recruiter workspace](https://applymentor-web.pages.dev/recruit-en) · [Community source archive](https://github.com/fangnster/applymentor)
+Use Node.js 22.13+ and a Python 3.11+ environment with the dependencies from `requirements.txt`. In the project directory, run the following commands.
 
-用千里策 Pro 找工作、改简历、练面试。用伯乐眼 Pro 从论文和代码里找人才、核对个人贡献。
+```sh
+npm ci
+npm test
+npm run build
+python -m pytest -q
+npx playwright install chromium
+npm run e2e
+python scripts/release.py
+```
 
-[打开猎头工作台](https://applymentor-web.pages.dev/recruit) · [中文源码说明](https://github.com/fangnster/applymentor/blob/main/README.zh-CN.md)
+See [automated checks](https://github.com/fangnster/applymentor/actions/workflows/ci.yml) and [contributing](../CONTRIBUTING.md). The local server is for a trusted computer. Keep it on loopback.
 
-## For engineering articles
+## Source archive
 
-Keep the article’s original subject. If an example helps, use one fictional detail: a merged change batches short requests, so a recruiter can ask how latency changed on real traffic.
+The [file list](../scripts/release-files.txt) defines the source archive. For an extra private check, create a UTF-8 file with one term per line outside the repository.
 
-## Recruiter walkthrough
+```sh
+python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMentor.zip
+```
 
-Invite a technical recruiter to enter one role without confidential details. Ask which source they chose, what they would verify and whether they could reopen the saved follow-up. Use voluntary feedback and record its denominator.
+Review the archive, commit history, screenshots, metadata and every frame of recorded material. Keep credentials, personal material, local databases, logs and private checks outside the archive. Preserve the MIT license and third-party notices.
 
-## Job seeker communities
+## 测试与打包
 
-Invite engineers already comparing mainland and cross-border roles. Start with one technical task. Share the public job search guide after practice. Invite a counterexample or a reproducible search failure with fictional inputs. Ask permission before quoting anyone. Mark corrected cases in release notes and add regression tests.
+[社区版中文首页](../README.zh-CN.md) · [本机安装](setup.zh-CN.md)
 
-For the first ten voluntary walkthroughs, record how many people found one plausible role, rejected an ineligible one, saved evidence, repeated practice within seven days and voluntarily shared an exercise. Report the denominator and unanswered follow-ups. Ask where installation or network access failed. Fix the most common failure first. No background tracking, rewards for stars or automated outreach.
-
-## Before release
-
-- Review the entire public tree and history for secrets, account metadata, local paths and personal records. Use a clean public history if needed. Verify license notices, private reporting availability, installation from scratch, tests, dependency inventory and recovery instructions.
-- Check the current English and Chinese screenshots using only fictional inputs. Show one requirement, its supporting evidence, a gap and a manual review. Inspect each frame and file metadata. State actual storage boundaries, network dependencies and limitations.
-- Prepare tagged release notes, a reproducible setup command, screenshots with alt text and links to contribution and security guidance. Obtain publication authorization before pushing or posting.
-
-## Campaign
-
-Day 0 publish approved release notes and a short walkthrough. Suggested copy — “Start with a role you can describe without client details. What would you want to verify before the first call?” Include the verified release link.
-
-Days 1–3 adapt the walkthrough for developer and bilingual job-search communities that permit project posts. Disclose maintainer affiliation. Follow each community's rules. Avoid bulk messages and requests for artificial stars.
-
-Days 4–14 triage reproducible problems, publish known limitations and share fixes. Track aggregate installation successes, reported blockers, repeat contributions and resolved issues. Avoid applicant tracking or collecting resumes. Revisit positioning after the comparison protocol has real results.
-
-## First issues to propose
-
-- Audit ten board destinations. Record date, redirects, restrictions and uncertain results.
-- Expand five Chinese interview hints with equivalent follow-ups. Ask a bilingual reviewer to compare meaning.
-- Test library navigation by keyboard. Document the first unreachable control and expected focus order.
-- Validate setup from a clean environment. Supply a minimal synthetic reproduction of any blocker.
-
-## Moderated UX checks
-
-Recruit five consenting testers including a keyboard user and bilingual readers. Use fictional data, no screen recording by default and no external submissions. Ask each tester to find a relevant board, adapt a template without leaving placeholders, spot an unsupported claim, locate cross-border constraints and explain where their work goes. Avoid coaching until they finish or stop.
-
-Record independent completion, elapsed time, confusion and confidence by task. Proposed release target is four of five independent completions per task. Treat unexpected disclosure or data loss as a blocker. Fix observed failures and rerun with new participants. Publish aggregate findings only.
-
-## Release desk
-
-Verify both campaign links before posting. Check brand and domain availability before a public announcement. Enable private vulnerability reporting. Set the repository website to the product homepage, upload [the social preview](social.png), and pin the repository on the maintainer profile. Use the approved account nickname and GitHub-provided private commit address. Inspect both author and committer metadata before pushing any history.
-
-Suggested description
-
-> A local-first workspace for technical recruiters and job seekers. Source from papers and code, keep evidence and consent, or prepare applications and interviews. Optional bring-your-own AI.
-
-Suggested topics
-
-`job-search` `job-tracker` `resume` `interview-preparation` `local-first` `career` `ai-agent`
-
-Place a live demo link above the README screenshot once Pages is verified in a signed-out browser. Attach the checked source archive and its SHA-256 digest to the release. Link the [English homepage](https://applymentor-web.pages.dev/?lang=en) and [Chinese homepage](https://applymentor-web.pages.dev/?lang=zh). Make platform limitations, manual steps and optional network services visible.
-
-### Job seeker directories
-
-ApplyMentor also has a free local workspace to find roles, tailor résumés, track applications and practice interviews. [Job seeker workspace](https://applymentor-web.pages.dev/?lang=en#/web-seeker).
-
-### Measurement
-
-Save weekly aggregate GitHub visitors, referral sources, clones, release downloads, issues, contributors and voluntary usability feedback. Record the denominator for each rate. Do not infer installs, retention or interview outcomes from stars. Do not collect résumés or private application data in public feedback.
-
-For Chinese readers, share the [Chinese recruiter page](https://applymentor-web.pages.dev/recruit-zh?utm_source=github).
+1. 在可信的个人电脑上完成安装，使用虚构的职位和经历。按上方命令先构建，再运行 Python 和浏览器测试。
+2. 打开 `http://127.0.0.1:8765/?lang=zh#/web-seeker`，保存职位、编辑简历副本、记录跟进日期，再重新打开。
+3. 打开 `http://127.0.0.1:8765/?lang=zh#/web-recruit`，核对出处、加入名单、保存联系草稿和跟进日期。测试过程不向他人发消息。
+4. 在空白浏览器环境恢复备份，核对记录。切换英文再走一遍。检查断网时已保存的资料能否保留。
+5. 打包前对照[源码清单](../scripts/release-files.txt)检查历史、附件、截图、媒体内容和元数据。私密词表和源码包都放在仓库外。保留 MIT 许可及第三方声明。

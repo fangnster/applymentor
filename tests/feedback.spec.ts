@@ -299,7 +299,7 @@ test("clipboard denial and an older feedback service do not block sourcing", asy
   await page.goto("./?lang=zh&note=private#/demo-recruit/role/inference");
   await page.getByRole("button", { name: "复制示例链接" }).click();
   await expect(page.getByLabel("请手动复制公开链接")).toHaveValue(
-    "https://applymentor-web.pages.dev/?lang=zh#/demo-recruit/role/inference",
+    "https://github.com/fangnster/applymentor/blob/main/docs/feedback.zh-CN.md#inference",
   );
   const f = page.locator(".rec-trial");
   await f.locator("summary").click();

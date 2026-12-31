@@ -49,11 +49,11 @@ function pageHtml(name) {
   return '<!doctype html><html lang="en"><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">' +
-    '<title>ApplyMentor Pro · 千里策与伯乐眼</title>' +
+    '<title>ApplyMentor · 千里策</title>' +
     '<link rel="canonical" href="' + url + '">' +
     // The archived app's service worker checks this marker before accepting a new root page.
     '<body id="root" style="font:17px/1.6 system-ui;margin:12vh auto;max-width:32rem;padding:1rem">' +
-    '<p>Opening ApplyMentor Pro…<br>正在进入新版…</p>' +
+    '<p>Opening your saved link…<br>正在打开原书签…</p>' +
     '<a style="color:#284acb" rel="noreferrer" href="' + url + '">Continue · 继续打开</a>' +
     '<script>const next=(' + destination.toString() + ')(' + JSON.stringify(host) + ',' +
     JSON.stringify(name) + ',location.href);document.querySelector("a").href=next;' +

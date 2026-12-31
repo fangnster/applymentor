@@ -196,7 +196,11 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
       : fresh();
   const update = (patch) => edit(j, { practice: { ...p, ...patch } });
   const challenge =
-    "https://applymentor-web.pages.dev/?lang=" +
+    "https://github.com/fangnster/applymentor/blob/main/docs/" +
+    (zh ? "first-application.zh-CN.md" : "first-application.md") +
+    "#retry";
+  const localPractice =
+    "./?lang=" +
     (zh ? "zh&case=developer" : "en&case=tech") +
     "&exercise=retry#/demo/job/demo0";
   const askText = (en: string, cn: string) =>
@@ -433,12 +437,15 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
         </summary>
         <p>
           {t(
-            "Share the fictional retry exercise. Compare answers about timeouts, duplicate requests and tests. This fixed link includes no profile, employer or answers.",
-            "把虚构的接口重试题发给朋友，各自回答，再比较超时、重复请求和测试方案。固定链接不含你的资料、雇主和回答。",
+            "Share the Community guide to this fictional exercise. It includes the question and follow-up without your profile, employer or answers.",
+            "发送社区版指南里的接口重试题和追问。链接只包含虚构练习，不带个人资料、雇主或回答。",
           )}
         </p>
+        <a target="_blank" rel="noreferrer" href={localPractice}>
+          {t("Practise locally", "在本机练习")}
+        </a>{" "}
         <a target="_blank" rel="noreferrer" href={challenge}>
-          {challenge}
+          {t("View the shared exercise", "查看公开练习题")}
         </a>{" "}
         <button
           onClick={() => run(() => navigator.clipboard.writeText(challenge))}
@@ -446,7 +453,7 @@ export function Practice({ j, s, t, edit, demo, ask, run, zh, plan }) {
           {t("Copy public exercise link", "复制公开练习链接")}
         </button>{" "}
         <a
-          href="https://github.com/fangnster/applymentor/issues/new?template=experience.md&title=%5BExperience%5D%20%5BRetry%5D%20"
+          href={"https://github.com/fangnster/applymentor/issues/new?template=" + (zh ? "experience.md" : "experience-en.md") + "&title=%5BExperience%5D%20%5BRetry%5D%20"}
           target="_blank"
           rel="noreferrer"
         >
