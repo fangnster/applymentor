@@ -1,23 +1,41 @@
-# 千里策 · 做自己的伯乐
+# 千里策 Pro 与伯乐眼 Pro
 
-> **社区版已停止维护。** 本仓库和历史版本保留原许可，不再计划提供功能及安全更新。公开职位数据仍每日刷新。后续只维护[千里策专业版](https://applymentor-web.pages.dev/?lang=zh&utm_source=github)，源码不公开，目前免费。GitHub Pages 的旧记录仍在原浏览器、原站点，切换前请分别备份两个工作台。
+[English](README.md) · [Pro 性能对比](https://fangnster.pages.dev/zh/projects/applymentor/#compare) · [咨询 Pro 私测](https://fangnster.pages.dev/zh/opportunities/)
 
-[English](README.md) · [中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
+**两款付费产品，正在私测。** 千里策 Pro 帮求职者找工作、改简历和练面试。伯乐眼 Pro 帮招聘方从公开代码和论文核对个人贡献，准备有针对性的追问。
 
-## 千里策 Pro 与伯乐眼 Pro
+## 找人才 · 前五名里有多少相关代码作者？
 
-下面是 **Pro 版**最新私测进展。公开网页版仍运行此前版本，本仓库提供**社区版**源码。
+用同样的 12 个工程岗位，每岗各查一次。伯乐眼 Pro 和 [DINQ](https://dinq.me/) 的 GitHub 检索各返回 60 条。核对每位作者的实际改动后，按账号去重。
 
-| 你想知道什么 | Pro 版怎么做 | 还可以看看 |
-| --- | --- | --- |
-| 住在香港，能接这份远程工作吗？ | **千里策 Pro** 分开核对远程办公和居住地限制。按岗位改一段项目经历，再用它练面试。 | [Teal](https://www.tealhq.com/) 跟踪投递、对照简历关键词 · [豆包](https://www.doubao.com/) 对话改稿 |
-| 这位工程师具体做了什么？ | **伯乐眼 Pro** 从人选回到代码改动和论文，核实个人贡献，整理还需要追问的问题。 | [Autumn](https://www.autumn.ai/) 调查人才与公司背景 · [DINQ](https://dinq.me/) 多来源找人、整理候选名单 |
+| 12 岗复测 | 伯乐眼 Pro | DINQ |
+| --- | ---: | ---: |
+| 有岗位相关代码的账号 | **19** | 3 |
+| 至少命中一个账号的岗位 | **9/12** | 3/12 |
+| 返回前五名的耗时中位数 | 13.62 秒 | **3.57 秒** |
 
-[查看任务对比和各家公开方案](https://fangnster.pages.dev/zh/projects/applymentor/#compare)
+伯乐眼找到了更多有相关代码的账号，DINQ 返回更快。排除历史库和历次前五名后，伯乐眼新增 1 个，DINQ 新增 0 个。
 
-## 社区版
+**此前的 72 岗测试**中，伯乐眼 Pro 和 [Autumn](https://www.autumn.ai/) 各有 **49/72** 岗找到当批新增的代码作者，去重后分别为 71 和 73 个账号。12 岗是其中的子集。两轮均为 2026 年 12 月内部测试。不同入口和测试时间可能影响结果。未核实求职意愿或录用结果。
 
-**猎头**从代码贡献和论文找到候选人，核对经历，准备联系和跟进。**求职者**可以搜职位、改简历、跟踪投递、练面试。社区版两个工作台都免费开源，用浏览器打开就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
+## 找工作 · 什么时候能看到第一条职位？
+
+千里策 Pro 本机实测，页面已经打开。三次首次检索的首张职位卡用时 **0.47–1.13 秒**，另测三次远程搜岗为 **1.79–2.29 秒**。其他来源继续加载。保持岗位和城市不变时，12 次调整筛选条件均无需重新联网。
+
+[Teal](https://www.tealhq.com/) 与[豆包](https://www.doubao.com/)只比较使用流程，未做同条件测速。
+
+[查看逐项数据、测试范围和工具对比](https://fangnster.pages.dev/zh/projects/applymentor/#compare) · [了解 Pro 试用](https://fangnster.pages.dev/zh/opportunities/)
+
+---
+
+## 社区版源码归档
+
+本仓库仅保留社区版源码，原有许可不变。社区版不再提供功能或安全更新。Pro 版单独维护，源码不公开。老用户请在原浏览器和原站点导出备份。
+
+<details>
+<summary>社区版存档说明、旧数据备份和本地部署</summary>
+
+[原站点](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装说明](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持社区项目](https://applymentor-web.pages.dev/support-zh)
 
 | 工作台 | 在线体验 | 使用指南 | 备用站 |
 | --- | --- | --- | --- |
@@ -77,7 +95,7 @@
 
 **换个城市试试。** 「上海 · 数据分析师」可查企业直招和招聘平台。「伦敦 · 数据分析师」可搜 LinkedIn，Indeed 会在新页打开。香港和部分内地城市支持「仅企业直招」，在本机匹配公开目录。招聘网站打不开时，先看「官网同名职位」，再核对部门和岗位编号。若筛选后看不到职位，可点「重置筛选」。
 
-[第一次投递](docs/first-application.zh-CN.md) · [职位来源与隐私说明](docs/seeker.zh-CN.md) · [中文简历样例](https://applymentor-web.pages.dev/examples/resume-zh.pdf) · [可编辑 Word 样例](https://applymentor-web.pages.dev/examples/resume-zh.docx)
+[第一次投递](docs/first-application.zh-CN.md) · [职位来源与隐私说明](docs/seeker.zh-CN.md)
 
 ## 哪些数据留在本机，什么时候需要 AI
 
@@ -171,3 +189,5 @@ python scripts/release.py --deny-file ../private-terms.txt --archive ../ApplyMen
 [历史测试与限制（英文）](docs/verification.md)
 
 随附的 Noto Sans SC 字体按 [SIL OFL 1.1](server/fonts/OFL.txt) 分发。
+
+</details>

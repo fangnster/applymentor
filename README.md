@@ -1,23 +1,41 @@
-# ApplyMentor
+# ApplyMentor Pro and SkillLens Pro
 
-> **Community edition · Final release.** This source and past releases retain their original licenses. No further software or security updates are planned here. Only the public job feeds refresh daily. [ApplyMentor Pro](https://applymentor-web.pages.dev/?lang=en&utm_source=github) is separately maintained, closed source and currently free. Existing GitHub Pages records stay in the original browser on that site. Back up both workspaces before changing sites.
+[简体中文](README.zh-CN.md) · [Pro benchmarks](https://fangnster.pages.dev/projects/applymentor/#compare) · [Ask about the Pro pilot](https://fangnster.pages.dev/opportunities/)
 
-[简体中文](README.zh-CN.md) · [Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support](https://applymentor-web.pages.dev/support-en)
+**Two paid products in private testing.** ApplyMentor Pro helps job seekers find roles, tailor résumés and practise interviews. SkillLens Pro helps recruiters check what someone contributed to code and papers before deciding what to ask.
 
-## ApplyMentor Pro and SkillLens Pro
+## Recruiting · Who wrote code relevant to the role?
 
-The latest **Pro** features are in private testing. The public web app runs an earlier version. This repository contains the **Community edition**.
+I searched once for each of the same 12 engineering roles. SkillLens Pro and [DINQ](https://dinq.me/)’s GitHub search each returned 60 results. I checked the changes attributed to each author and counted each account once.
 
-| Decision | Pro preview | Other tools to compare |
-| --- | --- | --- |
-| Can I work remotely from where I live? | **ApplyMentor Pro** separates remote work from residence restrictions. Tailor one project on your résumé and practise a follow-up question. | [Teal](https://www.tealhq.com/) for job tracking and résumé matching · [Doubao](https://www.doubao.com/) for conversational editing |
-| What did this engineer actually build? | **SkillLens Pro** links candidates to code changes and papers. Review individual contributions and open questions before reaching out. | [Autumn](https://www.autumn.ai/) for people and company research · [DINQ](https://dinq.me/) for multi-source search and shortlists |
+| Top five per role | SkillLens Pro | DINQ |
+| --- | ---: | ---: |
+| Accounts with relevant code | **19** | 3 |
+| Roles with a match | **9/12** | 3/12 |
+| Median time to return five results | 13.62 s | **3.57 s** |
 
-[Compare workflows and example plans](https://fangnster.pages.dev/projects/applymentor/#compare)
+SkillLens found more accounts with relevant code. DINQ returned results faster. Excluding every account in earlier pools and all previous top fives left one new match for SkillLens and none for DINQ.
 
-## Community edition
+In an **earlier 72-role test**, SkillLens Pro and [Autumn](https://www.autumn.ai/) each found a new code contributor for **49/72 roles**. They surfaced 71 and 73 distinct qualifying accounts respectively. The 12 roles above are a subset. Both tests were internal in December 2026. Test dates and interfaces varied. We did not check job interest or hiring outcomes.
 
-**Recruiters** can find engineers through code and papers, check their contributions and plan outreach. **Job seekers** can search for openings, tailor a résumé, track applications and practise interviews. Both community workspaces remain free and open source. Start in your browser without an account, a résumé upload or an AI key.
+## Job search · When does the first listing appear?
+
+With ApplyMentor Pro already open, the first listing appeared in **0.47–1.13 seconds** across three fresh local searches and **1.79–2.29 seconds** in three separate remote searches. Other sources continued loading. All 12 filter changes for the same role and city worked without another network request.
+
+The [Teal](https://www.tealhq.com/) and [Doubao](https://www.doubao.com/) comparison covers workflows only.
+
+[Results, methodology and product comparisons](https://fangnster.pages.dev/projects/applymentor/#compare) · [Enquire about Pro](https://fangnster.pages.dev/opportunities/)
+
+---
+
+## Community source archive
+
+This repository contains only the Community edition. Its licenses remain in force. No further feature or security updates are planned here. Pro is maintained separately and its source is private. Back up existing records in your original browser on the original site.
+
+<details>
+<summary>Community archive, data backup and local setup</summary>
+
+[Original site](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Installation](https://applymentor-web.pages.dev/?lang=en#/install) · [Community support](https://applymentor-web.pages.dev/support-en)
 
 | Workspace | Open online | User guide | Backup site |
 | --- | --- | --- | --- |
@@ -77,7 +95,7 @@ For a regional search, enter *LLM inference optimization engineer, Shanghai* and
 
 **Searching elsewhere?** Try **London · Data analyst** for public LinkedIn listings. Indeed opens separately. For Hong Kong and supported mainland Chinese cities, **Employer sites only** matches a public directory locally. If a board is blocked, check **Same title on employer site** and verify the team and job ID. Use **Reset filters** if a filter hides results.
 
-[First application](docs/first-application.md) · [Search sources and privacy](docs/seeker.md) · [Sample résumé](https://applymentor-web.pages.dev/examples/resume-en.pdf) · [Editable Word version](https://applymentor-web.pages.dev/examples/resume-en.docx)
+[First application](docs/first-application.md) · [Search sources and privacy](docs/seeker.md)
 
 ## What stays local and when you need a key
 
@@ -169,3 +187,5 @@ Select GitHub Actions in the repository's Pages settings. After reviewing the in
 [Contribute](CONTRIBUTING.md) · [Release notes](CHANGELOG.md) · [Launch checklist](docs/launch.md) · [Proposed Career-Ops comparison](docs/benchmark.md) · [MIT license](LICENSE)
 
 [Historical test notes](docs/verification.md) · [Feedback service operations](feedback/README.md)
+
+</details>
