@@ -1,6 +1,15 @@
 name: Web entry and daily jobs
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Choose a single target. Listings do not deploy Pages.'
+        type: choice
+        default: links
+        required: true
+        options:
+          - links
+          - listings
   schedule:
     - cron: '23 21 * * *'
 permissions:
@@ -25,36 +34,9 @@ jobs:
           node-version: '22'
       - run: python scripts/release.py
       - run: npm ci
-      - name: Reuse recently verified primary listings on a repeat release
-        if: github.event_name == 'workflow_dispatch' && github.repository == 'fangnster/applymentor'
-        id: recent
-        run: |
-          python - <<'PY'
-          import datetime as dt, json, os, pathlib, urllib.request
-          now = dt.datetime.now(dt.timezone.utc)
-          feeds = {}
-          try:
-              for name, limit in [('employer-jobs.json', 1000000), ('board-jobs.json', 131072)]:
-                  url = 'https://applymentor-web.pages.dev/live/' + name
-                  with urllib.request.urlopen(url, timeout=10) as response:
-                      raw = response.read(limit + 1)
-                      if response.url != url or len(raw) > limit:
-                          raise ValueError()
-                  data = json.loads(raw)
-                  age = (now - dt.datetime.fromisoformat(data['checked'])).total_seconds()
-                  if not 0 <= age < 3600 or not isinstance(data['jobs'], list) or not data['jobs']:
-                      raise ValueError()
-                  feeds[name] = raw
-          except (OSError, ValueError, KeyError, TypeError):
-              print('Refreshing both feeds')
-          else:
-              for name, raw in feeds.items():
-                  pathlib.Path('public', name).write_bytes(raw)
-              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-                  print('ready=yes', file=output)
-          PY
+      # A bookmark repair must not fetch, sign, or rotate any job data.
       - name: Refresh public employer directory
-        if: steps.recent.outputs.ready != 'yes'
+        if: github.repository != 'fangnster/applymentor' || github.event_name == 'schedule' || inputs.target == 'listings'
         run: |
           if [ "$GITHUB_REPOSITORY" = 'fangnster/applymentor' ]; then
             if curl -fsS --max-time 15 --max-filesize 1000000 https://applymentor-web.pages.dev/live/employer-jobs.json -o "$RUNNER_TEMP/employer.json"; then
@@ -63,7 +45,7 @@ jobs:
           fi
           python scripts/jobs.py
       - name: Check public board listings for popular searches
-        if: github.repository == 'fangnster/applymentor' && steps.recent.outputs.ready != 'yes'
+        if: github.repository == 'fangnster/applymentor' && (github.event_name == 'schedule' || inputs.target == 'listings')
         timeout-minutes: 9
         continue-on-error: true
         run: |
@@ -74,7 +56,7 @@ jobs:
           python scripts/board_jobs.py "$RUNNER_TEMP/previous.json"
           wait "$verifier" || echo "::warning::Application checks unavailable; retain only unexpired observations"
       - name: Publish application checks with the existing board feed
-        if: github.repository == 'fangnster/applymentor' && steps.recent.outputs.ready != 'yes'
+        if: github.repository == 'fangnster/applymentor' && (github.event_name == 'schedule' || inputs.target == 'listings')
         continue-on-error: true
         timeout-minutes: 1
         run: |
@@ -87,10 +69,10 @@ jobs:
           VITE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
       - run: npm test
       - name: Prepare public listings independently of Pages
-        if: github.repository == 'fangnster/applymentor'
+        if: github.repository == 'fangnster/applymentor' && (github.event_name == 'schedule' || inputs.target == 'listings')
         run: node --input-type=module -e "import { refresh } from './scripts/daily-feeds.mjs'; await refresh('public','delivery')"
       - name: Transfer the public JSON to the isolated publisher
-        if: github.repository == 'fangnster/applymentor'
+        if: github.repository == 'fangnster/applymentor' && (github.event_name == 'schedule' || inputs.target == 'listings')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: current-listings
@@ -98,16 +80,16 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Keep only redirects at previously shared addresses
-        if: github.repository == 'fangnster/applymentor' && github.event_name == 'workflow_dispatch'
+        if: github.repository == 'fangnster/applymentor' && github.event_name == 'workflow_dispatch' && inputs.target == 'links'
         run: node scripts/hosted-pages.mjs dist
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && (inputs.target == 'links' || github.repository != 'fangnster/applymentor')
         with:
           path: dist
           retention-days: 1
   publish-listings:
     needs: build
-    if: github.repository == 'fangnster/applymentor' && github.ref == 'refs/heads/main'
+    if: github.repository == 'fangnster/applymentor' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.target == 'listings')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -126,7 +108,7 @@ jobs:
         run: node scripts/send-jobs.mjs delivery
 
   deploy:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && (inputs.target == 'links' || github.repository != 'fangnster/applymentor')
     needs: build
     runs-on: ubuntu-latest
     permissions:
