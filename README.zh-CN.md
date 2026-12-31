@@ -4,6 +4,19 @@
 
 [English](README.md) · [中文产品主页](https://applymentor-web.pages.dev/?lang=zh&utm_source=github) · [安装到桌面](https://applymentor-web.pages.dev/?lang=zh#/install) · [支持项目](https://applymentor-web.pages.dev/support-zh)
 
+## 千里策 Pro 与伯乐眼 Pro
+
+下面是 **Pro 版**最新私测进展。公开网页版仍运行此前版本，本仓库提供**社区版**源码。
+
+| 你想知道什么 | Pro 版怎么做 | 还可以看看 |
+| --- | --- | --- |
+| 住在香港，能接这份远程工作吗？ | **千里策 Pro** 分开核对远程办公和居住地限制。按岗位改一段项目经历，再用它练面试。 | [Teal](https://www.tealhq.com/) 跟踪投递、对照简历关键词 · [豆包](https://www.doubao.com/) 对话改稿 |
+| 这位工程师具体做了什么？ | **伯乐眼 Pro** 从人选回到代码改动和论文，核实个人贡献，整理还需要追问的问题。 | [Autumn](https://www.autumn.ai/) 调查人才与公司背景 · [DINQ](https://dinq.me/) 多来源找人、整理候选名单 |
+
+[查看任务对比和各家公开方案](https://fangnster.pages.dev/zh/projects/applymentor/#compare)
+
+## 社区版
+
 **猎头**从代码贡献和论文找到候选人，核对经历，准备联系和跟进。**求职者**可以搜职位、改简历、跟踪投递、练面试。社区版两个工作台都免费开源，用浏览器打开就能用，无需注册千里策账号、上传简历或配置 AI 密钥。
 
 | 工作台 | 在线体验 | 使用指南 | 备用站 |

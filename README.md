@@ -4,6 +4,19 @@
 
 [简体中文](README.zh-CN.md) · [Product home](https://applymentor-web.pages.dev/?lang=en&utm_source=github) · [Install app](https://applymentor-web.pages.dev/?lang=en#/install) · [Support](https://applymentor-web.pages.dev/support-en)
 
+## ApplyMentor Pro and SkillLens Pro
+
+The latest **Pro** features are in private testing. The public web app runs an earlier version. This repository contains the **Community edition**.
+
+| Decision | Pro preview | Other tools to compare |
+| --- | --- | --- |
+| Can I work remotely from where I live? | **ApplyMentor Pro** separates remote work from residence restrictions. Tailor one project on your résumé and practise a follow-up question. | [Teal](https://www.tealhq.com/) for job tracking and résumé matching · [Doubao](https://www.doubao.com/) for conversational editing |
+| What did this engineer actually build? | **SkillLens Pro** links candidates to code changes and papers. Review individual contributions and open questions before reaching out. | [Autumn](https://www.autumn.ai/) for people and company research · [DINQ](https://dinq.me/) for multi-source search and shortlists |
+
+[Compare workflows and example plans](https://fangnster.pages.dev/projects/applymentor/#compare)
+
+## Community edition
+
 **Recruiters** can find engineers through code and papers, check their contributions and plan outreach. **Job seekers** can search for openings, tailor a résumé, track applications and practise interviews. Both community workspaces remain free and open source. Start in your browser without an account, a résumé upload or an AI key.
 
 | Workspace | Open online | User guide | Backup site |
