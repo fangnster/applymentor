@@ -2654,8 +2654,12 @@ test("direct matches prefer the official contact and keep local application chec
 
 for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github.io/applymentor"]){
   test("scheduled evidence arrives after search without blocking results or requesting application pages "+site,async({page:p,baseURL})=>{
-    const mirror=site.endsWith(".dev");
+    const primary="https://applymentor-web.pages.dev";
     const origin=new URL(site).origin;
+    const board=primary+(origin===primary?"/v1/board-jobs":"/live/board-jobs.json");
+    const employer=primary+"/live/employer-jobs.json";
+    const seen:string[]=[];
+    const headers={"Access-Control-Allow-Origin":"*"};
     const citi="https://citi.wd5.myworkdayjobs.com/en-US/2/job/Kowloon/Credit_";
     const jobs=["70000001","70000002"].map(id=>({title:"Credit Analyst",city:"Hong Kong",url:citi+id}));
     let release:()=>void;
@@ -2664,17 +2668,23 @@ for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github
     const outside:string[]=[];
     await p.route("**/*",async r=>{
       const u=new URL(r.request().url());
-      if(u.origin!==origin){outside.push(u.hostname);return r.fulfill({status:503});}
-      if(u.pathname===(mirror?"/v1/board-jobs":"/applymentor/live/board-jobs.json")){
+      if(/-jobs\.json$/.test(u.pathname)||u.pathname.endsWith("/v1/board-jobs")){
+        seen.push(u.href);
+        const h=await r.request().allHeaders();
+        expect(h.cookie).toBeUndefined();
+        expect(h.referer).toBeUndefined();
+      }
+      if(u.href===board){
         reads++;
         await gate;
         const checked=new Date().toISOString();
-        return r.fulfill({json:{checked,jobs:[],applicationChecks:[
+        return r.fulfill({headers,json:{checked,jobs:[],applicationChecks:[
           {checked,key:"citi.wd5.myworkdayjobs.com/2/70000002",result:"login"},
           {checked,key:"citi.wd5.myworkdayjobs.com/2/70000001",result:"limited"},
         ]}});
       }
-      if(u.pathname.endsWith("/employer-jobs.json"))return r.fulfill({json:{checked:time,jobs}});
+      if(u.href===employer)return r.fulfill({headers,json:{checked:time,jobs}});
+      if(u.origin!==origin){outside.push(u.hostname);return r.fulfill({status:503});}
       return r.fulfill({response:await p.request.get(baseURL+u.pathname.replace(/^\/applymentor/,""))});
     });
     try{
@@ -2690,6 +2700,7 @@ for(const site of ["https://applymentor-web.pages.dev","https://fangnster.github
       await expect(cards.first().locator(".ws-out")).toHaveAttribute("href",citi+"70000002");
       await expect(cards.last()).toHaveAttribute("data-access","limited");
       expect(reads).toBe(1);
+      expect(seen.sort()).toEqual([board,employer].sort());
       expect(outside.filter(h=>h.includes("myworkdayjobs.com"))).toEqual([]);
     }finally{release();await p.unrouteAll({behavior:"wait"});}
   });

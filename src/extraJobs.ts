@@ -94,7 +94,9 @@ async function readDirectory(signal: AbortSignal) {
   }
   if (bundled && fallback !== bundled && fallback?.jobs?.length && age >= -300000 && age < day)
     return fallback;
-  const file = (hosted && bundled) || location.protocol === "file:"
+  // A previously installed site can lack a bundled directory. Its relative
+  // URLs now serve bookmarks only. Self-hosted copies keep their own files.
+  const file = hosted || location.protocol === "file:"
     ? "https://applymentor-web.pages.dev/live/employer-jobs.json"
     : "./employer-jobs.json";
   try {

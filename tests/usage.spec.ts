@@ -52,9 +52,9 @@ async function simulate(
           ],
         },
       });
-    if (!req.url().startsWith(site)) return r.abort();
-    if (u.pathname.endsWith("/employer-jobs.json"))
+    if (req.url() === backup + "live/employer-jobs.json")
       return r.fulfill({
+        headers: { "Access-Control-Allow-Origin": "*" },
         json: {
           checked,
           jobs: [
@@ -66,6 +66,7 @@ async function simulate(
           ],
         },
       });
+    if (!req.url().startsWith(site)) return r.abort();
     const response = await p.request.get(
       base + u.pathname.slice(new URL(site).pathname.length - 1),
     );
