@@ -53,10 +53,12 @@ def plans():
     # Stagger topics across cities so a slow host still yields a mix of roles.
     # Check data analysis in every city first. Rotate other topics so
     # the same cities do not lose their slot every day when the budget runs out.
-    for role, slug in (topics[0], topics[5]):
-        for short, city in (cities if role == "data-analyst" else cities[:5]):
-            yield LP, city, role, f"/city-{short}/career/{slug}/"
     day = datetime.now(CST).date().toordinal()
+    for role, slug in (topics[0], topics[5]):
+        region = cities if role == "data-analyst" else cities[:5]
+        start = day % len(region)
+        for short, city in region[start:] + region[:start]:
+            yield LP, city, role, f"/city-{short}/career/{slug}/"
     for offset in range(day, day + len(topics)):
         for i, (short, city) in enumerate(cities):
             role, slug = topics[(offset + i) % len(topics)]
@@ -171,6 +173,10 @@ class AccessLimited(Exception):
     """Stop the host on access checks instead of retrying each topic."""
 
 
+class Removed(Exception):
+    """A detail URL explicitly returned 404 or 410."""
+
+
 def download(url):
     # Only public directories and allowlisted canonical detail URLs. Refuse redirects.
     r = subprocess.run(["curl", "-q", "-sS", "--compressed", "--max-time", "10",
@@ -179,13 +185,18 @@ def download(url):
     body, status = r.stdout.rsplit(b"\n", 1)
     if status in (b"301", b"302", b"303", b"307", b"308", b"401", b"403", b"429"):
         raise AccessLimited()
+    if status in (b"404", b"410"):
+        raise Removed()
     if status != b"200":
         raise ValueError("status")
     return body.decode("utf-8")
 
 
-def check_host(read, schedule, gap, unavailable=None):
+def check_host(read, schedule, gap, unavailable=None, rejected=None, pending=None):
     rows, seen = [], set()
+    unavailable = unavailable if unavailable is not None else set()
+    rejected = rejected if rejected is not None else set()
+    pending = pending if pending is not None else set()
     deadline = time.monotonic() + 400
     remaining = 160
 
@@ -200,42 +211,54 @@ def check_host(read, schedule, gap, unavailable=None):
 
     for base, city, role, path in schedule:
         if time.monotonic() >= deadline or remaining <= 0:
+            unavailable.add(base)
+            print(f"::warning::{base} scan budget reached")
             break
         count = tried = 0
         limit = 4 if base != LP or role == "data-analyst" else 2
         try:
             links = list(dict.fromkeys(candidates(base, role, get(base + path))))
         except AccessLimited:
-            if unavailable is not None: unavailable.add(base)
-            print(base, "stopped at directory access check")
+            unavailable.add(base)
+            print(f"::warning::{base} stopped at directory access check")
             break
-        except (OSError, ValueError, subprocess.SubprocessError):
-            if unavailable is not None: unavailable.add(base)
-            print(city, role, base, "directory unavailable")
+        except (OSError, ValueError, Removed, subprocess.SubprocessError):
+            unavailable.add(base)
+            print(f"::warning::{base} directory unavailable for {city} {role}")
             continue
         for url in links:
             if url in seen:
                 continue
-            if count >= limit or tried >= limit + 1 or remaining <= 0 or time.monotonic() >= deadline:
+            if count >= limit or tried >= limit + 1:
                 break
+            if remaining <= 0 or time.monotonic() >= deadline:
+                unavailable.add(base)
+                print(f"::warning::{base} scan budget reached during details")
+                return rows
             seen.add(url)
             tried += 1
             try:
                 row = verify(base, city, role, url, get(url), datetime.now(CST))
             except AccessLimited:
-                if unavailable is not None: unavailable.add(base)
-                print(base, "stopped at detail access check")
+                unavailable.add(base)
+                print(f"::warning::{base} stopped at detail access check")
                 return rows
+            except Removed:
+                rejected.add(url)
+                continue
             except (OSError, ValueError, TypeError, AttributeError, KeyError, subprocess.SubprocessError):
+                pending.add(url)
                 continue
             if row:
                 rows.append(row)
                 count += 1
+            else:
+                rejected.add(url)
         print(city, role, base, count, "verified of", tried, flush=True)
     return rows
 
 
-def retain(rows, previous, unavailable, now):
+def retain(rows, previous, unavailable, now, rejected=(), pending=()):
     # A blocked directory is not evidence of a vacancy closing. Never renew a timestamp.
     seen = {row["url"] for row in rows}
     for row in previous:
@@ -243,7 +266,10 @@ def retain(rows, previous, unavailable, now):
             break
         try:
             url = row["url"]
-            if url in seen or not any(re.fullmatch(re.escape(base) + DETAIL[base], url) for base in unavailable):
+            if url in seen or url in rejected:
+                continue
+            if not any((base in unavailable or url in pending) and
+                       re.fullmatch(re.escape(base) + path, url) for base, path in DETAIL.items()):
                 continue
             if set(row) != {"title", "city", "url", "posted", "checked", "until", "company"}:
                 continue
@@ -252,20 +278,31 @@ def retain(rows, previous, unavailable, now):
             if start <= now < end <= start + timedelta(hours=30):
                 rows.append(row)
                 seen.add(url)
-        except (TypeError, KeyError, ValueError):
+        except (TypeError, KeyError, ValueError, OverflowError):
             continue
 
 
 def build(read=download, schedule=None, gap=1.5, previous=()):
-    unavailable = set()
+    unavailable, rejected, pending = set(), set(), set()
     # Serial requests per source. A slow agency must not consume another site's budget.
     grouped = {}
     for item in schedule or plans():
         grouped.setdefault(item[0], []).append(item)
+    def scan(group):
+        blocked, invalid, interrupted = set(), set(), set()
+        found = check_host(read, group, gap, blocked, invalid, interrupted)
+        return found, blocked, invalid, interrupted
+
+    rows = []
     with ThreadPoolExecutor(max_workers=3) as pool:
-        tasks = [pool.submit(check_host, read, group, gap, unavailable) for group in grouped.values()]
-        rows = [row for task in tasks for row in task.result()]
-    retain(rows, previous, unavailable, datetime.now(CST))
+        for found, blocked, invalid, interrupted in pool.map(scan, grouped.values()):
+            rows.extend(found)
+            unavailable.update(blocked)
+            rejected.update(invalid)
+            pending.update(interrupted)
+    fresh = len(rows)
+    retain(rows, previous, unavailable, datetime.now(CST), rejected, pending)
+    print('verified', fresh, 'retained', len(rows) - fresh, 'unavailable details', len(pending))
     rows.sort(key=lambda row: row["posted"], reverse=True)
     return {"checked": datetime.now(CST).isoformat(), "jobs": rows}
 

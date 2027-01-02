@@ -204,3 +204,23 @@ def test_ratings_no_revival_of_unlisted_pages(monkeypatch):
     assert [j['title'] for j in jobs.moodys_hk()] == ["Senior Credit Associate"]
     detail = "Senior Credit Associate"
     assert list(jobs.moodys_hk()) == []
+
+
+def test_outage_preserves_existing_snapshot(tmp_path, monkeypatch):
+    path = tmp_path / "snapshot.json"
+    item = dict(source="standard", title="Analyst", city="Shanghai", url="https://example.org/job",
+                checked=datetime.now(timezone.utc).isoformat())
+    original = json.dumps({"jobs": [item]})
+    path.write_text(original)
+    monkeypatch.setattr(jobs, "collect", lambda _: None)
+    import pytest
+    with pytest.raises(SystemExit):
+        jobs.build(path)
+    assert path.read_text() == original
+
+
+def test_old_snapshots_need_valid_dates():
+    now = datetime.now(timezone.utc)
+    for invalid in (None, "unknown", "2027-01-01", (now + timedelta(minutes=1)).isoformat()):
+        assert not jobs.recent({"checked": invalid}, now)
+    assert jobs.recent({"checked": (now - timedelta(days=7)).isoformat()}, now)

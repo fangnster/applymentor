@@ -105,3 +105,43 @@ def test_only_unexpired_rows_of_blocked_host_survive_once():
     rows = [dict(current, title="今天核实")]
     b.retain(rows, prev, {b.LP}, now)
     assert len(rows) == 1 and rows[0]["title"] == "今天核实"
+
+
+@pytest.mark.parametrize('status', [404, 410])
+def test_removed_detail_is_not_revived_by_later_outage(status, monkeypatch):
+    class Response:
+        stdout = f"gone\n{status}".encode()
+
+    monkeypatch.setattr(b.subprocess, 'run', lambda *args, **kwargs: Response())
+    now = datetime.now(b.CST)
+    path = b.LP + '/job/840001.shtml'
+    record = dict(url=path, title='数据分析师', city='杭州', company='示例',
+                  posted=now.date().isoformat(), checked=now.isoformat(),
+                  until=(now + timedelta(hours=1)).isoformat())
+
+    def read(url):
+        if url.endswith('/first'):
+            return f'<a href="{path}">数据分析师</a>'
+        if url == path:
+            return b.download(url)
+        raise b.AccessLimited()
+
+    plan = [(b.LP, '杭州', 'data-analyst', path) for path in ('/first', '/second')]
+    assert b.build(read, plan, gap=0, previous=[record])['jobs'] == []
+
+
+def test_interrupted_detail_does_not_renew_other_rows():
+    now = datetime.now(b.CST)
+    live = dict(url=b.PAGE + '/job-detail/finance/ref/jn-041234-5',
+                title='Credit Analyst', city='香港', company='Example',
+                posted=now.date().isoformat(), checked=now.isoformat(),
+                until=(now + timedelta(hours=1)).isoformat())
+    unrelated = dict(live, url=live['url'] + '6')
+
+    def read(url):
+        if url == live['url']:
+            raise TimeoutError()
+        return f'<a href="{live["url"]}">Credit Analyst</a>'
+
+    result = b.build(read, [(b.PAGE, '香港', 'credit-analyst', '/list')], 0, [unrelated, live])
+    assert result['jobs'] == [live]

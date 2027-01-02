@@ -1,6 +1,7 @@
 """Build a small public directory. No user input, job descriptions or accounts."""
 import argparse
 import threading
+import time
 from html import unescape
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
@@ -416,13 +417,30 @@ def location_consistent(city, title):
 
 def collect(board):
     name = board if isinstance(board, str) else board[0]
-    try:
-        rows = list(EXTRA[name]() if name in EXTRA else workday(board))
-        print(name, len(rows))
+    # Keep retries off browser-based sources. HTTP errors and invalid
+    # responses must never cause additional requests.
+    attempts = 2 if isinstance(board, tuple) or name == 'lianhe' else 1
+    for attempt in range(attempts):
+        try:
+            rows = list(EXTRA[name]() if name in EXTRA else workday(board))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
+            status = getattr(error, 'returncode', None)
+            temporary = isinstance(error, (ConnectionError, TimeoutError, subprocess.TimeoutExpired))
+            if attempt + 1 < attempts and (temporary or status in (6, 7, 18, 28, 52, 56)):
+                time.sleep(1)
+                continue
+            print('Unavailable:', name, type(error).__name__, status)
+            return None
+        print(name, len(rows), 'attempt', attempt + 1)
         return rows
-    except (ValueError, KeyError, TypeError, subprocess.SubprocessError, OSError) as error:
-        print('Unavailable:', name, type(error).__name__)
-        return None
+
+
+def recent(row, now):
+    try:
+        age = now - datetime.fromisoformat(row['checked'])
+        return timedelta(0) <= age <= timedelta(days=7)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def build(file):
@@ -433,6 +451,7 @@ def build(file):
             previous.setdefault(row.get("source"), []).append(row)
     jobs = {}
     boards = [*BOARDS, *EXTRA]
+    reached = False
     # Keep concurrent traffic to the same careers host at one request.
     locks = {key: threading.Lock() for key in ('tencent', 'hsbc', 'bosch', 'citi')}
 
@@ -448,8 +467,12 @@ def build(file):
             source = board if isinstance(board, str) else board[0] + '-' + board[-1]
             if rows is None:
                 # Reuse only a failed source, never a successful empty list.
-                rows = [j for j in previous.get(source, [])
-                        if (now - timedelta(days=7)).isoformat() <= j["checked"] <= now.isoformat()]
+                rows = [j for j in previous.get(source, []) if recent(j, now)]
+                print(f"::warning::{source} unavailable, retaining {len(rows)} dated listings")
+            else:
+                reached = True
+                if not rows:
+                    print(source, 'no open positions matched')
             for j in rows:
                 if j.get('checked') and j.get('url') in jobs:
                     continue  # An older overlapping feed must not replace a live row.
@@ -458,7 +481,7 @@ def build(file):
                         and j['url'].startswith('https://') and len(j['url']) < 2048):
                     jobs[j['url']] = dict(title=j['title'], city=j['city'], url=j['url'],
                                           source=source, checked=j.get("checked", now.isoformat()))
-    if not jobs:
+    if not reached or not jobs:
         raise SystemExit('No employer responded')
     # Prefer fresh public pages over carried-over results and rate-limited Workday links.
     ordered = sorted(jobs.values(), key=lambda j: (j['checked'] != now.isoformat(),
